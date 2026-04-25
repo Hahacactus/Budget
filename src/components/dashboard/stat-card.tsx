@@ -1,0 +1,97 @@
+import { cn, formatMoney } from "@/lib/utils";
+import { type LucideIcon } from "lucide-react";
+
+interface StatCardProps {
+  label: string;
+  value: number;
+  hint?: string;
+  tone?: "default" | "income" | "expense" | "neutral";
+  icon?: LucideIcon;
+  trend?: { delta: number; suffix?: string };
+}
+
+const TONE_BG: Record<NonNullable<StatCardProps["tone"]>, string> = {
+  default: "bg-card",
+  income: "bg-card",
+  expense: "bg-card",
+  neutral: "bg-card",
+};
+
+const ICON_TONE: Record<NonNullable<StatCardProps["tone"]>, string> = {
+  default: "bg-accent text-accent-foreground",
+  income: "bg-income-soft text-income-foreground",
+  expense: "bg-expense-soft text-expense-foreground",
+  neutral: "bg-secondary text-secondary-foreground",
+};
+
+const VALUE_TONE: Record<NonNullable<StatCardProps["tone"]>, string> = {
+  default: "text-foreground",
+  income: "text-income-foreground",
+  expense: "text-expense-foreground",
+  neutral: "text-foreground",
+};
+
+export function StatCard({
+  label,
+  value,
+  hint,
+  tone = "default",
+  icon: Icon,
+  trend,
+}: StatCardProps) {
+  return (
+    <div
+      className={cn(
+        "rounded-2xl border border-border/60 p-5 shadow-soft transition-[transform,box-shadow] duration-200 ease-spring-soft hover:-translate-y-0.5 hover:shadow-soft-lg",
+        TONE_BG[tone]
+      )}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            {label}
+          </p>
+          <p
+            className={cn(
+              "mt-2 font-numeric text-2xl md:text-3xl font-semibold tracking-tight",
+              VALUE_TONE[tone]
+            )}
+          >
+            {formatMoney(value)}
+          </p>
+          {hint ? (
+            <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+          ) : null}
+        </div>
+        {Icon ? (
+          <div
+            className={cn(
+              "flex h-10 w-10 items-center justify-center rounded-xl shadow-inset",
+              ICON_TONE[tone]
+            )}
+          >
+            <Icon className="h-5 w-5" strokeWidth={2} />
+          </div>
+        ) : null}
+      </div>
+      {trend ? (
+        <div className="mt-3 flex items-center gap-1.5 text-xs">
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 font-medium",
+              trend.delta >= 0
+                ? "bg-income-soft text-income-foreground"
+                : "bg-expense-soft text-expense-foreground"
+            )}
+          >
+            {trend.delta >= 0 ? "+" : ""}
+            {trend.delta.toFixed(1)}%
+          </span>
+          <span className="text-muted-foreground">
+            {trend.suffix ?? "vs mese scorso"}
+          </span>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,25 @@
+import {
+  LayoutDashboard,
+  ListChecks,
+  ScanLine,
+  PieChart,
+  FolderKanban,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  short?: string;
+}
+
+export const NAV_ITEMS: NavItem[] = [
+  { href: "/", label: "Dashboard", icon: LayoutDashboard, short: "Home" },
+  { href: "/transactions", label: "Movimenti", icon: ListChecks, short: "Movim." },
+  { href: "/scan", label: "Scansiona", icon: ScanLine, short: "Scan" },
+  { href: "/reports", label: "Report", icon: PieChart, short: "Report" },
+  { href: "/budget", label: "Budget", icon: Wallet, short: "Budget" },
+  { href: "/categories", label: "Categorie", icon: FolderKanban, short: "Cat." },
+];

@@ -1,0 +1,69 @@
+import * as XLSX from "xlsx";
+import type { TransactionKind } from "./types";
+
+export interface ImportRow {
+  name: string;
+  kind: TransactionKind;
+  color?: string;
+}
+
+const INCOME_TOKENS = ["entrata", "entrate", "income", "ricavo", "ricavi"];
+const EXPENSE_TOKENS = ["uscita", "uscite", "expense", "spesa", "spese", "costo"];
+
+function normaliseKind(value: unknown): TransactionKind | null {
+  if (!value) return null;
+  const s = String(value).trim().toLowerCase();
+  if (INCOME_TOKENS.some((t) => s.includes(t))) return "income";
+  if (EXPENSE_TOKENS.some((t) => s.includes(t))) return "expense";
+  return null;
+}
+
+/**
+ * Parse an Excel/CSV file containing categories.
+ * Expected columns (case-insensitive, any order):
+ *   - "categoria" | "name" | "nome"
+ *   - "tipo" | "tipologia" | "kind"  → entrata/uscita/income/expense
+ *   - "colore" | "color"             → optional hex
+ * If only a single column is provided, it is treated as expense by default.
+ */
+export async function parseCategoriesFile(file: File): Promise<ImportRow[]> {
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: "array" });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  if (!ws) return [];
+  const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, {
+    defval: "",
+    raw: true,
+  });
+
+  const rows: ImportRow[] = [];
+  for (const r of json) {
+    const lowered: Record<string, unknown> = {};
+    for (const k of Object.keys(r)) lowered[k.trim().toLowerCase()] = r[k];
+
+    const name = String(
+      lowered["categoria"] ??
+        lowered["name"] ??
+        lowered["nome"] ??
+        Object.values(lowered)[0] ??
+        ""
+    ).trim();
+    if (!name) continue;
+
+    const kind =
+      normaliseKind(lowered["tipo"]) ??
+      normaliseKind(lowered["tipologia"]) ??
+      normaliseKind(lowered["kind"]) ??
+      "expense";
+
+    const color =
+      typeof lowered["colore"] === "string"
+        ? (lowered["colore"] as string)
+        : typeof lowered["color"] === "string"
+          ? (lowered["color"] as string)
+          : undefined;
+
+    rows.push({ name, kind, color });
+  }
+  return rows;
+}
