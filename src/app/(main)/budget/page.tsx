@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Copy, Wallet, Layers } from "lucide-react";
+import { Copy, Wallet, Layers, Sparkles } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccountSwitcher } from "@/components/layout/account-switcher";
 import { Button } from "@/components/ui/button";
@@ -21,13 +21,20 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
-import { MONTHS_IT, formatMoney, monthKey } from "@/lib/utils";
+import { formatMoney } from "@/lib/utils";
 import {
+  getDerivedBudget,
+  getDirectBudgets,
   getPeriodKey,
   prettyPeriodLabel,
   txInPeriod,
 } from "@/lib/analytics";
 import type { BudgetPeriod } from "@/lib/types";
+import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
+
+// id sentinella per "Complessivo (tutti i conti)" nel selettore.
+// Non possiamo usare value="" o value=null direttamente con Radix Select.
+const ACCOUNT_OVERALL = "__overall__";
 
 // Helpers per generare le opzioni del selettore in base al periodo. ----------
 
@@ -41,13 +48,11 @@ function buildMonthOptions(today: Date): string[] {
 }
 
 function buildQuarterOptions(today: Date): string[] {
-  // Ultimi 8 trimestri + prossimi 4. Iteriamo per mese e dedup tramite Set.
   const set = new Set<string>();
   for (let i = -24; i <= 12; i++) {
     const d = new Date(today.getFullYear(), today.getMonth() + i, 1);
     set.add(getPeriodKey(d, "quarterly"));
   }
-  // Ordina yyyy-Qx descrescente
   return Array.from(set).sort((a, b) => (a < b ? 1 : -1));
 }
 
@@ -58,11 +63,10 @@ function buildYearOptions(today: Date): string[] {
   return out;
 }
 
-/** Restituisce la chiave del periodo PRECEDENTE alla key data, in base al period. */
 function previousPeriodKey(key: string, period: BudgetPeriod): string {
   if (period === "monthly") {
     const [y, m] = key.split("-").map(Number);
-    const d = new Date(y, m - 2, 1); // mese -1
+    const d = new Date(y, m - 2, 1);
     return getPeriodKey(d, "monthly");
   }
   if (period === "quarterly") {
@@ -70,7 +74,6 @@ function previousPeriodKey(key: string, period: BudgetPeriod): string {
     if (q > 1) return `${y}-Q${q - 1}`;
     return `${y - 1}-Q4`;
   }
-  // yearly
   return String(Number(key) - 1);
 }
 
@@ -86,57 +89,50 @@ const PERIOD_COPY_LABEL: Record<BudgetPeriod, string> = {
   yearly: "Copia anno precedente",
 };
 
+const PERIOD_DERIVE_LABEL: Record<BudgetPeriod, string> = {
+  monthly: "mensile",
+  quarterly: "trimestrale",
+  yearly: "annuale",
+};
+
 export default function BudgetPage() {
   const store = useStore();
   const { selectedAccountId, selectedAccount, selectedLabel } = useAccount();
   const toast = useToast();
   const today = React.useMemo(() => new Date(), []);
 
-  // Periodo del budget (Mensile / Trimestrale / Annuale)
   const [period, setPeriod] = React.useState<BudgetPeriod>("monthly");
 
-  // Chiave del periodo selezionato. Forma dipende da `period`:
-  //   monthly  → "2026-04"
-  //   quarterly → "2026-Q2"
-  //   yearly   → "2026"
   const [selected, setSelected] = React.useState<string>(
     getPeriodKey(today, "monthly")
   );
 
-  // Opzioni del Select in base al periodo
   const periodOptions = React.useMemo(() => {
     if (period === "monthly") return buildMonthOptions(today);
     if (period === "quarterly") return buildQuarterOptions(today);
     return buildYearOptions(today);
   }, [period, today]);
 
-  // Quando l'utente cambia periodo: rimappa `selected` al periodo "che contiene
-  // OGGI" del nuovo tipo, così non resta una chiave incompatibile (es. "2026-04"
-  // mentre period è "yearly").
   const handlePeriodChange = (next: BudgetPeriod) => {
     setPeriod(next);
     setSelected(getPeriodKey(today, next));
   };
 
-  // Conto su cui applichiamo le modifiche di budget. In modalità Complessivo
-  // l'utente sceglie il "destinatario" delle nuove voci tra i conti disponibili.
-  // Default = conto attivo se siamo su uno specifico, altrimenti il primo conto.
-  const [editAccountId, setEditAccountId] = React.useState<string>(
-    selectedAccountId ?? store.accounts[0]?.id ?? store.defaultAccountId()
+  // Conto su cui editiamo. Può essere:
+  //  - id di un conto specifico
+  //  - null = "Complessivo" (account_id = null nei budget = vale per tutti)
+  // Default = conto attivo se siamo su uno specifico, altrimenti "Complessivo".
+  const [editAccountId, setEditAccountId] = React.useState<string | null>(
+    selectedAccountId
   );
 
   React.useEffect(() => {
-    if (selectedAccountId) {
-      setEditAccountId(selectedAccountId);
-    } else if (
-      store.accounts.length > 0 &&
-      !store.accounts.find((a) => a.id === editAccountId)
-    ) {
-      setEditAccountId(store.accounts[0].id);
-    }
-  }, [selectedAccountId, store.accounts, editAccountId]);
+    setEditAccountId(selectedAccountId);
+  }, [selectedAccountId]);
 
-  const editAccount = store.accounts.find((a) => a.id === editAccountId);
+  const editAccount = editAccountId
+    ? store.accounts.find((a) => a.id === editAccountId)
+    : null;
 
   const expenseCategories = store.categories.filter(
     (c) => c.kind === "expense"
@@ -144,7 +140,7 @@ export default function BudgetPage() {
 
   // ---- Calcoli ----------------------------------------------------------
 
-  // Speso per categoria nel periodo selezionato (filtrato per conto attivo)
+  // Speso per categoria nel periodo (filtrato per conto attivo della pagina)
   const spentByCategory = React.useMemo(() => {
     const map = new Map<string, number>();
     for (const t of store.transactions) {
@@ -157,36 +153,36 @@ export default function BudgetPage() {
     return map;
   }, [store.transactions, period, selected, selectedAccountId]);
 
-  // Budget visualizzati (somma cross-conto se Complessivo) per il periodo+kind
+  // Budget VISUALIZZATI: "diretti" (esattamente al periodo) per il filtro
+  // pagina (selectedAccountId). Quando selectedAccountId è null mostriamo
+  // l'aggregato di tutti i conti + i budget complessivi.
   const periodBudgets = React.useMemo(() => {
     const map = new Map<string, number>();
     store.budgets
-      .filter(
-        (b) =>
-          b.monthKey === selected &&
-          (b.period ?? "monthly") === period &&
-          (!selectedAccountId || b.accountId === selectedAccountId)
-      )
+      .filter((b) => {
+        if (b.monthKey !== selected) return false;
+        if ((b.period ?? "monthly") !== period) return false;
+        // Scope: se filtriamo su un conto, includiamo i budget di quel conto
+        // + i complessivi (account_id = null) che valgono per tutti.
+        if (selectedAccountId) {
+          return b.accountId === selectedAccountId || b.accountId === null;
+        }
+        return true;
+      })
       .forEach((b) =>
         map.set(b.categoryId, (map.get(b.categoryId) ?? 0) + b.amount)
       );
     return map;
   }, [store.budgets, selected, period, selectedAccountId]);
 
-  // Budget editati (solo del conto editAccountId): usato per defaultValue
-  // dell'input, sennò modificare il totale aggregato è confondente.
-  const editBudgets = React.useMemo(() => {
-    const map = new Map<string, number>();
-    store.budgets
-      .filter(
-        (b) =>
-          b.monthKey === selected &&
-          (b.period ?? "monthly") === period &&
-          b.accountId === editAccountId
-      )
-      .forEach((b) => map.set(b.categoryId, b.amount));
-    return map;
-  }, [store.budgets, selected, period, editAccountId]);
+  // Budget DIRETTI per il conto in editing — quelli che possiamo modificare
+  // dall'input. Il valore mostrato nell'input riflette ESATTAMENTE quello che
+  // c'è in DB per (period, key, editAccount). Se è 0 e c'è un budget derivato
+  // dal padre, lo mostriamo come hint sotto l'input.
+  const editDirectBudgets = React.useMemo(
+    () => getDirectBudgets(store.budgets, selected, period, editAccountId),
+    [store.budgets, selected, period, editAccountId]
+  );
 
   const totalBudget = Array.from(periodBudgets.values()).reduce(
     (s, n) => s + n,
@@ -200,26 +196,63 @@ export default function BudgetPage() {
   // ---- Mutations --------------------------------------------------------
 
   const handleSet = async (categoryId: string, raw: string) => {
-    if (!editAccountId) return;
     const amount = parseFloat(raw.replace(",", ".")) || 0;
-    if (amount <= 0) {
-      const existing = store.budgets.find(
-        (b) =>
-          b.monthKey === selected &&
-          (b.period ?? "monthly") === period &&
-          b.categoryId === categoryId &&
-          b.accountId === editAccountId
-      );
-      if (existing) {
-        await store.deleteBudget(existing.id);
+    try {
+      if (amount <= 0) {
+        // Cerca un budget esistente al livello esatto da eliminare
+        const existing = store.budgets.find(
+          (b) =>
+            b.monthKey === selected &&
+            (b.period ?? "monthly") === period &&
+            b.categoryId === categoryId &&
+            b.accountId === editAccountId
+        );
+        if (existing) {
+          await store.deleteBudget(existing.id);
+          toast.success("Budget rimosso");
+        }
+        return;
       }
-      return;
+      await store.setBudget(
+        selected,
+        categoryId,
+        amount,
+        editAccountId, // null = complessivo
+        period
+      );
+      toast.success(
+        "Budget salvato",
+        `${formatMoney(amount)} ${PERIOD_DERIVE_LABEL[period]} per "${
+          editAccount?.name ?? "Complessivo"
+        }"`
+      );
+    } catch (err) {
+      console.error("Salvataggio budget fallito:", err);
+      const msg = (err as Error)?.message ?? String(err);
+      if (isSchemaMissingError(err)) {
+        toast.error(
+          "Schema Supabase da aggiornare",
+          "Probabilmente manca la colonna period o vendors. Click sul bottone: copio lo SQL fix e apro la SQL Editor.",
+          {
+            label: "Copia SQL e apri Supabase",
+            onClick: async () => {
+              const { copied } = await applySchemaFix();
+              toast.info(
+                copied ? "SQL copiato negli appunti" : "SQL Editor aperta",
+                copied
+                  ? "Sulla tab di Supabase: Cmd+V e Run."
+                  : "Copia manualmente lo SQL se serve."
+              );
+            },
+          }
+        );
+      } else {
+        toast.error("Salvataggio non riuscito", msg);
+      }
     }
-    await store.setBudget(selected, categoryId, amount, editAccountId, period);
   };
 
   const copyFromPrevious = async () => {
-    if (!editAccountId) return;
     const prevKey = previousPeriodKey(selected, period);
     const prevBudgets = store.budgets.filter(
       (b) =>
@@ -229,22 +262,30 @@ export default function BudgetPage() {
     );
     if (prevBudgets.length === 0) {
       toast.info(
-        `Nessun budget nel ${period === "monthly" ? "mese" : period === "quarterly" ? "trimestre" : "anno"} precedente per questo conto`
+        `Nessun budget nel ${
+          period === "monthly"
+            ? "mese"
+            : period === "quarterly"
+              ? "trimestre"
+              : "anno"
+        } precedente per "${editAccount?.name ?? "Complessivo"}"`
       );
       return;
     }
-    for (const b of prevBudgets) {
-      await store.setBudget(
-        selected,
-        b.categoryId,
-        b.amount,
-        editAccountId,
-        period
-      );
+    try {
+      for (const b of prevBudgets) {
+        await store.setBudget(
+          selected,
+          b.categoryId,
+          b.amount,
+          editAccountId,
+          period
+        );
+      }
+      toast.success(`${prevBudgets.length} voci copiate dal periodo precedente`);
+    } catch (err) {
+      toast.error("Copia non riuscita", String((err as Error).message ?? err));
     }
-    toast.success(
-      `${prevBudgets.length} voci copiate dal periodo precedente`
-    );
   };
 
   const periodLabel = prettyPeriodLabel(period, selected);
@@ -277,7 +318,6 @@ export default function BudgetPage() {
         }
       />
 
-      {/* Switch periodo: Mensile / Trimestrale / Annuale */}
       <Tabs
         value={period}
         onValueChange={(v) => handlePeriodChange(v as BudgetPeriod)}
@@ -290,45 +330,66 @@ export default function BudgetPage() {
         </TabsList>
       </Tabs>
 
-      {/* Avviso modalità Complessivo: scelta conto destinazione modifiche */}
-      {!selectedAccount && store.accounts.length > 0 ? (
-        <Card className="mb-4">
-          <CardContent className="flex flex-wrap items-center gap-3 p-4 text-sm">
-            <Layers className="h-4 w-4 text-muted-foreground shrink-0" />
-            <span className="text-muted-foreground">
-              Stai vedendo i budget aggregati. Le modifiche andranno su:
-            </span>
-            <Select value={editAccountId} onValueChange={setEditAccountId}>
-              <SelectTrigger className="min-w-[180px] w-auto">
-                <SelectValue>
-                  {editAccount ? (
-                    <span className="flex items-center gap-2">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ background: editAccount.color }}
-                      />
-                      {editAccount.name}
-                    </span>
-                  ) : null}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {store.accounts.map((a) => (
-                  <SelectItem key={a.id} value={a.id}>
-                    <span className="flex items-center gap-2">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ background: a.color }}
-                      />
-                      {a.name}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </CardContent>
-        </Card>
-      ) : null}
+      {/* Selettore conto destinazione (sempre visibile, anche con un solo conto)
+          così l'utente sa sempre dove sta scrivendo i budget. La voce
+          "Complessivo (tutti i conti)" salva con account_id = null. */}
+      <Card className="mb-4">
+        <CardContent className="flex flex-wrap items-center gap-3 p-4 text-sm">
+          <Layers className="h-4 w-4 text-muted-foreground shrink-0" />
+          <span className="text-muted-foreground">
+            Stai scrivendo i budget su:
+          </span>
+          <Select
+            value={editAccountId ?? ACCOUNT_OVERALL}
+            onValueChange={(v) =>
+              setEditAccountId(v === ACCOUNT_OVERALL ? null : v)
+            }
+          >
+            <SelectTrigger className="min-w-[220px] w-auto">
+              <SelectValue>
+                {editAccountId === null ? (
+                  <span className="flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full bg-foreground/40" />
+                    Complessivo (tutti i conti)
+                  </span>
+                ) : editAccount ? (
+                  <span className="flex items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ background: editAccount.color }}
+                    />
+                    {editAccount.name}
+                  </span>
+                ) : null}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ACCOUNT_OVERALL}>
+                <span className="flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full bg-foreground/40" />
+                  Complessivo (tutti i conti)
+                </span>
+              </SelectItem>
+              {store.accounts.map((a) => (
+                <SelectItem key={a.id} value={a.id}>
+                  <span className="flex items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full"
+                      style={{ background: a.color }}
+                    />
+                    {a.name}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <span className="text-xs text-muted-foreground ml-auto">
+            {editAccountId === null
+              ? "Vale come tetto cross-conto, indipendente dal conto."
+              : "Vale solo per questo conto."}
+          </span>
+        </CardContent>
+      </Card>
 
       {/* Riepilogo numerico */}
       <div className="grid gap-3 md:grid-cols-3 mb-4">
@@ -381,7 +442,6 @@ export default function BudgetPage() {
         </Card>
       </div>
 
-      {/* Tabella categorie con input editabili */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
@@ -399,15 +459,35 @@ export default function BudgetPage() {
           ) : (
             <div className="space-y-3">
               {expenseCategories.map((c) => {
-                const budget = periodBudgets.get(c.id) ?? 0;
-                const editBudget = editBudgets.get(c.id) ?? 0;
+                const totalShownBudget = periodBudgets.get(c.id) ?? 0;
+                const directEdit = editDirectBudgets.get(c.id) ?? 0;
                 const spent = spentByCategory.get(c.id) ?? 0;
+                // Cascading: se non c'è budget DIRETTO per (period, key,
+                // editAccount), proviamo a derivarlo dal periodo padre. Per
+                // esempio: l'utente è in vista mensile ma ha solo un budget
+                // annuale → mostriamo "deriva da €X annuali → €Y/mese".
+                const derived =
+                  directEdit === 0
+                    ? getDerivedBudget(
+                        store.budgets,
+                        selected,
+                        period,
+                        c.id,
+                        editAccountId
+                      )
+                    : null;
+                const effectiveBudget =
+                  totalShownBudget > 0
+                    ? totalShownBudget
+                    : derived?.amount ?? 0;
                 const pct =
-                  budget > 0 ? Math.min(150, (spent / budget) * 100) : 0;
+                  effectiveBudget > 0
+                    ? Math.min(150, (spent / effectiveBudget) * 100)
+                    : 0;
                 const tint =
-                  budget === 0
+                  effectiveBudget === 0
                     ? "hsl(var(--muted-foreground))"
-                    : spent > budget
+                    : spent > effectiveBudget
                       ? "hsl(var(--expense))"
                       : pct > 85
                         ? "hsl(var(--warn))"
@@ -422,12 +502,25 @@ export default function BudgetPage() {
                         className="h-3 w-3 rounded-full shrink-0"
                         style={{ background: c.color ?? "currentColor" }}
                       />
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{c.name}</p>
                         <p className="text-[11px] text-muted-foreground">
                           Speso {formatMoney(spent)}
-                          {budget > 0 ? ` di ${formatMoney(budget)}` : ""}
+                          {effectiveBudget > 0
+                            ? ` di ${formatMoney(effectiveBudget)}`
+                            : ""}
                         </p>
+                        {derived && derived.amount > 0 ? (
+                          <p className="text-[10px] text-primary flex items-center gap-1 mt-0.5">
+                            <Sparkles className="h-2.5 w-2.5" />
+                            Deriva da {formatMoney(
+                              derived.sourceAmount
+                            )}{" "}
+                            {derived.derivedFrom === "yearly"
+                              ? "annuali"
+                              : "trimestrali"}
+                          </p>
+                        ) : null}
                       </div>
                     </div>
                     <div className="col-span-12 md:col-span-4">
@@ -437,22 +530,24 @@ export default function BudgetPage() {
                       <Input
                         // forza re-mount al cambio mese/conto/period così defaultValue
                         // riflette il valore corrente
-                        key={`${period}-${selected}-${editAccountId}-${editBudget}`}
+                        key={`${period}-${selected}-${editAccountId ?? "overall"}-${directEdit}`}
                         type="number"
                         inputMode="decimal"
                         step="10"
                         min="0"
-                        defaultValue={editBudget || ""}
+                        defaultValue={directEdit || ""}
                         onBlur={(e) => handleSet(c.id, e.target.value)}
-                        placeholder="0,00"
+                        placeholder={
+                          derived ? formatMoney(derived.amount) : "0,00"
+                        }
                         className="font-numeric text-right"
                       />
                     </div>
                     <div className="col-span-4 md:col-span-1 flex items-center justify-end">
-                      {budget > 0 ? (
+                      {effectiveBudget > 0 ? (
                         <Badge
                           variant={
-                            spent > budget
+                            spent > effectiveBudget
                               ? "expense"
                               : pct > 85
                                 ? "warn"

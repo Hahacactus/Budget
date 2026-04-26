@@ -37,10 +37,12 @@ import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
 import { formatDate, formatMoney, monthKey, MONTHS_IT } from "@/lib/utils";
-import type { Transaction, TransactionKind } from "@/lib/types";
+import type { Category, Transaction, TransactionKind } from "@/lib/types";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 
 type KindFilter = "all" | TransactionKind;
+// Filtro categoria: "all" / "<id>" specifica / "parent:<id>" = padre + figlie
+type CategoryFilterValue = "all" | string;
 
 export default function TransactionsPage() {
   return (
@@ -60,7 +62,17 @@ function TransactionsPageInner() {
   const [editing, setEditing] = React.useState<Transaction | null>(null);
   const [search, setSearch] = React.useState("");
   const [kindFilter, setKindFilter] = React.useState<KindFilter>("all");
-  const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
+  // Categorie: gestiamo PADRI e FIGLIE come due Select separati così
+  // l'utente può scegliere "tutti i figli del padre X" oppure "una figlia
+  // specifica". `categoryParentFilter` è "all" oppure un parent.id (top-level).
+  // `categoryChildFilter` è "all" oppure un child.id, ma è abilitato solo
+  // quando categoryParentFilter è impostato.
+  const [categoryParentFilter, setCategoryParentFilter] =
+    React.useState<CategoryFilterValue>("all");
+  const [categoryChildFilter, setCategoryChildFilter] =
+    React.useState<CategoryFilterValue>("all");
+  const [vendorFilter, setVendorFilter] = React.useState<string>("all");
+  const [yearFilter, setYearFilter] = React.useState<string>("all");
   const [monthFilter, setMonthFilter] = React.useState<string>("all");
   const [showCheckedOnly, setShowCheckedOnly] = React.useState<
     "all" | "checked" | "pending"
@@ -70,19 +82,82 @@ function TransactionsPageInner() {
     if (params.get("new") === "1") setOpen(true);
   }, [params]);
 
+  // Liste opzioni per i selettori
   const months = React.useMemo(() => {
     const set = new Set<string>();
     store.transactions.forEach((t) => set.add(monthKey(t.date)));
     return Array.from(set).sort().reverse();
   }, [store.transactions]);
 
+  const years = React.useMemo(() => {
+    const set = new Set<number>();
+    store.transactions.forEach((t) =>
+      set.add(new Date(t.date).getFullYear())
+    );
+    // Sempre presente l'anno corrente, anche se DB vuoto
+    set.add(new Date().getFullYear());
+    return Array.from(set).sort((a, b) => b - a);
+  }, [store.transactions]);
+
+  const parentCategories = React.useMemo(
+    () => store.categories.filter((c) => !c.parentId),
+    [store.categories]
+  );
+
+  const childrenOfSelectedParent = React.useMemo<Category[]>(() => {
+    if (categoryParentFilter === "all") return [];
+    return store.categories.filter((c) => c.parentId === categoryParentFilter);
+  }, [store.categories, categoryParentFilter]);
+
+  // Quando il padre cambia, resetto la figlia (sennò resta "appesa" su un id
+  // di un padre diverso che non c'entra più).
+  React.useEffect(() => {
+    setCategoryChildFilter("all");
+  }, [categoryParentFilter]);
+
+  const sortedVendors = React.useMemo(() => {
+    const list = store.vendors.slice();
+    list.sort((a, b) => {
+      if (a.isSystem && !b.isSystem) return 1;
+      if (!a.isSystem && b.isSystem) return -1;
+      return a.name.localeCompare(b.name);
+    });
+    return list;
+  }, [store.vendors]);
+
+  // Set degli id "ammessi" dal filtro categoria (padre o padre+figlia)
+  const allowedCategoryIds = React.useMemo(() => {
+    if (categoryParentFilter === "all") return null; // nessun filtro
+    if (categoryChildFilter !== "all") {
+      return new Set([categoryChildFilter]);
+    }
+    // Padre selezionato senza figlia specifica → padre + tutte le figlie
+    const ids = new Set<string>([categoryParentFilter]);
+    for (const c of store.categories) {
+      if (c.parentId === categoryParentFilter) ids.add(c.id);
+    }
+    return ids;
+  }, [categoryParentFilter, categoryChildFilter, store.categories]);
+
   const filtered = React.useMemo(() => {
     const q = search.trim().toLowerCase();
     return store.transactions
       .filter((t) => !selectedAccountId || t.accountId === selectedAccountId)
       .filter((t) => kindFilter === "all" || t.kind === kindFilter)
-      .filter(
-        (t) => categoryFilter === "all" || t.categoryId === categoryFilter
+      .filter((t) =>
+        !allowedCategoryIds
+          ? true
+          : t.categoryId
+            ? allowedCategoryIds.has(t.categoryId)
+            : false
+      )
+      .filter((t) =>
+        vendorFilter === "all" ? true : t.vendorId === vendorFilter
+      )
+      .filter((t) =>
+        yearFilter === "all"
+          ? true
+          : new Date(t.date).getFullYear().toString() === yearFilter
       )
       .filter((t) => monthFilter === "all" || monthKey(t.date) === monthFilter)
       .filter((t) =>
@@ -102,7 +177,9 @@ function TransactionsPageInner() {
     store.transactions,
     selectedAccountId,
     kindFilter,
-    categoryFilter,
+    allowedCategoryIds,
+    vendorFilter,
+    yearFilter,
     monthFilter,
     search,
     showCheckedOnly,
@@ -118,7 +195,6 @@ function TransactionsPageInner() {
     return { income, expense, balance: income - expense };
   }, [filtered]);
 
-  // Group by date for nicer rendering
   const grouped = React.useMemo(() => {
     const map = new Map<string, Transaction[]>();
     for (const t of filtered) {
@@ -134,12 +210,9 @@ function TransactionsPageInner() {
   const handleSubmit = async (values: any) => {
     try {
       if (editing) {
-        // values contiene già accountId (dal form) → preserva l'override
-        // anche in modifica, così l'utente può "spostare" un movimento di conto.
         await store.updateTransaction({ ...editing, ...values });
         toast.success("Movimento aggiornato");
       } else {
-        // accountId ora viene SEMPRE dal form (default = conto attivo o primo)
         await store.addTransaction(values);
         toast.success("Movimento aggiunto");
       }
@@ -150,11 +223,16 @@ function TransactionsPageInner() {
     }
   };
 
+  const accountById = React.useMemo(
+    () => new Map(store.accounts.map((a) => [a.id, a])),
+    [store.accounts]
+  );
+
   return (
     <div>
       <PageHeader
         title="Movimenti"
-        description={`Entrate e uscite di "${selectedLabel}", filtrabili per categoria, mese e stato.`}
+        description={`Entrate e uscite di "${selectedLabel}", filtrabili per fornitore, categoria, anno, mese e stato.`}
         accountSwitcher={<AccountSwitcher />}
         actions={
           <Button
@@ -172,8 +250,9 @@ function TransactionsPageInner() {
 
       <Card className="mb-4">
         <CardContent className="p-4 md:p-5">
+          {/* RIGA 1 — Search + tipo + stato */}
           <div className="grid gap-3 md:grid-cols-12">
-            <div className="relative md:col-span-4">
+            <div className="relative md:col-span-6">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 value={search}
@@ -182,7 +261,7 @@ function TransactionsPageInner() {
                 className="pl-9"
               />
             </div>
-            <div className="md:col-span-2">
+            <div className="md:col-span-3">
               <Select
                 value={kindFilter}
                 onValueChange={(v) => setKindFilter(v as KindFilter)}
@@ -198,24 +277,140 @@ function TransactionsPageInner() {
               </Select>
             </div>
             <div className="md:col-span-3">
+              <button
+                type="button"
+                onClick={() =>
+                  setShowCheckedOnly((s) =>
+                    s === "all" ? "pending" : s === "pending" ? "checked" : "all"
+                  )
+                }
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-input bg-card px-3 py-2 text-sm font-medium hover:bg-secondary transition-colors"
+                title="Filtra per stato"
+              >
+                {showCheckedOnly === "checked" ? (
+                  <CheckSquare className="h-4 w-4 text-income" />
+                ) : showCheckedOnly === "pending" ? (
+                  <Square className="h-4 w-4 text-warn" />
+                ) : (
+                  <ListChecks className="h-4 w-4" />
+                )}
+                {showCheckedOnly === "all"
+                  ? "Tutti gli stati"
+                  : showCheckedOnly === "checked"
+                    ? "Solo verificati"
+                    : "Solo da verificare"}
+              </button>
+            </div>
+          </div>
+
+          {/* RIGA 2 — Categoria padre + figlia + fornitore */}
+          <div className="mt-3 grid gap-3 md:grid-cols-12">
+            <div className="md:col-span-4">
               <Select
-                value={categoryFilter}
-                onValueChange={setCategoryFilter}
+                value={categoryParentFilter}
+                onValueChange={(v) => setCategoryParentFilter(v)}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Categoria" />
+                  <SelectValue placeholder="Categoria padre" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Tutte le categorie</SelectItem>
-                  {store.categories.map((c) => (
+                  {parentCategories.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
-                      {c.name}
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ background: c.color ?? "currentColor" }}
+                        />
+                        {c.name}
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-            <div className="md:col-span-2">
+            <div className="md:col-span-4">
+              <Select
+                value={categoryChildFilter}
+                onValueChange={setCategoryChildFilter}
+                disabled={
+                  categoryParentFilter === "all" ||
+                  childrenOfSelectedParent.length === 0
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue
+                    placeholder={
+                      categoryParentFilter === "all"
+                        ? "Sotto-categoria"
+                        : childrenOfSelectedParent.length === 0
+                          ? "Nessuna sotto-cat."
+                          : "Tutte le sotto-cat."
+                    }
+                  />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tutte le sotto-cat.</SelectItem>
+                  {childrenOfSelectedParent.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ background: c.color ?? "currentColor" }}
+                        />
+                        ↳ {c.name}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="md:col-span-4">
+              <Select value={vendorFilter} onValueChange={setVendorFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Fornitore" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tutti i fornitori</SelectItem>
+                  {sortedVendors.map((v) => (
+                    <SelectItem key={v.id} value={v.id}>
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ background: v.color ?? "currentColor" }}
+                        />
+                        {v.name}
+                        {v.isSystem ? (
+                          <span className="ml-1 text-[10px] text-muted-foreground">
+                            (sistema)
+                          </span>
+                        ) : null}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          {/* RIGA 3 — Anno + Mese */}
+          <div className="mt-3 grid gap-3 md:grid-cols-12">
+            <div className="md:col-span-4">
+              <Select value={yearFilter} onValueChange={setYearFilter}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Anno" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tutti gli anni</SelectItem>
+                  {years.map((y) => (
+                    <SelectItem key={y} value={String(y)}>
+                      {y}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="md:col-span-4">
               <Select value={monthFilter} onValueChange={setMonthFilter}>
                 <SelectTrigger>
                   <SelectValue placeholder="Mese" />
@@ -232,31 +427,6 @@ function TransactionsPageInner() {
                   })}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="md:col-span-1 flex">
-              <button
-                type="button"
-                onClick={() =>
-                  setShowCheckedOnly((s) =>
-                    s === "all" ? "pending" : s === "pending" ? "checked" : "all"
-                  )
-                }
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-secondary"
-                title="Filtra per stato"
-              >
-                {showCheckedOnly === "checked" ? (
-                  <CheckSquare className="h-4 w-4 text-income" />
-                ) : showCheckedOnly === "pending" ? (
-                  <Square className="h-4 w-4 text-warn" />
-                ) : (
-                  <ListChecks className="h-4 w-4" />
-                )}
-                {showCheckedOnly === "all"
-                  ? "Tutti"
-                  : showCheckedOnly === "checked"
-                    ? "Verif."
-                    : "Da ver."}
-              </button>
             </div>
           </div>
 
@@ -317,6 +487,7 @@ function TransactionsPageInner() {
                         store.categories.find((c) => c.id === t.categoryId) ??
                         undefined
                       }
+                      account={accountById.get(t.accountId)}
                       onToggle={() => store.toggleCheck(t.id)}
                       onEdit={() => {
                         setEditing(t);
@@ -362,6 +533,7 @@ function TransactionsPageInner() {
             initial={editing ?? undefined}
             categories={store.categories}
             accounts={accounts}
+            vendors={store.vendors}
             defaultAccountId={
               selectedAccountId ?? accounts[0]?.id ?? store.defaultAccountId()
             }
@@ -399,7 +571,43 @@ function TransactionsPageInner() {
                 } else {
                   toast.error("Creazione categoria fallita", msg);
                 }
-                throw err; // lascio che il popover gestisca il reset di submitting
+                throw err;
+              }
+            }}
+            onCreateVendor={async (input) => {
+              try {
+                const created = await store.addVendor(input);
+                toast.success(
+                  "Fornitore creato",
+                  `"${created.name}" aggiunto e selezionato.`
+                );
+                return created;
+              } catch (err) {
+                console.error("Creazione fornitore fallita:", err);
+                const msg = (err as Error)?.message ?? String(err);
+                if (isSchemaMissingError(err)) {
+                  toast.error(
+                    "Schema Supabase da aggiornare",
+                    "Manca la tabella vendors. Copio lo SQL e apro la SQL Editor.",
+                    {
+                      label: "Copia SQL e apri Supabase",
+                      onClick: async () => {
+                        const { copied } = await applySchemaFix();
+                        toast.info(
+                          copied
+                            ? "SQL copiato negli appunti"
+                            : "SQL Editor aperta",
+                          copied
+                            ? "Sulla tab di Supabase: Cmd+V e Run."
+                            : "Copia manualmente lo SQL se serve."
+                        );
+                      },
+                    }
+                  );
+                } else {
+                  toast.error("Creazione fornitore fallita", msg);
+                }
+                throw err;
               }
             }}
             onCancel={() => {

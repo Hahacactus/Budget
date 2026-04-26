@@ -1,7 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { TrendingDown, TrendingUp, AlertTriangle, Download } from "lucide-react";
+import {
+  TrendingDown,
+  TrendingUp,
+  AlertTriangle,
+  Download,
+  ChevronDown,
+  ChevronRight,
+  Store as StoreIcon,
+  Sparkles,
+} from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccountSwitcher } from "@/components/layout/account-switcher";
 import { Button } from "@/components/ui/button";
@@ -28,11 +37,17 @@ import { useAccount } from "@/lib/account-context";
 import {
   getBudgetVsActual,
   getCategoryBreakdown,
+  getCategoryBreakdownByPeriod,
+  getCategoryHierarchyByPeriod,
   getMonthSummary,
+  getVendorBreakdownByPeriod,
   getYearMonthly,
   getYearSummary,
+  prettyPeriodLabel,
+  type CategoryHierarchyNode,
 } from "@/lib/analytics";
 import { MONTHS_IT, formatMoney, monthKey } from "@/lib/utils";
+import type { BudgetPeriod } from "@/lib/types";
 
 export default function ReportsPage() {
   const store = useStore();
@@ -43,7 +58,7 @@ export default function ReportsPage() {
   const [year, setYear] = React.useState<number>(today.getFullYear());
   const [month, setMonth] = React.useState<string>(monthKey(today));
 
-  // Stato per il tab "Confronto": due selettori indipendenti per mesi e anni.
+  // ----- Confronto -----
   const previousMonthKey = React.useMemo(() => {
     const d = new Date(today.getFullYear(), today.getMonth() - 1, 1);
     return monthKey(d);
@@ -58,12 +73,31 @@ export default function ReportsPage() {
     "income" | "expense" | "balance"
   >("expense");
 
+  // ----- Budget vs Reale: ora con period selezionabile -----
+  const [budgetPeriod, setBudgetPeriod] =
+    React.useState<BudgetPeriod>("monthly");
+  // Chiave del periodo per il tab budget — sincronizzata di default con
+  // month/year ma editabile separatamente per non incasinare la vista mensile.
+  const [budgetKey, setBudgetKey] = React.useState<string>(monthKey(today));
+
+  // Quando cambia period nel tab budget, riallineo la chiave al periodo
+  // "che contiene oggi" del nuovo tipo (es. "2026-04" → "2026-Q2" o "2026").
+  const handleBudgetPeriodChange = (next: BudgetPeriod) => {
+    setBudgetPeriod(next);
+    if (next === "monthly") setBudgetKey(monthKey(today));
+    else if (next === "quarterly") {
+      const q = Math.ceil((today.getMonth() + 1) / 3);
+      setBudgetKey(`${today.getFullYear()}-Q${q}`);
+    } else setBudgetKey(String(today.getFullYear()));
+  };
+
   const handleExport = () => {
     try {
       exportWorkbook(
         {
           accounts: store.accounts,
           categories: store.categories,
+          vendors: store.vendors,
           transactions: store.transactions,
           budgets: store.budgets,
         },
@@ -75,8 +109,12 @@ export default function ReportsPage() {
     }
   };
 
-  const yearly = getYearMonthly(store.transactions, year, selectedAccountId);
-  const monthSummary = getMonthSummary(store.transactions, month, selectedAccountId);
+  // ===== DATI MENSILI =====
+  const monthSummary = getMonthSummary(
+    store.transactions,
+    month,
+    selectedAccountId
+  );
   const expenseBreakdown = getCategoryBreakdown(
     store.transactions,
     store.categories,
@@ -91,14 +129,33 @@ export default function ReportsPage() {
     "income",
     selectedAccountId
   );
-  const budgetVsActual = getBudgetVsActual(
+  const monthlyHierarchyExpense = getCategoryHierarchyByPeriod(
     store.transactions,
     store.categories,
-    store.budgets,
+    "monthly",
     month,
+    "expense",
+    selectedAccountId
+  );
+  const monthlyHierarchyIncome = getCategoryHierarchyByPeriod(
+    store.transactions,
+    store.categories,
+    "monthly",
+    month,
+    "income",
+    selectedAccountId
+  );
+  const monthlyVendors = getVendorBreakdownByPeriod(
+    store.transactions,
+    store.vendors,
+    "monthly",
+    month,
+    "expense",
     selectedAccountId
   );
 
+  // ===== DATI ANNUALI =====
+  const yearly = getYearMonthly(store.transactions, year, selectedAccountId);
   const yearTotals = yearly.reduce(
     (acc, m) => ({
       income: acc.income + m.income,
@@ -106,9 +163,49 @@ export default function ReportsPage() {
     }),
     { income: 0, expense: 0 }
   );
+  const yearKey = String(year);
+  const yearExpenseDonut = getCategoryBreakdownByPeriod(
+    store.transactions,
+    store.categories,
+    "yearly",
+    yearKey,
+    "expense",
+    selectedAccountId
+  );
+  const yearIncomeDonut = getCategoryBreakdownByPeriod(
+    store.transactions,
+    store.categories,
+    "yearly",
+    yearKey,
+    "income",
+    selectedAccountId
+  );
+  const yearHierarchyExpense = getCategoryHierarchyByPeriod(
+    store.transactions,
+    store.categories,
+    "yearly",
+    yearKey,
+    "expense",
+    selectedAccountId
+  );
+  const yearHierarchyIncome = getCategoryHierarchyByPeriod(
+    store.transactions,
+    store.categories,
+    "yearly",
+    yearKey,
+    "income",
+    selectedAccountId
+  );
+  const yearVendors = getVendorBreakdownByPeriod(
+    store.transactions,
+    store.vendors,
+    "yearly",
+    yearKey,
+    "expense",
+    selectedAccountId
+  );
 
-  // ----- Dati per il tab "Confronto" -----
-  // Mesi: due MonthSummary affiancati
+  // ----- Confronto data -----
   const cmpMonthAData = getMonthSummary(
     store.transactions,
     cmpMonthA,
@@ -120,24 +217,11 @@ export default function ReportsPage() {
     selectedAccountId
   );
   const monthsBars = [
-    {
-      metric: "Entrate",
-      A: cmpMonthAData.income,
-      B: cmpMonthBData.income,
-    },
-    {
-      metric: "Uscite",
-      A: cmpMonthAData.expense,
-      B: cmpMonthBData.expense,
-    },
-    {
-      metric: "Saldo",
-      A: cmpMonthAData.balance,
-      B: cmpMonthBData.balance,
-    },
+    { metric: "Entrate", A: cmpMonthAData.income, B: cmpMonthBData.income },
+    { metric: "Uscite", A: cmpMonthAData.expense, B: cmpMonthBData.expense },
+    { metric: "Saldo", A: cmpMonthAData.balance, B: cmpMonthBData.balance },
   ];
 
-  // Anni: array di 12 mesi per ciascuno + totali
   const cmpYearAData = getYearMonthly(
     store.transactions,
     cmpYearA,
@@ -176,10 +260,23 @@ export default function ReportsPage() {
     },
   ];
 
+  // ----- Budget vs Reale data -----
+  const budgetVsActual = getBudgetVsActual(
+    store.transactions,
+    store.categories,
+    store.budgets,
+    budgetKey,
+    selectedAccountId,
+    budgetPeriod
+  );
+  const overBudget = budgetVsActual.filter((b) => b.ratio > 1);
+  const closeToLimit = budgetVsActual.filter(
+    (b) => b.ratio <= 1 && b.ratio > 0.85
+  );
+
+  // Opzioni dei selettori
   const months = React.useMemo(() => {
     const set = new Set<string>([monthKey(today)]);
-    // Sempre presenti: ultimi 24 mesi così il selettore "mese precedente"
-    // è sempre cliccabile anche su DB vuoto.
     for (let i = -24; i <= 0; i++) {
       const d = new Date(today.getFullYear(), today.getMonth() + i, 1);
       set.add(monthKey(d));
@@ -189,24 +286,31 @@ export default function ReportsPage() {
   }, [store.transactions, today]);
 
   const years = React.useMemo(() => {
-    // Sempre presenti: anno corrente + anno prossimo. Quando arriva il 2027
-    // ci sarà automaticamente. Più tutti gli anni con movimenti.
     const cur = today.getFullYear();
     const set = new Set<number>([cur, cur + 1]);
     store.transactions.forEach((t) => set.add(new Date(t.date).getFullYear()));
     return Array.from(set).sort((a, b) => b - a);
   }, [store.transactions, today]);
 
-  const overBudget = budgetVsActual.filter((b) => b.ratio > 1);
-  const closeToLimit = budgetVsActual.filter(
-    (b) => b.ratio <= 1 && b.ratio > 0.85
-  );
+  // Opzioni per il selettore Budget vs Reale (dipende dal periodo)
+  const budgetKeyOptions = React.useMemo(() => {
+    if (budgetPeriod === "monthly") return months;
+    if (budgetPeriod === "yearly") return years.map(String);
+    // Quarterly: gli ultimi 12 trimestri
+    const set = new Set<string>();
+    for (let i = -16; i <= 4; i++) {
+      const d = new Date(today.getFullYear(), today.getMonth() + i * 3, 1);
+      const q = Math.ceil((d.getMonth() + 1) / 3);
+      set.add(`${d.getFullYear()}-Q${q}`);
+    }
+    return Array.from(set).sort((a, b) => (a < b ? 1 : -1));
+  }, [budgetPeriod, months, years, today]);
 
   return (
     <div>
       <PageHeader
         title="Report e analisi"
-        description={`Confronta i mesi e gli scostamenti dal budget — ${selectedLabel}.`}
+        description={`Analisi dettagliata di entrate, uscite e budget per ${selectedLabel}.`}
         accountSwitcher={<AccountSwitcher />}
         actions={
           <Button variant="outline" onClick={handleExport}>
@@ -224,7 +328,7 @@ export default function ReportsPage() {
           <TabsTrigger value="budget">Budget vs Reale</TabsTrigger>
         </TabsList>
 
-        {/* MONTHLY */}
+        {/* ============ MENSILE ============ */}
         <TabsContent value="month">
           <div className="mb-4 flex items-center gap-2">
             <span className="text-sm text-muted-foreground">Mese:</span>
@@ -309,32 +413,70 @@ export default function ReportsPage() {
             </Card>
           </div>
 
+          {/* Drill-down padre → figlie con menu a tendina */}
+          <div className="grid gap-4 lg:grid-cols-2 mt-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Uscite per categoria — dettaglio</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <CategoryHierarchyList
+                  data={monthlyHierarchyExpense.hierarchy}
+                  uncategorized={monthlyHierarchyExpense.uncategorizedAmount}
+                  total={monthlyHierarchyExpense.totalAmount}
+                  emptyText="Nessuna spesa per questo mese"
+                  tone="expense"
+                />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Entrate per categoria — dettaglio</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <CategoryHierarchyList
+                  data={monthlyHierarchyIncome.hierarchy}
+                  uncategorized={monthlyHierarchyIncome.uncategorizedAmount}
+                  total={monthlyHierarchyIncome.totalAmount}
+                  emptyText="Nessuna entrata per questo mese"
+                  tone="income"
+                />
+              </CardContent>
+            </Card>
+          </div>
+
           <Card className="mt-4">
             <CardHeader>
-              <CardTitle>Top categorie di spesa</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <StoreIcon className="h-4 w-4" />
+                Top fornitori del mese
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              {expenseBreakdown.length === 0 ? (
+              {monthlyVendors.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  Nessuna spesa per questo mese.
+                  Nessun fornitore con spese in questo mese.
                 </p>
               ) : (
                 <ul className="space-y-3">
-                  {expenseBreakdown.slice(0, 8).map((b) => (
-                    <li key={b.categoryId ?? "none"} className="space-y-1">
+                  {monthlyVendors.slice(0, 8).map((v) => (
+                    <li key={v.vendorId} className="space-y-1">
                       <div className="flex items-center justify-between text-sm">
                         <span className="flex items-center gap-2">
                           <span
                             className="h-2 w-2 rounded-full"
-                            style={{ background: b.color }}
+                            style={{ background: v.color }}
                           />
-                          <span className="font-medium">{b.name}</span>
+                          <span className="font-medium">{v.name}</span>
+                          <Badge variant="outline" className="text-[10px]">
+                            {v.count} mov.
+                          </Badge>
                         </span>
                         <span className="font-numeric font-medium">
-                          {formatMoney(b.amount)}
+                          {formatMoney(v.amount)}
                         </span>
                       </div>
-                      <Progress value={b.share * 100} tint={b.color} />
+                      <Progress value={v.share * 100} tint={v.color} />
                     </li>
                   ))}
                 </ul>
@@ -343,7 +485,7 @@ export default function ReportsPage() {
           </Card>
         </TabsContent>
 
-        {/* YEARLY */}
+        {/* ============ ANNUALE ============ */}
         <TabsContent value="year">
           <div className="mb-4 flex items-center gap-2">
             <span className="text-sm text-muted-foreground">Anno:</span>
@@ -364,6 +506,7 @@ export default function ReportsPage() {
             </Select>
           </div>
 
+          {/* Andamento + totali */}
           <div className="grid gap-4 lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <CardHeader>
@@ -398,53 +541,142 @@ export default function ReportsPage() {
                     {formatMoney(yearTotals.income - yearTotals.expense)}
                   </p>
                 </div>
+                <p className="text-xs text-muted-foreground">
+                  Tasso di risparmio annuo:{" "}
+                  <span className="font-medium text-foreground">
+                    {yearTotals.income > 0
+                      ? `${(((yearTotals.income - yearTotals.expense) / yearTotals.income) * 100).toFixed(1)}%`
+                      : "—"}
+                  </span>
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Spesa media mensile:{" "}
+                  <span className="font-medium text-foreground">
+                    {formatMoney(yearTotals.expense / 12)}
+                  </span>
+                </p>
               </CardContent>
             </Card>
           </div>
 
+          {/* Donut spese + entrate annuali */}
+          <div className="grid gap-4 lg:grid-cols-2 mt-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Uscite per categoria — {year}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <CategoryDonut
+                  data={yearExpenseDonut}
+                  centerLabel="Uscite"
+                  centerValue={yearTotals.expense}
+                />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Entrate per categoria — {year}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <CategoryDonut
+                  data={yearIncomeDonut}
+                  centerLabel="Entrate"
+                  centerValue={yearTotals.income}
+                />
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Drill-down padre → figlie ANNUALE */}
+          <div className="grid gap-4 lg:grid-cols-2 mt-4">
+            <Card>
+              <CardHeader>
+                <CardTitle>Uscite per categoria — dettaglio {year}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <CategoryHierarchyList
+                  data={yearHierarchyExpense.hierarchy}
+                  uncategorized={yearHierarchyExpense.uncategorizedAmount}
+                  total={yearHierarchyExpense.totalAmount}
+                  emptyText="Nessuna spesa nel {year}"
+                  tone="expense"
+                />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Entrate per categoria — dettaglio {year}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <CategoryHierarchyList
+                  data={yearHierarchyIncome.hierarchy}
+                  uncategorized={yearHierarchyIncome.uncategorizedAmount}
+                  total={yearHierarchyIncome.totalAmount}
+                  emptyText="Nessuna entrata nel {year}"
+                  tone="income"
+                />
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Top fornitori annuale */}
+          <Card className="mt-4">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <StoreIcon className="h-4 w-4" />
+                Top fornitori — {year}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {yearVendors.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Nessun fornitore con spese in questo anno.
+                </p>
+              ) : (
+                <ul className="space-y-3">
+                  {yearVendors.slice(0, 12).map((v) => (
+                    <li key={v.vendorId} className="space-y-1">
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="flex items-center gap-2">
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ background: v.color }}
+                          />
+                          <span className="font-medium">{v.name}</span>
+                          <Badge variant="outline" className="text-[10px]">
+                            {v.count} mov.
+                          </Badge>
+                        </span>
+                        <span className="font-numeric font-medium">
+                          {formatMoney(v.amount)}
+                        </span>
+                      </div>
+                      <Progress value={v.share * 100} tint={v.color} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Dettaglio mese-per-mese ESPANDIBILE */}
           <Card className="mt-4">
             <CardHeader>
               <CardTitle>Dettaglio mese per mese</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto -mx-2">
-                <table className="w-full min-w-[520px] text-sm">
-                  <thead>
-                    <tr className="text-left text-xs uppercase tracking-wider text-muted-foreground">
-                      <th className="px-3 py-2 font-medium">Mese</th>
-                      <th className="px-3 py-2 font-medium text-right">Entrate</th>
-                      <th className="px-3 py-2 font-medium text-right">Uscite</th>
-                      <th className="px-3 py-2 font-medium text-right">Saldo</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {yearly.map((m) => (
-                      <tr key={m.monthKey} className="border-t border-border/60">
-                        <td className="px-3 py-2.5 font-medium">{m.label}</td>
-                        <td className="px-3 py-2.5 text-right font-numeric text-income">
-                          {m.income ? formatMoney(m.income) : "—"}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-numeric text-expense">
-                          {m.expense ? formatMoney(m.expense) : "—"}
-                        </td>
-                        <td
-                          className={`px-3 py-2.5 text-right font-numeric font-medium ${m.balance >= 0 ? "text-income" : "text-expense"}`}
-                        >
-                          {m.income + m.expense ? formatMoney(m.balance) : "—"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <YearMonthsExpandable
+                year={year}
+                yearly={yearly}
+                accountId={selectedAccountId}
+              />
             </CardContent>
           </Card>
         </TabsContent>
 
-        {/* CONFRONTO */}
+        {/* ============ CONFRONTO ============ */}
         <TabsContent value="compare">
           <div className="space-y-6">
-            {/* ----- Confronto MESI ----- */}
             <div>
               <div className="mb-3 flex flex-wrap items-center gap-3">
                 <span className="text-sm text-muted-foreground">
@@ -524,7 +756,6 @@ export default function ReportsPage() {
               </Card>
             </div>
 
-            {/* ----- Confronto ANNI ----- */}
             <div>
               <div className="mb-3 flex flex-wrap items-center gap-3">
                 <span className="text-sm text-muted-foreground">
@@ -649,23 +880,32 @@ export default function ReportsPage() {
           </div>
         </TabsContent>
 
-        {/* BUDGET */}
+        {/* ============ BUDGET vs REALE ============ */}
         <TabsContent value="budget">
-          <div className="mb-4 flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">Mese:</span>
-            <Select value={month} onValueChange={setMonth}>
+          <div className="mb-4 flex flex-wrap items-center gap-3">
+            <Tabs
+              value={budgetPeriod}
+              onValueChange={(v) =>
+                handleBudgetPeriodChange(v as BudgetPeriod)
+              }
+            >
+              <TabsList>
+                <TabsTrigger value="monthly">Mensile</TabsTrigger>
+                <TabsTrigger value="quarterly">Trimestrale</TabsTrigger>
+                <TabsTrigger value="yearly">Annuale</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <span className="text-sm text-muted-foreground">Periodo:</span>
+            <Select value={budgetKey} onValueChange={setBudgetKey}>
               <SelectTrigger className="max-w-[200px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {months.map((m) => {
-                  const [y, mm] = m.split("-");
-                  return (
-                    <SelectItem key={m} value={m}>
-                      {MONTHS_IT[Number(mm) - 1]} {y}
-                    </SelectItem>
-                  );
-                })}
+                {budgetKeyOptions.map((k) => (
+                  <SelectItem key={k} value={k}>
+                    {prettyPeriodLabel(budgetPeriod, k)}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -675,7 +915,7 @@ export default function ReportsPage() {
               <CardContent className="p-8 text-center">
                 <AlertTriangle className="mx-auto h-8 w-8 text-warn" />
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Nessun budget impostato per questo mese. Vai nella sezione
+                  Nessun budget impostato per questo periodo. Vai nella sezione
                   Budget per pianificare le spese per categoria.
                 </p>
               </CardContent>
@@ -704,6 +944,12 @@ export default function ReportsPage() {
                                 style={{ background: b.color }}
                               />
                               {b.name}
+                              {b.derivedFrom ? (
+                                <Sparkles
+                                  className="h-3 w-3 text-primary"
+                                  aria-label={`Deriva da budget ${b.derivedFrom}`}
+                                />
+                              ) : null}
                             </span>
                             <Badge variant="expense">
                               +{formatMoney(b.delta)}
@@ -735,6 +981,12 @@ export default function ReportsPage() {
                                 style={{ background: b.color }}
                               />
                               {b.name}
+                              {b.derivedFrom ? (
+                                <Sparkles
+                                  className="h-3 w-3 text-primary"
+                                  aria-label={`Deriva da budget ${b.derivedFrom}`}
+                                />
+                              ) : null}
                             </span>
                             <Badge variant="warn">
                               {Math.round(b.ratio * 100)}%
@@ -763,11 +1015,414 @@ export default function ReportsPage() {
   );
 }
 
-// -----------------------------------------------------------------------------
-// DeltaCard: due valori a confronto + delta numerico e percentuale.
-// `betterIfHigher` controlla la colorazione del delta: per le uscite, un delta
-// negativo è "buono" (verde) → betterIfHigher=false.
-// -----------------------------------------------------------------------------
+// =============================================================================
+// CategoryHierarchyList — lista padri espandibili → figlie
+// =============================================================================
+
+function CategoryHierarchyList({
+  data,
+  uncategorized,
+  total,
+  emptyText,
+  tone,
+}: {
+  data: CategoryHierarchyNode[];
+  uncategorized: number;
+  total: number;
+  emptyText: string;
+  tone: "income" | "expense";
+}) {
+  const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
+
+  const toggle = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  if (data.length === 0 && uncategorized === 0) {
+    return <p className="text-sm text-muted-foreground">{emptyText}</p>;
+  }
+
+  return (
+    <ul className="space-y-2">
+      {data.map((node) => {
+        const isOpen = expanded.has(node.parent.id);
+        const hasChildren = node.children.length > 0;
+        return (
+          <li
+            key={node.parent.id}
+            className="rounded-xl border border-border/60 overflow-hidden"
+          >
+            {/* RIGA PADRE */}
+            <button
+              type="button"
+              onClick={() => hasChildren && toggle(node.parent.id)}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 text-left ${hasChildren ? "hover:bg-secondary/50 cursor-pointer" : "cursor-default"} transition-colors`}
+              aria-expanded={hasChildren ? isOpen : undefined}
+              disabled={!hasChildren}
+            >
+              {hasChildren ? (
+                isOpen ? (
+                  <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+                ) : (
+                  <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                )
+              ) : (
+                <span className="w-4 shrink-0" />
+              )}
+              <span
+                className="h-2.5 w-2.5 rounded-full shrink-0"
+                style={{ background: node.parentColor }}
+              />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium text-sm truncate">
+                    {node.parent.name}
+                  </span>
+                  {hasChildren ? (
+                    <Badge variant="outline" className="text-[10px]">
+                      {node.children.length}{" "}
+                      {node.children.length === 1
+                        ? "sotto-cat."
+                        : "sotto-cat."}
+                    </Badge>
+                  ) : null}
+                </div>
+                <Progress
+                  value={node.share * 100}
+                  tint={node.parentColor}
+                  className="mt-1.5"
+                />
+              </div>
+              <div className="text-right shrink-0">
+                <p
+                  className={`font-numeric font-semibold text-sm ${tone === "income" ? "text-income" : "text-expense"}`}
+                >
+                  {formatMoney(node.totalAmount)}
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  {(node.share * 100).toFixed(1)}% del totale
+                </p>
+              </div>
+            </button>
+
+            {/* RIGHE FIGLIE — visibili solo se espanso */}
+            {hasChildren && isOpen ? (
+              <div className="border-t border-border/60 bg-secondary/30 divide-y divide-border/40">
+                {/* Spese imputate direttamente al padre */}
+                {node.directAmount > 0 ? (
+                  <div className="flex items-center gap-3 px-3 py-2 pl-10">
+                    <span className="h-1.5 w-1.5 rounded-full bg-foreground/40 shrink-0" />
+                    <span className="text-xs flex-1 italic text-muted-foreground">
+                      Direttamente sul padre
+                    </span>
+                    <span className="text-xs font-numeric">
+                      {formatMoney(node.directAmount)}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground w-12 text-right">
+                      {((node.directAmount / node.totalAmount) * 100).toFixed(0)}%
+                    </span>
+                  </div>
+                ) : null}
+                {node.children.map((child) => (
+                  <div
+                    key={child.category.id}
+                    className="flex items-center gap-3 px-3 py-2 pl-10"
+                  >
+                    <span
+                      className="h-1.5 w-1.5 rounded-full shrink-0"
+                      style={{
+                        background: child.category.color ?? "currentColor",
+                      }}
+                    />
+                    <span className="text-xs flex-1 truncate">
+                      ↳ {child.category.name}
+                    </span>
+                    <span className="text-xs font-numeric font-medium">
+                      {formatMoney(child.amount)}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground w-12 text-right">
+                      {((child.amount / node.totalAmount) * 100).toFixed(0)}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </li>
+        );
+      })}
+      {uncategorized > 0 ? (
+        <li className="rounded-xl border border-dashed border-border/60 px-3 py-2.5">
+          <div className="flex items-center gap-3">
+            <span className="w-4 shrink-0" />
+            <span className="h-2.5 w-2.5 rounded-full bg-foreground/30 shrink-0" />
+            <span className="font-medium text-sm flex-1 italic text-muted-foreground">
+              Senza categoria
+            </span>
+            <span
+              className={`font-numeric font-semibold text-sm ${tone === "income" ? "text-income" : "text-expense"}`}
+            >
+              {formatMoney(uncategorized)}
+            </span>
+          </div>
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
+// =============================================================================
+// YearMonthsExpandable — riga mese che si espande mostrando le top categorie
+// =============================================================================
+
+function YearMonthsExpandable({
+  year,
+  yearly,
+  accountId,
+}: {
+  year: number;
+  yearly: ReturnType<typeof getYearMonthly>;
+  accountId: string | null;
+}) {
+  const store = useStore();
+  const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
+
+  const toggle = (key: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  return (
+    <div className="space-y-2">
+      {yearly.map((m) => {
+        const isOpen = expanded.has(m.monthKey);
+        const hasActivity = m.income + m.expense > 0;
+        return (
+          <div
+            key={m.monthKey}
+            className="rounded-xl border border-border/60 overflow-hidden"
+          >
+            <button
+              type="button"
+              onClick={() => hasActivity && toggle(m.monthKey)}
+              disabled={!hasActivity}
+              className={`w-full grid grid-cols-12 gap-3 items-center px-3 py-2.5 text-left ${hasActivity ? "hover:bg-secondary/50 cursor-pointer" : "cursor-default opacity-60"} transition-colors`}
+              aria-expanded={hasActivity ? isOpen : undefined}
+            >
+              <span className="col-span-1 flex items-center justify-center">
+                {hasActivity ? (
+                  isOpen ? (
+                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                  ) : (
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  )
+                ) : null}
+              </span>
+              <span className="col-span-3 font-medium text-sm">{m.label}</span>
+              <span className="col-span-3 text-right font-numeric text-income text-sm">
+                {m.income ? formatMoney(m.income) : "—"}
+              </span>
+              <span className="col-span-3 text-right font-numeric text-expense text-sm">
+                {m.expense ? formatMoney(m.expense) : "—"}
+              </span>
+              <span
+                className={`col-span-2 text-right font-numeric font-semibold text-sm ${m.balance >= 0 ? "text-income" : "text-expense"}`}
+              >
+                {hasActivity ? formatMoney(m.balance) : "—"}
+              </span>
+            </button>
+            {isOpen ? (
+              <div className="border-t border-border/60 bg-secondary/30 p-3 space-y-3">
+                <MonthDetailCategories
+                  monthKey={m.monthKey}
+                  accountId={accountId}
+                />
+                <MonthDetailVendors
+                  monthKey={m.monthKey}
+                  accountId={accountId}
+                />
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+      {/* Header tabella sopra la lista (sticky-style nella mente) */}
+      <div className="grid grid-cols-12 gap-3 px-3 py-1 text-[10px] uppercase tracking-wider text-muted-foreground border-t border-border/60 mt-2">
+        <span className="col-span-1" />
+        <span className="col-span-3">Mese</span>
+        <span className="col-span-3 text-right">Entrate</span>
+        <span className="col-span-3 text-right">Uscite</span>
+        <span className="col-span-2 text-right">Saldo</span>
+      </div>
+      <div className="grid grid-cols-12 gap-3 px-3 py-2 text-sm border-t border-border/60 font-semibold">
+        <span className="col-span-1" />
+        <span className="col-span-3">Totale {year}</span>
+        <span className="col-span-3 text-right font-numeric text-income">
+          {formatMoney(yearly.reduce((s, m) => s + m.income, 0))}
+        </span>
+        <span className="col-span-3 text-right font-numeric text-expense">
+          {formatMoney(yearly.reduce((s, m) => s + m.expense, 0))}
+        </span>
+        <span
+          className={`col-span-2 text-right font-numeric ${
+            yearly.reduce((s, m) => s + m.balance, 0) >= 0
+              ? "text-income"
+              : "text-expense"
+          }`}
+        >
+          {formatMoney(yearly.reduce((s, m) => s + m.balance, 0))}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function MonthDetailCategories({
+  monthKey: key,
+  accountId,
+}: {
+  monthKey: string;
+  accountId: string | null;
+}) {
+  const store = useStore();
+  const expenses = getCategoryBreakdown(
+    store.transactions,
+    store.categories,
+    key,
+    "expense",
+    accountId
+  ).slice(0, 6);
+  const incomes = getCategoryBreakdown(
+    store.transactions,
+    store.categories,
+    key,
+    "income",
+    accountId
+  ).slice(0, 4);
+
+  if (expenses.length === 0 && incomes.length === 0) {
+    return (
+      <p className="text-xs text-muted-foreground italic">
+        Nessuna attività in questo mese.
+      </p>
+    );
+  }
+
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      {expenses.length > 0 ? (
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-expense mb-1.5">
+            Top uscite
+          </p>
+          <ul className="space-y-1">
+            {expenses.map((e) => (
+              <li
+                key={e.categoryId ?? "none"}
+                className="flex items-center gap-2 text-xs"
+              >
+                <span
+                  className="h-1.5 w-1.5 rounded-full shrink-0"
+                  style={{ background: e.color }}
+                />
+                <span className="flex-1 truncate">{e.name}</span>
+                <span className="font-numeric font-medium">
+                  {formatMoney(e.amount)}
+                </span>
+                <span className="text-[10px] text-muted-foreground w-9 text-right">
+                  {(e.share * 100).toFixed(0)}%
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {incomes.length > 0 ? (
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-income mb-1.5">
+            Entrate
+          </p>
+          <ul className="space-y-1">
+            {incomes.map((e) => (
+              <li
+                key={e.categoryId ?? "none"}
+                className="flex items-center gap-2 text-xs"
+              >
+                <span
+                  className="h-1.5 w-1.5 rounded-full shrink-0"
+                  style={{ background: e.color }}
+                />
+                <span className="flex-1 truncate">{e.name}</span>
+                <span className="font-numeric font-medium">
+                  {formatMoney(e.amount)}
+                </span>
+                <span className="text-[10px] text-muted-foreground w-9 text-right">
+                  {(e.share * 100).toFixed(0)}%
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function MonthDetailVendors({
+  monthKey: key,
+  accountId,
+}: {
+  monthKey: string;
+  accountId: string | null;
+}) {
+  const store = useStore();
+  const vendors = getVendorBreakdownByPeriod(
+    store.transactions,
+    store.vendors,
+    "monthly",
+    key,
+    "expense",
+    accountId
+  ).slice(0, 5);
+
+  if (vendors.length === 0) return null;
+
+  return (
+    <div>
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">
+        Top fornitori del mese
+      </p>
+      <ul className="space-y-1">
+        {vendors.map((v) => (
+          <li key={v.vendorId} className="flex items-center gap-2 text-xs">
+            <span
+              className="h-1.5 w-1.5 rounded-full shrink-0"
+              style={{ background: v.color }}
+            />
+            <span className="flex-1 truncate">{v.name}</span>
+            <Badge variant="outline" className="text-[9px] py-0">
+              {v.count}×
+            </Badge>
+            <span className="font-numeric font-medium">
+              {formatMoney(v.amount)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// =============================================================================
+// DeltaCard / Row helpers (invariati)
+// =============================================================================
+
 function DeltaCard({
   label,
   a,

@@ -10,6 +10,8 @@ import {
   FileSpreadsheet,
   Download,
   ShieldCheck,
+  Wand2,
+  ArrowRight,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,6 +23,7 @@ import { useToast } from "@/components/ui/toaster";
 import {
   parseStrictFile,
   validateStrictRows,
+  applyRowSuggestion,
   downloadTemplate,
   REQUIRED_HEADERS,
   OPTIONAL_HEADERS,
@@ -39,17 +42,14 @@ export default function ImportPage() {
   const [missingHeaders, setMissingHeaders] = React.useState<string[]>([]);
   const [importing, setImporting] = React.useState(false);
 
-  // Set di fornitori già visti nelle transactions, per validare "no nuovi
-  // fornitori". Calcolato sulle transazioni correnti del DB.
-  const knownVendors = React.useMemo(() => {
-    const set = new Set<string>();
-    for (const t of store.transactions) {
-      if (t.vendor && t.vendor.trim()) {
-        set.add(t.vendor.toLowerCase().trim());
-      }
-    }
-    return set;
-  }, [store.transactions]);
+  const validateOpts = React.useMemo(
+    () => ({
+      accounts: store.accounts,
+      categories: store.categories,
+      vendors: store.vendors,
+    }),
+    [store.accounts, store.categories, store.vendors]
+  );
 
   const onPickFile = async (file: File) => {
     try {
@@ -74,17 +74,15 @@ export default function ImportPage() {
       setMissingHeaders([]);
       const validated = validateStrictRows({
         rows: parsed.rows,
-        accounts: store.accounts,
-        categories: store.categories,
-        knownVendors,
+        ...validateOpts,
       });
       setValidatedRows(validated);
       const ok = validated.filter((r) => r.errors.length === 0).length;
       const ko = validated.length - ok;
       if (ko > 0) {
-        toast.error(
-          `${ko} righe con errori`,
-          `${ok} valide. Risolvi gli errori prima di importare.`
+        toast.info(
+          `${ok} righe valide, ${ko} con errori`,
+          "Puoi importare solo le valide oppure correggere quelle con errori (suggerimenti su ogni riga)."
         );
       } else {
         toast.success(
@@ -97,26 +95,86 @@ export default function ImportPage() {
     }
   };
 
-  const handleImport = async () => {
+  // Autocorrezione singola riga + campo: applica il suggerimento e rivalida.
+  const handleApplyOne = (
+    rowIndex: number,
+    field: "Conto" | "Categoria" | "Fornitore"
+  ) => {
     if (!validatedRows) return;
-    const errs = validatedRows.filter((r) => r.errors.length > 0);
-    if (errs.length > 0) {
-      toast.error(
-        `${errs.length} righe con errori`,
-        "Sistema gli errori prima di importare. L'import strict NON crea nuove categorie/conti/fornitori."
+    const idx = validatedRows.findIndex((r) => r.rowIndex === rowIndex);
+    if (idx < 0) return;
+    const old = validatedRows[idx];
+    const updated = applyRowSuggestion(old, field, {
+      rows: [old],
+      ...validateOpts,
+    });
+    const next = validatedRows.slice();
+    next[idx] = updated;
+    setValidatedRows(next);
+  };
+
+  // Autocorrezione bulk: applica TUTTI i suggerimenti disponibili in una volta.
+  // Utile quando l'utente ha 30 righe con typo similari ("Esselunga" vs "Esselunga ").
+  const handleApplyAll = () => {
+    if (!validatedRows) return;
+    let applied = 0;
+    let next = validatedRows.slice();
+    for (let i = 0; i < next.length; i++) {
+      const r = next[i];
+      // Itera fino a esaurire i suggerimenti (alcune righe potrebbero avere
+      // più di un campo correggibile).
+      let cur = r;
+      while (
+        cur.suggestions.Conto ||
+        cur.suggestions.Categoria ||
+        cur.suggestions.Fornitore
+      ) {
+        const field: "Conto" | "Categoria" | "Fornitore" = cur.suggestions.Conto
+          ? "Conto"
+          : cur.suggestions.Categoria
+            ? "Categoria"
+            : "Fornitore";
+        cur = applyRowSuggestion(cur, field, { rows: [cur], ...validateOpts });
+        applied++;
+      }
+      next[i] = cur;
+    }
+    setValidatedRows(next);
+    if (applied > 0) {
+      toast.success(
+        `${applied} correzioni applicate`,
+        "Le righe ora dovrebbero essere valide."
       );
+    } else {
+      toast.info("Nessuna correzione disponibile");
+    }
+  };
+
+  const handleImport = async (onlyValid = false) => {
+    if (!validatedRows) return;
+    const toImport = onlyValid
+      ? validatedRows.filter((r) => r.errors.length === 0)
+      : validatedRows;
+    if (toImport.length === 0) {
+      toast.info("Nessuna riga da importare");
       return;
     }
+    // Doppio-check: anche con onlyValid=false, importiamo solo le valide
+    // (le invalide vengono saltate silenziosamente).
+    const valid = toImport.filter((r) => r.errors.length === 0);
+    const skipped = toImport.length - valid.length;
+
     setImporting(true);
     try {
       let created = 0;
-      for (const r of validatedRows) {
-        if (!r.kind || !r.accountId || !r.date) continue; // safety
+      for (const r of valid) {
+        if (!r.kind || !r.accountId || !r.date || !r.vendorId) continue;
         await store.addTransaction({
           date: r.date,
           kind: r.kind,
           accountId: r.accountId,
           categoryId: r.categoryId,
+          vendorId: r.vendorId,
           vendor: r.vendor,
           amount: r.amount,
           notes: r.notes || null,
@@ -125,11 +183,22 @@ export default function ImportPage() {
         });
         created++;
       }
-      toast.success(
-        "Import completato",
-        `${created} movimenti aggiunti correttamente.`
-      );
-      setValidatedRows(null);
+      if (skipped > 0) {
+        toast.success(
+          `Import parziale completato`,
+          `${created} importate, ${skipped} saltate per errori (correggibili o no).`
+        );
+        // Manteniamo le righe con errori in vista, così l'utente le può
+        // sistemare e re-importare. Rimuoviamo le valide già importate.
+        const remaining = validatedRows.filter((r) => r.errors.length > 0);
+        setValidatedRows(remaining.length > 0 ? remaining : null);
+      } else {
+        toast.success(
+          "Import completato",
+          `${created} movimenti aggiunti correttamente.`
+        );
+        setValidatedRows(null);
+      }
     } catch (e) {
       toast.error("Import fallito", String(e));
     } finally {
@@ -137,14 +206,23 @@ export default function ImportPage() {
     }
   };
 
-  const validCount = validatedRows?.filter((r) => r.errors.length === 0).length ?? 0;
+  const validCount =
+    validatedRows?.filter((r) => r.errors.length === 0).length ?? 0;
   const errorCount = validatedRows ? validatedRows.length - validCount : 0;
+  const correctableCount =
+    validatedRows?.filter(
+      (r) =>
+        r.errors.length > 0 &&
+        (r.suggestions.Conto ||
+          r.suggestions.Categoria ||
+          r.suggestions.Fornitore)
+    ).length ?? 0;
 
   return (
     <div>
       <PageHeader
         title="Importa movimenti"
-        description="Carica un file Excel/CSV con il formato esatto qui sotto. L'import è rigoroso: se trova categorie/conti/fornitori sconosciuti dà errore (così non crea duplicati per maiuscole/minuscole)."
+        description="Carica un file Excel/CSV con il formato esatto qui sotto. L'import è rigoroso: solo dati esistenti vengono accettati. Errori di battitura sono correggibili con un click."
         actions={
           <>
             <input
@@ -164,6 +242,7 @@ export default function ImportPage() {
                 downloadTemplate({
                   accounts: store.accounts,
                   categories: store.categories,
+                  vendors: store.vendors,
                 })
               }
             >
@@ -178,7 +257,7 @@ export default function ImportPage() {
         }
       />
 
-      {/* SPECIFICA DEL FORMATO — sempre visibile in cima */}
+      {/* SPECIFICA DEL FORMATO */}
       <Card className="mb-4">
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-base">
@@ -187,7 +266,8 @@ export default function ImportPage() {
           </CardTitle>
           <p className="text-sm text-muted-foreground">
             Il file deve avere ESATTAMENTE queste colonne (l&apos;header è
-            case-insensitive). Fornitore può essere vuoto, Note è opzionale.
+            case-insensitive). Le righe con errori non bloccano: puoi importare
+            solo quelle valide o correggere errori di battitura.
           </p>
         </CardHeader>
         <CardContent>
@@ -218,7 +298,10 @@ export default function ImportPage() {
                     {store.categories.find((c) => c.kind === "expense")?.name ??
                       "Spesa alimentare"}
                   </td>
-                  <td className="px-3 py-2 font-mono text-xs">Esselunga</td>
+                  <td className="px-3 py-2 font-mono text-xs">
+                    {store.vendors.find((v) => !v.isSystem)?.name ??
+                      "Sconosciuto"}
+                  </td>
                   <td className="px-3 py-2 font-mono text-xs">24,50</td>
                   <td className="px-3 py-2 font-mono text-xs">
                     Spesa settimanale
@@ -229,40 +312,34 @@ export default function ImportPage() {
           </div>
           <ul className="mt-4 space-y-1.5 text-xs text-muted-foreground">
             <li>
-              <strong className="text-foreground">Data</strong>: gg/mm/aaaa
-              oppure aaaa-mm-gg (anche cella formattata come data Excel).
+              <strong className="text-foreground">Data</strong>: gg/mm/aaaa o
+              aaaa-mm-gg (anche cella formattata come data Excel).
             </li>
             <li>
-              <strong className="text-foreground">Tipo</strong>: solo{" "}
-              <code>Entrata</code> o <code>Uscita</code> (anche minuscolo).
+              <strong className="text-foreground">Tipo</strong>:{" "}
+              <code>Entrata</code> o <code>Uscita</code>.
             </li>
             <li>
-              <strong className="text-foreground">Conto</strong> e{" "}
-              <strong className="text-foreground">Categoria</strong>: devono
-              corrispondere a uno già esistente (case-insensitive). Se sbagli
-              capitalizzazione o spazi, ti dico quale intendevi.
-            </li>
-            <li>
-              <strong className="text-foreground">Fornitore</strong>: deve
-              essere stato già usato in qualche movimento esistente, sennò
-              errore (così non crei doppioni{" "}
-              <code>esselunga</code>/<code>Esselunga</code>).
+              <strong className="text-foreground">Conto</strong> /{" "}
+              <strong className="text-foreground">Categoria</strong> /{" "}
+              <strong className="text-foreground">Fornitore</strong>: devono
+              corrispondere a uno già esistente. Se sbagli capitalizzazione o
+              hai un typo (es. <code>Esslunga</code> invece di{" "}
+              <code>Esselunga</code>), ti propongo la correzione.
             </li>
             <li>
               <strong className="text-foreground">Importo</strong>: numero
-              positivo (la natura entrata/uscita è data dalla colonna Tipo).
-              Virgola o punto come separatore decimale.
+              positivo. La natura entrata/uscita è data dalla colonna Tipo.
             </li>
             <li className="flex items-center gap-1.5 text-foreground/70 pt-1">
               <ShieldCheck className="h-3.5 w-3.5" />
-              Niente viene creato in automatico: zero rischio di duplicati
-              tipo <code>alimentari</code> / <code>Alimentari</code>.
+              Niente viene creato in automatico: zero rischio di duplicati.
             </li>
           </ul>
         </CardContent>
       </Card>
 
-      {/* HEADER MANCANTI — fix evidente */}
+      {/* HEADER MANCANTI */}
       {missingHeaders.length > 0 ? (
         <Card className="mb-4 border-expense/40 bg-expense-soft/40">
           <CardContent className="flex items-start gap-3 p-4">
@@ -295,10 +372,10 @@ export default function ImportPage() {
         </Card>
       ) : (
         <>
-          {/* RIASSUNTO */}
+          {/* RIASSUNTO + AZIONI */}
           <Card className="mb-3">
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 flex-wrap">
                 <Badge variant="income" className="gap-1.5">
                   <CheckCircle2 className="h-3 w-3" />
                   {validCount} valide
@@ -309,11 +386,23 @@ export default function ImportPage() {
                     {errorCount} con errori
                   </Badge>
                 ) : null}
+                {correctableCount > 0 ? (
+                  <Badge variant="warn" className="gap-1.5">
+                    <Wand2 className="h-3 w-3" />
+                    {correctableCount} correggibili
+                  </Badge>
+                ) : null}
                 <span className="text-xs text-muted-foreground">
                   {validatedRows.length} righe totali
                 </span>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-2 flex-wrap">
+                {correctableCount > 0 ? (
+                  <Button variant="outline" onClick={handleApplyAll}>
+                    <Wand2 className="h-4 w-4" />
+                    Correggi tutto
+                  </Button>
+                ) : null}
                 <Button
                   variant="outline"
                   onClick={() => setValidatedRows(null)}
@@ -322,14 +411,14 @@ export default function ImportPage() {
                 </Button>
                 <Button
                   size="lg"
-                  onClick={handleImport}
-                  disabled={importing || errorCount > 0 || validCount === 0}
+                  onClick={() => handleImport(true)}
+                  disabled={importing || validCount === 0}
                 >
                   <CheckCircle2 className="h-4 w-4" />
                   {importing
                     ? "Importazione..."
                     : errorCount > 0
-                      ? `Risolvi ${errorCount} errori`
+                      ? `Importa solo ${validCount} valide`
                       : `Importa ${validCount} movimenti`}
                 </Button>
               </div>
@@ -341,7 +430,7 @@ export default function ImportPage() {
             <CardContent className="p-0">
               <div className="max-h-[60vh] overflow-y-auto rounded-xl">
                 <table className="w-full text-sm">
-                  <thead className="bg-secondary/60 text-xs uppercase tracking-wider text-muted-foreground sticky top-0">
+                  <thead className="bg-secondary/60 text-xs uppercase tracking-wider text-muted-foreground sticky top-0 z-10">
                     <tr>
                       <th className="px-3 py-2 text-right w-12">#</th>
                       <th className="px-3 py-2 text-left">Data</th>
@@ -362,6 +451,9 @@ export default function ImportPage() {
                       const acc = r.accountId
                         ? store.accounts.find((a) => a.id === r.accountId)
                         : null;
+                      const ven = r.vendorId
+                        ? store.vendors.find((v) => v.id === r.vendorId)
+                        : null;
                       return (
                         <tr
                           key={r.rowIndex}
@@ -374,7 +466,9 @@ export default function ImportPage() {
                             {r.date ? (
                               formatDate(r.date)
                             ) : (
-                              <span className="text-expense">{r.raw.Data || "—"}</span>
+                              <span className="text-expense">
+                                {r.raw.Data || "—"}
+                              </span>
                             )}
                           </td>
                           <td className="px-3 py-2">
@@ -398,41 +492,40 @@ export default function ImportPage() {
                             )}
                           </td>
                           <td className="px-3 py-2 text-xs">
-                            {acc ? (
-                              <span className="flex items-center gap-1.5">
-                                <span
-                                  className="h-2 w-2 rounded-full"
-                                  style={{ background: acc.color }}
-                                />
-                                {acc.name}
-                              </span>
-                            ) : (
-                              <span className="text-expense">
-                                {r.raw.Conto || "—"}
-                              </span>
-                            )}
+                            <FieldCell
+                              ok={!!acc}
+                              raw={r.raw.Conto}
+                              resolved={acc?.name}
+                              color={acc?.color}
+                              suggestion={r.suggestions.Conto}
+                              onApply={() =>
+                                handleApplyOne(r.rowIndex, "Conto")
+                              }
+                            />
                           </td>
                           <td className="px-3 py-2 text-xs">
-                            {cat ? (
-                              <span className="flex items-center gap-1.5">
-                                <span
-                                  className="h-2 w-2 rounded-full"
-                                  style={{
-                                    background: cat.color ?? "currentColor",
-                                  }}
-                                />
-                                {cat.name}
-                              </span>
-                            ) : (
-                              <span className="text-expense">
-                                {r.raw.Categoria || "—"}
-                              </span>
-                            )}
+                            <FieldCell
+                              ok={!!cat}
+                              raw={r.raw.Categoria}
+                              resolved={cat?.name}
+                              color={cat?.color ?? undefined}
+                              suggestion={r.suggestions.Categoria}
+                              onApply={() =>
+                                handleApplyOne(r.rowIndex, "Categoria")
+                              }
+                            />
                           </td>
-                          <td className="px-3 py-2 text-xs truncate max-w-[160px]">
-                            {r.vendor || (
-                              <span className="text-muted-foreground">—</span>
-                            )}
+                          <td className="px-3 py-2 text-xs">
+                            <FieldCell
+                              ok={!!ven}
+                              raw={r.raw.Fornitore}
+                              resolved={ven?.name}
+                              color={ven?.color ?? undefined}
+                              suggestion={r.suggestions.Fornitore}
+                              onApply={() =>
+                                handleApplyOne(r.rowIndex, "Fornitore")
+                              }
+                            />
                           </td>
                           <td className="px-3 py-2 text-right font-numeric text-xs">
                             {r.amount > 0 ? (
@@ -450,7 +543,7 @@ export default function ImportPage() {
                                 ok
                               </Badge>
                             ) : (
-                              <ul className="text-[11px] text-expense space-y-0.5">
+                              <ul className="text-[11px] text-expense space-y-0.5 max-w-[260px]">
                                 {r.errors.map((e, i) => (
                                   <li key={i}>• {e}</li>
                                 ))}
@@ -468,5 +561,62 @@ export default function ImportPage() {
         </>
       )}
     </div>
+  );
+}
+
+// =============================================================================
+// FieldCell — mostra una cella con stato OK / errore + suggestion clickabile
+// =============================================================================
+
+function FieldCell({
+  ok,
+  raw,
+  resolved,
+  color,
+  suggestion,
+  onApply,
+}: {
+  ok: boolean;
+  raw: string;
+  resolved?: string;
+  color?: string | null;
+  suggestion?: { from: string; to: string; resolvedId: string };
+  onApply: () => void;
+}) {
+  if (ok && resolved) {
+    return (
+      <span className="flex items-center gap-1.5">
+        <span
+          className="h-2 w-2 rounded-full shrink-0"
+          style={{ background: color ?? "currentColor" }}
+        />
+        <span className="truncate max-w-[140px]">{resolved}</span>
+      </span>
+    );
+  }
+  if (suggestion) {
+    return (
+      <div className="space-y-1">
+        <span className="text-expense block truncate max-w-[140px]">
+          {raw || "—"}
+        </span>
+        <button
+          type="button"
+          onClick={onApply}
+          className="inline-flex items-center gap-1 rounded-lg border border-warn/40 bg-warn-soft px-1.5 py-0.5 text-[10px] font-medium text-foreground/80 hover:bg-warn-soft/80 transition-colors"
+          title={`Correggi: "${suggestion.from}" → "${suggestion.to}"`}
+        >
+          <Wand2 className="h-2.5 w-2.5" />
+          {suggestion.from}
+          <ArrowRight className="h-2.5 w-2.5" />
+          <span className="font-semibold">{suggestion.to}</span>
+        </button>
+      </div>
+    );
+  }
+  return (
+    <span className="text-expense block truncate max-w-[140px]">
+      {raw || "—"}
+    </span>
   );
 }

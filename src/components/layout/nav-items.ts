@@ -4,6 +4,7 @@ import {
   ScanLine,
   PieChart,
   FolderKanban,
+  Store,
   Wallet,
   Upload,
   type LucideIcon,
@@ -23,5 +24,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/reports", label: "Report", icon: PieChart, short: "Report" },
   { href: "/budget", label: "Budget", icon: Wallet, short: "Budget" },
   { href: "/categories", label: "Categorie", icon: FolderKanban, short: "Cat." },
+  { href: "/vendors", label: "Fornitori", icon: Store, short: "Forn." },
   { href: "/import", label: "Importa", icon: Upload, short: "Imp." },
 ];

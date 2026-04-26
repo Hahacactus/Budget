@@ -20,12 +20,32 @@ export interface Category {
   createdAt: string;
 }
 
+export interface Vendor {
+  id: string;
+  name: string;
+  color?: string | null;
+  notes?: string | null;
+  /** True per il fornitore di sistema "Sconosciuto" (non eliminabile / non
+   *  rinominabile). Tutti i movimenti senza fornitore esplicito vengono
+   *  collegati a quello, così abbiamo sempre `vendorId` valorizzato. */
+  isSystem?: boolean;
+  createdAt: string;
+}
+
 export interface Transaction {
   id: string;
   date: string; // ISO date (yyyy-mm-dd)
   kind: TransactionKind;
   accountId: string;
   categoryId: string | null;
+  /** Foreign key alla tabella vendors. È sempre valorizzato dopo la
+   *  migrazione (i movimenti senza fornitore esplicito sono collegati al
+   *  vendor di sistema "Sconosciuto"). null è ammesso solo per stati
+   *  intermedi (es. backfill in corso). */
+  vendorId: string | null;
+  /** Nome denormalizzato del fornitore: lo manteniamo per export e
+   *  retrocompatibilità con i record storici. È sempre la copia del
+   *  `vendors[id=vendorId].name` al momento del salvataggio. */
   vendor: string;
   amount: number; // always positive; sign derived from kind
   notes?: string | null;
@@ -49,7 +69,10 @@ export interface BudgetEntry {
   /** Tipo di periodo del budget. Default "monthly" per retrocompatibilità con
    *  budget esistenti che non avevano questo campo. */
   period: BudgetPeriod;
-  accountId: string;
+  /** null = budget COMPLESSIVO (vale per tutti i conti). Stringa = budget
+   *  legato a quello specifico conto. Il calcolo "speso vs budget" somma le
+   *  spese di tutti i conti quando accountId è null. */
+  accountId: string | null;
   categoryId: string;
   amount: number;
 }
@@ -57,6 +80,7 @@ export interface BudgetEntry {
 export interface AppState {
   accounts: Account[];
   categories: Category[];
+  vendors: Vendor[];
   transactions: Transaction[];
   budgets: BudgetEntry[];
 }
@@ -70,6 +94,9 @@ export interface Repository {
   upsertCategory(c: Category): Promise<Category>;
   deleteCategory(id: string): Promise<void>;
   bulkInsertCategories(items: Category[]): Promise<Category[]>;
+  // vendors
+  upsertVendor(v: Vendor): Promise<Vendor>;
+  deleteVendor(id: string): Promise<void>;
   // transactions
   upsertTransaction(t: Transaction): Promise<Transaction>;
   deleteTransaction(id: string): Promise<void>;

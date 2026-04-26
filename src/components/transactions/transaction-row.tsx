@@ -5,11 +5,15 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn, formatDate, formatMoney } from "@/lib/utils";
-import type { Category, Transaction } from "@/lib/types";
+import type { Account, Category, Transaction } from "@/lib/types";
 
 interface TransactionRowProps {
   transaction: Transaction;
   category?: Category;
+  /** Conto del movimento. Mostrato sempre come pallino + nome accanto al
+   *  fornitore — l'utente ci ha chiesto visibilità immediata di quale conto
+   *  ha generato il movimento (utile soprattutto in modalità Complessivo). */
+  account?: Account;
   onToggle?: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
@@ -19,6 +23,7 @@ interface TransactionRowProps {
 export function TransactionRow({
   transaction,
   category,
+  account,
   onToggle,
   onEdit,
   onDelete,
@@ -57,7 +62,7 @@ export function TransactionRow({
       </div>
 
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <p className="truncate text-sm font-medium">
             {transaction.vendor || "Senza fornitore"}
           </p>
@@ -80,6 +85,25 @@ export function TransactionRow({
                 style={{ background: category.color ?? "currentColor" }}
               />
               {category.name}
+            </Badge>
+          ) : null}
+          {/* Conto: sempre visibile come pallino + nome (badge piccolo). */}
+          {account ? (
+            <Badge
+              variant="outline"
+              className="text-[10px] gap-1.5"
+              style={{
+                borderColor: `${account.color}55`,
+                color: account.color,
+                background: `${account.color}10`,
+              }}
+              title={`Conto: ${account.name}`}
+            >
+              <span
+                className="h-1.5 w-1.5 rounded-full"
+                style={{ background: account.color }}
+              />
+              {account.name}
             </Badge>
           ) : null}
         </div>

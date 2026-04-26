@@ -3,7 +3,7 @@
 import * as React from "react";
 import { v4 as uuid } from "uuid";
 import { getRepository } from "./storage";
-import { PRIMARY_ACCOUNT_ID } from "./seed";
+import { PRIMARY_ACCOUNT_ID, UNKNOWN_VENDOR_ID } from "./seed";
 import type {
   Account,
   AppState,
@@ -13,6 +13,7 @@ import type {
   Repository,
   Transaction,
   TransactionKind,
+  Vendor,
 } from "./types";
 
 interface StoreContextValue extends AppState {
@@ -39,23 +40,37 @@ interface StoreContextValue extends AppState {
   importCategories: (
     items: Array<{ name: string; kind: TransactionKind; color?: string }>
   ) => Promise<number>;
+  // vendors
+  addVendor: (input: {
+    name: string;
+    color?: string;
+    notes?: string;
+  }) => Promise<Vendor>;
+  updateVendor: (v: Vendor) => Promise<void>;
+  deleteVendor: (id: string) => Promise<void>;
   // transactions
   addTransaction: (
-    input: Omit<Transaction, "id" | "createdAt" | "updatedAt" | "accountId"> & {
+    input: Omit<
+      Transaction,
+      "id" | "createdAt" | "updatedAt" | "accountId" | "vendor"
+    > & {
       accountId?: string;
+      /** Il nome del fornitore può essere derivato dal vendorId. Se passato
+       *  esplicitamente, prevale (utile per movimenti storici importati con
+       *  un nome già presente). Se assente, viene preso da vendors[vendorId]. */
+      vendor?: string;
     }
   ) => Promise<Transaction>;
   updateTransaction: (t: Transaction) => Promise<void>;
   toggleCheck: (id: string) => Promise<void>;
   deleteTransaction: (id: string) => Promise<void>;
-  // budgets — il `period` indica se monthKey è un mese ("2026-04"), un
-  // trimestre ("2026-Q2") o un anno ("2026"). Default monthly per
-  // retrocompatibilità con i call site esistenti.
+  // budgets
   setBudget: (
     monthKey: string,
     categoryId: string,
     amount: number,
-    accountId?: string,
+    /** null = budget complessivo (vale per tutti i conti). */
+    accountId: string | null,
     period?: BudgetPeriod
   ) => Promise<void>;
   deleteBudget: (id: string) => Promise<void>;
@@ -69,6 +84,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = React.useState<AppState>({
     accounts: [],
     categories: [],
+    vendors: [],
     transactions: [],
     budgets: [],
   });
@@ -85,10 +101,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setState(data);
   }, [repo]);
 
-  // Helper: l'id del conto da usare quando il chiamante non ne specifica uno.
-  // Usiamo il primo conto in ordine di created_at per stabilità. Se per qualche
-  // motivo lo state è ancora vuoto (es. caricamento in corso), fallback al
-  // PRIMARY_ACCOUNT_ID conosciuto. Il chiamante può sempre passare accountId.
   const defaultAccountId = React.useCallback(() => {
     return state.accounts[0]?.id ?? PRIMARY_ACCOUNT_ID;
   }, [state.accounts]);
@@ -139,8 +151,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       throw new Error("Devi avere almeno un conto.");
     }
     await repo.deleteAccount(id);
-    // Refresh completo: le transactions/budgets sono state riassegnate al fallback
-    // server-side, è più affidabile rileggere lo stato che ricalcolarlo qui.
     await refresh();
   };
 
@@ -174,7 +184,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       ...s,
       categories: s.categories
         .filter((c) => c.id !== id)
-        // promozione a top-level delle sotto-categorie del padre eliminato
         .map((c) => (c.parentId === id ? { ...c, parentId: null } : c)),
       transactions: s.transactions.map((t) =>
         t.categoryId === id ? { ...t, categoryId: null } : t
@@ -192,8 +201,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         id: uuid(),
         name: i.name.trim(),
         kind: i.kind,
-        // Le categorie importate sono sempre top-level: per organizzarle in
-        // gerarchia l'utente le sposta dopo dalla pagina Categorie.
         parentId: null,
         color: i.color ?? null,
         icon: null,
@@ -207,14 +214,80 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return inserted.length;
   };
 
+  // ---- Vendors ----
+  const addVendor: StoreContextValue["addVendor"] = async (input) => {
+    const trimmed = input.name.trim();
+    // Pre-check duplicato (case-insensitive). Lo storage rifiuta comunque, ma
+    // qui possiamo dare un messaggio più carino + auto-selezionare l'esistente.
+    const dup = state.vendors.find(
+      (v) => v.name.toLowerCase().trim() === trimmed.toLowerCase()
+    );
+    if (dup) {
+      throw new Error(
+        `Esiste già un fornitore con nome "${dup.name}". Scegli un altro nome o usa quello esistente.`
+      );
+    }
+    const v: Vendor = {
+      id: uuid(),
+      name: trimmed,
+      color: input.color ?? null,
+      notes: input.notes ?? null,
+      isSystem: false,
+      createdAt: new Date().toISOString(),
+    };
+    await repo.upsertVendor(v);
+    setState((s) => ({ ...s, vendors: [...s.vendors, v] }));
+    return v;
+  };
+
+  const updateVendor: StoreContextValue["updateVendor"] = async (v) => {
+    if (v.id === UNKNOWN_VENDOR_ID && v.name !== "Sconosciuto") {
+      throw new Error(
+        'Non puoi rinominare il fornitore di sistema "Sconosciuto".'
+      );
+    }
+    await repo.upsertVendor(v);
+    setState((s) => ({
+      ...s,
+      vendors: s.vendors.map((x) => (x.id === v.id ? v : x)),
+      // Denormalizza il nome nelle transactions collegate.
+      transactions: s.transactions.map((t) =>
+        t.vendorId === v.id ? { ...t, vendor: v.name } : t
+      ),
+    }));
+  };
+
+  const deleteVendor: StoreContextValue["deleteVendor"] = async (id) => {
+    if (id === UNKNOWN_VENDOR_ID) {
+      throw new Error('Non puoi eliminare il fornitore di sistema "Sconosciuto".');
+    }
+    await repo.deleteVendor(id);
+    setState((s) => ({
+      ...s,
+      vendors: s.vendors.filter((v) => v.id !== id),
+      // I movimenti collegati passano al "Sconosciuto"
+      transactions: s.transactions.map((t) =>
+        t.vendorId === id
+          ? { ...t, vendorId: UNKNOWN_VENDOR_ID, vendor: "Sconosciuto" }
+          : t
+      ),
+    }));
+  };
+
   // ---- Transactions ----
   const addTransaction: StoreContextValue["addTransaction"] = async (input) => {
     const now = new Date().toISOString();
+    // Risolvi il nome del vendor: prima prova quello passato esplicitamente,
+    // poi cerca per id, sennò fallback al "Sconosciuto".
+    const vendorId = input.vendorId ?? UNKNOWN_VENDOR_ID;
+    const vendor =
+      input.vendor ??
+      state.vendors.find((v) => v.id === vendorId)?.name ??
+      "Sconosciuto";
     const t: Transaction = {
       ...input,
-      // Se il chiamante non specifica accountId, usiamo il primo conto disponibile.
-      // In fase 2, il chiamante (form) passerà l'accountId del conto attualmente
-      // selezionato dal context, oppure il "default" se complessivo è attivo.
+      vendorId,
+      vendor,
       accountId: input.accountId ?? defaultAccountId(),
       id: uuid(),
       createdAt: now,
@@ -228,7 +301,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const updateTransaction: StoreContextValue["updateTransaction"] = async (
     t
   ) => {
-    const updated = { ...t, updatedAt: new Date().toISOString() };
+    // Auto-denormalizza il nome dal vendorId (così se l'utente cambia il
+    // vendor con il dropdown, anche `vendor` si aggiorna).
+    const resolvedName =
+      state.vendors.find((v) => v.id === t.vendorId)?.name ?? t.vendor;
+    const updated = {
+      ...t,
+      vendor: resolvedName,
+      updatedAt: new Date().toISOString(),
+    };
     await repo.upsertTransaction(updated);
     setState((s) => ({
       ...s,
@@ -260,16 +341,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     accountId,
     period
   ) => {
-    const accId = accountId ?? defaultAccountId();
+    // accountId qui può essere ESPLICITAMENTE null (= complessivo). Non lo
+    // sostituiamo con il default: lo passiamo così com'è.
     const per: BudgetPeriod = period ?? "monthly";
-    // Identifichiamo il budget esistente anche per period: stesso categoria/conto
-    // ma con period diverso significa due budget distinti (es. "spesa
-    // alimentare 600€/mese" + "spesa alimentare 6500€/anno").
     const existing = state.budgets.find(
       (b) =>
         b.monthKey === monthKey &&
         b.categoryId === categoryId &&
-        b.accountId === accId &&
+        b.accountId === accountId &&
         (b.period ?? "monthly") === per
     );
     const entry: BudgetEntry = existing
@@ -278,7 +357,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           id: uuid(),
           monthKey,
           period: per,
-          accountId: accId,
+          accountId,
           categoryId,
           amount,
         };
@@ -306,6 +385,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     updateCategory,
     deleteCategory,
     importCategories,
+    addVendor,
+    updateVendor,
+    deleteVendor,
     addTransaction,
     updateTransaction,
     toggleCheck,

@@ -3,6 +3,7 @@ import type {
   BudgetPeriod,
   Category,
   Transaction,
+  Vendor,
 } from "./types";
 import { MONTHS_IT, monthKey } from "./utils";
 
@@ -59,12 +60,39 @@ export function prettyPeriodLabel(
   return key; // annuale: "2026"
 }
 
-// Filtri "scope": null/undefined = complessivo (tutti i conti). Stringa = quel
-// conto specifico. Tutte le funzioni accettano questo parametro come optional
-// per essere drop-in compatibili coi vecchi call site.
-function inScope(t: { accountId?: string }, accountId?: string | null) {
+/** Dato (period, key), restituisce le chiavi del PARENT periodo (più ampio):
+ *  - monthly "2026-04" → quarterly "2026-Q2" + yearly "2026"
+ *  - quarterly "2026-Q2" → yearly "2026"
+ *  - yearly → nessuno
+ *  Usato per il cascading: se non c'è budget al livello richiesto, lo
+ *  deriviamo dal parent dividendolo per il fattore. */
+export function getParentPeriodKeys(
+  period: BudgetPeriod,
+  key: string
+): Array<{ period: BudgetPeriod; key: string; divisor: number }> {
+  if (period === "monthly") {
+    const [y, m] = key.split("-").map(Number);
+    const q = Math.ceil(m / 3);
+    return [
+      // Preferiamo trimestrale (più specifico) su annuale
+      { period: "quarterly", key: `${y}-Q${q}`, divisor: 3 },
+      { period: "yearly", key: String(y), divisor: 12 },
+    ];
+  }
+  if (period === "quarterly") {
+    const [y] = key.split("-Q");
+    return [{ period: "yearly", key: String(y), divisor: 4 }];
+  }
+  return [];
+}
+
+function inScope(t: { accountId?: string | null }, accountId?: string | null) {
   return !accountId || t.accountId === accountId;
 }
+
+// -----------------------------------------------------------------------------
+// Sommari mensili / annuali
+// -----------------------------------------------------------------------------
 
 export interface MonthSummary {
   monthKey: string;
@@ -129,6 +157,10 @@ export function getYearSummary(
   return { year, income, expense, balance: income - expense };
 }
 
+// -----------------------------------------------------------------------------
+// Breakdown per categoria
+// -----------------------------------------------------------------------------
+
 export interface CategoryBreakdown {
   categoryId: string | null;
   name: string;
@@ -169,6 +201,189 @@ export function getCategoryBreakdown(
   return result.sort((a, b) => b.amount - a.amount);
 }
 
+/** Variante di `getCategoryBreakdown` parametrizzata sul periodo (mensile,
+ *  trimestrale, annuale). Quando periodKey è undefined, considera tutto. */
+export function getCategoryBreakdownByPeriod(
+  transactions: Transaction[],
+  categories: Category[],
+  period: BudgetPeriod,
+  periodKey: string,
+  kind: "income" | "expense" = "expense",
+  accountId?: string | null
+): CategoryBreakdown[] {
+  const filtered = transactions.filter(
+    (t) =>
+      t.kind === kind &&
+      txInPeriod(t.date, period, periodKey) &&
+      inScope(t, accountId)
+  );
+  const total = filtered.reduce((s, t) => s + t.amount, 0) || 1;
+  const map = new Map<string | null, number>();
+  for (const t of filtered) {
+    map.set(t.categoryId, (map.get(t.categoryId) ?? 0) + t.amount);
+  }
+  const result: CategoryBreakdown[] = [];
+  map.forEach((amount, categoryId) => {
+    const cat = categories.find((c) => c.id === categoryId);
+    result.push({
+      categoryId,
+      name: cat?.name ?? "Senza categoria",
+      color: cat?.color ?? "#94a3b8",
+      amount,
+      share: amount / total,
+    });
+  });
+  return result.sort((a, b) => b.amount - a.amount);
+}
+
+// -----------------------------------------------------------------------------
+// Drill-down padre → figlie
+// -----------------------------------------------------------------------------
+
+export interface CategoryHierarchyNode {
+  /** Categoria padre (top-level). */
+  parent: Category;
+  parentColor: string;
+  /** Spese imputate direttamente al padre (cioè movimenti con categoryId = padre). */
+  directAmount: number;
+  /** Spese delle figlie, dettagliate. */
+  children: Array<{ category: Category; amount: number }>;
+  /** Totale = directAmount + somma figlie. */
+  totalAmount: number;
+  /** Quota sul totale del periodo. */
+  share: number;
+}
+
+/** Aggrega le spese (o entrate) per padre, mostrando il dettaglio delle figlie
+ *  in una struttura ad albero. Movimenti senza categoria o con categoria
+ *  orfana finiscono in un nodo "Senza categoria" (parent=undefined → escluso
+ *  dalla struttura, gli aggreghiamo alla fine come pseudo-padre). */
+export function getCategoryHierarchyByPeriod(
+  transactions: Transaction[],
+  categories: Category[],
+  period: BudgetPeriod,
+  periodKey: string,
+  kind: "income" | "expense" = "expense",
+  accountId?: string | null
+): {
+  hierarchy: CategoryHierarchyNode[];
+  uncategorizedAmount: number;
+  totalAmount: number;
+} {
+  const tops = categories.filter((c) => !c.parentId && c.kind === kind);
+  const filtered = transactions.filter(
+    (t) =>
+      t.kind === kind &&
+      txInPeriod(t.date, period, periodKey) &&
+      inScope(t, accountId)
+  );
+  // Mappa amount per categoryId
+  const sumByCat = new Map<string | null, number>();
+  for (const t of filtered) {
+    sumByCat.set(t.categoryId, (sumByCat.get(t.categoryId) ?? 0) + t.amount);
+  }
+  const totalAmount = filtered.reduce((s, t) => s + t.amount, 0);
+  const safeTotal = totalAmount || 1;
+
+  const hierarchy: CategoryHierarchyNode[] = [];
+  for (const parent of tops) {
+    const directAmount = sumByCat.get(parent.id) ?? 0;
+    const childrenList = categories.filter((c) => c.parentId === parent.id);
+    const childrenWithAmount = childrenList
+      .map((c) => ({
+        category: c,
+        amount: sumByCat.get(c.id) ?? 0,
+      }))
+      // Nascondi figlie senza spesa per ridurre il rumore.
+      .filter((c) => c.amount > 0)
+      .sort((a, b) => b.amount - a.amount);
+    const totalForParent =
+      directAmount + childrenWithAmount.reduce((s, c) => s + c.amount, 0);
+    if (totalForParent === 0) continue; // niente speso → salta il padre
+    hierarchy.push({
+      parent,
+      parentColor: parent.color ?? "#94a3b8",
+      directAmount,
+      children: childrenWithAmount,
+      totalAmount: totalForParent,
+      share: totalForParent / safeTotal,
+    });
+  }
+
+  // Calcola "non categorizzato": somma per categorie orfane o null
+  const visibleIds = new Set(categories.map((c) => c.id));
+  let uncategorizedAmount = sumByCat.get(null) ?? 0;
+  // Categorie ORFANE (parentId che non esiste) le aggreghiamo qui
+  for (const c of categories) {
+    if (c.parentId && !visibleIds.has(c.parentId)) {
+      uncategorizedAmount += sumByCat.get(c.id) ?? 0;
+    }
+  }
+
+  return {
+    hierarchy: hierarchy.sort((a, b) => b.totalAmount - a.totalAmount),
+    uncategorizedAmount,
+    totalAmount,
+  };
+}
+
+// -----------------------------------------------------------------------------
+// Top fornitori
+// -----------------------------------------------------------------------------
+
+export interface VendorBreakdown {
+  vendorId: string;
+  name: string;
+  color: string;
+  amount: number;
+  /** Numero di movimenti. Per dare il senso "spende molte volte ma poco". */
+  count: number;
+  share: number;
+}
+
+export function getVendorBreakdownByPeriod(
+  transactions: Transaction[],
+  vendors: Vendor[],
+  period: BudgetPeriod,
+  periodKey: string,
+  kind: "income" | "expense" = "expense",
+  accountId?: string | null
+): VendorBreakdown[] {
+  const filtered = transactions.filter(
+    (t) =>
+      t.kind === kind &&
+      txInPeriod(t.date, period, periodKey) &&
+      inScope(t, accountId)
+  );
+  const total = filtered.reduce((s, t) => s + t.amount, 0) || 1;
+  const sumByVendor = new Map<string, { amount: number; count: number }>();
+  for (const t of filtered) {
+    if (!t.vendorId) continue;
+    const cur = sumByVendor.get(t.vendorId) ?? { amount: 0, count: 0 };
+    cur.amount += t.amount;
+    cur.count += 1;
+    sumByVendor.set(t.vendorId, cur);
+  }
+  const result: VendorBreakdown[] = [];
+  sumByVendor.forEach((v, vendorId) => {
+    const ven = vendors.find((x) => x.id === vendorId);
+    if (!ven) return;
+    result.push({
+      vendorId,
+      name: ven.name,
+      color: ven.color ?? "#94a3b8",
+      amount: v.amount,
+      count: v.count,
+      share: v.amount / total,
+    });
+  });
+  return result.sort((a, b) => b.amount - a.amount);
+}
+
+// -----------------------------------------------------------------------------
+// Budget vs Reale (con cascading: yearly → quarterly → monthly)
+// -----------------------------------------------------------------------------
+
 export interface BudgetVsActual {
   categoryId: string;
   name: string;
@@ -177,6 +392,22 @@ export interface BudgetVsActual {
   actual: number;
   delta: number; // negative = sotto budget (good), positive = sforamento
   ratio: number; // actual/budget
+  /** Indica se il budget è stato ricavato dal periodo padre (yearly/quarterly).
+   *  Utile per mostrare "deriva da budget annuale" nella UI. */
+  derivedFrom?: BudgetPeriod;
+}
+
+/** Per il "complessivo" sommiamo i budget di TUTTI i conti per la stessa
+ *  categoria/periodo (sennò mostreremmo solo il budget di un conto, fuorviante).
+ *  I budget con accountId=null (cross-conto) sono sempre inclusi. */
+function inBudgetScope(b: BudgetEntry, accountId?: string | null): boolean {
+  // Se filtriamo per un conto specifico, includiamo i suoi budget + quelli
+  // complessivi (account_id = null) che valgono per tutti.
+  if (accountId) {
+    return b.accountId === accountId || b.accountId === null;
+  }
+  // Modalità "Complessivo": includiamo TUTTO (per categoria sommiamo)
+  return true;
 }
 
 export function getBudgetVsActual(
@@ -187,24 +418,55 @@ export function getBudgetVsActual(
   accountId?: string | null,
   period: BudgetPeriod = "monthly"
 ): BudgetVsActual[] {
-  // Per il "complessivo" sommiamo i budget di TUTTI i conti per la stessa
-  // categoria/periodo (sennò mostreremmo solo il budget di un conto, fuorviante).
-  const periodBudgets = budgets.filter(
-    (b) =>
+  // Step 1: budget DIRETTI (stesso periodo + key + account scope) per categoria
+  const directByCategory = new Map<string, number>();
+  for (const b of budgets) {
+    if (
       b.monthKey === periodKeyFilter &&
       (b.period ?? "monthly") === period &&
-      inScope(b, accountId)
-  );
-  // Aggrega budget per categoria (somma i budget cross-conto se complessivo)
-  const budgetByCategory = new Map<string, number>();
-  for (const b of periodBudgets) {
-    budgetByCategory.set(
-      b.categoryId,
-      (budgetByCategory.get(b.categoryId) ?? 0) + b.amount
-    );
+      inBudgetScope(b, accountId)
+    ) {
+      directByCategory.set(
+        b.categoryId,
+        (directByCategory.get(b.categoryId) ?? 0) + b.amount
+      );
+    }
   }
+
+  // Step 2: per le categorie SENZA budget diretto, cerchiamo nei periodi padre
+  // (cascading: monthly ← quarterly ← yearly)
+  const parentKeys = getParentPeriodKeys(period, periodKeyFilter);
+
+  // Set di tutte le categorie che hanno almeno un budget effettivo (diretto o derivato)
+  const budgetByCategory = new Map<
+    string,
+    { amount: number; derivedFrom?: BudgetPeriod }
+  >();
+  // Direct first
+  directByCategory.forEach((amount, categoryId) => {
+    budgetByCategory.set(categoryId, { amount });
+  });
+
+  // Per ogni periodo padre, riempiamo solo le categorie ancora vuote
+  for (const parent of parentKeys) {
+    for (const b of budgets) {
+      if (
+        b.monthKey === parent.key &&
+        (b.period ?? "monthly") === parent.period &&
+        inBudgetScope(b, accountId) &&
+        !budgetByCategory.has(b.categoryId)
+      ) {
+        budgetByCategory.set(b.categoryId, {
+          amount: b.amount / parent.divisor,
+          derivedFrom: parent.period,
+        });
+      }
+    }
+  }
+
+  // Step 3: actual per categoria nello stesso periodo+key
   const result: BudgetVsActual[] = [];
-  budgetByCategory.forEach((budgetAmount, categoryId) => {
+  budgetByCategory.forEach((info, categoryId) => {
     const cat = categories.find((c) => c.id === categoryId);
     if (!cat) return;
     const actual = transactions
@@ -220,17 +482,74 @@ export function getBudgetVsActual(
       categoryId,
       name: cat.name,
       color: cat.color ?? "#94a3b8",
-      budget: budgetAmount,
+      budget: info.amount,
       actual,
-      delta: actual - budgetAmount,
-      ratio: budgetAmount > 0 ? actual / budgetAmount : 0,
+      delta: actual - info.amount,
+      ratio: info.amount > 0 ? actual / info.amount : 0,
+      derivedFrom: info.derivedFrom,
     });
   });
   return result.sort((a, b) => b.ratio - a.ratio);
 }
 
-// Saldo "a oggi" di un conto: saldo iniziale + (entrate - uscite).
-// Se accountId è null/undefined → somma tutti i conti.
+/** Versione "diretta": ritorna SOLO i budget esplicitamente impostati al
+ *  livello (period, key, account). Usato dall'editor per distinguere "valore
+ *  che ho scritto" da "valore derivato dal padre". */
+export function getDirectBudgets(
+  budgets: BudgetEntry[],
+  periodKey: string,
+  period: BudgetPeriod,
+  accountId: string | null
+): Map<string, number> {
+  const map = new Map<string, number>();
+  for (const b of budgets) {
+    if (
+      b.monthKey === periodKey &&
+      (b.period ?? "monthly") === period &&
+      b.accountId === accountId // EXACT match: null=complessivo, stringa=conto specifico
+    ) {
+      map.set(b.categoryId, (map.get(b.categoryId) ?? 0) + b.amount);
+    }
+  }
+  return map;
+}
+
+/** Restituisce il budget DERIVATO dal periodo padre per una data categoria,
+ *  oppure null se non c'è. Usato nell'editor per dire "per questo mese
+ *  derivi €X dal budget annuale". `accountId` segue le stesse regole di
+ *  scope di `inBudgetScope`. */
+export function getDerivedBudget(
+  budgets: BudgetEntry[],
+  periodKey: string,
+  period: BudgetPeriod,
+  categoryId: string,
+  accountId: string | null
+): { amount: number; derivedFrom: BudgetPeriod; sourceAmount: number } | null {
+  const parents = getParentPeriodKeys(period, periodKey);
+  for (const p of parents) {
+    const matching = budgets.filter(
+      (b) =>
+        b.categoryId === categoryId &&
+        b.monthKey === p.key &&
+        (b.period ?? "monthly") === p.period &&
+        inBudgetScope(b, accountId)
+    );
+    if (matching.length > 0) {
+      const sourceAmount = matching.reduce((s, b) => s + b.amount, 0);
+      return {
+        amount: sourceAmount / p.divisor,
+        derivedFrom: p.period,
+        sourceAmount,
+      };
+    }
+  }
+  return null;
+}
+
+// -----------------------------------------------------------------------------
+// Saldi
+// -----------------------------------------------------------------------------
+
 export function getAccountBalance(
   transactions: Transaction[],
   initialBalances: Map<string, number>,

@@ -5,10 +5,10 @@
 // è risolto. Niente naviga, copiare-incollare a mano, decidere quali sezioni
 // rilanciare dello script grande.
 
-/** Minimo SQL necessario per portare il DB a v2 partendo da uno schema v1
- *  (manca account_id su transactions/budgets, parent_id su categories) e per
- *  abilitare le RLS policy aperte. È idempotente: rieseguibile a piacere. */
-export const SCHEMA_FIX_SQL = `-- FamilyVault — fix schema v2 (idempotente, sicuro da rilanciare)
+/** Minimo SQL necessario per portare il DB a v3 (multi-conto + sotto-categorie
+ *  + budget periodi + vendors entity + budget complessivo). È idempotente:
+ *  rieseguibile a piacere. */
+export const SCHEMA_FIX_SQL = `-- FamilyVault — fix schema v3 (idempotente, sicuro da rilanciare)
 
 -- 1) Tabella accounts
 create table if not exists public.accounts (
@@ -33,29 +33,76 @@ update public.budgets set period = 'monthly' where period is null;
 update public.transactions set account_id = '00000000-0000-0000-0000-000000000001' where account_id is null;
 update public.budgets       set account_id = '00000000-0000-0000-0000-000000000001' where account_id is null;
 
--- 4) RLS policy SOLO per utenti autenticati (no anon) — invite-only
--- Per gli utenti loggati con email/password tramite Supabase Auth, la sessione
--- li mette in role 'authenticated': la policy passa. Senza login (role 'anon')
--- TUTTE le query restituiscono 0 righe / errore di permesso. Idempotente.
+-- 4) Tabella vendors + vendor di sistema "Sconosciuto"
+create table if not exists public.vendors (
+  id uuid primary key,
+  name text not null,
+  color text default null,
+  notes text default null,
+  is_system boolean not null default false,
+  created_at timestamptz not null default now()
+);
+insert into public.vendors (id, name, color, notes, is_system, created_at)
+values ('00000000-0000-0000-0000-000000000099','Sconosciuto','#94a3b8','Fornitore di sistema per i movimenti senza fornitore esplicito.',true,now())
+on conflict (id) do nothing;
+create unique index if not exists vendors_name_unique_lower on public.vendors (lower(name));
+
+-- 5) vendor_id su transactions + backfill
+alter table public.transactions add column if not exists vendor_id uuid;
+
+with distinct_vendors as (
+  select distinct lower(trim(vendor)) as key, max(trim(vendor)) as display_name
+  from public.transactions
+  where vendor is not null and trim(vendor) <> ''
+  group by lower(trim(vendor))
+)
+insert into public.vendors (id, name, color, notes, is_system, created_at)
+select gen_random_uuid(), display_name, null, null, false, now()
+from distinct_vendors
+where lower(display_name) not in (select lower(name) from public.vendors)
+on conflict do nothing;
+
+update public.transactions t
+set vendor_id = v.id
+from public.vendors v
+where t.vendor_id is null
+  and t.vendor is not null
+  and lower(trim(t.vendor)) = lower(v.name);
+
+update public.transactions
+set vendor_id = '00000000-0000-0000-0000-000000000099'
+where vendor_id is null;
+
+alter table public.transactions drop constraint if exists transactions_vendor_id_fkey;
+alter table public.transactions add constraint transactions_vendor_id_fkey
+  foreign key (vendor_id) references public.vendors(id) on delete set null;
+
+-- 6) budgets.account_id NULLABLE (budget complessivo)
+alter table public.budgets alter column account_id drop not null;
+
+-- 7) RLS authenticated-only (idempotente)
 alter table public.accounts     enable row level security;
 alter table public.categories   enable row level security;
+alter table public.vendors      enable row level security;
 alter table public.transactions enable row level security;
 alter table public.budgets      enable row level security;
--- pulizia delle vecchie policy aperte ad anon, se presenti
 drop policy if exists "fv anon all" on public.accounts;
 drop policy if exists "fv anon all" on public.categories;
+drop policy if exists "fv anon all" on public.vendors;
 drop policy if exists "fv anon all" on public.transactions;
 drop policy if exists "fv anon all" on public.budgets;
 drop policy if exists "fv auth all" on public.accounts;
 drop policy if exists "fv auth all" on public.categories;
+drop policy if exists "fv auth all" on public.vendors;
 drop policy if exists "fv auth all" on public.transactions;
 drop policy if exists "fv auth all" on public.budgets;
 create policy "fv auth all" on public.accounts     for all to authenticated using (true) with check (true);
 create policy "fv auth all" on public.categories   for all to authenticated using (true) with check (true);
+create policy "fv auth all" on public.vendors      for all to authenticated using (true) with check (true);
 create policy "fv auth all" on public.transactions for all to authenticated using (true) with check (true);
 create policy "fv auth all" on public.budgets      for all to authenticated using (true) with check (true);
 
--- 5) Reload schema cache PostgREST (importante: senza questo l'app continua a vedere il vecchio schema)
+-- 8) Reload schema cache PostgREST (senza questo l'app continua a vedere il vecchio schema)
 notify pgrst, 'reload schema';`;
 
 /** URL del SQL Editor Supabase per il progetto FamilyVault. È fisso perché

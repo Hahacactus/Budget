@@ -1,5 +1,5 @@
 import { v4 as uuid } from "uuid";
-import type { Account, Category } from "./types";
+import type { Account, Category, Vendor } from "./types";
 
 const now = () => new Date().toISOString();
 
@@ -8,12 +8,29 @@ const now = () => new Date().toISOString();
 // la migration (e per riconoscerlo come "conto di default" nel codice).
 export const PRIMARY_ACCOUNT_ID = "00000000-0000-0000-0000-000000000001";
 
+/** Id stabile del fornitore di sistema "Sconosciuto". Tutti i movimenti che
+ *  non hanno un fornitore esplicito vengono collegati a questo (vedi
+ *  migrazione SQL e store). Non è eliminabile né rinominabile. */
+export const UNKNOWN_VENDOR_ID = "00000000-0000-0000-0000-000000000099";
+export const UNKNOWN_VENDOR_NAME = "Sconosciuto";
+
 export const SEED_ACCOUNTS: Account[] = [
   {
     id: PRIMARY_ACCOUNT_ID,
     name: "Principale",
     color: "#3b82f6", // blu — corrisponde al --primary del tema base
     initialBalance: 0,
+    createdAt: now(),
+  },
+];
+
+export const SEED_VENDORS: Vendor[] = [
+  {
+    id: UNKNOWN_VENDOR_ID,
+    name: UNKNOWN_VENDOR_NAME,
+    color: "#94a3b8",
+    notes: "Fornitore di sistema per i movimenti senza fornitore esplicito.",
+    isSystem: true,
     createdAt: now(),
   },
 ];

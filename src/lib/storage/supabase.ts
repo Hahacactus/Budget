@@ -7,17 +7,19 @@ import type {
   Category,
   Repository,
   Transaction,
+  Vendor,
 } from "../types";
-import { PRIMARY_ACCOUNT_ID } from "../seed";
+import { PRIMARY_ACCOUNT_ID, UNKNOWN_VENDOR_ID } from "../seed";
 
 /**
- * Schema atteso (vedi supabase_schema_v2.sql per lo script di migrazione completo):
+ * Schema atteso v3 (vedi supabase_schema_v2.sql per lo script completo):
  *  - accounts(id uuid pk, name text, color text, initial_balance numeric, created_at timestamptz)
- *  - categories(id uuid pk, name text, kind text, color text, icon text, created_at timestamptz)
- *  - transactions(id uuid pk, date date, kind text, account_id uuid, category_id uuid, vendor text,
- *                 amount numeric, notes text, checked bool, receipt_image text,
+ *  - categories(id uuid pk, name text, kind text, parent_id uuid, color text, icon text, created_at timestamptz)
+ *  - vendors(id uuid pk, name text, color text, notes text, is_system bool, created_at timestamptz)
+ *  - transactions(id uuid pk, date date, kind text, account_id uuid, category_id uuid, vendor_id uuid,
+ *                 vendor text, amount numeric, notes text, checked bool, receipt_image text,
  *                 created_at timestamptz, updated_at timestamptz)
- *  - budgets(id uuid pk, month_key text, account_id uuid, category_id uuid, amount numeric)
+ *  - budgets(id uuid pk, month_key text, period text, account_id uuid NULLABLE, category_id uuid, amount numeric)
  */
 
 function isConfigured() {
@@ -29,12 +31,6 @@ function isConfigured() {
 
 let client: SupabaseClient | null = null;
 
-/**
- * Lazy singleton del client Supabase browser. Lo prendiamo dal modulo
- * supabase/client che usa @supabase/ssr → la sessione viene letta dai cookie
- * e iniettata in ogni richiesta. Quindi appena l'utente fa login, le query
- * dello store partono come "authenticated" e passano la RLS.
- */
 function sb() {
   if (!client) {
     client = createBrowserSupabaseClient() as unknown as SupabaseClient;
@@ -78,13 +74,32 @@ const toCategoryRow = (c: Category) => ({
   created_at: c.createdAt,
 });
 
+const fromVendorRow = (r: any): Vendor => ({
+  id: r.id,
+  name: r.name,
+  color: r.color ?? null,
+  notes: r.notes ?? null,
+  isSystem: Boolean(r.is_system),
+  createdAt: r.created_at,
+});
+
+const toVendorRow = (v: Vendor) => ({
+  id: v.id,
+  name: v.name,
+  color: v.color ?? null,
+  notes: v.notes ?? null,
+  is_system: Boolean(v.isSystem),
+  created_at: v.createdAt,
+});
+
 const fromTxRow = (r: any): Transaction => ({
   id: r.id,
   date: r.date,
   kind: r.kind,
   accountId: r.account_id ?? PRIMARY_ACCOUNT_ID,
   categoryId: r.category_id,
-  vendor: r.vendor,
+  vendorId: r.vendor_id ?? null,
+  vendor: r.vendor ?? "",
   amount: Number(r.amount),
   notes: r.notes,
   checked: r.checked,
@@ -99,6 +114,7 @@ const toTxRow = (t: Transaction) => ({
   kind: t.kind,
   account_id: t.accountId,
   category_id: t.categoryId,
+  vendor_id: t.vendorId ?? UNKNOWN_VENDOR_ID,
   vendor: t.vendor,
   amount: t.amount,
   notes: t.notes ?? null,
@@ -111,9 +127,10 @@ const toTxRow = (t: Transaction) => ({
 const fromBudgetRow = (r: any): BudgetEntry => ({
   id: r.id,
   monthKey: r.month_key,
-  // Default "monthly" per retrocompatibilità con budget esistenti pre-v3.
   period: (r.period ?? "monthly") as BudgetEntry["period"],
-  accountId: r.account_id ?? PRIMARY_ACCOUNT_ID,
+  // null = budget complessivo (cross-conto). Lo manteniamo esplicitamente
+  // null senza fallback al PRIMARY: i due hanno semantica diversa.
+  accountId: r.account_id ?? null,
   categoryId: r.category_id,
   amount: Number(r.amount),
 });
@@ -122,7 +139,7 @@ const toBudgetRow = (b: BudgetEntry) => ({
   id: b.id,
   month_key: b.monthKey,
   period: b.period,
-  account_id: b.accountId,
+  account_id: b.accountId, // può essere null (budget complessivo)
   category_id: b.categoryId,
   amount: b.amount,
 });
@@ -136,19 +153,27 @@ export class SupabaseRepository implements Repository {
 
   async load(): Promise<AppState> {
     const c = sb();
-    const [accs, cats, txs, bds] = await Promise.all([
+    const [accs, cats, vens, txs, bds] = await Promise.all([
       c.from("accounts").select("*").order("created_at"),
       c.from("categories").select("*").order("name"),
+      c.from("vendors").select("*").order("name"),
       c.from("transactions").select("*").order("date", { ascending: false }),
       c.from("budgets").select("*"),
     ]);
     if (accs.error) throw accs.error;
     if (cats.error) throw cats.error;
+    // Per vendors, se la tabella non esiste ancora (utente non ha rieseguito
+    // lo schema), restituiamo un array vuoto e lasciamo che la UI proponga il
+    // fix one-click. Non blocchiamo il load delle altre entità.
+    const vendors: Vendor[] = vens.error
+      ? []
+      : (vens.data ?? []).map(fromVendorRow);
     if (txs.error) throw txs.error;
     if (bds.error) throw bds.error;
     return {
       accounts: (accs.data ?? []).map(fromAccountRow),
       categories: (cats.data ?? []).map(fromCategoryRow),
+      vendors,
       transactions: (txs.data ?? []).map(fromTxRow),
       budgets: (bds.data ?? []).map(fromBudgetRow),
     };
@@ -169,9 +194,6 @@ export class SupabaseRepository implements Repository {
   }
 
   async deleteAccount(id: string) {
-    // Safety lato server: il client ha già controllato che ce n'è almeno un altro.
-    // Qui spostiamo le transactions e i budgets del conto eliminato sul primo
-    // conto rimanente. Lo facciamo in 3 passi (UPDATE x2, DELETE) per non perdere dati.
     const c = sb();
     const { data: others, error: e1 } = await c
       .from("accounts")
@@ -226,6 +248,37 @@ export class SupabaseRepository implements Repository {
     return items;
   }
 
+  async upsertVendor(v: Vendor) {
+    const { error } = await sb()
+      .from("vendors")
+      .upsert(toVendorRow(v), { onConflict: "id" });
+    if (error) {
+      console.error("[supabase] upsertVendor failed", {
+        error,
+        payload: toVendorRow(v),
+      });
+      throw enrichSupabaseError(error, "vendors");
+    }
+    return v;
+  }
+
+  async deleteVendor(id: string) {
+    if (id === UNKNOWN_VENDOR_ID) {
+      throw new Error('Non puoi eliminare il fornitore di sistema "Sconosciuto".');
+    }
+    const c = sb();
+    // Sposta tutti i movimenti collegati al "Sconosciuto" prima di eliminare,
+    // così la denormalizzazione (transactions.vendor) resta coerente con la
+    // FK ON DELETE SET NULL (che invece imposterebbe vendor_id a null).
+    const { error: e1 } = await c
+      .from("transactions")
+      .update({ vendor_id: UNKNOWN_VENDOR_ID, vendor: "Sconosciuto" })
+      .eq("vendor_id", id);
+    if (e1) throw e1;
+    const { error: e2 } = await c.from("vendors").delete().eq("id", id);
+    if (e2) throw e2;
+  }
+
   async upsertTransaction(t: Transaction) {
     const { error } = await sb()
       .from("transactions")
@@ -269,6 +322,7 @@ export class SupabaseRepository implements Repository {
       sb().from("transactions").delete().neq("id", ""),
       sb().from("budgets").delete().neq("id", ""),
       sb().from("categories").delete().neq("id", ""),
+      sb().from("vendors").delete().neq("id", ""),
       sb().from("accounts").delete().neq("id", ""),
     ]);
   }
@@ -305,7 +359,6 @@ function enrichSupabaseError(
   }
   // Errore generico: ritorna un Error con il messaggio leggibile.
   const e = new Error(msg);
-  // Allego il code se presente, utile per debug futuri
   if (code) (e as Error & { code?: string }).code = code;
   return e;
 }

@@ -5,43 +5,141 @@ import type {
   Category,
   Repository,
   Transaction,
+  Vendor,
 } from "../types";
-import { PRIMARY_ACCOUNT_ID, SEED_ACCOUNTS, SEED_CATEGORIES } from "../seed";
+import {
+  PRIMARY_ACCOUNT_ID,
+  SEED_ACCOUNTS,
+  SEED_CATEGORIES,
+  SEED_VENDORS,
+  UNKNOWN_VENDOR_ID,
+  UNKNOWN_VENDOR_NAME,
+} from "../seed";
 
-// Bumpata a v2 col multi-conto: il vecchio formato v1 viene ignorato e re-seedato
-// per evitare entry orfane senza accountId. L'utente ci ha confermato che i dati
-// attuali sono test e si possono azzerare.
-const KEY = "familyvault.v2";
+// Bumpata a v3 con vendors come entità + budget complessivo. Versioni
+// precedenti (v2) vengono auto-migrate al primo load: i fornitori-stringa
+// nelle transactions diventano Vendor, vendor_id viene popolato; i
+// movimenti senza vendor finiscono nel "Sconosciuto".
+const KEY = "familyvault.v3";
+const LEGACY_KEY = "familyvault.v2";
 
 function emptyState(): AppState {
-  return { accounts: [], categories: [], transactions: [], budgets: [] };
+  return {
+    accounts: [],
+    categories: [],
+    vendors: [],
+    transactions: [],
+    budgets: [],
+  };
+}
+
+/** Migra uno state v2 (senza Vendor entity) a v3: per ogni stringa vendor
+ *  distinta crea un Vendor; popola vendorId su tutte le transactions; le
+ *  righe senza vendor vanno al "Sconosciuto". Idempotente: se lo state è già
+ *  v3 (o è vuoto), no-op. */
+function migrateToV3(s: AppState): AppState {
+  // Garanto sempre la presenza del Vendor di sistema.
+  const hasUnknown = s.vendors.some((v) => v.id === UNKNOWN_VENDOR_ID);
+  const vendors: Vendor[] = hasUnknown
+    ? [...s.vendors]
+    : [...SEED_VENDORS, ...s.vendors];
+
+  // Mappa nome lowercased → vendor (per match case-insensitive)
+  const byName = new Map<string, Vendor>();
+  for (const v of vendors) {
+    byName.set(v.name.toLowerCase().trim(), v);
+  }
+
+  const now = new Date().toISOString();
+  const transactions = s.transactions.map((t) => {
+    if (t.vendorId) return t; // già v3
+    const raw = (t.vendor ?? "").trim();
+    if (!raw) {
+      return { ...t, vendorId: UNKNOWN_VENDOR_ID, vendor: UNKNOWN_VENDOR_NAME };
+    }
+    const key = raw.toLowerCase();
+    let v = byName.get(key);
+    if (!v) {
+      // Crea un nuovo vendor da questa stringa
+      v = {
+        id: cryptoRandomUuid(),
+        name: raw,
+        color: null,
+        notes: null,
+        isSystem: false,
+        createdAt: now,
+      };
+      vendors.push(v);
+      byName.set(key, v);
+    }
+    return { ...t, vendorId: v.id, vendor: v.name };
+  });
+
+  return { ...s, vendors, transactions };
+}
+
+function cryptoRandomUuid(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID();
+  }
+  // Fallback molto improbabile — solo per ambienti senza crypto.randomUUID
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
 }
 
 function read(): AppState {
   if (typeof window === "undefined") return emptyState();
   try {
-    const raw = window.localStorage.getItem(KEY);
-    if (!raw) {
+    // Prima prova v3
+    let raw = window.localStorage.getItem(KEY);
+    let parsed: Partial<AppState> | null = null;
+    if (raw) {
+      parsed = JSON.parse(raw) as Partial<AppState>;
+    } else {
+      // Fallback su legacy v2 e migrazione one-shot
+      raw = window.localStorage.getItem(LEGACY_KEY);
+      if (raw) {
+        parsed = JSON.parse(raw) as Partial<AppState>;
+      }
+    }
+    if (!parsed) {
+      // Nessuno state pre-esistente: seed iniziale
       const seeded: AppState = {
         accounts: SEED_ACCOUNTS,
         categories: SEED_CATEGORIES,
+        vendors: SEED_VENDORS,
         transactions: [],
         budgets: [],
       };
       window.localStorage.setItem(KEY, JSON.stringify(seeded));
       return seeded;
     }
-    const parsed = JSON.parse(raw) as Partial<AppState>;
-    // Self-heal: se mancano accounts (es. utente con state v2 corrotto), aggiungo i seed.
+
+    // Self-heal: garantisco accounts e vendors
     if (!parsed.accounts || parsed.accounts.length === 0) {
       parsed.accounts = SEED_ACCOUNTS;
     }
-    return {
+    if (!parsed.vendors || parsed.vendors.length === 0) {
+      parsed.vendors = SEED_VENDORS;
+    }
+
+    let state: AppState = {
       accounts: parsed.accounts ?? [],
       categories: parsed.categories ?? [],
+      vendors: parsed.vendors ?? SEED_VENDORS,
       transactions: parsed.transactions ?? [],
       budgets: parsed.budgets ?? [],
     };
+
+    // Migrazione v2 → v3 se necessario
+    state = migrateToV3(state);
+
+    // Persist nuova versione (e mantieni la legacy come backup, non la cancelliamo)
+    window.localStorage.setItem(KEY, JSON.stringify(state));
+    return state;
   } catch {
     return emptyState();
   }
@@ -70,11 +168,9 @@ export class LocalRepository implements Repository {
 
   async deleteAccount(id: string) {
     const s = read();
-    // Safety: non permetto di eliminare l'ultimo conto (l'app non ha senso senza).
     if (s.accounts.length <= 1) {
       throw new Error("Devi avere almeno un conto.");
     }
-    // Reassign transactions/budgets del conto eliminato al primo conto rimanente.
     const remaining = s.accounts.filter((a) => a.id !== id);
     const fallbackId = remaining[0]?.id ?? PRIMARY_ACCOUNT_ID;
     s.accounts = remaining;
@@ -99,11 +195,9 @@ export class LocalRepository implements Repository {
   async deleteCategory(id: string) {
     const s = read();
     s.categories = s.categories.filter((c) => c.id !== id);
-    // Promuove a top-level eventuali sotto-categorie del padre eliminato.
     s.categories = s.categories.map((c) =>
       c.parentId === id ? { ...c, parentId: null } : c
     );
-    // null out references in transactions to preserve history
     s.transactions = s.transactions.map((t) =>
       t.categoryId === id ? { ...t, categoryId: null } : t
     );
@@ -127,6 +221,49 @@ export class LocalRepository implements Repository {
     }
     write(s);
     return inserted;
+  }
+
+  // ---- Vendors ----
+  async upsertVendor(v: Vendor) {
+    const s = read();
+    // Garantisco unicità del nome (case-insensitive) — se esiste già un altro
+    // vendor con stesso nome, errore esplicito così l'UI può guidare l'utente.
+    const dup = s.vendors.find(
+      (x) =>
+        x.id !== v.id &&
+        x.name.toLowerCase().trim() === v.name.toLowerCase().trim()
+    );
+    if (dup) {
+      throw new Error(
+        `Un fornitore con nome "${v.name}" esiste già (case-insensitive).`
+      );
+    }
+    const idx = s.vendors.findIndex((x) => x.id === v.id);
+    if (idx === -1) s.vendors.push(v);
+    else s.vendors[idx] = v;
+    // Denormalizza il nome sulle transactions collegate (così rinominare un
+    // vendor aggiorna anche lo storico).
+    s.transactions = s.transactions.map((t) =>
+      t.vendorId === v.id ? { ...t, vendor: v.name } : t
+    );
+    write(s);
+    return v;
+  }
+
+  async deleteVendor(id: string) {
+    if (id === UNKNOWN_VENDOR_ID) {
+      throw new Error('Non puoi eliminare il fornitore di sistema "Sconosciuto".');
+    }
+    const s = read();
+    s.vendors = s.vendors.filter((v) => v.id !== id);
+    // Sposta i movimenti collegati al "Sconosciuto" (stesso comportamento del
+    // backend: ON DELETE SET NULL → poi backfill al sistema).
+    s.transactions = s.transactions.map((t) =>
+      t.vendorId === id
+        ? { ...t, vendorId: UNKNOWN_VENDOR_ID, vendor: UNKNOWN_VENDOR_NAME }
+        : t
+    );
+    write(s);
   }
 
   async upsertTransaction(t: Transaction) {

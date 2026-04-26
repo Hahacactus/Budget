@@ -1,10 +1,17 @@
 import * as XLSX from "xlsx";
-import type { Account, BudgetEntry, Category, Transaction } from "./types";
+import type {
+  Account,
+  BudgetEntry,
+  Category,
+  Transaction,
+  Vendor,
+} from "./types";
 import { MONTHS_IT, monthKey } from "./utils";
 
 export interface ExportData {
   accounts: Account[];
   categories: Category[];
+  vendors: Vendor[];
   transactions: Transaction[];
   budgets: BudgetEntry[];
 }
@@ -14,10 +21,11 @@ export interface ExportData {
  *  esterna. La libreria xlsx era già una dipendenza del progetto.
  *
  *  Sheet generati:
- *   - Movimenti: tutte le transactions (con join leggibile su conto/categoria)
+ *   - Movimenti: tutte le transactions (con join leggibile su conto/categoria/fornitore)
  *   - Conti: lista conti + saldo iniziale + saldo a oggi
  *   - Categorie: con eventuale padre
- *   - Budget: una riga per (mese, conto, categoria)
+ *   - Fornitori: lista fornitori con conteggio movimenti
+ *   - Budget: una riga per (periodo, conto, categoria) — "Complessivo" se accountId null
  *   - Riepilogo annuale: entrate/uscite/saldo per ogni mese dell'anno scelto
  *     ripetuto per ogni conto
  */
@@ -35,22 +43,22 @@ export function exportWorkbook(
   // ---- Movimenti ---------------------------------------------------------
   const accById = new Map(data.accounts.map((a) => [a.id, a]));
   const catById = new Map(data.categories.map((c) => [c.id, c]));
+  const venById = new Map(data.vendors.map((v) => [v.id, v]));
   const movimenti = data.transactions
     .slice()
     .sort((a, b) => (a.date < b.date ? 1 : -1))
     .map((t) => {
       const cat = t.categoryId ? catById.get(t.categoryId) : null;
       const parent = cat?.parentId ? catById.get(cat.parentId) : null;
+      const ven = t.vendorId ? venById.get(t.vendorId) : null;
       return {
         Data: t.date,
         Tipo: t.kind === "income" ? "Entrata" : "Uscita",
         Conto: accById.get(t.accountId)?.name ?? "—",
         Categoria: cat?.name ?? "Senza categoria",
         "Categoria padre": parent?.name ?? "",
-        Fornitore: t.vendor || "",
+        Fornitore: ven?.name ?? t.vendor ?? "",
         Importo: t.amount,
-        // Per Excel: mettiamo il segno coerente con la natura del movimento
-        // così l'utente può sommare liberamente per ottenere il netto.
         "Importo con segno": t.kind === "income" ? t.amount : -t.amount,
         Note: t.notes ?? "",
         Verificato: t.checked ? "Sì" : "No",
@@ -90,7 +98,6 @@ export function exportWorkbook(
   const categorie = data.categories
     .slice()
     .sort((a, b) => {
-      // Top-level prima, poi figlie sotto al rispettivo padre.
       const aParent = a.parentId ?? a.id;
       const bParent = b.parentId ?? b.id;
       if (aParent !== bParent) return aParent.localeCompare(bParent);
@@ -109,6 +116,33 @@ export function exportWorkbook(
   setColumnWidths(sheetCat, [24, 10, 22, 10, 38]);
   XLSX.utils.book_append_sheet(wb, sheetCat, "Categorie");
 
+  // ---- Fornitori ---------------------------------------------------------
+  const txCountByVendor = new Map<string, number>();
+  for (const t of data.transactions) {
+    if (!t.vendorId) continue;
+    txCountByVendor.set(t.vendorId, (txCountByVendor.get(t.vendorId) ?? 0) + 1);
+  }
+  const fornitori = data.vendors
+    .slice()
+    .sort((a, b) => {
+      // Sistema in fondo, gli altri per nome
+      if (a.isSystem && !b.isSystem) return 1;
+      if (!a.isSystem && b.isSystem) return -1;
+      return a.name.localeCompare(b.name);
+    })
+    .map((v) => ({
+      Nome: v.name,
+      Sistema: v.isSystem ? "Sì" : "No",
+      Colore: v.color ?? "",
+      Note: v.notes ?? "",
+      Movimenti: txCountByVendor.get(v.id) ?? 0,
+      "Creato il": v.createdAt.slice(0, 10),
+      "ID Fornitore": v.id,
+    }));
+  const sheetVen = XLSX.utils.json_to_sheet(fornitori);
+  setColumnWidths(sheetVen, [22, 8, 10, 30, 10, 12, 38]);
+  XLSX.utils.book_append_sheet(wb, sheetVen, "Fornitori");
+
   // ---- Budget ------------------------------------------------------------
   const bud = data.budgets
     .slice()
@@ -116,17 +150,20 @@ export function exportWorkbook(
       a.monthKey === b.monthKey ? 0 : a.monthKey > b.monthKey ? -1 : 1
     )
     .map((b) => ({
-      Mese: prettyMonth(b.monthKey),
-      Conto: accById.get(b.accountId)?.name ?? "—",
+      Periodo: prettyPeriod(b.period, b.monthKey),
+      Tipo: prettyPeriodType(b.period),
+      Conto:
+        b.accountId === null
+          ? "Complessivo (tutti i conti)"
+          : (accById.get(b.accountId)?.name ?? "—"),
       Categoria: catById.get(b.categoryId)?.name ?? "—",
       Importo: b.amount,
     }));
   const sheetBud = XLSX.utils.json_to_sheet(bud);
-  setColumnWidths(sheetBud, [16, 18, 24, 12]);
+  setColumnWidths(sheetBud, [16, 12, 28, 24, 12]);
   XLSX.utils.book_append_sheet(wb, sheetBud, "Budget");
 
   // ---- Riepilogo annuale -------------------------------------------------
-  // Per ogni conto + per "Complessivo" (= tutti), una riga per ogni mese.
   const summaryRows: Array<Record<string, string | number>> = [];
   const accountsForSummary: Array<{ id: string | null; name: string }> = [
     { id: null, name: "Complessivo (tutti i conti)" },
@@ -144,9 +181,6 @@ export function exportWorkbook(
       const expense = filt
         .filter((t) => t.kind === "expense")
         .reduce((s, t) => s + t.amount, 0);
-      // Saltiamo i mesi vuoti del Complessivo solo se davvero zero (per non
-      // gonfiare il file con rumore inutile, ma del singolo conto teniamo
-      // tutto così l'utente vede gli zeri).
       if (acc.id === null && income === 0 && expense === 0) continue;
       summaryRows.push({
         Conto: acc.name,
@@ -162,8 +196,25 @@ export function exportWorkbook(
   setColumnWidths(sheetSum, [28, 8, 12, 12, 12, 12]);
   XLSX.utils.book_append_sheet(wb, sheetSum, "Riepilogo annuale");
 
-  // ---- Scarica ----------------------------------------------------------
   XLSX.writeFile(wb, filename);
+}
+
+function prettyPeriod(
+  period: BudgetEntry["period"],
+  key: string
+): string {
+  if (period === "monthly") return prettyMonth(key);
+  if (period === "quarterly") {
+    const [y, q] = key.split("-Q");
+    return `Q${q} ${y}`;
+  }
+  return key; // yearly
+}
+
+function prettyPeriodType(period: BudgetEntry["period"]): string {
+  if (period === "monthly") return "Mensile";
+  if (period === "quarterly") return "Trimestrale";
+  return "Annuale";
 }
 
 function prettyMonth(key: string): string {
@@ -172,7 +223,5 @@ function prettyMonth(key: string): string {
 }
 
 function setColumnWidths(sheet: XLSX.WorkSheet, widths: number[]) {
-  // Imposta larghezza colonne per leggibilità (nessun effetto su Numbers, ma
-  // utile in Excel/LibreOffice).
   sheet["!cols"] = widths.map((w) => ({ wch: w }));
 }

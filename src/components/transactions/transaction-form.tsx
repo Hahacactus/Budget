@@ -2,7 +2,13 @@
 
 import * as React from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { ArrowDownRight, ArrowUpRight, Plus, Sparkles } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Plus,
+  Sparkles,
+  Store as StoreIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,11 +23,13 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { CATEGORY_PALETTE } from "@/components/charts/colors";
+import { UNKNOWN_VENDOR_ID } from "@/lib/seed";
 import type {
   Account,
   Category,
   Transaction,
   TransactionKind,
+  Vendor,
 } from "@/lib/types";
 
 export interface TransactionFormValues {
@@ -29,6 +37,11 @@ export interface TransactionFormValues {
   kind: TransactionKind;
   accountId: string;
   categoryId: string | null;
+  /** Foreign key al vendor selezionato. Sempre valorizzato (default = sistema
+   *  "Sconosciuto") perché il fornitore è obbligatorio. */
+  vendorId: string;
+  /** Nome denormalizzato derivato dal vendor selezionato. Non più editabile
+   *  direttamente da un Input testuale: deriva sempre da vendorId. */
   vendor: string;
   amount: number;
   notes: string;
@@ -40,20 +53,23 @@ interface TransactionFormProps {
   initial?: Partial<TransactionFormValues> | Transaction;
   categories: Category[];
   accounts: Account[];
-  /** Conto suggerito quando il chiamante non ne fornisce uno via initial.
-   *  Tipicamente l'accountId attualmente selezionato dal context, o il primo
-   *  conto se siamo in modalità Complessivo. */
+  vendors: Vendor[];
   defaultAccountId: string;
   onSubmit: (values: TransactionFormValues) => Promise<void> | void;
-  /** Callback opzionale per creare al volo una nuova categoria dal popover
-   *  inline. Se assente, l'icona "+" accanto al selettore non compare. Il
-   *  kind viene ereditato dal kind del movimento corrente. Deve restituire
-   *  l'oggetto Category creato così possiamo auto-selezionarla nel form. */
   onCreateCategory?: (input: {
     name: string;
     kind: TransactionKind;
     color?: string;
+    parentId?: string | null;
   }) => Promise<Category>;
+  /** Crea al volo un nuovo fornitore dal popover inline. Se assente, l'icona
+   *  "+" accanto al selettore non compare. Deve restituire l'oggetto Vendor
+   *  appena creato così possiamo auto-selezionarlo nel form. */
+  onCreateVendor?: (input: {
+    name: string;
+    color?: string;
+    notes?: string;
+  }) => Promise<Vendor>;
   onCancel?: () => void;
   submitLabel?: string;
 }
@@ -64,11 +80,16 @@ function defaults(
   initial: Partial<TransactionFormValues> | Transaction | undefined,
   defaultAccountId: string
 ): TransactionFormValues {
+  const initialVendorId =
+    (initial as Partial<TransactionFormValues>)?.vendorId ??
+    (initial as Transaction)?.vendorId ??
+    UNKNOWN_VENDOR_ID;
   return {
     date: initial?.date ?? todayIso(),
     kind: (initial?.kind as TransactionKind) ?? "expense",
     accountId: initial?.accountId ?? defaultAccountId,
     categoryId: initial?.categoryId ?? null,
+    vendorId: initialVendorId ?? UNKNOWN_VENDOR_ID,
     vendor: initial?.vendor ?? "",
     amount: typeof initial?.amount === "number" ? initial.amount : 0,
     notes: initial?.notes ?? "",
@@ -81,9 +102,11 @@ export function TransactionForm({
   initial,
   categories,
   accounts,
+  vendors,
   defaultAccountId,
   onSubmit,
   onCreateCategory,
+  onCreateVendor,
   onCancel,
   submitLabel = "Salva movimento",
 }: TransactionFormProps) {
@@ -94,14 +117,8 @@ export function TransactionForm({
 
   const visibleCategories = categories.filter((c) => c.kind === values.kind);
   const selectedAccount = accounts.find((a) => a.id === values.accountId);
+  const selectedVendor = vendors.find((v) => v.id === values.vendorId);
 
-  // Ordina le categorie raggruppate per padre, così nel dropdown vediamo:
-  //   Padre 1
-  //     ↳ Figlia 1.1
-  //     ↳ Figlia 1.2
-  //   Padre 2
-  // Le orfane (parentId che non esiste tra visibili) finiscono in coda come
-  // top-level, per non essere "perse".
   const groupedCategories = React.useMemo(() => {
     const tops = visibleCategories.filter((c) => !c.parentId);
     const result: Array<{ category: Category; depth: number }> = [];
@@ -112,7 +129,6 @@ export function TransactionForm({
         result.push({ category: child, depth: 1 });
       }
     }
-    // Eventuali orfane (parent eliminato in un'altra tab): in coda top-level
     const visibleIds = new Set(visibleCategories.map((c) => c.id));
     const orphans = visibleCategories.filter(
       (c) => c.parentId && !visibleIds.has(c.parentId)
@@ -123,6 +139,17 @@ export function TransactionForm({
     return result;
   }, [visibleCategories]);
 
+  // Ordina i vendor: sistema in fondo, gli altri per nome.
+  const sortedVendors = React.useMemo(() => {
+    const list = vendors.slice();
+    list.sort((a, b) => {
+      if (a.isSystem && !b.isSystem) return 1;
+      if (!a.isSystem && b.isSystem) return -1;
+      return a.name.localeCompare(b.name);
+    });
+    return list;
+  }, [vendors]);
+
   const selectedCategory = visibleCategories.find(
     (c) => c.id === values.categoryId
   );
@@ -130,7 +157,6 @@ export function TransactionForm({
     ? visibleCategories.find((c) => c.id === selectedCategory.parentId)
     : null;
 
-  // Reset categoryId when kind changes if not compatible
   React.useEffect(() => {
     if (
       values.categoryId &&
@@ -140,20 +166,31 @@ export function TransactionForm({
     }
   }, [values.kind, values.categoryId, visibleCategories]);
 
-  // Se i conti cambiano (es. eliminato il conto attualmente selezionato),
-  // riallineiamo all'accountId di default per non lasciare il form orfano.
   React.useEffect(() => {
     if (!accounts.find((a) => a.id === values.accountId)) {
       setValues((v) => ({ ...v, accountId: defaultAccountId }));
     }
   }, [accounts, values.accountId, defaultAccountId]);
 
+  // Se il vendor selezionato non esiste più (es. eliminato in un'altra tab),
+  // ritorniamo sul "Sconosciuto" senza bloccare l'utente.
+  React.useEffect(() => {
+    if (!vendors.find((v) => v.id === values.vendorId)) {
+      setValues((v) => ({ ...v, vendorId: UNKNOWN_VENDOR_ID }));
+    }
+  }, [vendors, values.vendorId]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!values.amount || values.amount <= 0) return;
+    if (!values.vendorId) return; // safety: il fornitore è obbligatorio
     setSubmitting(true);
     try {
-      await onSubmit(values);
+      // Denormalizza il nome dal vendor selezionato così il chiamante non
+      // deve preoccuparsi di mantenerli sincronizzati.
+      const vendorName =
+        vendors.find((v) => v.id === values.vendorId)?.name ?? "";
+      await onSubmit({ ...values, vendor: vendorName });
     } finally {
       setSubmitting(false);
     }
@@ -161,7 +198,7 @@ export function TransactionForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {/* Kind toggle — large, tactile */}
+      {/* Kind toggle */}
       <div className="grid grid-cols-2 gap-2 rounded-2xl bg-secondary/70 p-1">
         <button
           type="button"
@@ -191,9 +228,7 @@ export function TransactionForm({
         </button>
       </div>
 
-      {/* Conto — si può sempre scegliere, indipendentemente dal conto attivo
-          a livello di pagina. Se c'è un solo conto, mostriamo solo l'etichetta
-          per non sprecare spazio (e il valore è già fissato). */}
+      {/* Conto */}
       {accounts.length > 1 ? (
         <div className="space-y-1.5">
           <Label>Conto</Label>
@@ -336,25 +371,77 @@ export function TransactionForm({
             />
           ) : null}
         </div>
-        {onCreateCategory ? (
-          <p className="text-[11px] text-muted-foreground">
-            Non trovi quella che ti serve? Click su <strong>+</strong> per
-            crearla al volo.
-          </p>
-        ) : null}
       </div>
 
+      {/* Fornitore — Select obbligatorio */}
       <div className="space-y-1.5">
-        <Label htmlFor="vendor">Fornitore</Label>
-        <Input
-          id="vendor"
-          type="text"
-          value={values.vendor}
-          onChange={(e) =>
-            setValues((v) => ({ ...v, vendor: e.target.value }))
-          }
-          placeholder="es. Esselunga, Enel, Stipendio..."
-        />
+        <Label>
+          Fornitore <span className="text-expense">*</span>
+        </Label>
+        <div className="flex items-center gap-2">
+          <Select
+            value={values.vendorId}
+            onValueChange={(val) =>
+              setValues((v) => ({ ...v, vendorId: val }))
+            }
+          >
+            <SelectTrigger className="flex-1">
+              <SelectValue placeholder="Seleziona fornitore">
+                {selectedVendor ? (
+                  <span className="flex items-center gap-2">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{
+                        background: selectedVendor.color ?? "currentColor",
+                      }}
+                    />
+                    {selectedVendor.name}
+                  </span>
+                ) : null}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {sortedVendors.length === 0 ? (
+                <div className="px-3 py-2 text-sm text-muted-foreground">
+                  Nessun fornitore disponibile
+                </div>
+              ) : (
+                sortedVendors.map((v) => (
+                  <SelectItem key={v.id} value={v.id}>
+                    <span className="flex items-center gap-2">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ background: v.color ?? "currentColor" }}
+                      />
+                      {v.name}
+                      {v.isSystem ? (
+                        <span className="ml-1 text-[10px] text-muted-foreground">
+                          (sistema)
+                        </span>
+                      ) : null}
+                    </span>
+                  </SelectItem>
+                ))
+              )}
+            </SelectContent>
+          </Select>
+          {onCreateVendor ? (
+            <QuickCreateVendorButton
+              vendors={vendors}
+              onCreateVendor={onCreateVendor}
+              onSelected={(v) =>
+                setValues((vals) => ({ ...vals, vendorId: v.id }))
+              }
+            />
+          ) : null}
+        </div>
+        {onCreateVendor ? (
+          <p className="text-[11px] text-muted-foreground">
+            Non trovi quello che ti serve? Click su <strong>+</strong> per
+            crearlo al volo. Lascia <strong>Sconosciuto</strong> se non hai un
+            fornitore preciso.
+          </p>
+        ) : null}
       </div>
 
       <div className="space-y-1.5">
@@ -396,15 +483,12 @@ export function TransactionForm({
 }
 
 // -----------------------------------------------------------------------------
-// Mini popover per creare una categoria al volo dal form di nuovo movimento.
-// Pensato per: "sto inserendo una spesa, mi accorgo di non avere la categoria
-// giusta, voglio crearla senza uscire dal flow". Eredita il kind dal movimento
-// (sennò creerebbe categorie incompatibili) e usa una palette ridotta di colori.
+// QuickCreateCategoryButton: stesso popover di prima per creare categoria al
+// volo dal form. Eredita il kind dal movimento e supporta creazione di un
+// nuovo padre + figlia in un solo passo.
 // -----------------------------------------------------------------------------
 
-// id sentinella per il Select padre (Radix non accetta value="")
 const QUICK_NO_PARENT = "__none__";
-// id sentinella che attiva la modalità "crea anche un nuovo padre"
 const QUICK_NEW_PARENT = "__new__";
 
 function QuickCreateCategoryButton({
@@ -415,22 +499,18 @@ function QuickCreateCategoryButton({
 }: {
   kind: TransactionKind;
   categories: Category[];
-  /** Crea una categoria e ritorna l'oggetto Category appena creato. */
   onCreateCategory: (input: {
     name: string;
     kind: TransactionKind;
     color?: string;
     parentId?: string | null;
   }) => Promise<Category>;
-  /** Categoria FINALE (la figlia, o l'unica se top-level): da selezionare. */
   onSelected: (c: Category) => void;
 }) {
   const [open, setOpen] = React.useState(false);
   const [name, setName] = React.useState("");
   const [color, setColor] = React.useState<string>(CATEGORY_PALETTE[0]);
   const [parentId, setParentId] = React.useState<string | null>(null);
-  // Modalità "crea anche un nuovo padre al volo": l'utente non aveva il padre
-  // tra le categorie esistenti e vuole crearli entrambi in un colpo solo.
   const [newParentMode, setNewParentMode] = React.useState(false);
   const [newParentName, setNewParentName] = React.useState("");
   const [newParentColor, setNewParentColor] = React.useState<string>(
@@ -438,8 +518,6 @@ function QuickCreateCategoryButton({
   );
   const [submitting, setSubmitting] = React.useState(false);
 
-  // Candidati come padre: solo top-level dello stesso kind del movimento.
-  // Le sotto-categorie esistenti non possono essere padri (max 1 livello).
   const parentCandidates = categories.filter(
     (c) => c.kind === kind && !c.parentId
   );
@@ -454,8 +532,6 @@ function QuickCreateCategoryButton({
     setSubmitting(false);
   };
 
-  // Se cambia il kind del movimento esterno, il parentId scelto potrebbe non
-  // essere più valido (kind incompatibile). Lo resettiamo.
   React.useEffect(() => {
     if (parentId && !parentCandidates.find((c) => c.id === parentId)) {
       setParentId(null);
@@ -471,8 +547,6 @@ function QuickCreateCategoryButton({
     setSubmitting(true);
     try {
       let effectiveParentId: string | null = parentId;
-      // Step 1: se è in modalità "nuovo padre", lo creiamo PRIMA e ne usiamo
-      // l'id come parentId della figlia.
       if (newParentMode) {
         const parent = await onCreateCategory({
           name: newParentName.trim(),
@@ -482,14 +556,12 @@ function QuickCreateCategoryButton({
         });
         effectiveParentId = parent.id;
       }
-      // Step 2: creiamo la categoria principale (figlia se ha un parent, top-level sennò)
       const created = await onCreateCategory({
         name: trimmed,
         kind,
         color,
         parentId: effectiveParentId,
       });
-      // Selezioniamo la categoria appena creata nel form esterno
       onSelected(created);
       reset();
       setOpen(false);
@@ -529,8 +601,6 @@ function QuickCreateCategoryButton({
             "data-[state=open]:animate-in data-[state=closed]:animate-out",
             "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
           )}
-          // Evita che il click "fuori" propaghi e faccia chiudere anche il
-          // Dialog padre (quando il form gira dentro un Dialog).
           onClick={(e) => e.stopPropagation()}
         >
           <form onSubmit={handleSubmit} className="space-y-3">
@@ -553,15 +623,10 @@ function QuickCreateCategoryButton({
                 autoFocus
                 required
                 onKeyDown={(e) => {
-                  // L'Invio dentro al popover non deve far submit del form
-                  // movimento esterno: il form interno cattura via onSubmit.
                   if (e.key === "Enter") e.stopPropagation();
                 }}
               />
             </div>
-            {/* Selettore padre: sempre visibile (anche con 0 candidati) per
-                permettere di creare un nuovo padre al volo. La voce "Crea
-                nuovo padre" attiva i campi inline qui sotto. */}
             <div className="space-y-1.5">
               <Label className="text-xs">
                 Categoria padre{" "}
@@ -610,7 +675,6 @@ function QuickCreateCategoryButton({
                 </SelectContent>
               </Select>
             </div>
-            {/* Campi inline per creare il NUOVO PADRE in un colpo unico */}
             {newParentMode ? (
               <div className="space-y-2 rounded-lg border border-primary/30 bg-accent/40 p-2.5">
                 <p className="text-[11px] font-medium uppercase tracking-wider text-primary">
@@ -686,6 +750,164 @@ function QuickCreateCategoryButton({
                     : parentId
                       ? "Crea sotto-cat. e usa"
                       : "Crea e usa"}
+              </Button>
+            </div>
+          </form>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// QuickCreateVendorButton: popover gemello del category. Crea un nuovo Vendor
+// al volo e lo seleziona automaticamente nel form.
+// -----------------------------------------------------------------------------
+
+function QuickCreateVendorButton({
+  vendors,
+  onCreateVendor,
+  onSelected,
+}: {
+  vendors: Vendor[];
+  onCreateVendor: (input: {
+    name: string;
+    color?: string;
+    notes?: string;
+  }) => Promise<Vendor>;
+  onSelected: (v: Vendor) => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const [name, setName] = React.useState("");
+  const [color, setColor] = React.useState<string>(CATEGORY_PALETTE[2]);
+  const [submitting, setSubmitting] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+
+  const reset = () => {
+    setName("");
+    setColor(CATEGORY_PALETTE[2]);
+    setSubmitting(false);
+    setError(null);
+  };
+
+  // Pre-check duplicato lato UI (case-insensitive). Lo store rilancia
+  // comunque, ma qui evitiamo il roundtrip e diamo un messaggio più chiaro.
+  React.useEffect(() => {
+    if (!name.trim()) {
+      setError(null);
+      return;
+    }
+    const dup = vendors.find(
+      (v) => v.name.toLowerCase().trim() === name.toLowerCase().trim()
+    );
+    setError(dup ? `Esiste già: "${dup.name}"` : null);
+  }, [name, vendors]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    if (error) return;
+    setSubmitting(true);
+    try {
+      const created = await onCreateVendor({ name: trimmed, color });
+      onSelected(created);
+      reset();
+      setOpen(false);
+    } catch (err) {
+      setError(String((err as Error)?.message ?? err));
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Popover.Root
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o) reset();
+      }}
+    >
+      <Popover.Trigger asChild>
+        <button
+          type="button"
+          className={cn(
+            "flex h-10 w-10 items-center justify-center rounded-xl border border-input bg-card shadow-inset shrink-0",
+            "hover:bg-secondary transition-colors",
+            "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
+          )}
+          aria-label="Crea nuovo fornitore al volo"
+          title="Crea nuovo fornitore al volo"
+        >
+          <Plus className="h-4 w-4 text-muted-foreground" />
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="end"
+          sideOffset={8}
+          className={cn(
+            "z-50 w-72 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg"
+          )}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <form onSubmit={handleSubmit} className="space-y-3">
+            <div className="flex items-center gap-2 text-sm font-medium">
+              <StoreIcon className="h-3.5 w-3.5 text-primary" />
+              Nuovo fornitore
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="quick-vendor-name" className="text-xs">
+                Nome
+              </Label>
+              <Input
+                id="quick-vendor-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="es. Esselunga"
+                autoFocus
+                required
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.stopPropagation();
+                }}
+              />
+              {error ? (
+                <p className="text-[11px] text-expense">{error}</p>
+              ) : null}
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Colore</Label>
+              <div className="flex flex-wrap gap-1.5">
+                {CATEGORY_PALETTE.slice(0, 8).map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setColor(c)}
+                    className={cn(
+                      "h-6 w-6 rounded-full border-2 transition-transform",
+                      color.toLowerCase() === c.toLowerCase()
+                        ? "border-foreground scale-110"
+                        : "border-transparent hover:scale-105"
+                    )}
+                    style={{ background: c }}
+                    aria-label={`Colore ${c}`}
+                  />
+                ))}
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <Popover.Close asChild>
+                <Button type="button" size="sm" variant="ghost">
+                  Annulla
+                </Button>
+              </Popover.Close>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={submitting || !name.trim() || !!error}
+              >
+                {submitting ? "Creo..." : "Crea e usa"}
               </Button>
             </div>
           </form>

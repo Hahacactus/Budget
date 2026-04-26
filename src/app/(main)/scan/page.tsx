@@ -22,6 +22,7 @@ import { useToast } from "@/components/ui/toaster";
 import { runOcr, type OcrResult } from "@/lib/ocr";
 import { cn, formatMoney } from "@/lib/utils";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
+import { UNKNOWN_VENDOR_ID } from "@/lib/seed";
 
 type Stage = "capture" | "preview" | "form" | "saved";
 
@@ -125,6 +126,7 @@ export default function ScanPage() {
           onSave={onSave}
           categories={store.categories}
           accounts={accounts}
+          vendors={store.vendors}
           defaultAccountId={
             selectedAccountId ?? accounts[0]?.id ?? store.defaultAccountId()
           }
@@ -160,6 +162,42 @@ export default function ScanPage() {
                 );
               } else {
                 toast.error("Creazione categoria fallita", msg);
+              }
+              throw err;
+            }
+          }}
+          onCreateVendor={async (input) => {
+            try {
+              const created = await store.addVendor(input);
+              toast.success(
+                "Fornitore creato",
+                `"${created.name}" aggiunto e selezionato.`
+              );
+              return created;
+            } catch (err) {
+              console.error("Creazione fornitore fallita:", err);
+              const msg = (err as Error)?.message ?? String(err);
+              if (isSchemaMissingError(err)) {
+                toast.error(
+                  "Schema Supabase da aggiornare",
+                  "Manca la tabella vendors. Copio lo SQL e apro la SQL Editor.",
+                  {
+                    label: "Copia SQL e apri Supabase",
+                    onClick: async () => {
+                      const { copied } = await applySchemaFix();
+                      toast.info(
+                        copied
+                          ? "SQL copiato negli appunti"
+                          : "SQL Editor aperta",
+                        copied
+                          ? "Sulla tab di Supabase: Cmd+V e Run."
+                          : "Copia manualmente lo SQL se serve."
+                      );
+                    },
+                  }
+                );
+              } else {
+                toast.error("Creazione fornitore fallita", msg);
               }
               throw err;
             }
@@ -319,8 +357,10 @@ function FormStage({
   onSave,
   categories,
   accounts,
+  vendors,
   defaultAccountId,
   onCreateCategory,
+  onCreateVendor,
 }: {
   image: string;
   ocr: OcrResult | null;
@@ -329,11 +369,25 @@ function FormStage({
   onSave: (values: any) => Promise<void> | void;
   categories: ReturnType<typeof useStore>["categories"];
   accounts: ReturnType<typeof useStore>["accounts"];
+  vendors: ReturnType<typeof useStore>["vendors"];
   defaultAccountId: string;
   onCreateCategory: React.ComponentProps<
     typeof TransactionForm
   >["onCreateCategory"];
+  onCreateVendor: React.ComponentProps<typeof TransactionForm>["onCreateVendor"];
 }) {
+  // Match dell'OCR vendor (stringa) con un Vendor esistente (case-insensitive).
+  // Se non trovato, lasciamo il default "Sconosciuto" e l'utente può cliccare
+  // "+" per crearne uno nuovo con il nome dell'OCR (lo passiamo nel placeholder).
+  const ocrVendorId = React.useMemo(() => {
+    if (!ocr?.vendor) return UNKNOWN_VENDOR_ID;
+    const key = ocr.vendor.toLowerCase().trim();
+    const found = vendors.find(
+      (v) => v.name.toLowerCase().trim() === key
+    );
+    return found?.id ?? UNKNOWN_VENDOR_ID;
+  }, [ocr?.vendor, vendors]);
+
   return (
     <div className="grid gap-4 lg:grid-cols-5">
       <Card className="lg:col-span-2">
@@ -353,8 +407,19 @@ function FormStage({
             )}
             {ocr?.date ? <Badge variant="outline">Data {ocr.date}</Badge> : null}
             {ocr?.vendor ? (
-              <Badge variant="outline" className="max-w-[180px] truncate">
+              <Badge
+                variant={
+                  ocrVendorId === UNKNOWN_VENDOR_ID ? "warn" : "outline"
+                }
+                className="max-w-[220px] truncate"
+                title={
+                  ocrVendorId === UNKNOWN_VENDOR_ID
+                    ? "Fornitore OCR non riconosciuto: clicca + nel form per crearlo"
+                    : "Fornitore riconosciuto"
+                }
+              >
                 {ocr.vendor}
+                {ocrVendorId === UNKNOWN_VENDOR_ID ? " · da creare" : ""}
               </Badge>
             ) : null}
           </div>
@@ -380,6 +445,7 @@ function FormStage({
               kind: "expense",
               amount: ocr?.amount ?? 0,
               date: ocr?.date ?? new Date().toISOString().slice(0, 10),
+              vendorId: ocrVendorId,
               vendor: ocr?.vendor ?? "",
               notes: "",
               categoryId: null,
@@ -387,9 +453,11 @@ function FormStage({
             }}
             categories={categories}
             accounts={accounts}
+            vendors={vendors}
             defaultAccountId={defaultAccountId}
             onSubmit={onSave}
             onCreateCategory={onCreateCategory}
+            onCreateVendor={onCreateVendor}
             submitLabel="Salva movimento"
           />
         </CardContent>

@@ -463,6 +463,7 @@ export default function DashboardPage() {
                       store.categories.find((c) => c.id === t.categoryId) ??
                       undefined
                     }
+                    account={store.accounts.find((a) => a.id === t.accountId)}
                     onToggle={() => store.toggleCheck(t.id)}
                     compact
                   />
