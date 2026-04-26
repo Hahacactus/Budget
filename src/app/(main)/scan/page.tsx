@@ -17,15 +17,18 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import { useStore } from "@/lib/store";
+import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
 import { runOcr, type OcrResult } from "@/lib/ocr";
 import { cn, formatMoney } from "@/lib/utils";
+import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 
 type Stage = "capture" | "preview" | "form" | "saved";
 
 export default function ScanPage() {
   const router = useRouter();
   const store = useStore();
+  const { selectedAccountId, accounts } = useAccount();
   const toast = useToast();
 
   const [stage, setStage] = React.useState<Stage>("capture");
@@ -77,6 +80,7 @@ export default function ScanPage() {
 
   const onSave = async (values: any) => {
     try {
+      // values contiene già accountId (dal form). Aggiungiamo solo l'immagine.
       await store.addTransaction({
         ...values,
         receiptImage: imageData ?? null,
@@ -120,6 +124,46 @@ export default function ScanPage() {
           onRetake={onRetake}
           onSave={onSave}
           categories={store.categories}
+          accounts={accounts}
+          defaultAccountId={
+            selectedAccountId ?? accounts[0]?.id ?? store.defaultAccountId()
+          }
+          onCreateCategory={async (input) => {
+            try {
+              const created = await store.addCategory(input);
+              toast.success(
+                "Categoria creata",
+                `"${created.name}" aggiunta e selezionata.`
+              );
+              return created;
+            } catch (err) {
+              console.error("Creazione categoria fallita:", err);
+              const msg = (err as Error)?.message ?? String(err);
+              if (isSchemaMissingError(err)) {
+                toast.error(
+                  "Schema Supabase da aggiornare",
+                  "Copio lo SQL fix e apro la SQL Editor: tu fai Cmd+V → Run.",
+                  {
+                    label: "Copia SQL e apri Supabase",
+                    onClick: async () => {
+                      const { copied } = await applySchemaFix();
+                      toast.info(
+                        copied
+                          ? "SQL copiato negli appunti"
+                          : "SQL Editor aperta",
+                        copied
+                          ? "Sulla tab di Supabase: Cmd+V e Run."
+                          : "Copia manualmente lo SQL se serve."
+                      );
+                    },
+                  }
+                );
+              } else {
+                toast.error("Creazione categoria fallita", msg);
+              }
+              throw err;
+            }
+          }}
         />
       ) : null}
 
@@ -274,6 +318,9 @@ function FormStage({
   onRetake,
   onSave,
   categories,
+  accounts,
+  defaultAccountId,
+  onCreateCategory,
 }: {
   image: string;
   ocr: OcrResult | null;
@@ -281,6 +328,11 @@ function FormStage({
   onRetake: () => void;
   onSave: (values: any) => Promise<void> | void;
   categories: ReturnType<typeof useStore>["categories"];
+  accounts: ReturnType<typeof useStore>["accounts"];
+  defaultAccountId: string;
+  onCreateCategory: React.ComponentProps<
+    typeof TransactionForm
+  >["onCreateCategory"];
 }) {
   return (
     <div className="grid gap-4 lg:grid-cols-5">
@@ -334,7 +386,10 @@ function FormStage({
               checked: false,
             }}
             categories={categories}
+            accounts={accounts}
+            defaultAccountId={defaultAccountId}
             onSubmit={onSave}
+            onCreateCategory={onCreateCategory}
             submitLabel="Salva movimento"
           />
         </CardContent>

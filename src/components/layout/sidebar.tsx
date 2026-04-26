@@ -1,15 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ShieldCheck } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ShieldCheck, LogOut } from "lucide-react";
+import * as React from "react";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "./nav-items";
 import { useStore } from "@/lib/store";
+import { createClient } from "@/lib/supabase/client";
 
 export function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { isRemote } = useStore();
+  const [signingOut, setSigningOut] = React.useState(false);
+  const [email, setEmail] = React.useState<string | null>(null);
+
+  // Mostra l'email dell'utente loggato in fondo, sotto al chip "sincronizzato".
+  React.useEffect(() => {
+    let mounted = true;
+    (async () => {
+      const supabase = createClient();
+      const { data } = await supabase.auth.getUser();
+      if (mounted) setEmail(data.user?.email ?? null);
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.replace("/login");
+    router.refresh();
+  };
 
   return (
     <aside className="hidden md:flex md:flex-col md:w-64 md:shrink-0 md:border-r md:border-border/60 md:bg-card/40 md:backdrop-blur-sm">
@@ -56,10 +82,15 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="px-4 py-3 text-[11px] text-muted-foreground border-t border-border/60">
+      <div className="px-4 py-3 space-y-2 border-t border-border/60">
+        {email ? (
+          <div className="text-[11px] text-muted-foreground truncate">
+            <span className="font-medium text-foreground/80">{email}</span>
+          </div>
+        ) : null}
         <span
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-full px-2 py-1",
+            "inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[11px]",
             isRemote
               ? "bg-income-soft text-income-foreground"
               : "bg-secondary text-secondary-foreground"
@@ -73,6 +104,19 @@ export function Sidebar() {
           />
           {isRemote ? "Sincronizzato (Supabase)" : "Locale (questo dispositivo)"}
         </span>
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={signingOut}
+          className={cn(
+            "w-full flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs",
+            "text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors",
+            "disabled:opacity-60"
+          )}
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          {signingOut ? "Esco…" : "Esci"}
+        </button>
       </div>
     </aside>
   );

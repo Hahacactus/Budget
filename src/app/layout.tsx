@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { StoreProvider } from "@/lib/store";
+// Nota: StoreProvider e AccountProvider vengono montati nel layout (main),
+// non qui, perché caricano dati da Supabase e richiedono una sessione attiva.
+// La pagina /login NON deve montarli, sennò farebbe chiamate al DB prima che
+// l'utente sia loggato.
 import { ToastProvider } from "@/components/ui/toaster";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -55,9 +58,7 @@ export default function RootLayout({
   return (
     <html lang="it" className={`${jakarta.variable} ${mono.variable}`}>
       <body>
-        <StoreProvider>
-          <ToastProvider>{children}</ToastProvider>
-        </StoreProvider>
+        <ToastProvider>{children}</ToastProvider>
         <script
           dangerouslySetInnerHTML={{
             __html: `

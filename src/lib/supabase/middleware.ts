@@ -1,0 +1,67 @@
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+
+/**
+ * Aggiorna la sessione (refresh del token) ad ogni request, e applica la
+ * regola "se non autenticato → redirect a /login". È il punto di
+ * applicazione dell'auth a livello di rotte.
+ *
+ * Le rotte SEMPRE accessibili (anche senza login):
+ *   - /login                    (la pagina stessa)
+ *   - /auth/...                 (eventuali route handler di auth: callback, ecc.)
+ *   - asset statici Next         (gestiti dal matcher in src/middleware.ts)
+ */
+export async function updateSession(request: NextRequest) {
+  let supabaseResponse = NextResponse.next({ request });
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(cookiesToSet) {
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value)
+          );
+          supabaseResponse = NextResponse.next({ request });
+          cookiesToSet.forEach(({ name, value, options }) =>
+            supabaseResponse.cookies.set(name, value, options)
+          );
+        },
+      },
+    }
+  );
+
+  // IMPORTANTE: non aggiungere logica fra createServerClient() e
+  // supabase.auth.getUser(). Sennò c'è il rischio che la sessione non venga
+  // refreshata correttamente (vedi doc ufficiale @supabase/ssr).
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const path = request.nextUrl.pathname;
+  const isPublic =
+    path.startsWith("/login") || path.startsWith("/auth");
+
+  // Non autenticato e su rotta privata → manda al login
+  if (!user && !isPublic) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    // Memorizza dove voleva andare per redirect post-login
+    if (path !== "/") url.searchParams.set("next", path);
+    return NextResponse.redirect(url);
+  }
+
+  // Autenticato e già sulla pagina di login → manda alla home
+  if (user && path.startsWith("/login")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
+
+  return supabaseResponse;
+}

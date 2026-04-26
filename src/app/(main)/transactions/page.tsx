@@ -11,6 +11,7 @@ import {
   Square,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { AccountSwitcher } from "@/components/layout/account-switcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -33,9 +34,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { TransactionRow } from "@/components/transactions/transaction-row";
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import { useStore } from "@/lib/store";
+import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
 import { formatDate, formatMoney, monthKey, MONTHS_IT } from "@/lib/utils";
 import type { Transaction, TransactionKind } from "@/lib/types";
+import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 
 type KindFilter = "all" | TransactionKind;
 
@@ -49,6 +52,7 @@ export default function TransactionsPage() {
 
 function TransactionsPageInner() {
   const store = useStore();
+  const { selectedAccountId, selectedLabel, accounts } = useAccount();
   const toast = useToast();
   const params = useSearchParams();
 
@@ -75,6 +79,7 @@ function TransactionsPageInner() {
   const filtered = React.useMemo(() => {
     const q = search.trim().toLowerCase();
     return store.transactions
+      .filter((t) => !selectedAccountId || t.accountId === selectedAccountId)
       .filter((t) => kindFilter === "all" || t.kind === kindFilter)
       .filter(
         (t) => categoryFilter === "all" || t.categoryId === categoryFilter
@@ -95,6 +100,7 @@ function TransactionsPageInner() {
       );
   }, [
     store.transactions,
+    selectedAccountId,
     kindFilter,
     categoryFilter,
     monthFilter,
@@ -128,9 +134,12 @@ function TransactionsPageInner() {
   const handleSubmit = async (values: any) => {
     try {
       if (editing) {
+        // values contiene già accountId (dal form) → preserva l'override
+        // anche in modifica, così l'utente può "spostare" un movimento di conto.
         await store.updateTransaction({ ...editing, ...values });
         toast.success("Movimento aggiornato");
       } else {
+        // accountId ora viene SEMPRE dal form (default = conto attivo o primo)
         await store.addTransaction(values);
         toast.success("Movimento aggiunto");
       }
@@ -145,7 +154,8 @@ function TransactionsPageInner() {
     <div>
       <PageHeader
         title="Movimenti"
-        description="Tutte le entrate e uscite della famiglia, filtrabili per categoria, mese e stato."
+        description={`Entrate e uscite di "${selectedLabel}", filtrabili per categoria, mese e stato.`}
+        accountSwitcher={<AccountSwitcher />}
         actions={
           <Button
             size="default"
@@ -351,7 +361,47 @@ function TransactionsPageInner() {
           <TransactionForm
             initial={editing ?? undefined}
             categories={store.categories}
+            accounts={accounts}
+            defaultAccountId={
+              selectedAccountId ?? accounts[0]?.id ?? store.defaultAccountId()
+            }
             onSubmit={handleSubmit}
+            onCreateCategory={async (input) => {
+              try {
+                const created = await store.addCategory(input);
+                toast.success(
+                  "Categoria creata",
+                  `"${created.name}" aggiunta e selezionata.`
+                );
+                return created;
+              } catch (err) {
+                console.error("Creazione categoria fallita:", err);
+                const msg = (err as Error)?.message ?? String(err);
+                if (isSchemaMissingError(err)) {
+                  toast.error(
+                    "Schema Supabase da aggiornare",
+                    "Copio lo SQL fix e apro la SQL Editor: tu fai Cmd+V → Run.",
+                    {
+                      label: "Copia SQL e apri Supabase",
+                      onClick: async () => {
+                        const { copied } = await applySchemaFix();
+                        toast.info(
+                          copied
+                            ? "SQL copiato negli appunti"
+                            : "SQL Editor aperta",
+                          copied
+                            ? "Sulla tab di Supabase: Cmd+V e Run."
+                            : "Copia manualmente lo SQL se serve."
+                        );
+                      },
+                    }
+                  );
+                } else {
+                  toast.error("Creazione categoria fallita", msg);
+                }
+                throw err; // lascio che il popover gestisca il reset di submitting
+              }
+            }}
             onCancel={() => {
               setOpen(false);
               setEditing(null);

@@ -1,8 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { TrendingDown, TrendingUp, AlertTriangle } from "lucide-react";
+import { TrendingDown, TrendingUp, AlertTriangle, Download } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { AccountSwitcher } from "@/components/layout/account-switcher";
+import { Button } from "@/components/ui/button";
+import { exportWorkbook } from "@/lib/export";
+import { useToast } from "@/components/ui/toaster";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
@@ -17,41 +21,82 @@ import { Progress } from "@/components/ui/progress";
 import { CashflowChart } from "@/components/charts/cashflow-chart";
 import { CategoryDonut } from "@/components/charts/category-donut";
 import { BudgetBars } from "@/components/charts/budget-bars";
+import { ComparisonBars } from "@/components/charts/comparison-bars";
+import { YearOverlapChart } from "@/components/charts/year-overlap-chart";
 import { useStore } from "@/lib/store";
+import { useAccount } from "@/lib/account-context";
 import {
   getBudgetVsActual,
   getCategoryBreakdown,
   getMonthSummary,
   getYearMonthly,
+  getYearSummary,
 } from "@/lib/analytics";
 import { MONTHS_IT, formatMoney, monthKey } from "@/lib/utils";
 
 export default function ReportsPage() {
   const store = useStore();
+  const { selectedAccountId, selectedLabel } = useAccount();
+  const toast = useToast();
   const today = React.useMemo(() => new Date(), []);
 
   const [year, setYear] = React.useState<number>(today.getFullYear());
   const [month, setMonth] = React.useState<string>(monthKey(today));
 
-  const yearly = getYearMonthly(store.transactions, year);
-  const monthSummary = getMonthSummary(store.transactions, month);
+  // Stato per il tab "Confronto": due selettori indipendenti per mesi e anni.
+  const previousMonthKey = React.useMemo(() => {
+    const d = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    return monthKey(d);
+  }, [today]);
+  const [cmpMonthA, setCmpMonthA] = React.useState<string>(monthKey(today));
+  const [cmpMonthB, setCmpMonthB] = React.useState<string>(previousMonthKey);
+  const [cmpYearA, setCmpYearA] = React.useState<number>(today.getFullYear());
+  const [cmpYearB, setCmpYearB] = React.useState<number>(
+    today.getFullYear() - 1
+  );
+  const [cmpYearMetric, setCmpYearMetric] = React.useState<
+    "income" | "expense" | "balance"
+  >("expense");
+
+  const handleExport = () => {
+    try {
+      exportWorkbook(
+        {
+          accounts: store.accounts,
+          categories: store.categories,
+          transactions: store.transactions,
+          budgets: store.budgets,
+        },
+        { year }
+      );
+      toast.success("Export completato", "File .xlsx scaricato.");
+    } catch (e) {
+      toast.error("Export non riuscito", String(e));
+    }
+  };
+
+  const yearly = getYearMonthly(store.transactions, year, selectedAccountId);
+  const monthSummary = getMonthSummary(store.transactions, month, selectedAccountId);
   const expenseBreakdown = getCategoryBreakdown(
     store.transactions,
     store.categories,
     month,
-    "expense"
+    "expense",
+    selectedAccountId
   );
   const incomeBreakdown = getCategoryBreakdown(
     store.transactions,
     store.categories,
     month,
-    "income"
+    "income",
+    selectedAccountId
   );
   const budgetVsActual = getBudgetVsActual(
     store.transactions,
     store.categories,
     store.budgets,
-    month
+    month,
+    selectedAccountId
   );
 
   const yearTotals = yearly.reduce(
@@ -62,14 +107,92 @@ export default function ReportsPage() {
     { income: 0, expense: 0 }
   );
 
+  // ----- Dati per il tab "Confronto" -----
+  // Mesi: due MonthSummary affiancati
+  const cmpMonthAData = getMonthSummary(
+    store.transactions,
+    cmpMonthA,
+    selectedAccountId
+  );
+  const cmpMonthBData = getMonthSummary(
+    store.transactions,
+    cmpMonthB,
+    selectedAccountId
+  );
+  const monthsBars = [
+    {
+      metric: "Entrate",
+      A: cmpMonthAData.income,
+      B: cmpMonthBData.income,
+    },
+    {
+      metric: "Uscite",
+      A: cmpMonthAData.expense,
+      B: cmpMonthBData.expense,
+    },
+    {
+      metric: "Saldo",
+      A: cmpMonthAData.balance,
+      B: cmpMonthBData.balance,
+    },
+  ];
+
+  // Anni: array di 12 mesi per ciascuno + totali
+  const cmpYearAData = getYearMonthly(
+    store.transactions,
+    cmpYearA,
+    selectedAccountId
+  );
+  const cmpYearBData = getYearMonthly(
+    store.transactions,
+    cmpYearB,
+    selectedAccountId
+  );
+  const cmpYearASummary = getYearSummary(
+    store.transactions,
+    cmpYearA,
+    selectedAccountId
+  );
+  const cmpYearBSummary = getYearSummary(
+    store.transactions,
+    cmpYearB,
+    selectedAccountId
+  );
+  const yearsBars = [
+    {
+      metric: "Entrate",
+      A: cmpYearASummary.income,
+      B: cmpYearBSummary.income,
+    },
+    {
+      metric: "Uscite",
+      A: cmpYearASummary.expense,
+      B: cmpYearBSummary.expense,
+    },
+    {
+      metric: "Saldo",
+      A: cmpYearASummary.balance,
+      B: cmpYearBSummary.balance,
+    },
+  ];
+
   const months = React.useMemo(() => {
     const set = new Set<string>([monthKey(today)]);
+    // Sempre presenti: ultimi 24 mesi così il selettore "mese precedente"
+    // è sempre cliccabile anche su DB vuoto.
+    for (let i = -24; i <= 0; i++) {
+      const d = new Date(today.getFullYear(), today.getMonth() + i, 1);
+      set.add(monthKey(d));
+    }
     store.transactions.forEach((t) => set.add(monthKey(t.date)));
     return Array.from(set).sort().reverse();
   }, [store.transactions, today]);
 
   const years = React.useMemo(() => {
-    const set = new Set<number>([today.getFullYear()]);
+    // Sempre presenti: anno corrente + anno prossimo. Quando arriva il 2027
+    // ci sarà automaticamente. Più tutti gli anni con movimenti.
+    const cur = today.getFullYear();
+    const set = new Set<number>([cur, cur + 1]);
     store.transactions.forEach((t) => set.add(new Date(t.date).getFullYear()));
     return Array.from(set).sort((a, b) => b - a);
   }, [store.transactions, today]);
@@ -83,13 +206,21 @@ export default function ReportsPage() {
     <div>
       <PageHeader
         title="Report e analisi"
-        description="Confronta i mesi, capisci dove vanno i soldi e tieni d'occhio gli scostamenti dal budget."
+        description={`Confronta i mesi e gli scostamenti dal budget — ${selectedLabel}.`}
+        accountSwitcher={<AccountSwitcher />}
+        actions={
+          <Button variant="outline" onClick={handleExport}>
+            <Download className="h-4 w-4" />
+            Esporta Excel
+          </Button>
+        }
       />
 
       <Tabs defaultValue="month">
         <TabsList>
           <TabsTrigger value="month">Mensile</TabsTrigger>
           <TabsTrigger value="year">Annuale</TabsTrigger>
+          <TabsTrigger value="compare">Confronto</TabsTrigger>
           <TabsTrigger value="budget">Budget vs Reale</TabsTrigger>
         </TabsList>
 
@@ -310,6 +441,214 @@ export default function ReportsPage() {
           </Card>
         </TabsContent>
 
+        {/* CONFRONTO */}
+        <TabsContent value="compare">
+          <div className="space-y-6">
+            {/* ----- Confronto MESI ----- */}
+            <div>
+              <div className="mb-3 flex flex-wrap items-center gap-3">
+                <span className="text-sm text-muted-foreground">
+                  Confronta mese:
+                </span>
+                <Select value={cmpMonthA} onValueChange={setCmpMonthA}>
+                  <SelectTrigger className="max-w-[200px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {months.map((m) => {
+                      const [y, mm] = m.split("-");
+                      return (
+                        <SelectItem key={`a-${m}`} value={m}>
+                          {MONTHS_IT[Number(mm) - 1]} {y}
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+                <span className="text-sm text-muted-foreground">vs</span>
+                <Select value={cmpMonthB} onValueChange={setCmpMonthB}>
+                  <SelectTrigger className="max-w-[200px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {months.map((m) => {
+                      const [y, mm] = m.split("-");
+                      return (
+                        <SelectItem key={`b-${m}`} value={m}>
+                          {MONTHS_IT[Number(mm) - 1]} {y}
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-3 mb-4">
+                <DeltaCard
+                  label="Entrate"
+                  a={cmpMonthAData.income}
+                  b={cmpMonthBData.income}
+                  labelA={cmpMonthAData.label}
+                  labelB={cmpMonthBData.label}
+                  betterIfHigher
+                />
+                <DeltaCard
+                  label="Uscite"
+                  a={cmpMonthAData.expense}
+                  b={cmpMonthBData.expense}
+                  labelA={cmpMonthAData.label}
+                  labelB={cmpMonthBData.label}
+                  betterIfHigher={false}
+                />
+                <DeltaCard
+                  label="Saldo"
+                  a={cmpMonthAData.balance}
+                  b={cmpMonthBData.balance}
+                  labelA={cmpMonthAData.label}
+                  labelB={cmpMonthBData.label}
+                  betterIfHigher
+                />
+              </div>
+
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base">Confronto mensile</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ComparisonBars
+                    data={monthsBars}
+                    labelA={cmpMonthAData.label}
+                    labelB={cmpMonthBData.label}
+                  />
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* ----- Confronto ANNI ----- */}
+            <div>
+              <div className="mb-3 flex flex-wrap items-center gap-3">
+                <span className="text-sm text-muted-foreground">
+                  Confronta anno:
+                </span>
+                <Select
+                  value={String(cmpYearA)}
+                  onValueChange={(v) => setCmpYearA(Number(v))}
+                >
+                  <SelectTrigger className="max-w-[120px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {years.map((y) => (
+                      <SelectItem key={`ya-${y}`} value={String(y)}>
+                        {y}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <span className="text-sm text-muted-foreground">vs</span>
+                <Select
+                  value={String(cmpYearB)}
+                  onValueChange={(v) => setCmpYearB(Number(v))}
+                >
+                  <SelectTrigger className="max-w-[120px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {years.map((y) => (
+                      <SelectItem key={`yb-${y}`} value={String(y)}>
+                        {y}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <span className="text-sm text-muted-foreground ml-2">
+                  Metrica nel grafico:
+                </span>
+                <Select
+                  value={cmpYearMetric}
+                  onValueChange={(v) =>
+                    setCmpYearMetric(v as "income" | "expense" | "balance")
+                  }
+                >
+                  <SelectTrigger className="max-w-[140px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="income">Entrate</SelectItem>
+                    <SelectItem value="expense">Uscite</SelectItem>
+                    <SelectItem value="balance">Saldo</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-3 mb-4">
+                <DeltaCard
+                  label="Entrate annue"
+                  a={cmpYearASummary.income}
+                  b={cmpYearBSummary.income}
+                  labelA={String(cmpYearA)}
+                  labelB={String(cmpYearB)}
+                  betterIfHigher
+                />
+                <DeltaCard
+                  label="Uscite annue"
+                  a={cmpYearASummary.expense}
+                  b={cmpYearBSummary.expense}
+                  labelA={String(cmpYearA)}
+                  labelB={String(cmpYearB)}
+                  betterIfHigher={false}
+                />
+                <DeltaCard
+                  label="Saldo annuo"
+                  a={cmpYearASummary.balance}
+                  b={cmpYearBSummary.balance}
+                  labelA={String(cmpYearA)}
+                  labelB={String(cmpYearB)}
+                  betterIfHigher
+                />
+              </div>
+
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base">
+                      Totali a confronto
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ComparisonBars
+                      data={yearsBars}
+                      labelA={String(cmpYearA)}
+                      labelB={String(cmpYearB)}
+                    />
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base">
+                      {cmpYearMetric === "income"
+                        ? "Entrate"
+                        : cmpYearMetric === "expense"
+                          ? "Uscite"
+                          : "Saldo"}{" "}
+                      mese per mese
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <YearOverlapChart
+                      yearA={cmpYearAData}
+                      yearB={cmpYearBData}
+                      labelA={String(cmpYearA)}
+                      labelB={String(cmpYearB)}
+                      metric={cmpYearMetric}
+                    />
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </div>
+        </TabsContent>
+
         {/* BUDGET */}
         <TabsContent value="budget">
           <div className="mb-4 flex items-center gap-2">
@@ -420,6 +759,72 @@ export default function ReportsPage() {
           )}
         </TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// DeltaCard: due valori a confronto + delta numerico e percentuale.
+// `betterIfHigher` controlla la colorazione del delta: per le uscite, un delta
+// negativo è "buono" (verde) → betterIfHigher=false.
+// -----------------------------------------------------------------------------
+function DeltaCard({
+  label,
+  a,
+  b,
+  labelA,
+  labelB,
+  betterIfHigher,
+}: {
+  label: string;
+  a: number;
+  b: number;
+  labelA: string;
+  labelB: string;
+  betterIfHigher: boolean;
+}) {
+  const delta = a - b;
+  const pct = b !== 0 ? (delta / Math.abs(b)) * 100 : 0;
+  const positive = delta >= 0;
+  const isGood = betterIfHigher ? positive : !positive;
+  const tint = delta === 0 ? "neutral" : isGood ? "good" : "bad";
+  const tintCls =
+    tint === "good"
+      ? "bg-income-soft text-income-foreground"
+      : tint === "bad"
+        ? "bg-expense-soft text-expense-foreground"
+        : "bg-secondary text-foreground";
+  return (
+    <div className="rounded-2xl border border-border/60 bg-card p-4 shadow-soft">
+      <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        {label}
+      </p>
+      <div className="mt-2 flex items-baseline gap-2">
+        <span className="font-numeric text-xl font-semibold">
+          {formatMoney(a)}
+        </span>
+        <span className="text-xs text-muted-foreground">{labelA}</span>
+      </div>
+      <div className="mt-0.5 flex items-baseline gap-2">
+        <span className="font-numeric text-sm text-muted-foreground">
+          {formatMoney(b)}
+        </span>
+        <span className="text-xs text-muted-foreground">{labelB}</span>
+      </div>
+      <div className="mt-3 flex items-center gap-2">
+        <span
+          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${tintCls}`}
+        >
+          {delta >= 0 ? "+" : ""}
+          {formatMoney(delta)}
+        </span>
+        {b !== 0 ? (
+          <span className="text-xs text-muted-foreground">
+            ({pct >= 0 ? "+" : ""}
+            {pct.toFixed(1)}%)
+          </span>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -3,9 +3,12 @@
 import * as React from "react";
 import { v4 as uuid } from "uuid";
 import { getRepository } from "./storage";
+import { PRIMARY_ACCOUNT_ID } from "./seed";
 import type {
+  Account,
   AppState,
   BudgetEntry,
+  BudgetPeriod,
   Category,
   Repository,
   Transaction,
@@ -16,11 +19,20 @@ interface StoreContextValue extends AppState {
   ready: boolean;
   isRemote: boolean;
   refresh: () => Promise<void>;
+  // accounts
+  addAccount: (input: {
+    name: string;
+    color: string;
+    initialBalance?: number;
+  }) => Promise<Account>;
+  updateAccount: (a: Account) => Promise<void>;
+  deleteAccount: (id: string) => Promise<void>;
   // categories
   addCategory: (input: {
     name: string;
     kind: TransactionKind;
     color?: string;
+    parentId?: string | null;
   }) => Promise<Category>;
   updateCategory: (c: Category) => Promise<void>;
   deleteCategory: (id: string) => Promise<void>;
@@ -29,24 +41,33 @@ interface StoreContextValue extends AppState {
   ) => Promise<number>;
   // transactions
   addTransaction: (
-    input: Omit<Transaction, "id" | "createdAt" | "updatedAt">
+    input: Omit<Transaction, "id" | "createdAt" | "updatedAt" | "accountId"> & {
+      accountId?: string;
+    }
   ) => Promise<Transaction>;
   updateTransaction: (t: Transaction) => Promise<void>;
   toggleCheck: (id: string) => Promise<void>;
   deleteTransaction: (id: string) => Promise<void>;
-  // budgets
+  // budgets — il `period` indica se monthKey è un mese ("2026-04"), un
+  // trimestre ("2026-Q2") o un anno ("2026"). Default monthly per
+  // retrocompatibilità con i call site esistenti.
   setBudget: (
     monthKey: string,
     categoryId: string,
-    amount: number
+    amount: number,
+    accountId?: string,
+    period?: BudgetPeriod
   ) => Promise<void>;
   deleteBudget: (id: string) => Promise<void>;
+  // helpers
+  defaultAccountId: () => string;
 }
 
 const StoreContext = React.createContext<StoreContextValue | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = React.useState<AppState>({
+    accounts: [],
     categories: [],
     transactions: [],
     budgets: [],
@@ -63,6 +84,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const data = await repo.load();
     setState(data);
   }, [repo]);
+
+  // Helper: l'id del conto da usare quando il chiamante non ne specifica uno.
+  // Usiamo il primo conto in ordine di created_at per stabilità. Se per qualche
+  // motivo lo state è ancora vuoto (es. caricamento in corso), fallback al
+  // PRIMARY_ACCOUNT_ID conosciuto. Il chiamante può sempre passare accountId.
+  const defaultAccountId = React.useCallback(() => {
+    return state.accounts[0]?.id ?? PRIMARY_ACCOUNT_ID;
+  }, [state.accounts]);
 
   React.useEffect(() => {
     let mounted = true;
@@ -83,11 +112,45 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
   }, [repo]);
 
+  // ---- Accounts ----
+  const addAccount: StoreContextValue["addAccount"] = async (input) => {
+    const a: Account = {
+      id: uuid(),
+      name: input.name.trim(),
+      color: input.color,
+      initialBalance: input.initialBalance ?? 0,
+      createdAt: new Date().toISOString(),
+    };
+    await repo.upsertAccount(a);
+    setState((s) => ({ ...s, accounts: [...s.accounts, a] }));
+    return a;
+  };
+
+  const updateAccount: StoreContextValue["updateAccount"] = async (a) => {
+    await repo.upsertAccount(a);
+    setState((s) => ({
+      ...s,
+      accounts: s.accounts.map((x) => (x.id === a.id ? a : x)),
+    }));
+  };
+
+  const deleteAccount: StoreContextValue["deleteAccount"] = async (id) => {
+    if (state.accounts.length <= 1) {
+      throw new Error("Devi avere almeno un conto.");
+    }
+    await repo.deleteAccount(id);
+    // Refresh completo: le transactions/budgets sono state riassegnate al fallback
+    // server-side, è più affidabile rileggere lo stato che ricalcolarlo qui.
+    await refresh();
+  };
+
+  // ---- Categories ----
   const addCategory: StoreContextValue["addCategory"] = async (input) => {
     const c: Category = {
       id: uuid(),
       name: input.name.trim(),
       kind: input.kind,
+      parentId: input.parentId ?? null,
       color: input.color ?? null,
       icon: null,
       createdAt: new Date().toISOString(),
@@ -109,7 +172,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     await repo.deleteCategory(id);
     setState((s) => ({
       ...s,
-      categories: s.categories.filter((c) => c.id !== id),
+      categories: s.categories
+        .filter((c) => c.id !== id)
+        // promozione a top-level delle sotto-categorie del padre eliminato
+        .map((c) => (c.parentId === id ? { ...c, parentId: null } : c)),
       transactions: s.transactions.map((t) =>
         t.categoryId === id ? { ...t, categoryId: null } : t
       ),
@@ -126,6 +192,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         id: uuid(),
         name: i.name.trim(),
         kind: i.kind,
+        // Le categorie importate sono sempre top-level: per organizzarle in
+        // gerarchia l'utente le sposta dopo dalla pagina Categorie.
+        parentId: null,
         color: i.color ?? null,
         icon: null,
         createdAt: now,
@@ -138,10 +207,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return inserted.length;
   };
 
+  // ---- Transactions ----
   const addTransaction: StoreContextValue["addTransaction"] = async (input) => {
     const now = new Date().toISOString();
     const t: Transaction = {
       ...input,
+      // Se il chiamante non specifica accountId, usiamo il primo conto disponibile.
+      // In fase 2, il chiamante (form) passerà l'accountId del conto attualmente
+      // selezionato dal context, oppure il "default" se complessivo è attivo.
+      accountId: input.accountId ?? defaultAccountId(),
       id: uuid(),
       createdAt: now,
       updatedAt: now,
@@ -178,17 +252,36 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  // ---- Budgets ----
   const setBudget: StoreContextValue["setBudget"] = async (
     monthKey,
     categoryId,
-    amount
+    amount,
+    accountId,
+    period
   ) => {
+    const accId = accountId ?? defaultAccountId();
+    const per: BudgetPeriod = period ?? "monthly";
+    // Identifichiamo il budget esistente anche per period: stesso categoria/conto
+    // ma con period diverso significa due budget distinti (es. "spesa
+    // alimentare 600€/mese" + "spesa alimentare 6500€/anno").
     const existing = state.budgets.find(
-      (b) => b.monthKey === monthKey && b.categoryId === categoryId
+      (b) =>
+        b.monthKey === monthKey &&
+        b.categoryId === categoryId &&
+        b.accountId === accId &&
+        (b.period ?? "monthly") === per
     );
     const entry: BudgetEntry = existing
-      ? { ...existing, amount }
-      : { id: uuid(), monthKey, categoryId, amount };
+      ? { ...existing, period: per, amount }
+      : {
+          id: uuid(),
+          monthKey,
+          period: per,
+          accountId: accId,
+          categoryId,
+          amount,
+        };
     await repo.upsertBudget(entry);
     setState((s) => {
       const without = s.budgets.filter((b) => b.id !== entry.id);
@@ -206,6 +299,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     ready,
     isRemote: repo.isRemote,
     refresh,
+    addAccount,
+    updateAccount,
+    deleteAccount,
     addCategory,
     updateCategory,
     deleteCategory,
@@ -216,6 +312,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     deleteTransaction,
     setBudget,
     deleteBudget,
+    defaultAccountId,
   };
 
   return (

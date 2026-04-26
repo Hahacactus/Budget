@@ -1,0 +1,89 @@
+"use client";
+
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import { CHART_COLORS } from "./colors";
+import { formatMoney } from "@/lib/utils";
+
+export interface ComparisonDatum {
+  /** Etichetta sull'asse X (es. "Entrate", "Uscite", "Saldo") */
+  metric: string;
+  /** Valore del periodo A (es. mese A o anno A) */
+  A: number;
+  /** Valore del periodo B (di confronto) */
+  B: number;
+}
+
+interface ComparisonBarsProps {
+  data: ComparisonDatum[];
+  labelA: string;
+  labelB: string;
+  /** colori opzionali per A/B (default: primary + axis) */
+  colorA?: string;
+  colorB?: string;
+}
+
+/** Bar chart raggruppato per confronto fianco-a-fianco di due periodi.
+ *  Per ogni metric (es. Entrate / Uscite / Saldo) mostra due barre. */
+export function ComparisonBars({
+  data,
+  labelA,
+  labelB,
+  colorA = CHART_COLORS.primary,
+  colorB = CHART_COLORS.axis,
+}: ComparisonBarsProps) {
+  return (
+    <ResponsiveContainer width="100%" height={260}>
+      <BarChart
+        data={data}
+        margin={{ top: 16, right: 8, bottom: 0, left: 0 }}
+      >
+        <CartesianGrid
+          stroke={CHART_COLORS.grid}
+          strokeDasharray="4 4"
+          vertical={false}
+        />
+        <XAxis
+          dataKey="metric"
+          stroke={CHART_COLORS.axis}
+          fontSize={11}
+          tickLine={false}
+          axisLine={false}
+        />
+        <YAxis
+          stroke={CHART_COLORS.axis}
+          fontSize={11}
+          tickLine={false}
+          axisLine={false}
+          width={56}
+          tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
+        />
+        <Tooltip
+          cursor={{ fill: CHART_COLORS.grid, opacity: 0.3 }}
+          contentStyle={{
+            borderRadius: 12,
+            border: "1px solid hsl(220 18% 90%)",
+            boxShadow: "0 12px 24px -8px rgb(15 23 42 / 0.12)",
+            fontSize: 12,
+          }}
+          formatter={(value: number, name) => [formatMoney(value), name]}
+        />
+        <Legend
+          iconType="circle"
+          iconSize={8}
+          wrapperStyle={{ fontSize: 11, paddingTop: 8 }}
+        />
+        <Bar dataKey="A" name={labelA} fill={colorA} radius={[6, 6, 0, 0]} />
+        <Bar dataKey="B" name={labelB} fill={colorB} radius={[6, 6, 0, 0]} />
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}

@@ -18,6 +18,10 @@
 .DS_Store
 *.pem
 
+# Office lock files (~$file.docx/xlsx/sql che Microsoft Office crea
+# quando un file e aperto). Nascosti su Finder, NON vanno committati.
+~$*
+
 # debug
 npm-debug.log*
 yarn-debug.log*

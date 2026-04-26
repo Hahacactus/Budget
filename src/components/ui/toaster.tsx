@@ -5,17 +5,25 @@ import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type ToastKind = "success" | "error" | "info";
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
 interface Toast {
   id: number;
   kind: ToastKind;
   title: string;
   description?: string;
+  action?: ToastAction;
+  /** Override durata; se assente è auto-dismissed in ~4.2s. Per toast con
+   *  action serve più tempo per cliccare → 12s. */
+  durationMs?: number;
 }
 
 interface ToastContextValue {
   show: (t: Omit<Toast, "id">) => void;
   success: (title: string, description?: string) => void;
-  error: (title: string, description?: string) => void;
+  error: (title: string, description?: string, action?: ToastAction) => void;
   info: (title: string, description?: string) => void;
 }
 
@@ -44,7 +52,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     (t: Omit<Toast, "id">) => {
       const id = Date.now() + Math.random();
       setToasts((s) => [...s, { ...t, id }]);
-      window.setTimeout(() => remove(id), 4200);
+      // Toast con azione: 12s per dare tempo all'utente di cliccare.
+      const duration = t.durationMs ?? (t.action ? 12000 : 4200);
+      window.setTimeout(() => remove(id), duration);
     },
     [remove]
   );
@@ -54,8 +64,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       show,
       success: (title, description) =>
         show({ kind: "success", title, description }),
-      error: (title, description) =>
-        show({ kind: "error", title, description }),
+      error: (title, description, action) =>
+        show({ kind: "error", title, description, action }),
       info: (title, description) => show({ kind: "info", title, description }),
     }),
     [show]
@@ -85,6 +95,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   <p className="mt-0.5 text-xs text-foreground/70">
                     {t.description}
                   </p>
+                ) : null}
+                {t.action ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      t.action!.onClick();
+                      remove(t.id);
+                    }}
+                    className="mt-2 inline-flex items-center rounded-md bg-foreground/10 px-2 py-1 text-xs font-semibold hover:bg-foreground/20 transition-colors"
+                  >
+                    {t.action.label}
+                  </button>
                 ) : null}
               </div>
               <button

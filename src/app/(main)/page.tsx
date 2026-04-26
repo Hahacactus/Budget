@@ -10,8 +10,11 @@ import {
   Wallet,
   TrendingUp,
   ListChecks,
+  Calendar,
+  CalendarRange,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { AccountSwitcher } from "@/components/layout/account-switcher";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { CashflowChart } from "@/components/charts/cashflow-chart";
 import { CategoryDonut } from "@/components/charts/category-donut";
@@ -20,53 +23,159 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useStore } from "@/lib/store";
+import { useAccount } from "@/lib/account-context";
 import {
   getMonthSummary,
   getYearMonthly,
+  getYearSummary,
   getCategoryBreakdown,
 } from "@/lib/analytics";
-import { monthKey, MONTHS_IT } from "@/lib/utils";
+import { monthKey, MONTHS_IT, formatMoney } from "@/lib/utils";
 
 export default function DashboardPage() {
   const store = useStore();
+  const { selectedAccountId, selectedAccount, selectedLabel } = useAccount();
   const today = React.useMemo(() => new Date(), []);
-  const currentKey = monthKey(today);
-  const previousKey = monthKey(
-    new Date(today.getFullYear(), today.getMonth() - 1, 1)
+
+  // Selettori "locali" della Dashboard: mese e anno scelti per l'analisi.
+  // Non confondere con selectedAccountId (è globale via context).
+  const [selectedMonth, setSelectedMonth] = React.useState<string>(
+    monthKey(today)
+  );
+  const [selectedYear, setSelectedYear] = React.useState<number>(
+    today.getFullYear()
   );
 
-  const current = getMonthSummary(store.transactions, currentKey);
-  const previous = getMonthSummary(store.transactions, previousKey);
-  const yearly = getYearMonthly(store.transactions, today.getFullYear());
+  // Liste opzioni: ultimi 18 mesi + tutti gli anni con movimenti
+  const monthOptions = React.useMemo(() => {
+    const set = new Set<string>([monthKey(today)]);
+    store.transactions.forEach((t) => set.add(monthKey(t.date)));
+    // Aggiungi anche gli ultimi 12 mesi così il selettore è popolato anche
+    // su un DB vuoto (utile durante il setup iniziale).
+    for (let i = -12; i <= 0; i++) {
+      const d = new Date(today.getFullYear(), today.getMonth() + i, 1);
+      set.add(monthKey(d));
+    }
+    return Array.from(set).sort().reverse();
+  }, [store.transactions, today]);
+
+  const yearOptions = React.useMemo(() => {
+    // Mostriamo sempre: anno corrente, anno prossimo (per pianificare avanti),
+    // e tutti gli anni con movimenti reali (anche passati). Niente da
+    // configurare manualmente quando arriva un nuovo anno: si aggiunge da solo.
+    const cur = today.getFullYear();
+    const set = new Set<number>([cur, cur + 1]);
+    store.transactions.forEach((t) => set.add(new Date(t.date).getFullYear()));
+    return Array.from(set).sort((a, b) => b - a);
+  }, [store.transactions, today]);
+
+  // Riepilogo del mese scelto (filtrato per conto attivo)
+  const currentMonth = getMonthSummary(
+    store.transactions,
+    selectedMonth,
+    selectedAccountId
+  );
+  // Mese precedente al mese scelto, per il trend
+  const previousMonthKey = React.useMemo(() => {
+    const [y, m] = selectedMonth.split("-").map(Number);
+    const d = new Date(y, m - 2, 1);
+    return monthKey(d);
+  }, [selectedMonth]);
+  const previousMonth = getMonthSummary(
+    store.transactions,
+    previousMonthKey,
+    selectedAccountId
+  );
+
+  // Andamento annuo (per il chart cashflow)
+  const yearMonthly = getYearMonthly(
+    store.transactions,
+    selectedYear,
+    selectedAccountId
+  );
+  const yearSummary = getYearSummary(
+    store.transactions,
+    selectedYear,
+    selectedAccountId
+  );
+
+  // Spese per categoria del mese scelto
   const breakdown = getCategoryBreakdown(
     store.transactions,
     store.categories,
-    currentKey,
-    "expense"
+    selectedMonth,
+    "expense",
+    selectedAccountId
   ).slice(0, 8);
 
+  // Saldo del conto (o complessivo) limitato all'ANNO selezionato.
+  // Saldo iniziale del conto (o somma se complessivo) + (entrate - uscite)
+  // delle transazioni dell'anno scelto.
+  const initialBalances = React.useMemo(() => {
+    const map = new Map<string, number>();
+    store.accounts.forEach((a) => map.set(a.id, a.initialBalance));
+    return map;
+  }, [store.accounts]);
+  const currentBalance = React.useMemo(() => {
+    let initial = 0;
+    if (selectedAccountId) {
+      initial = initialBalances.get(selectedAccountId) ?? 0;
+    } else {
+      initialBalances.forEach((v) => {
+        initial += v;
+      });
+    }
+    const movement = store.transactions
+      .filter((t) => !selectedAccountId || t.accountId === selectedAccountId)
+      .filter((t) => new Date(t.date).getFullYear() === selectedYear)
+      .reduce(
+        (s, t) => s + (t.kind === "income" ? t.amount : -t.amount),
+        0
+      );
+    return initial + movement;
+  }, [store.transactions, initialBalances, selectedAccountId, selectedYear]);
+
+  // Movimenti recenti del conto attivo
+  const recent = React.useMemo(() => {
+    return store.transactions
+      .filter((t) => !selectedAccountId || t.accountId === selectedAccountId)
+      .slice(0, 6);
+  }, [store.transactions, selectedAccountId]);
+
   const expenseTrend =
-    previous.expense > 0
-      ? ((current.expense - previous.expense) / previous.expense) * 100
+    previousMonth.expense > 0
+      ? ((currentMonth.expense - previousMonth.expense) / previousMonth.expense) *
+        100
       : 0;
   const incomeTrend =
-    previous.income > 0
-      ? ((current.income - previous.income) / previous.income) * 100
+    previousMonth.income > 0
+      ? ((currentMonth.income - previousMonth.income) / previousMonth.income) *
+        100
       : 0;
   const balanceTrend =
-    previous.balance !== 0
-      ? ((current.balance - previous.balance) / Math.abs(previous.balance)) * 100
+    previousMonth.balance !== 0
+      ? ((currentMonth.balance - previousMonth.balance) /
+          Math.abs(previousMonth.balance)) *
+        100
       : 0;
 
-  const recent = store.transactions.slice(0, 6);
-  const monthLabel = `${MONTHS_IT[today.getMonth()]} ${today.getFullYear()}`;
+  const monthLabel = currentMonth.label;
+  const accentColor = selectedAccount?.color ?? "hsl(var(--primary))";
 
   return (
     <div>
       <PageHeader
-        title={`Ciao, ecco ${monthLabel}`}
-        description="Una panoramica del budget familiare di questo mese, sempre aggiornata."
+        title={monthLabel}
+        description={`Panoramica del budget familiare per "${selectedLabel}".`}
+        accountSwitcher={<AccountSwitcher />}
         actions={
           <>
             <Link href="/scan">
@@ -85,28 +194,123 @@ export default function DashboardPage() {
         }
       />
 
+      {/* Saldo a oggi — bandone in primo piano */}
+      <Card className="mb-4 overflow-hidden border-border/60 relative">
+        <div
+          className="absolute inset-y-0 left-0 w-1.5"
+          style={{ background: accentColor }}
+        />
+        <CardContent className="p-5 md:p-6 pl-7 md:pl-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Saldo {selectedYear} — {selectedLabel}
+              </p>
+              <p
+                className={`mt-2 font-numeric text-3xl md:text-4xl font-semibold tracking-tight ${currentBalance >= 0 ? "text-foreground" : "text-expense"}`}
+              >
+                {formatMoney(currentBalance)}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {selectedAccount
+                  ? `Saldo iniziale ${formatMoney(selectedAccount.initialBalance)} + flussi del ${selectedYear}`
+                  : `Somma saldi iniziali di ${store.accounts.length} ${store.accounts.length === 1 ? "conto" : "conti"} + flussi del ${selectedYear}`}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                <SelectTrigger className="min-w-[180px]">
+                  <span className="flex items-center gap-2">
+                    <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+                    <SelectValue />
+                  </span>
+                </SelectTrigger>
+                <SelectContent>
+                  {monthOptions.map((m) => {
+                    const [y, mm] = m.split("-");
+                    return (
+                      <SelectItem key={m} value={m}>
+                        {MONTHS_IT[Number(mm) - 1]} {y}
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+              <Select
+                value={String(selectedYear)}
+                onValueChange={(v) => setSelectedYear(Number(v))}
+              >
+                <SelectTrigger className="min-w-[120px]">
+                  <span className="flex items-center gap-2">
+                    <CalendarRange className="h-3.5 w-3.5 text-muted-foreground" />
+                    <SelectValue />
+                  </span>
+                </SelectTrigger>
+                <SelectContent>
+                  {yearOptions.map((y) => (
+                    <SelectItem key={y} value={String(y)}>
+                      {y}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Riepilogo MESE selezionato */}
       <section className="grid gap-4 md:grid-cols-3">
         <StatCard
-          label="Entrate del mese"
-          value={current.income}
+          label={`Entrate ${MONTHS_IT[Number(selectedMonth.split("-")[1]) - 1]}`}
+          value={currentMonth.income}
           tone="income"
           icon={ArrowUpRight}
-          trend={previous.income ? { delta: incomeTrend } : undefined}
+          trend={previousMonth.income ? { delta: incomeTrend } : undefined}
         />
         <StatCard
-          label="Uscite del mese"
-          value={current.expense}
+          label={`Uscite ${MONTHS_IT[Number(selectedMonth.split("-")[1]) - 1]}`}
+          value={currentMonth.expense}
           tone="expense"
           icon={ArrowDownRight}
-          trend={previous.expense ? { delta: expenseTrend } : undefined}
+          trend={previousMonth.expense ? { delta: expenseTrend } : undefined}
         />
         <StatCard
-          label="Saldo netto"
-          value={current.balance}
-          tone={current.balance >= 0 ? "income" : "expense"}
+          label="Saldo netto del mese"
+          value={currentMonth.balance}
+          tone={currentMonth.balance >= 0 ? "income" : "expense"}
           icon={Wallet}
           trend={
-            previous.balance !== 0 ? { delta: balanceTrend } : undefined
+            previousMonth.balance !== 0 ? { delta: balanceTrend } : undefined
+          }
+        />
+      </section>
+
+      {/* Riepilogo ANNO selezionato */}
+      <section className="grid gap-4 md:grid-cols-3 mt-4">
+        <StatCard
+          label={`Entrate ${selectedYear}`}
+          value={yearSummary.income}
+          tone="income"
+          icon={ArrowUpRight}
+          hint="Totale annuo"
+        />
+        <StatCard
+          label={`Uscite ${selectedYear}`}
+          value={yearSummary.expense}
+          tone="expense"
+          icon={ArrowDownRight}
+          hint="Totale annuo"
+        />
+        <StatCard
+          label={`Saldo ${selectedYear}`}
+          value={yearSummary.balance}
+          tone={yearSummary.balance >= 0 ? "income" : "expense"}
+          icon={Wallet}
+          hint={
+            yearSummary.income > 0
+              ? `Risparmio ${((yearSummary.balance / yearSummary.income) * 100).toFixed(1)}%`
+              : "—"
           }
         />
       </section>
@@ -115,33 +319,32 @@ export default function DashboardPage() {
         <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between gap-3 pb-2">
             <div>
-              <CardTitle>Andamento {today.getFullYear()}</CardTitle>
+              <CardTitle>Andamento {selectedYear}</CardTitle>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Entrate e uscite mese per mese
+                Entrate e uscite mese per mese — {selectedLabel}
               </p>
             </div>
             <Badge variant="primary" className="gap-1.5">
               <TrendingUp className="h-3 w-3" />
-              {yearly.filter((m) => m.income + m.expense > 0).length} mesi attivi
+              {yearMonthly.filter((m) => m.income + m.expense > 0).length} mesi
+              attivi
             </Badge>
           </CardHeader>
           <CardContent className="pt-2">
-            <CashflowChart data={yearly} />
+            <CashflowChart data={yearMonthly} />
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
             <CardTitle>Spese per categoria</CardTitle>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              {monthLabel}
-            </p>
+            <p className="text-sm text-muted-foreground mt-0.5">{monthLabel}</p>
           </CardHeader>
           <CardContent className="pt-2">
             <CategoryDonut
               data={breakdown}
               centerLabel="Totale uscite"
-              centerValue={current.expense}
+              centerValue={currentMonth.expense}
             />
             {breakdown.length > 0 ? (
               <ul className="mt-4 space-y-1.5 max-h-40 overflow-y-auto scrollbar-thin pr-1">
@@ -167,6 +370,67 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </section>
+
+      {/* In Complessivo: breakdown del saldo per ogni conto, così l'utente
+          vede subito chi pesa di più e dove si trovano i soldi. Anche qui
+          il saldo è limitato all'anno selezionato per coerenza con la card
+          principale (la somma di queste righe = saldo del bandone in alto). */}
+      {!selectedAccount && store.accounts.length > 0 ? (
+        <section className="mt-6">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle>Saldo per conto</CardTitle>
+              <p className="text-sm text-muted-foreground mt-0.5">
+                Per il {selectedYear}
+              </p>
+            </CardHeader>
+            <CardContent>
+              <ul className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+                {store.accounts.map((a) => {
+                  // Stesso calcolo del bandone: iniziale + flussi anno
+                  const initial = a.initialBalance;
+                  const movement = store.transactions
+                    .filter((t) => t.accountId === a.id)
+                    .filter(
+                      (t) => new Date(t.date).getFullYear() === selectedYear
+                    )
+                    .reduce(
+                      (s, t) =>
+                        s + (t.kind === "income" ? t.amount : -t.amount),
+                      0
+                    );
+                  const bal = initial + movement;
+                  const txCount = store.transactions.filter(
+                    (t) => t.accountId === a.id
+                  ).length;
+                  return (
+                    <li
+                      key={a.id}
+                      className="flex items-center gap-3 rounded-xl border border-border/60 bg-card p-3"
+                    >
+                      <span
+                        className="h-3 w-3 rounded-full shrink-0"
+                        style={{ background: a.color }}
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium truncate">{a.name}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {txCount} movimenti
+                        </p>
+                      </div>
+                      <p
+                        className={`font-numeric text-sm font-semibold ${bal >= 0 ? "text-foreground" : "text-expense"}`}
+                      >
+                        {formatMoney(bal)}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            </CardContent>
+          </Card>
+        </section>
+      ) : null}
 
       <section className="mt-6">
         <Card>

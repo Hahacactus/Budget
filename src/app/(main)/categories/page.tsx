@@ -10,6 +10,9 @@ import {
   ArrowUpRight,
   FolderKanban,
   FileSpreadsheet,
+  CornerDownRight,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -38,6 +41,13 @@ import { useToast } from "@/components/ui/toaster";
 import { parseCategoriesFile, type ImportRow } from "@/lib/import";
 import type { Category, TransactionKind } from "@/lib/types";
 import { CATEGORY_PALETTE, pickColor } from "@/components/charts/colors";
+import {
+  applySchemaFix,
+  isSchemaMissingError,
+} from "@/lib/schema-fix";
+
+// Costante speciale per "nessun padre" nel Select (Radix non accetta value="")
+const NO_PARENT = "__none__";
 
 export default function CategoriesPage() {
   const store = useStore();
@@ -45,6 +55,9 @@ export default function CategoriesPage() {
 
   const [open, setOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Category | null>(null);
+  // Quando si crea una sotto-categoria da un padre specifico, lo memorizziamo
+  // qui per pre-impostare il form.
+  const [presetParent, setPresetParent] = React.useState<Category | null>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [preview, setPreview] = React.useState<ImportRow[] | null>(null);
 
@@ -79,11 +92,17 @@ export default function CategoriesPage() {
   const incomeCats = store.categories.filter((c) => c.kind === "income");
   const expenseCats = store.categories.filter((c) => c.kind === "expense");
 
+  const openNew = (preset?: Category) => {
+    setEditing(null);
+    setPresetParent(preset ?? null);
+    setOpen(true);
+  };
+
   return (
     <div>
       <PageHeader
         title="Tipologie e categorie"
-        description="Le categorie alimentano i menu a tendina dei movimenti. Importa un Excel/CSV o aggiungi manualmente."
+        description="Le categorie alimentano i menu di movimenti e budget. Organizzale in padri e sotto-categorie per analisi più dettagliate."
         actions={
           <>
             <input
@@ -101,12 +120,7 @@ export default function CategoriesPage() {
               <Upload className="h-4 w-4" />
               Importa Excel/CSV
             </Button>
-            <Button
-              onClick={() => {
-                setEditing(null);
-                setOpen(true);
-              }}
-            >
+            <Button onClick={() => openNew()}>
               <Plus className="h-4 w-4" />
               Nuova categoria
             </Button>
@@ -122,16 +136,18 @@ export default function CategoriesPage() {
         </TabsList>
 
         <TabsContent value="all">
-          <CategoriesGrid
-            categories={store.categories}
+          <CategoriesTree
+            allCategories={store.categories}
             onEdit={(c) => {
               setEditing(c);
+              setPresetParent(null);
               setOpen(true);
             }}
+            onAddChild={(parent) => openNew(parent)}
             onDelete={async (c) => {
               if (
                 window.confirm(
-                  `Eliminare la categoria "${c.name}"? I movimenti collegati restano ma senza categoria.`
+                  `Eliminare la categoria "${c.name}"? Eventuali sotto-categorie verranno promosse a top-level e i movimenti collegati restano senza categoria.`
                 )
               ) {
                 await store.deleteCategory(c.id);
@@ -141,12 +157,14 @@ export default function CategoriesPage() {
           />
         </TabsContent>
         <TabsContent value="expense">
-          <CategoriesGrid
-            categories={expenseCats}
+          <CategoriesTree
+            allCategories={expenseCats}
             onEdit={(c) => {
               setEditing(c);
+              setPresetParent(null);
               setOpen(true);
             }}
+            onAddChild={(parent) => openNew(parent)}
             onDelete={async (c) => {
               if (window.confirm(`Eliminare "${c.name}"?`)) {
                 await store.deleteCategory(c.id);
@@ -156,12 +174,14 @@ export default function CategoriesPage() {
           />
         </TabsContent>
         <TabsContent value="income">
-          <CategoriesGrid
-            categories={incomeCats}
+          <CategoriesTree
+            allCategories={incomeCats}
             onEdit={(c) => {
               setEditing(c);
+              setPresetParent(null);
               setOpen(true);
             }}
+            onAddChild={(parent) => openNew(parent)}
             onDelete={async (c) => {
               if (window.confirm(`Eliminare "${c.name}"?`)) {
                 await store.deleteCategory(c.id);
@@ -195,7 +215,8 @@ export default function CategoriesPage() {
               come {`"Entrata"`}, {`"Uscita"`}, {`"income"`}, {`"expense"`}
             </li>
             <li>
-              <code className="font-mono">Colore</code> — opzionale, codice esadecimale
+              <code className="font-mono">Colore</code> — opzionale, codice
+              esadecimale
             </li>
           </ul>
         </CardContent>
@@ -206,35 +227,79 @@ export default function CategoriesPage() {
         open={open}
         onOpenChange={(o) => {
           setOpen(o);
-          if (!o) setEditing(null);
+          if (!o) {
+            setEditing(null);
+            setPresetParent(null);
+          }
         }}
       >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {editing ? "Modifica categoria" : "Nuova categoria"}
+              {editing
+                ? "Modifica categoria"
+                : presetParent
+                  ? `Nuova sotto-categoria di ${presetParent.name}`
+                  : "Nuova categoria"}
             </DialogTitle>
             <DialogDescription>
-              Le categorie compaiono nei menu di selezione di movimenti e
-              budget.
+              Le categorie compaiono nei menu di movimenti e budget. Una
+              sotto-categoria eredita il tipo (entrata/uscita) dal padre.
             </DialogDescription>
           </DialogHeader>
           <CategoryForm
             initial={editing ?? undefined}
+            presetParent={presetParent ?? undefined}
+            allCategories={store.categories}
             onCancel={() => {
               setOpen(false);
               setEditing(null);
+              setPresetParent(null);
             }}
             onSubmit={async (vals) => {
-              if (editing) {
-                await store.updateCategory({ ...editing, ...vals });
-                toast.success("Categoria aggiornata");
-              } else {
-                await store.addCategory(vals);
-                toast.success("Categoria creata");
+              try {
+                if (editing) {
+                  await store.updateCategory({ ...editing, ...vals });
+                  toast.success("Categoria aggiornata");
+                } else {
+                  await store.addCategory(vals);
+                  toast.success(
+                    vals.parentId
+                      ? "Sotto-categoria creata"
+                      : "Categoria creata"
+                  );
+                }
+                setOpen(false);
+                setEditing(null);
+                setPresetParent(null);
+              } catch (err) {
+                console.error("Salvataggio categoria fallito:", err);
+                const msg = (err as Error)?.message ?? String(err);
+                if (isSchemaMissingError(err)) {
+                  toast.error(
+                    "Schema Supabase da aggiornare",
+                    "Click sul bottone: copio lo SQL fix e apro la SQL Editor di Supabase. Tu fai Cmd+V → Run.",
+                    {
+                      label: "Copia SQL e apri Supabase",
+                      onClick: async () => {
+                        const { copied } = await applySchemaFix();
+                        toast.info(
+                          copied
+                            ? "SQL copiato negli appunti"
+                            : "SQL Editor aperta",
+                          copied
+                            ? "Vai sulla tab di Supabase appena aperta, fai Cmd+V e Run."
+                            : "Copia manualmente lo SQL dalla console se serve."
+                        );
+                      },
+                    }
+                  );
+                } else {
+                  toast.error("Salvataggio non riuscito", msg);
+                }
+                // Lasciamo il dialog aperto così l'utente può ritentare dopo
+                // aver risolto.
               }
-              setOpen(false);
-              setEditing(null);
             }}
           />
         </DialogContent>
@@ -294,16 +359,82 @@ export default function CategoriesPage() {
   );
 }
 
-function CategoriesGrid({
-  categories,
+// -----------------------------------------------------------------------------
+// Albero categorie: padre top-level + figlie indented sotto.
+// -----------------------------------------------------------------------------
+
+function CategoriesTree({
+  allCategories,
   onEdit,
+  onAddChild,
   onDelete,
 }: {
-  categories: Category[];
+  allCategories: Category[];
   onEdit: (c: Category) => void;
+  onAddChild: (parent: Category) => void;
   onDelete: (c: Category) => void;
 }) {
-  if (categories.length === 0) {
+  // Tutto memoizzato su `allCategories`: senza useMemo questi array hanno una
+  // nuova reference ad ogni render → useEffect downstream si rieseguirebbe
+  // a vuoto e setState in loop bloccherebbe il rendering della pagina.
+  const tops = React.useMemo(
+    () => allCategories.filter((c) => !c.parentId),
+    [allCategories]
+  );
+  const visibleIds = React.useMemo(
+    () => new Set(allCategories.map((c) => c.id)),
+    [allCategories]
+  );
+  const orphans = React.useMemo(
+    () =>
+      allCategories.filter((c) => c.parentId && !visibleIds.has(c.parentId)),
+    [allCategories, visibleIds]
+  );
+  // Stringa stabile degli id dei padri con figli: cambia SOLO quando la lista
+  // davvero cambia, così l'effect downstream non si attiva inutilmente.
+  const parentsWithChildrenKey = React.useMemo(() => {
+    const ids: string[] = [];
+    for (const p of tops) {
+      if (allCategories.some((c) => c.parentId === p.id)) ids.push(p.id);
+    }
+    return ids.sort().join("|");
+  }, [tops, allCategories]);
+  const parentsWithChildren = React.useMemo(
+    () => (parentsWithChildrenKey ? parentsWithChildrenKey.split("|") : []),
+    [parentsWithChildrenKey]
+  );
+
+  // Stato espansione padri: di default APERTO (l'utente ha chiesto visibilità).
+  // Init lazy così non ricreiamo il Set ad ogni render.
+  const [expanded, setExpanded] = React.useState<Set<string>>(
+    () => new Set(parentsWithChildren)
+  );
+  // Quando appare un nuovo padre con figli (es. dopo aver creato la prima
+  // sotto-cat), lo aggiungiamo all'expanded. Restituiamo `prev` se non c'è
+  // nulla di nuovo, sennò React triggera un re-render anche per Set identici.
+  React.useEffect(() => {
+    setExpanded((prev) => {
+      let added = false;
+      const next = new Set(prev);
+      for (const id of parentsWithChildren) {
+        if (!next.has(id)) {
+          next.add(id);
+          added = true;
+        }
+      }
+      return added ? next : prev;
+    });
+  }, [parentsWithChildren]);
+
+  const toggle = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  if (allCategories.length === 0) {
     return (
       <EmptyState
         icon={FolderKanban}
@@ -312,83 +443,257 @@ function CategoriesGrid({
       />
     );
   }
+
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {categories.map((c) => (
+    <div className="space-y-3">
+      {tops.map((parent) => {
+        const children = allCategories.filter((c) => c.parentId === parent.id);
+        const hasChildren = children.length > 0;
+        const isOpen = expanded.has(parent.id);
+        return (
+          <div
+            key={parent.id}
+            className="rounded-2xl border border-border/60 bg-card shadow-soft overflow-hidden"
+          >
+            <CategoryRow
+              category={parent}
+              isParent={hasChildren}
+              childCount={children.length}
+              expanded={isOpen}
+              onToggle={hasChildren ? () => toggle(parent.id) : undefined}
+              onEdit={() => onEdit(parent)}
+              onAddChild={() => onAddChild(parent)}
+              onDelete={() => onDelete(parent)}
+            />
+            {hasChildren && isOpen ? (
+              <div className="border-t border-border/60 bg-secondary/30 divide-y divide-border/60">
+                {children.map((child) => (
+                  <CategoryRow
+                    key={child.id}
+                    category={child}
+                    isChild
+                    onEdit={() => onEdit(child)}
+                    onDelete={() => onDelete(child)}
+                  />
+                ))}
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+      {/* Orfani: visualizzati come top-level, l'utente saprà che è anomalo. */}
+      {orphans.map((c) => (
         <div
           key={c.id}
-          className="group flex items-center gap-3 rounded-2xl border border-border/60 bg-card p-3 shadow-soft transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-soft-lg"
+          className="rounded-2xl border border-border/60 bg-card shadow-soft overflow-hidden"
         >
-          <div
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-white"
-            style={{ background: c.color ?? pickColor(c.name) }}
-          >
-            {c.kind === "income" ? (
-              <ArrowUpRight className="h-4 w-4" strokeWidth={2.5} />
-            ) : (
-              <ArrowDownRight className="h-4 w-4" strokeWidth={2.5} />
-            )}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="truncate text-sm font-medium">{c.name}</p>
-            <p className="text-[11px] text-muted-foreground">
-              {c.kind === "income" ? "Entrata" : "Uscita"}
-            </p>
-          </div>
-          <div className="flex opacity-0 group-hover:opacity-100 transition-opacity">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={() => onEdit(c)}
-              aria-label="Modifica"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 text-expense"
-              onClick={() => onDelete(c)}
-              aria-label="Elimina"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
-          </div>
+          <CategoryRow
+            category={c}
+            onEdit={() => onEdit(c)}
+            onDelete={() => onDelete(c)}
+          />
         </div>
       ))}
     </div>
   );
 }
 
+function CategoryRow({
+  category,
+  isParent,
+  isChild,
+  childCount,
+  expanded,
+  onToggle,
+  onEdit,
+  onAddChild,
+  onDelete,
+}: {
+  category: Category;
+  isParent?: boolean;
+  isChild?: boolean;
+  /** Numero di sotto-categorie (mostrato come badge accanto al nome). */
+  childCount?: number;
+  /** True/false se il padre è espanso. undefined se non è togglable. */
+  expanded?: boolean;
+  /** Callback per toggle expand. Passato solo se la categoria ha figli. */
+  onToggle?: () => void;
+  onEdit: () => void;
+  onAddChild?: () => void;
+  onDelete: () => void;
+}) {
+  const c = category;
+  // L'intera riga è cliccabile per il toggle se è un padre con figli
+  const rowClickable = !!onToggle;
+  return (
+    <div
+      className={`group flex items-center gap-3 px-3 ${isChild ? "py-2 pl-10" : "py-3"} ${rowClickable ? "cursor-pointer hover:bg-secondary/40 transition-colors" : ""}`}
+      onClick={rowClickable ? onToggle : undefined}
+      role={rowClickable ? "button" : undefined}
+      aria-expanded={rowClickable ? expanded : undefined}
+    >
+      {/* Chevron solo per padri con figli */}
+      {onToggle ? (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggle();
+          }}
+          className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary shrink-0 -ml-1"
+          aria-label={expanded ? "Comprimi sotto-categorie" : "Espandi sotto-categorie"}
+        >
+          {expanded ? (
+            <ChevronDown className="h-4 w-4" />
+          ) : (
+            <ChevronRight className="h-4 w-4" />
+          )}
+        </button>
+      ) : null}
+      {isChild ? (
+        <CornerDownRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 -ml-6" />
+      ) : null}
+      <div
+        className={`flex items-center justify-center rounded-xl text-white ${isChild ? "h-8 w-8" : "h-10 w-10"}`}
+        style={{ background: c.color ?? pickColor(c.name) }}
+      >
+        {c.kind === "income" ? (
+          <ArrowUpRight
+            className={isChild ? "h-3.5 w-3.5" : "h-4 w-4"}
+            strokeWidth={2.5}
+          />
+        ) : (
+          <ArrowDownRight
+            className={isChild ? "h-3.5 w-3.5" : "h-4 w-4"}
+            strokeWidth={2.5}
+          />
+        )}
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <p className="truncate text-sm font-medium">{c.name}</p>
+          {childCount && childCount > 0 ? (
+            <Badge variant="outline" className="shrink-0">
+              {childCount}{" "}
+              {childCount === 1 ? "sotto-cat." : "sotto-cat."}
+            </Badge>
+          ) : null}
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          {c.kind === "income" ? "Entrata" : "Uscita"}
+          {isParent ? " · padre" : isChild ? " · sotto-categoria" : ""}
+        </p>
+      </div>
+      <div
+        className="flex md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+        // I bottoni d'azione non devono propagare il click sulla riga
+        // (sennò aggiungere/modificare/cancellare aprirebbe/chiuderebbe l'accordion)
+        onClick={(e) => e.stopPropagation()}
+      >
+        {onAddChild ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            onClick={onAddChild}
+            aria-label="Aggiungi sotto-categoria"
+            title="Aggiungi sotto-categoria"
+          >
+            <Plus className="h-3.5 w-3.5" />
+          </Button>
+        ) : null}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8"
+          onClick={onEdit}
+          aria-label="Modifica"
+        >
+          <Pencil className="h-3.5 w-3.5" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 text-expense"
+          onClick={onDelete}
+          aria-label="Elimina"
+        >
+          <Trash2 className="h-3.5 w-3.5" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Form di creazione/modifica con selettore padre.
+// -----------------------------------------------------------------------------
+
 function CategoryForm({
   initial,
+  presetParent,
+  allCategories,
   onSubmit,
   onCancel,
 }: {
   initial?: Category;
+  presetParent?: Category;
+  allCategories: Category[];
   onSubmit: (values: {
     name: string;
     kind: TransactionKind;
     color?: string;
+    parentId: string | null;
   }) => Promise<void>;
   onCancel: () => void;
 }) {
   const [name, setName] = React.useState(initial?.name ?? "");
-  const [kind, setKind] = React.useState<TransactionKind>(
-    initial?.kind ?? "expense"
-  );
+  // Se c'è un presetParent, eredita kind. Sennò, default = expense o existing.
+  const initialKind = initial?.kind ?? presetParent?.kind ?? "expense";
+  const [kind, setKind] = React.useState<TransactionKind>(initialKind);
+  const initialParentId = initial?.parentId ?? presetParent?.id ?? null;
+  const [parentId, setParentId] = React.useState<string | null>(initialParentId);
   const [color, setColor] = React.useState<string>(
     initial?.color ?? CATEGORY_PALETTE[0]
   );
   const [submitting, setSubmitting] = React.useState(false);
+
+  // Reset parentId se cambia kind in modo incompatibile col padre selezionato
+  React.useEffect(() => {
+    if (parentId) {
+      const parent = allCategories.find((c) => c.id === parentId);
+      if (parent && parent.kind !== kind) {
+        setParentId(null);
+      }
+    }
+  }, [kind, parentId, allCategories]);
+
+  // Lista padri candidati: stesso kind, NO se stessi (no auto-padre), NO
+  // categorie che sono già figli di qualcuno (max 1 livello).
+  const parentCandidates = allCategories.filter(
+    (c) =>
+      c.kind === kind &&
+      c.id !== initial?.id &&
+      !c.parentId
+  );
+
+  // Se questa categoria è già padre di altre, non può diventare a sua volta
+  // figlia (sennò creerei profondità >1). Lo segnaliamo.
+  const isAlreadyParent = !!initial && allCategories.some(
+    (c) => c.parentId === initial.id
+  );
 
   const handle = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
     setSubmitting(true);
     try {
-      await onSubmit({ name: name.trim(), kind, color });
+      await onSubmit({
+        name: name.trim(),
+        kind,
+        color,
+        parentId: isAlreadyParent ? null : parentId,
+      });
     } finally {
       setSubmitting(false);
     }
@@ -404,6 +709,7 @@ function CategoryForm({
           onChange={(e) => setName(e.target.value)}
           placeholder="es. Spesa alimentare"
           required
+          autoFocus
         />
       </div>
       <div className="space-y-1.5">
@@ -411,6 +717,7 @@ function CategoryForm({
         <Select
           value={kind}
           onValueChange={(v) => setKind(v as TransactionKind)}
+          disabled={!!presetParent || isAlreadyParent}
         >
           <SelectTrigger>
             <SelectValue />
@@ -420,7 +727,50 @@ function CategoryForm({
             <SelectItem value="income">Entrata</SelectItem>
           </SelectContent>
         </Select>
+        {presetParent ? (
+          <p className="text-xs text-muted-foreground">
+            Eredita tipo dal padre: {presetParent.name}
+          </p>
+        ) : null}
       </div>
+
+      {!isAlreadyParent ? (
+        <div className="space-y-1.5">
+          <Label>Categoria padre (opzionale)</Label>
+          <Select
+            value={parentId ?? NO_PARENT}
+            onValueChange={(v) => setParentId(v === NO_PARENT ? null : v)}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Nessuna (top-level)" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NO_PARENT}>Nessuna (top-level)</SelectItem>
+              {parentCandidates.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  <span className="flex items-center gap-2">
+                    <span
+                      className="h-2 w-2 rounded-full"
+                      style={{ background: p.color ?? pickColor(p.name) }}
+                    />
+                    {p.name}
+                  </span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">
+            Lasciando vuoto crei una categoria principale.
+          </p>
+        </div>
+      ) : (
+        <div className="rounded-xl bg-secondary/50 px-3 py-2 text-xs text-muted-foreground">
+          Questa categoria ha già delle sotto-categorie, quindi non può a sua
+          volta diventare figlia di un&apos;altra (massimo 1 livello di
+          nidificazione).
+        </div>
+      )}
+
       <div className="space-y-1.5">
         <Label>Colore</Label>
         <div className="flex flex-wrap gap-2">

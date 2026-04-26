@@ -5,6 +5,7 @@ import {
   PieChart,
   FolderKanban,
   Wallet,
+  Upload,
   type LucideIcon,
 } from "lucide-react";
 
@@ -22,4 +23,5 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/reports", label: "Report", icon: PieChart, short: "Report" },
   { href: "/budget", label: "Budget", icon: Wallet, short: "Budget" },
   { href: "/categories", label: "Categorie", icon: FolderKanban, short: "Cat." },
+  { href: "/import", label: "Importa", icon: Upload, short: "Imp." },
 ];
