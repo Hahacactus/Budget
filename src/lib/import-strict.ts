@@ -443,14 +443,17 @@ function parseStrictAmount(input: string): number | null {
 function closestNameSuggestion(needle: string, pool: string[]): string | null {
   if (!needle || pool.length === 0) return null;
   const A = needle.toLowerCase().trim();
-  let best: { name: string; score: number } | null = null;
+  // Tracciamo sia score (per ordinare i candidati) sia lev (per regole speciali
+  // su differenze piccole: 1-2 char insertions/deletions/substitutions devono
+  // sempre venire suggerite anche su parole corte).
+  let best: { name: string; score: number; lev: number } | null = null;
   for (const p of pool) {
     const B = p.toLowerCase().trim();
     let score = 0;
+    let lev = levenshtein(A, B);
     if (A === B) score = 1;
     else if (A.includes(B) || B.includes(A)) score = 0.85;
     else {
-      // Mix: token-based + Levenshtein-ratio per pescare "Esselunga" vs "Eselunga"
       const tokensA = new Set(A.split(/[\s\-_/]+/).filter(Boolean));
       const tokensB = new Set(B.split(/[\s\-_/]+/).filter(Boolean));
       let common = 0;
@@ -458,16 +461,27 @@ function closestNameSuggestion(needle: string, pool: string[]): string | null {
         if (tokensB.has(t)) common++;
       });
       const tokenScore = common / Math.max(tokensA.size, tokensB.size, 1);
-      const lev = levenshtein(A, B);
       const maxLen = Math.max(A.length, B.length, 1);
       const levScore = 1 - lev / maxLen;
       score = Math.max(tokenScore, levScore);
     }
-    if (!best || score > best.score) best = { name: p, score };
+    if (
+      !best ||
+      score > best.score ||
+      (score === best.score && lev < best.lev)
+    ) {
+      best = { name: p, score, lev };
+    }
   }
-  // Soglia 0.55 = abbastanza permissiva da catturare differenze di una/due
-  // lettere su parole corte, ma non così bassa da dare suggerimenti casuali.
-  return best && best.score >= 0.55 ? best.name : null;
+  if (!best) return null;
+  // Regola 1: differenza ≤ 2 caratteri → sempre suggerito (fix "Esslunga"
+  // → "Esselunga", "Enni" → "Enel", "T-V" → "TV"). Indipendente dalla
+  // lunghezza per non perdere typo su nomi corti.
+  if (best.lev <= 2) return best.name;
+  // Regola 2: somiglianza generale ≥ 0.45 → suggerito (più permissiva di
+  // prima per pescare anche match parziali utili).
+  if (best.score >= 0.45) return best.name;
+  return null;
 }
 
 /** Levenshtein distance — DP O(m·n). Per stringhe di nomi ≤30 chars è banale. */

@@ -12,12 +12,20 @@ import {
   ShieldCheck,
   Wand2,
   ArrowRight,
+  Apple,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { useStore } from "@/lib/store";
 import { useToast } from "@/components/ui/toaster";
 import {
@@ -30,6 +38,15 @@ import {
   type StrictRow,
 } from "@/lib/import-strict";
 import { formatMoney, formatDate } from "@/lib/utils";
+
+// Per ogni proposta, ricostruisco riga + campo + da → a così posso renderla
+// nella modale di conferma e poi applicarla in bulk.
+interface PendingCorrection {
+  rowIndex: number;
+  field: "Conto" | "Categoria" | "Fornitore";
+  from: string;
+  to: string;
+}
 
 export default function ImportPage() {
   const store = useStore();
@@ -51,7 +68,28 @@ export default function ImportPage() {
     [store.accounts, store.categories, store.vendors]
   );
 
+  // Stato per modale "convertire .numbers" — l'utente Apple seleziona file
+  // .numbers, lo intercettiamo e gli mostriamo le istruzioni per l'export.
+  const [numbersDialogOpen, setNumbersDialogOpen] = React.useState(false);
+
+  // Stato per modale di conferma correzioni bulk
+  const [pendingCorrections, setPendingCorrections] = React.useState<
+    PendingCorrection[] | null
+  >(null);
+
   const onPickFile = async (file: File) => {
+    // Apple Numbers (.numbers) non è leggibile in browser senza convertitori
+    // proprietari. Detect dal nome file e proponiamo l'export. Pure .pages /
+    // .key per coerenza, anche se non capitano spesso.
+    const lowerName = file.name.toLowerCase();
+    if (
+      lowerName.endsWith(".numbers") ||
+      lowerName.endsWith(".pages") ||
+      lowerName.endsWith(".key")
+    ) {
+      setNumbersDialogOpen(true);
+      return;
+    }
     try {
       const parsed = await parseStrictFile(file);
       if (!parsed.headersOk) {
@@ -113,41 +151,80 @@ export default function ImportPage() {
     setValidatedRows(next);
   };
 
-  // Autocorrezione bulk: applica TUTTI i suggerimenti disponibili in una volta.
-  // Utile quando l'utente ha 30 righe con typo similari ("Esselunga" vs "Esselunga ").
-  const handleApplyAll = () => {
+  // Autocorrezione bulk: SCANSIONA tutte le righe per estrarre i suggerimenti
+  // disponibili e mostra la modale di conferma. Niente correzione automatica:
+  // l'utente vede TUTTE le proposte (riga, campo, da → a) e clicca Conferma.
+  const handleReviewAll = () => {
     if (!validatedRows) return;
-    let applied = 0;
-    let next = validatedRows.slice();
-    for (let i = 0; i < next.length; i++) {
-      const r = next[i];
-      // Itera fino a esaurire i suggerimenti (alcune righe potrebbero avere
-      // più di un campo correggibile).
-      let cur = r;
-      while (
-        cur.suggestions.Conto ||
-        cur.suggestions.Categoria ||
-        cur.suggestions.Fornitore
-      ) {
-        const field: "Conto" | "Categoria" | "Fornitore" = cur.suggestions.Conto
-          ? "Conto"
-          : cur.suggestions.Categoria
-            ? "Categoria"
-            : "Fornitore";
-        cur = applyRowSuggestion(cur, field, { rows: [cur], ...validateOpts });
-        applied++;
+    const proposals: PendingCorrection[] = [];
+    for (const r of validatedRows) {
+      // Tutti e tre i campi se presenti — Sono indipendenti, una riga può avere
+      // typo su più campi insieme (es. Conto e Fornitore entrambi sbagliati).
+      if (r.suggestions.Conto) {
+        proposals.push({
+          rowIndex: r.rowIndex,
+          field: "Conto",
+          from: r.suggestions.Conto.from,
+          to: r.suggestions.Conto.to,
+        });
       }
-      next[i] = cur;
+      if (r.suggestions.Categoria) {
+        proposals.push({
+          rowIndex: r.rowIndex,
+          field: "Categoria",
+          from: r.suggestions.Categoria.from,
+          to: r.suggestions.Categoria.to,
+        });
+      }
+      if (r.suggestions.Fornitore) {
+        proposals.push({
+          rowIndex: r.rowIndex,
+          field: "Fornitore",
+          from: r.suggestions.Fornitore.from,
+          to: r.suggestions.Fornitore.to,
+        });
+      }
+    }
+    if (proposals.length === 0) {
+      toast.info("Nessuna correzione disponibile");
+      return;
+    }
+    setPendingCorrections(proposals);
+  };
+
+  // Conferma bulk: applica le correzioni in pendingCorrections e chiude modale.
+  const handleConfirmAll = () => {
+    if (!pendingCorrections || !validatedRows) return;
+    const next = validatedRows.slice();
+    let applied = 0;
+    // Raggruppo le correzioni per riga (ogni applyRowSuggestion può
+    // ricalcolare gli altri suggerimenti). Itero più volte se necessario.
+    const rowsToFix = new Set(pendingCorrections.map((p) => p.rowIndex));
+    for (const rowIndex of rowsToFix) {
+      const idx = next.findIndex((r) => r.rowIndex === rowIndex);
+      if (idx < 0) continue;
+      let cur = next[idx];
+      // Per ogni correzione confermata su questa riga, applico in sequenza.
+      const myFixes = pendingCorrections.filter(
+        (p) => p.rowIndex === rowIndex
+      );
+      for (const fix of myFixes) {
+        if (cur.suggestions[fix.field]?.to === fix.to) {
+          cur = applyRowSuggestion(cur, fix.field, {
+            rows: [cur],
+            ...validateOpts,
+          });
+          applied++;
+        }
+      }
+      next[idx] = cur;
     }
     setValidatedRows(next);
-    if (applied > 0) {
-      toast.success(
-        `${applied} correzioni applicate`,
-        "Le righe ora dovrebbero essere valide."
-      );
-    } else {
-      toast.info("Nessuna correzione disponibile");
-    }
+    setPendingCorrections(null);
+    toast.success(
+      `${applied} correzioni applicate`,
+      "Le righe corrispondenti dovrebbero essere ora valide."
+    );
   };
 
   const handleImport = async (onlyValid = false) => {
@@ -228,7 +305,11 @@ export default function ImportPage() {
             <input
               ref={fileRef}
               type="file"
-              accept=".xlsx,.xls,.csv"
+              // Accettiamo anche .numbers così l'utente Apple non viene rifiutato
+              // dal sistema operativo. La nostra logica però rileva il formato
+              // e mostra una modale con istruzioni di esportazione (xlsx /
+              // .numbers parsing nativo non è supportato lato browser).
+              accept=".xlsx,.xls,.csv,.numbers"
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
@@ -398,9 +479,9 @@ export default function ImportPage() {
               </div>
               <div className="flex gap-2 flex-wrap">
                 {correctableCount > 0 ? (
-                  <Button variant="outline" onClick={handleApplyAll}>
+                  <Button variant="outline" onClick={handleReviewAll}>
                     <Wand2 className="h-4 w-4" />
-                    Correggi tutto
+                    Rivedi e correggi tutto
                   </Button>
                 ) : null}
                 <Button
@@ -560,6 +641,113 @@ export default function ImportPage() {
           </Card>
         </>
       )}
+
+      {/* ===== Modale: file Apple Numbers ===== */}
+      <Dialog open={numbersDialogOpen} onOpenChange={setNumbersDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Apple className="h-5 w-5" />
+              File Apple Numbers
+            </DialogTitle>
+            <DialogDescription>
+              I file{" "}
+              <code className="rounded bg-secondary px-1 py-0.5 text-xs">
+                .numbers
+              </code>{" "}
+              sono in formato proprietario Apple e non possono essere letti
+              direttamente da un browser. In due passaggi puoi convertirlo in un
+              formato compatibile (Excel o CSV) senza perdere nulla.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <ol className="list-decimal pl-5 space-y-1.5">
+              <li>
+                Apri il file in <strong>Numbers</strong> sul Mac o su iCloud.
+              </li>
+              <li>
+                Vai su <strong>File → Esporta in → Excel…</strong> (oppure{" "}
+                <strong>CSV…</strong> per la massima compatibilità).
+              </li>
+              <li>
+                Salva il file convertito sul desktop (<code>.xlsx</code> o{" "}
+                <code>.csv</code>).
+              </li>
+              <li>
+                Torna qui, click su <strong>Carica file</strong> e seleziona il
+                file appena esportato.
+              </li>
+            </ol>
+            <div className="rounded-lg bg-secondary/60 p-3 text-xs text-muted-foreground">
+              <p className="font-medium text-foreground mb-0.5">Tip:</p>
+              Il template scaricabile (bottone &quot;Scarica template&quot;) è
+              già un <code>.xlsx</code> pronto. Se Numbers ti chiede il formato,
+              tieni quello di default.
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button onClick={() => setNumbersDialogOpen(false)}>OK ho capito</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ===== Modale: conferma correzioni bulk ===== */}
+      <Dialog
+        open={pendingCorrections !== null}
+        onOpenChange={(o) => {
+          if (!o) setPendingCorrections(null);
+        }}
+      >
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Wand2 className="h-5 w-5 text-primary" />
+              Conferma correzioni
+            </DialogTitle>
+            <DialogDescription>
+              Stai per applicare le seguenti modifiche al file caricato. Niente
+              viene salvato finché non clicchi <strong>Conferma</strong>.
+              Ricontrolla la lista qui sotto.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[50vh] overflow-y-auto rounded-xl border border-border/60 divide-y divide-border/40">
+            {pendingCorrections?.map((p, i) => (
+              <div
+                key={`${p.rowIndex}-${p.field}-${i}`}
+                className="grid grid-cols-12 gap-2 items-center px-3 py-2 text-sm"
+              >
+                <span className="col-span-2 text-xs text-muted-foreground font-numeric">
+                  riga {p.rowIndex + 1}
+                </span>
+                <span className="col-span-2 text-xs text-muted-foreground">
+                  {p.field}
+                </span>
+                <span className="col-span-4 text-xs text-expense line-through truncate">
+                  {p.from || "—"}
+                </span>
+                <span className="col-span-1 flex justify-center">
+                  <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                </span>
+                <span className="col-span-3 text-xs font-semibold text-income truncate">
+                  {p.to}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+            <Button
+              variant="outline"
+              onClick={() => setPendingCorrections(null)}
+            >
+              Annulla
+            </Button>
+            <Button onClick={handleConfirmAll}>
+              <CheckCircle2 className="h-4 w-4" />
+              Conferma {pendingCorrections?.length ?? 0} correzioni
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

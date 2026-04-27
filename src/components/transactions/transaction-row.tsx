@@ -1,6 +1,12 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, Pencil, Trash2 } from "lucide-react";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Pencil,
+  Trash2,
+  Wallet,
+} from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -66,6 +72,7 @@ export function TransactionRow({
           <p className="truncate text-sm font-medium">
             {transaction.vendor || "Senza fornitore"}
           </p>
+          {/* Categoria — pill bordata con pallino, nessun prefisso. */}
           {category ? (
             <Badge
               variant="outline"
@@ -87,24 +94,22 @@ export function TransactionRow({
               {category.name}
             </Badge>
           ) : null}
-          {/* Conto: sempre visibile come pallino + nome (badge piccolo). */}
+          {/* Conto — chip distinto: bordo SINISTRO grosso colorato + icona
+              wallet + prefisso "Conto:". Sufficienti differenze visive (forma,
+              icona, prefisso) da non confondersi con la categoria. */}
           {account ? (
-            <Badge
-              variant="outline"
-              className="text-[10px] gap-1.5"
+            <span
+              className="inline-flex items-center gap-1 rounded-md bg-secondary/40 pl-1.5 pr-2 py-0.5 text-[10px] font-medium border-l-[3px]"
               style={{
-                borderColor: `${account.color}55`,
+                borderLeftColor: account.color,
                 color: account.color,
-                background: `${account.color}10`,
               }}
               title={`Conto: ${account.name}`}
             >
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ background: account.color }}
-              />
-              {account.name}
-            </Badge>
+              <Wallet className="h-2.5 w-2.5" strokeWidth={2.5} />
+              <span className="text-muted-foreground/80 mr-0.5">Conto:</span>
+              <span>{account.name}</span>
+            </span>
           ) : null}
         </div>
         <p className="mt-0.5 truncate text-xs text-muted-foreground">

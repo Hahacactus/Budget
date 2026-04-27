@@ -3,13 +3,7 @@
 import * as React from "react";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import {
-  Plus,
-  Search,
-  ListChecks,
-  CheckSquare,
-  Square,
-} from "lucide-react";
+import { Plus, Search, ListChecks } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccountSwitcher } from "@/components/layout/account-switcher";
 import { Button } from "@/components/ui/button";
@@ -30,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TransactionRow } from "@/components/transactions/transaction-row";
 import { TransactionForm } from "@/components/transactions/transaction-form";
@@ -74,9 +69,10 @@ function TransactionsPageInner() {
   const [vendorFilter, setVendorFilter] = React.useState<string>("all");
   const [yearFilter, setYearFilter] = React.useState<string>("all");
   const [monthFilter, setMonthFilter] = React.useState<string>("all");
-  const [showCheckedOnly, setShowCheckedOnly] = React.useState<
-    "all" | "checked" | "pending"
-  >("all");
+  // Solo due stati: spuntato → solo verificati. Non spuntato → solo NON verificati.
+  // Niente "tutti": l'utente lo vuole come switch binario.
+  const [showVerifiedOnly, setShowVerifiedOnly] =
+    React.useState<boolean>(false);
 
   React.useEffect(() => {
     if (params.get("new") === "1") setOpen(true);
@@ -139,8 +135,52 @@ function TransactionsPageInner() {
     return ids;
   }, [categoryParentFilter, categoryChildFilter, store.categories]);
 
+  // Lookup cache per costruire stringa di ricerca per ogni transazione.
+  const accountById = React.useMemo(
+    () => new Map(store.accounts.map((a) => [a.id, a])),
+    [store.accounts]
+  );
+  const categoryById = React.useMemo(
+    () => new Map(store.categories.map((c) => [c.id, c])),
+    [store.categories]
+  );
+
+  // Search "smart": tokenizza per spazi, ogni token deve matchare ALMENO UNO
+  // dei campi (vendor, conto, categoria, categoria-padre, note, data, importo
+  // sia in numero raw che formattato). Tutti i token devono matchare (AND su
+  // token, OR sui campi). Esempi:
+  //  - "esselunga"            → tutti i mov. con vendor Esselunga
+  //  - "esselunga principale" → mov. di Esselunga sul conto Principale
+  //  - "100 esselunga aprile" → Esselunga ad aprile per ~100€
+  const searchableText = React.useCallback(
+    (t: Transaction): string => {
+      const acc = accountById.get(t.accountId);
+      const cat = t.categoryId ? categoryById.get(t.categoryId) : null;
+      const parent = cat?.parentId ? categoryById.get(cat.parentId) : null;
+      const parts: string[] = [
+        t.vendor,
+        acc?.name ?? "",
+        cat?.name ?? "",
+        parent?.name ?? "",
+        t.notes ?? "",
+        t.date, // ISO yyyy-mm-dd
+        formatDate(t.date), // testuale italiano
+        String(t.amount), // numero raw
+        formatMoney(t.amount), // formattato es. "24,50 €"
+        t.kind === "income" ? "entrata" : "uscita",
+        t.checked ? "verificato" : "da verificare",
+      ];
+      return parts.join(" ").toLowerCase();
+    },
+    [accountById, categoryById]
+  );
+
   const filtered = React.useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const tokens = search
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
     return store.transactions
       .filter((t) => !selectedAccountId || t.accountId === selectedAccountId)
       .filter((t) => kindFilter === "all" || t.kind === kindFilter)
@@ -160,19 +200,12 @@ function TransactionsPageInner() {
           : new Date(t.date).getFullYear().toString() === yearFilter
       )
       .filter((t) => monthFilter === "all" || monthKey(t.date) === monthFilter)
-      .filter((t) =>
-        showCheckedOnly === "all"
-          ? true
-          : showCheckedOnly === "checked"
-            ? t.checked
-            : !t.checked
-      )
-      .filter((t) =>
-        !q
-          ? true
-          : t.vendor.toLowerCase().includes(q) ||
-            (t.notes ?? "").toLowerCase().includes(q)
-      );
+      .filter((t) => (showVerifiedOnly ? t.checked : !t.checked))
+      .filter((t) => {
+        if (tokens.length === 0) return true;
+        const hay = searchableText(t);
+        return tokens.every((tok) => hay.includes(tok));
+      });
   }, [
     store.transactions,
     selectedAccountId,
@@ -182,7 +215,8 @@ function TransactionsPageInner() {
     yearFilter,
     monthFilter,
     search,
-    showCheckedOnly,
+    showVerifiedOnly,
+    searchableText,
   ]);
 
   const totals = React.useMemo(() => {
@@ -223,11 +257,6 @@ function TransactionsPageInner() {
     }
   };
 
-  const accountById = React.useMemo(
-    () => new Map(store.accounts.map((a) => [a.id, a])),
-    [store.accounts]
-  );
-
   return (
     <div>
       <PageHeader
@@ -250,14 +279,14 @@ function TransactionsPageInner() {
 
       <Card className="mb-4">
         <CardContent className="p-4 md:p-5">
-          {/* RIGA 1 — Search + tipo + stato */}
+          {/* RIGA 1 — Search + tipo + checkbox verificati */}
           <div className="grid gap-3 md:grid-cols-12">
             <div className="relative md:col-span-6">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cerca per fornitore o note..."
+                placeholder="Cerca: anche più parole insieme (fornitore, conto, categoria, note, data, importo)…"
                 className="pl-9"
               />
             </div>
@@ -277,29 +306,19 @@ function TransactionsPageInner() {
               </Select>
             </div>
             <div className="md:col-span-3">
-              <button
-                type="button"
-                onClick={() =>
-                  setShowCheckedOnly((s) =>
-                    s === "all" ? "pending" : s === "pending" ? "checked" : "all"
-                  )
-                }
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-input bg-card px-3 py-2 text-sm font-medium hover:bg-secondary transition-colors"
-                title="Filtra per stato"
+              {/* Checkbox binaria: spuntato = solo verificati, non spuntato =
+                  solo NON verificati. Niente "Tutti": l'utente vuole forzare
+                  la scelta tra le due liste. */}
+              <label
+                className="flex h-full w-full items-center justify-start gap-2 rounded-xl border border-input bg-card px-3 py-2 text-sm font-medium hover:bg-secondary transition-colors cursor-pointer"
+                title="Spuntato: vedi solo i verificati. Non spuntato: vedi solo i non verificati."
               >
-                {showCheckedOnly === "checked" ? (
-                  <CheckSquare className="h-4 w-4 text-income" />
-                ) : showCheckedOnly === "pending" ? (
-                  <Square className="h-4 w-4 text-warn" />
-                ) : (
-                  <ListChecks className="h-4 w-4" />
-                )}
-                {showCheckedOnly === "all"
-                  ? "Tutti gli stati"
-                  : showCheckedOnly === "checked"
-                    ? "Solo verificati"
-                    : "Solo da verificare"}
-              </button>
+                <Checkbox
+                  checked={showVerifiedOnly}
+                  onCheckedChange={(c) => setShowVerifiedOnly(Boolean(c))}
+                />
+                <span>Solo verificati</span>
+              </label>
             </div>
           </div>
 
