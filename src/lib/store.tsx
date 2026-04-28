@@ -67,6 +67,10 @@ interface StoreContextValue extends AppState {
   updateTransaction: (t: Transaction) => Promise<void>;
   toggleCheck: (id: string) => Promise<void>;
   deleteTransaction: (id: string) => Promise<void>;
+  /** Elimina TUTTI i movimenti collegati al fornitore. Usato dalla pagina
+   *  /vendors per pulire i movimenti orfani su "Sconosciuto". Restituisce il
+   *  numero di movimenti eliminati. */
+  deleteTransactionsByVendor: (vendorId: string) => Promise<number>;
   // budgets
   setBudget: (
     monthKey: string,
@@ -126,6 +130,43 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       mounted = false;
     };
   }, [repo]);
+
+  // Refresh ON FOCUS / visibility change: se hai due tab aperte e ne aggiorni
+  // una (es. elimini un movimento), tornando sull'altra ricarica i dati dal
+  // repo così non resta uno state stale. Throttle a 1 refresh/2s per non
+  // tempestare il DB ad ogni piccolo cambio focus. Solo se ready (= il primo
+  // load è andato a buon fine) e solo per repo remoti (Supabase): per
+  // localStorage non c'è bisogno, è già condiviso tra tab.
+  React.useEffect(() => {
+    if (!ready || !repo.isRemote) return;
+    if (typeof window === "undefined") return;
+    let lastRefresh = Date.now();
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    const doRefresh = async () => {
+      try {
+        const data = await repo.load();
+        setState(data);
+        lastRefresh = Date.now();
+      } catch (e) {
+        // Silenzioso: un fail di refresh non deve interrompere l'utente.
+        console.warn("[store] refresh on focus failed:", e);
+      }
+    };
+    const onFocus = () => {
+      if (document.hidden) return;
+      const sinceLast = Date.now() - lastRefresh;
+      if (sinceLast < 2000) return; // throttle
+      if (timeoutId) clearTimeout(timeoutId);
+      timeoutId = setTimeout(doRefresh, 100);
+    };
+    document.addEventListener("visibilitychange", onFocus);
+    window.addEventListener("focus", onFocus);
+    return () => {
+      document.removeEventListener("visibilitychange", onFocus);
+      window.removeEventListener("focus", onFocus);
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [ready, repo]);
 
   // ---- Accounts ----
   const addAccount: StoreContextValue["addAccount"] = async (input) => {
@@ -368,6 +409,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const deleteTransactionsByVendor: StoreContextValue["deleteTransactionsByVendor"] =
+    async (vendorId) => {
+      const count = await repo.deleteTransactionsByVendor(vendorId);
+      // Aggiorna lo state locale eliminando le transazioni collegate. Il
+      // count restituito dal DB potrebbe differire (es. utente con due tab
+      // aperte): in tal caso fidiamoci dello state e non del count.
+      setState((s) => ({
+        ...s,
+        transactions: s.transactions.filter((t) => t.vendorId !== vendorId),
+      }));
+      return count;
+    };
+
   // ---- Budgets ----
   const setBudget: StoreContextValue["setBudget"] = async (
     monthKey,
@@ -428,6 +482,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     updateTransaction,
     toggleCheck,
     deleteTransaction,
+    deleteTransactionsByVendor,
     setBudget,
     deleteBudget,
     defaultAccountId,

@@ -300,6 +300,15 @@ export class LocalRepository implements Repository {
     write(s);
   }
 
+  async deleteTransactionsByVendor(vendorId: string) {
+    const s = read();
+    const before = s.transactions.length;
+    s.transactions = s.transactions.filter((t) => t.vendorId !== vendorId);
+    const removed = before - s.transactions.length;
+    write(s);
+    return removed;
+  }
+
   async upsertBudget(b: BudgetEntry) {
     const s = read();
     const idx = s.budgets.findIndex((x) => x.id === b.id);

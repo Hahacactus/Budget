@@ -13,6 +13,7 @@ import {
   CheckSquare,
   Square,
   X,
+  Eraser,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -312,12 +313,18 @@ export default function VendorsPage() {
           {filtered.map((v) => {
             const count = txCountByVendor.get(v.id) ?? 0;
             const isSelected = selected.has(v.id);
+            // Caso "movimenti orfani sul sistema": il fornitore "Sconosciuto"
+            // dovrebbe normalmente avere 0 movimenti (è il catch-all per i
+            // movimenti senza fornitore esplicito). Quando count > 0 vuol dire
+            // che ci sono movimenti orfani da ripulire — bordo warn + hint.
+            const hasOrphans = v.isSystem && count > 0;
             return (
               <Card
                 key={v.id}
                 className={cn(
                   "overflow-hidden",
-                  isSelected ? "ring-2 ring-primary/40" : ""
+                  isSelected ? "ring-2 ring-primary/40" : "",
+                  hasOrphans ? "border-warn/50 bg-warn-soft/20" : ""
                 )}
               >
                 <div className="group flex items-center gap-3 px-3 py-3">
@@ -346,17 +353,70 @@ export default function VendorsPage() {
                           sistema
                         </Badge>
                       ) : null}
-                      <Badge variant="outline" className="text-[10px]">
+                      <Badge
+                        variant={hasOrphans ? "warn" : "outline"}
+                        className="text-[10px]"
+                      >
                         {count} {count === 1 ? "movimento" : "movimenti"}
                       </Badge>
                     </div>
-                    {v.notes ? (
+                    {hasOrphans ? (
+                      <p className="mt-0.5 text-[11px] text-warn flex items-center gap-1">
+                        <Eraser className="h-3 w-3" />
+                        Movimenti orfani da pulire — usa il pulsante a destra.
+                      </p>
+                    ) : v.notes ? (
                       <p className="mt-0.5 text-[11px] text-muted-foreground line-clamp-1">
                         {v.notes}
                       </p>
                     ) : null}
                   </div>
-                  <div className="flex md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                  <div
+                    className={cn(
+                      "flex transition-opacity",
+                      // Quando "Sconosciuto" ha orfani, l'azione di pulizia è
+                      // sempre visibile (no hover): è la prima cosa da fare.
+                      hasOrphans
+                        ? "opacity-100"
+                        : "md:opacity-0 md:group-hover:opacity-100"
+                    )}
+                  >
+                    {/* Bulk-delete dei movimenti collegati: visibile per
+                        QUALSIASI fornitore con count>0. Indispensabile per
+                        ripulire "Sconosciuto" dai movimenti orfani senza
+                        eliminare il fornitore stesso (che è di sistema). */}
+                    {count > 0 ? (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-warn"
+                        title={`Elimina i ${count} movimenti collegati a "${v.name}" (mantiene il fornitore)`}
+                        onClick={async () => {
+                          if (
+                            !window.confirm(
+                              `Eliminare TUTTI i ${count} movimenti collegati a "${v.name}"? Il fornitore resta. Operazione irreversibile.`
+                            )
+                          )
+                            return;
+                          try {
+                            const deleted =
+                              await store.deleteTransactionsByVendor(v.id);
+                            toast.success(
+                              `${deleted} movimenti eliminati`,
+                              `Tutti i movimenti di "${v.name}" sono stati rimossi.`
+                            );
+                          } catch (err) {
+                            toast.error(
+                              "Eliminazione movimenti non riuscita",
+                              String((err as Error).message ?? err)
+                            );
+                          }
+                        }}
+                        aria-label="Elimina movimenti collegati"
+                      >
+                        <Eraser className="h-3.5 w-3.5" />
+                      </Button>
+                    ) : null}
                     <Button
                       variant="ghost"
                       size="icon"

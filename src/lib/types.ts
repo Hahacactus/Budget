@@ -101,6 +101,9 @@ export interface Repository {
   // transactions
   upsertTransaction(t: Transaction): Promise<Transaction>;
   deleteTransaction(id: string): Promise<void>;
+  /** Elimina tutti i movimenti collegati al fornitore. Usato per la pulizia
+   *  del catch-all "Sconosciuto" o di un fornitore prima di eliminarlo. */
+  deleteTransactionsByVendor(vendorId: string): Promise<number>;
   // budgets
   upsertBudget(b: BudgetEntry): Promise<BudgetEntry>;
   deleteBudget(id: string): Promise<void>;

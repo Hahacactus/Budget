@@ -316,6 +316,22 @@ export class SupabaseRepository implements Repository {
     if (error) throw error;
   }
 
+  async deleteTransactionsByVendor(vendorId: string) {
+    const c = sb();
+    // Conta prima per restituire il numero — comodo per il toast.
+    const { count, error: e1 } = await c
+      .from("transactions")
+      .select("*", { count: "exact", head: true })
+      .eq("vendor_id", vendorId);
+    if (e1) throw enrichSupabaseError(e1, "transactions");
+    const { error: e2 } = await c
+      .from("transactions")
+      .delete()
+      .eq("vendor_id", vendorId);
+    if (e2) throw enrichSupabaseError(e2, "transactions");
+    return count ?? 0;
+  }
+
   async upsertBudget(b: BudgetEntry) {
     const { error } = await sb()
       .from("budgets")
