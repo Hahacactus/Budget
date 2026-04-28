@@ -262,6 +262,24 @@ export class SupabaseRepository implements Repository {
     return v;
   }
 
+  async bulkInsertVendors(items: Vendor[]) {
+    if (!items.length) return [];
+    // L'indice `vendors_name_unique_lower` su Supabase rifiuterebbe i duplicati;
+    // preempt-check lato client + ON CONFLICT DO NOTHING via upsert
+    // (onConflict sulla colonna name lower-case non è gestita da PostgREST,
+    // quindi inseriamo tutti e in caso di duplicati il DB rifiuta. Per evitare
+    // errore, l'app dovrebbe pre-filtrare contro `state.vendors`).
+    const { data, error } = await sb()
+      .from("vendors")
+      .upsert(items.map(toVendorRow), { onConflict: "id" })
+      .select("*");
+    if (error) {
+      console.error("[supabase] bulkInsertVendors failed", { error });
+      throw enrichSupabaseError(error, "vendors");
+    }
+    return (data ?? []).map(fromVendorRow);
+  }
+
   async deleteVendor(id: string) {
     if (id === UNKNOWN_VENDOR_ID) {
       throw new Error('Non puoi eliminare il fornitore di sistema "Sconosciuto".');

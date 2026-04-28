@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { CHART_COLORS } from "./colors";
+import { CHART_COLORS_THEMED } from "./colors";
 import { formatMoney } from "@/lib/utils";
 import type { MonthSummary } from "@/lib/analytics";
 
@@ -30,24 +30,24 @@ export function CashflowChart({ data }: CashflowChartProps) {
       >
         <defs>
           <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={CHART_COLORS.income} stopOpacity={0.35} />
-            <stop offset="100%" stopColor={CHART_COLORS.income} stopOpacity={0.02} />
+            <stop offset="0%" stopColor={CHART_COLORS_THEMED.income} stopOpacity={0.35} />
+            <stop offset="100%" stopColor={CHART_COLORS_THEMED.income} stopOpacity={0.02} />
           </linearGradient>
           <linearGradient id="expenseGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={CHART_COLORS.expense} stopOpacity={0.30} />
-            <stop offset="100%" stopColor={CHART_COLORS.expense} stopOpacity={0.02} />
+            <stop offset="0%" stopColor={CHART_COLORS_THEMED.expense} stopOpacity={0.30} />
+            <stop offset="100%" stopColor={CHART_COLORS_THEMED.expense} stopOpacity={0.02} />
           </linearGradient>
         </defs>
-        <CartesianGrid stroke={CHART_COLORS.grid} strokeDasharray="4 4" vertical={false} />
+        <CartesianGrid stroke={CHART_COLORS_THEMED.grid} strokeDasharray="4 4" vertical={false} />
         <XAxis
           dataKey="name"
-          stroke={CHART_COLORS.axis}
+          stroke={CHART_COLORS_THEMED.axis}
           fontSize={11}
           tickLine={false}
           axisLine={false}
         />
         <YAxis
-          stroke={CHART_COLORS.axis}
+          stroke={CHART_COLORS_THEMED.axis}
           fontSize={11}
           tickLine={false}
           axisLine={false}
@@ -55,26 +55,30 @@ export function CashflowChart({ data }: CashflowChartProps) {
           tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
         />
         <Tooltip
-          cursor={{ stroke: CHART_COLORS.grid, strokeWidth: 1 }}
+          cursor={{ stroke: CHART_COLORS_THEMED.grid, strokeWidth: 1 }}
           contentStyle={{
             borderRadius: 12,
-            border: "1px solid hsl(220 18% 90%)",
-            boxShadow: "0 12px 24px -8px rgb(15 23 42 / 0.12)",
+            border: `1px solid ${CHART_COLORS_THEMED.border}`,
+            background: CHART_COLORS_THEMED.popover,
+            color: CHART_COLORS_THEMED.popoverFg,
+            boxShadow: "0 12px 24px -8px rgb(0 0 0 / 0.25)",
             fontSize: 12,
           }}
+          itemStyle={{ color: CHART_COLORS_THEMED.popoverFg }}
+          labelStyle={{ color: CHART_COLORS_THEMED.popoverFg, fontWeight: 600 }}
           formatter={(value: number, name) => [formatMoney(value), name]}
         />
         <Area
           type="monotone"
           dataKey="Entrate"
-          stroke={CHART_COLORS.income}
+          stroke={CHART_COLORS_THEMED.income}
           fill="url(#incomeGrad)"
           strokeWidth={2.2}
         />
         <Area
           type="monotone"
           dataKey="Uscite"
-          stroke={CHART_COLORS.expense}
+          stroke={CHART_COLORS_THEMED.expense}
           fill="url(#expenseGrad)"
           strokeWidth={2.2}
         />

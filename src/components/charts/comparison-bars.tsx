@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { CHART_COLORS } from "./colors";
+import { CHART_COLORS_THEMED } from "./colors";
 import { formatMoney } from "@/lib/utils";
 
 export interface ComparisonDatum {
@@ -37,8 +37,8 @@ export function ComparisonBars({
   data,
   labelA,
   labelB,
-  colorA = CHART_COLORS.primary,
-  colorB = CHART_COLORS.axis,
+  colorA = CHART_COLORS_THEMED.primary,
+  colorB = CHART_COLORS_THEMED.axis,
 }: ComparisonBarsProps) {
   return (
     <ResponsiveContainer width="100%" height={260}>
@@ -47,19 +47,19 @@ export function ComparisonBars({
         margin={{ top: 16, right: 8, bottom: 0, left: 0 }}
       >
         <CartesianGrid
-          stroke={CHART_COLORS.grid}
+          stroke={CHART_COLORS_THEMED.grid}
           strokeDasharray="4 4"
           vertical={false}
         />
         <XAxis
           dataKey="metric"
-          stroke={CHART_COLORS.axis}
+          stroke={CHART_COLORS_THEMED.axis}
           fontSize={11}
           tickLine={false}
           axisLine={false}
         />
         <YAxis
-          stroke={CHART_COLORS.axis}
+          stroke={CHART_COLORS_THEMED.axis}
           fontSize={11}
           tickLine={false}
           axisLine={false}
@@ -67,13 +67,17 @@ export function ComparisonBars({
           tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
         />
         <Tooltip
-          cursor={{ fill: CHART_COLORS.grid, opacity: 0.3 }}
+          cursor={{ fill: CHART_COLORS_THEMED.cursor, opacity: 0.4 }}
           contentStyle={{
             borderRadius: 12,
-            border: "1px solid hsl(220 18% 90%)",
-            boxShadow: "0 12px 24px -8px rgb(15 23 42 / 0.12)",
+            border: `1px solid ${CHART_COLORS_THEMED.border}`,
+            background: CHART_COLORS_THEMED.popover,
+            color: CHART_COLORS_THEMED.popoverFg,
+            boxShadow: "0 12px 24px -8px rgb(0 0 0 / 0.25)",
             fontSize: 12,
           }}
+          itemStyle={{ color: CHART_COLORS_THEMED.popoverFg }}
+          labelStyle={{ color: CHART_COLORS_THEMED.popoverFg, fontWeight: 600 }}
           formatter={(value: number, name) => [formatMoney(value), name]}
         />
         <Legend

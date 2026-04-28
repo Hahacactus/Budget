@@ -3,7 +3,15 @@
 import * as React from "react";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { Plus, Search, ListChecks } from "lucide-react";
+import {
+  Plus,
+  Search,
+  ListChecks,
+  CheckSquare,
+  X,
+  Trash2,
+  Pencil,
+} from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccountSwitcher } from "@/components/layout/account-switcher";
 import { Button } from "@/components/ui/button";
@@ -34,6 +42,7 @@ import { useToast } from "@/components/ui/toaster";
 import { formatDate, formatMoney, monthKey, MONTHS_IT } from "@/lib/utils";
 import type { Category, Transaction, TransactionKind } from "@/lib/types";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
+import { tokenizeQuery, scoreItem, type FieldEntry } from "@/lib/search";
 
 type KindFilter = "all" | TransactionKind;
 // Filtro categoria: "all" / "<id>" specifica / "parent:<id>" = padre + figlie
@@ -73,6 +82,24 @@ function TransactionsPageInner() {
   // Niente "tutti": l'utente lo vuole come switch binario.
   const [showVerifiedOnly, setShowVerifiedOnly] =
     React.useState<boolean>(false);
+
+  // Multi-select per bulk actions
+  const [selectionMode, setSelectionMode] = React.useState(false);
+  const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
+  const [bulkEditOpen, setBulkEditOpen] = React.useState(false);
+
+  const toggleSelect = (id: string) =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const clearSelection = () => {
+    setSelectedIds(new Set());
+    setSelectionMode(false);
+  };
 
   React.useEffect(() => {
     if (params.get("new") === "1") setOpen(true);
@@ -145,67 +172,69 @@ function TransactionsPageInner() {
     [store.categories]
   );
 
-  // Search "smart": tokenizza per spazi, ogni token deve matchare ALMENO UNO
-  // dei campi (vendor, conto, categoria, categoria-padre, note, data, importo
-  // sia in numero raw che formattato). Tutti i token devono matchare (AND su
-  // token, OR sui campi). Esempi:
-  //  - "esselunga"            → tutti i mov. con vendor Esselunga
-  //  - "esselunga principale" → mov. di Esselunga sul conto Principale
-  //  - "100 esselunga aprile" → Esselunga ad aprile per ~100€
-  const searchableText = React.useCallback(
-    (t: Transaction): string => {
+  // Costruisce i campi di ricerca per UNA transazione. Vengono dati pesi più
+  // alti ai campi "principali" (fornitore/categoria) e meno alti a campi
+  // accessori (data/importo).
+  const buildFields = React.useCallback(
+    (t: Transaction): FieldEntry[] => {
       const acc = accountById.get(t.accountId);
       const cat = t.categoryId ? categoryById.get(t.categoryId) : null;
       const parent = cat?.parentId ? categoryById.get(cat.parentId) : null;
-      const parts: string[] = [
-        t.vendor,
-        acc?.name ?? "",
-        cat?.name ?? "",
-        parent?.name ?? "",
-        t.notes ?? "",
-        t.date, // ISO yyyy-mm-dd
-        formatDate(t.date), // testuale italiano
-        String(t.amount), // numero raw
-        formatMoney(t.amount), // formattato es. "24,50 €"
-        t.kind === "income" ? "entrata" : "uscita",
-        t.checked ? "verificato" : "da verificare",
+      return [
+        { text: t.vendor, weight: 1.5 },
+        { text: cat?.name ?? "", weight: 1.2 },
+        { text: parent?.name ?? "", weight: 1.0 },
+        { text: acc?.name ?? "", weight: 1.1 },
+        { text: t.notes ?? "", weight: 0.8 },
+        { text: t.date, weight: 0.6 },
+        { text: formatDate(t.date), weight: 0.6 },
+        { text: String(t.amount), weight: 0.5 },
+        { text: formatMoney(t.amount), weight: 0.5 },
+        { text: t.kind === "income" ? "entrata" : "uscita", weight: 0.7 },
       ];
-      return parts.join(" ").toLowerCase();
     },
     [accountById, categoryById]
   );
 
+  // Filtro + ranking. tokenizeQuery() tollera virgole/punti/apostrofi (li
+  // converte in spazi) così la query "ale, esselunga" diventa ["ale",
+  // "esselunga"] senza buchi. scoreItem() applica fuzzy matching (Levenshtein
+  // ratio) con AND tra token, OR tra campi.
   const filtered = React.useMemo(() => {
-    const tokens = search
-      .trim()
-      .toLowerCase()
-      .split(/\s+/)
-      .filter(Boolean);
-    return store.transactions
-      .filter((t) => !selectedAccountId || t.accountId === selectedAccountId)
-      .filter((t) => kindFilter === "all" || t.kind === kindFilter)
-      .filter((t) =>
-        !allowedCategoryIds
-          ? true
-          : t.categoryId
-            ? allowedCategoryIds.has(t.categoryId)
-            : false
+    const tokens = tokenizeQuery(search);
+    const scored: Array<{ tx: Transaction; score: number }> = [];
+    for (const t of store.transactions) {
+      // Filtri "hard": account, kind, categoria, vendor, anno, mese, stato.
+      if (selectedAccountId && t.accountId !== selectedAccountId) continue;
+      if (kindFilter !== "all" && t.kind !== kindFilter) continue;
+      if (allowedCategoryIds) {
+        if (!t.categoryId || !allowedCategoryIds.has(t.categoryId)) continue;
+      }
+      if (vendorFilter !== "all" && t.vendorId !== vendorFilter) continue;
+      if (
+        yearFilter !== "all" &&
+        new Date(t.date).getFullYear().toString() !== yearFilter
       )
-      .filter((t) =>
-        vendorFilter === "all" ? true : t.vendorId === vendorFilter
-      )
-      .filter((t) =>
-        yearFilter === "all"
-          ? true
-          : new Date(t.date).getFullYear().toString() === yearFilter
-      )
-      .filter((t) => monthFilter === "all" || monthKey(t.date) === monthFilter)
-      .filter((t) => (showVerifiedOnly ? t.checked : !t.checked))
-      .filter((t) => {
-        if (tokens.length === 0) return true;
-        const hay = searchableText(t);
-        return tokens.every((tok) => hay.includes(tok));
-      });
+        continue;
+      if (monthFilter !== "all" && monthKey(t.date) !== monthFilter) continue;
+      if (showVerifiedOnly ? !t.checked : t.checked) continue;
+
+      // Search "soft": se non c'è query, score 0 e tutti passano. Se c'è,
+      // applichiamo scoreItem (>0 → matcha, 0 → escluso).
+      let score = 1;
+      if (tokens.length > 0) {
+        score = scoreItem(buildFields(t), tokens);
+        if (score <= 0) continue;
+      }
+      scored.push({ tx: t, score });
+    }
+    // Quando c'è una query, ordiniamo per score decrescente (fra parità =
+    // data più recente prima); altrimenti solo per data più recente.
+    scored.sort((a, b) => {
+      if (tokens.length > 0 && a.score !== b.score) return b.score - a.score;
+      return a.tx.date < b.tx.date ? 1 : a.tx.date > b.tx.date ? -1 : 0;
+    });
+    return scored.map((s) => s.tx);
   }, [
     store.transactions,
     selectedAccountId,
@@ -216,8 +245,13 @@ function TransactionsPageInner() {
     monthFilter,
     search,
     showVerifiedOnly,
-    searchableText,
+    buildFields,
   ]);
+
+  // Quando c'è una ricerca testuale, mostriamo una lista piatta ordinata per
+  // relevance (sennò il group-by-date romperebbe il sort). Senza ricerca,
+  // raggruppiamo per data come prima.
+  const isSearching = search.trim().length > 0;
 
   const totals = React.useMemo(() => {
     const income = filtered
@@ -230,6 +264,7 @@ function TransactionsPageInner() {
   }, [filtered]);
 
   const grouped = React.useMemo(() => {
+    if (isSearching) return [] as Array<[string, Transaction[]]>; // lista piatta in modalità ricerca
     const map = new Map<string, Transaction[]>();
     for (const t of filtered) {
       const arr = map.get(t.date) ?? [];
@@ -239,7 +274,7 @@ function TransactionsPageInner() {
     return Array.from(map.entries()).sort((a, b) =>
       a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0
     );
-  }, [filtered]);
+  }, [filtered, isSearching]);
 
   const handleSubmit = async (values: any) => {
     try {
@@ -257,6 +292,62 @@ function TransactionsPageInner() {
     }
   };
 
+  const handleBulkDelete = async () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    if (
+      !window.confirm(
+        `Eliminare ${ids.length} movimenti? Operazione irreversibile.`
+      )
+    )
+      return;
+    let okCount = 0;
+    for (const id of ids) {
+      try {
+        await store.deleteTransaction(id);
+        okCount++;
+      } catch {
+        // continue, conteggiamo solo i successi
+      }
+    }
+    clearSelection();
+    toast.success(`${okCount} movimenti eliminati`);
+  };
+
+  const handleBulkEdit = async (changes: {
+    categoryId?: string | null;
+    vendorId?: string;
+    accountId?: string;
+    checked?: boolean;
+  }) => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    let okCount = 0;
+    for (const id of ids) {
+      const tx = store.transactions.find((t) => t.id === id);
+      if (!tx) continue;
+      try {
+        await store.updateTransaction({
+          ...tx,
+          categoryId:
+            changes.categoryId !== undefined ? changes.categoryId : tx.categoryId,
+          vendorId:
+            changes.vendorId !== undefined ? changes.vendorId : tx.vendorId,
+          accountId:
+            changes.accountId !== undefined ? changes.accountId : tx.accountId,
+          checked:
+            changes.checked !== undefined ? changes.checked : tx.checked,
+        });
+        okCount++;
+      } catch {
+        // ignore singolo fallimento
+      }
+    }
+    clearSelection();
+    setBulkEditOpen(false);
+    toast.success(`${okCount} movimenti aggiornati`);
+  };
+
   return (
     <div>
       <PageHeader
@@ -264,18 +355,88 @@ function TransactionsPageInner() {
         description={`Entrate e uscite di "${selectedLabel}", filtrabili per fornitore, categoria, anno, mese e stato.`}
         accountSwitcher={<AccountSwitcher />}
         actions={
-          <Button
-            size="default"
-            onClick={() => {
-              setEditing(null);
-              setOpen(true);
-            }}
-          >
-            <Plus className="h-4 w-4" />
-            Nuovo movimento
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              size="default"
+              onClick={() => {
+                setSelectionMode((s) => !s);
+                if (selectionMode) setSelectedIds(new Set());
+              }}
+              title={
+                selectionMode
+                  ? "Esci dalla modalità selezione"
+                  : "Seleziona più movimenti per modifica/eliminazione bulk"
+              }
+            >
+              <CheckSquare className="h-4 w-4" />
+              {selectionMode ? "Esci da selezione" : "Seleziona"}
+            </Button>
+            <Button
+              size="default"
+              onClick={() => {
+                setEditing(null);
+                setOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              Nuovo movimento
+            </Button>
+          </>
         }
       />
+
+      {/* BULK ACTION BAR — solo se selezione attiva con almeno 1 elemento */}
+      {selectionMode && selectedIds.size > 0 ? (
+        <Card className="mb-3 border-primary/40 bg-accent/40 sticky top-2 z-20">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3">
+            <div className="flex items-center gap-2 text-sm">
+              <CheckSquare className="h-4 w-4 text-primary" />
+              <span className="font-medium">
+                {selectedIds.size}{" "}
+                {selectedIds.size === 1 ? "selezionato" : "selezionati"}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  // Seleziona tutti i movimenti correntemente filtrati
+                  setSelectedIds(new Set(filtered.map((t) => t.id)));
+                }}
+                className="ml-2 text-xs text-primary hover:underline"
+              >
+                Seleziona tutti i {filtered.length} filtrati
+              </button>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={clearSelection}
+              >
+                <X className="h-3.5 w-3.5" />
+                Annulla
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setBulkEditOpen(true)}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Modifica in blocco
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-expense border-expense/40 hover:bg-expense-soft"
+                onClick={handleBulkDelete}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Elimina selezionati
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
 
       <Card className="mb-4">
         <CardContent className="p-4 md:p-5">
@@ -286,7 +447,7 @@ function TransactionsPageInner() {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cerca: anche più parole insieme (fornitore, conto, categoria, note, data, importo)…"
+                placeholder="Cerca: più parole insieme (anche con virgole). Es. 'ale, esselunga aprile'"
                 className="pl-9"
               />
             </div>
@@ -466,11 +627,15 @@ function TransactionsPageInner() {
 
       <Card>
         <CardContent className="p-2 md:p-3">
-          {grouped.length === 0 ? (
+          {filtered.length === 0 ? (
             <EmptyState
               icon={ListChecks}
               title="Nessun movimento corrispondente"
-              description="Prova a modificare i filtri oppure aggiungi un nuovo movimento."
+              description={
+                isSearching
+                  ? "Prova ad allargare la ricerca o a togliere virgole/spazi."
+                  : "Prova a modificare i filtri oppure aggiungi un nuovo movimento."
+              }
               action={{
                 label: "Nuovo movimento",
                 onClick: () => {
@@ -480,7 +645,42 @@ function TransactionsPageInner() {
               }}
               className="m-2"
             />
+          ) : isSearching ? (
+            // ====== Modalità RICERCA: lista piatta ordinata per relevance ======
+            <div className="divide-y divide-border/60">
+              <div className="px-3 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+                Ordinati per somiglianza alla ricerca · {filtered.length}{" "}
+                risultati
+              </div>
+              {filtered.map((t) => (
+                <TransactionRow
+                  key={t.id}
+                  transaction={t}
+                  category={categoryById.get(t.categoryId ?? "") ?? undefined}
+                  account={accountById.get(t.accountId)}
+                  onToggle={() => store.toggleCheck(t.id)}
+                  selectable={selectionMode}
+                  selected={selectedIds.has(t.id)}
+                  onToggleSelect={() => toggleSelect(t.id)}
+                  onEdit={() => {
+                    setEditing(t);
+                    setOpen(true);
+                  }}
+                  onDelete={async () => {
+                    if (
+                      window.confirm(
+                        `Eliminare il movimento "${t.vendor || "senza fornitore"}"?`
+                      )
+                    ) {
+                      await store.deleteTransaction(t.id);
+                      toast.success("Movimento eliminato");
+                    }
+                  }}
+                />
+              ))}
+            </div>
           ) : (
+            // ====== Modalità STANDARD: raggruppato per data ======
             <div className="divide-y divide-border/60">
               {grouped.map(([date, items]) => (
                 <div key={date} className="py-2">
@@ -502,12 +702,12 @@ function TransactionsPageInner() {
                     <TransactionRow
                       key={t.id}
                       transaction={t}
-                      category={
-                        store.categories.find((c) => c.id === t.categoryId) ??
-                        undefined
-                      }
+                      category={categoryById.get(t.categoryId ?? "") ?? undefined}
                       account={accountById.get(t.accountId)}
                       onToggle={() => store.toggleCheck(t.id)}
+                      selectable={selectionMode}
+                      selected={selectedIds.has(t.id)}
+                      onToggleSelect={() => toggleSelect(t.id)}
                       onEdit={() => {
                         setEditing(t);
                         setOpen(true);
@@ -530,6 +730,17 @@ function TransactionsPageInner() {
           )}
         </CardContent>
       </Card>
+
+      {/* DIALOG di modifica bulk */}
+      <BulkEditDialog
+        open={bulkEditOpen}
+        onOpenChange={setBulkEditOpen}
+        count={selectedIds.size}
+        accounts={accounts}
+        categories={store.categories}
+        vendors={store.vendors}
+        onApply={handleBulkEdit}
+      />
 
       <Dialog
         open={open}
@@ -638,5 +849,204 @@ function TransactionsPageInner() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+// =============================================================================
+// BulkEditDialog — modifica in blocco di N movimenti selezionati
+// =============================================================================
+// Permette di cambiare contemporaneamente: categoria, fornitore, conto, stato
+// "verificato". Solo i campi cambiati vengono propagati: campi lasciati su
+// "Non modificare" mantengono il valore originale di ciascun movimento.
+// =============================================================================
+
+const NO_CHANGE = "__nochange__";
+const SET_NO_CATEGORY = "__nocat__";
+
+function BulkEditDialog({
+  open,
+  onOpenChange,
+  count,
+  accounts,
+  categories,
+  vendors,
+  onApply,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  count: number;
+  accounts: ReturnType<typeof useStore>["accounts"];
+  categories: ReturnType<typeof useStore>["categories"];
+  vendors: ReturnType<typeof useStore>["vendors"];
+  onApply: (changes: {
+    categoryId?: string | null;
+    vendorId?: string;
+    accountId?: string;
+    checked?: boolean;
+  }) => Promise<void>;
+}) {
+  const [categoryId, setCategoryId] = React.useState<string>(NO_CHANGE);
+  const [vendorId, setVendorId] = React.useState<string>(NO_CHANGE);
+  const [accountId, setAccountId] = React.useState<string>(NO_CHANGE);
+  const [checked, setChecked] = React.useState<string>(NO_CHANGE);
+
+  // Reset quando si apre/chiude
+  React.useEffect(() => {
+    if (open) {
+      setCategoryId(NO_CHANGE);
+      setVendorId(NO_CHANGE);
+      setAccountId(NO_CHANGE);
+      setChecked(NO_CHANGE);
+    }
+  }, [open]);
+
+  const sortedVendors = React.useMemo(() => {
+    const list = vendors.slice();
+    list.sort((a, b) => {
+      if (a.isSystem && !b.isSystem) return 1;
+      if (!a.isSystem && b.isSystem) return -1;
+      return a.name.localeCompare(b.name);
+    });
+    return list;
+  }, [vendors]);
+
+  const groupedCategories = React.useMemo(() => {
+    const tops = categories.filter((c) => !c.parentId);
+    const result: Array<{ category: Category; depth: number }> = [];
+    for (const top of tops) {
+      result.push({ category: top, depth: 0 });
+      const children = categories.filter((c) => c.parentId === top.id);
+      for (const child of children) result.push({ category: child, depth: 1 });
+    }
+    return result;
+  }, [categories]);
+
+  const handleApply = async () => {
+    const changes: Parameters<typeof onApply>[0] = {};
+    if (categoryId !== NO_CHANGE) {
+      changes.categoryId = categoryId === SET_NO_CATEGORY ? null : categoryId;
+    }
+    if (vendorId !== NO_CHANGE) changes.vendorId = vendorId;
+    if (accountId !== NO_CHANGE) changes.accountId = accountId;
+    if (checked !== NO_CHANGE) changes.checked = checked === "true";
+    await onApply(changes);
+  };
+
+  const hasChanges =
+    categoryId !== NO_CHANGE ||
+    vendorId !== NO_CHANGE ||
+    accountId !== NO_CHANGE ||
+    checked !== NO_CHANGE;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Modifica {count} movimenti in blocco</DialogTitle>
+          <DialogDescription>
+            Lascia &quot;Non modificare&quot; per non toccare un campo. I campi
+            selezionati verranno applicati a TUTTI i movimenti scelti.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div>
+            <p className="text-xs font-medium mb-1.5">Categoria</p>
+            <Select value={categoryId} onValueChange={setCategoryId}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_CHANGE}>— Non modificare —</SelectItem>
+                <SelectItem value={SET_NO_CATEGORY}>
+                  (Senza categoria)
+                </SelectItem>
+                {groupedCategories.map(({ category: c, depth }) => (
+                  <SelectItem key={c.id} value={c.id}>
+                    <span
+                      className="flex items-center gap-2"
+                      style={{ paddingLeft: depth * 14 }}
+                    >
+                      {depth > 0 ? (
+                        <span className="text-muted-foreground text-xs">↳</span>
+                      ) : null}
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ background: c.color ?? "currentColor" }}
+                      />
+                      {c.name}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <p className="text-xs font-medium mb-1.5">Fornitore</p>
+            <Select value={vendorId} onValueChange={setVendorId}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_CHANGE}>— Non modificare —</SelectItem>
+                {sortedVendors.map((v) => (
+                  <SelectItem key={v.id} value={v.id}>
+                    <span className="flex items-center gap-2">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ background: v.color ?? "currentColor" }}
+                      />
+                      {v.name}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <p className="text-xs font-medium mb-1.5">Conto</p>
+            <Select value={accountId} onValueChange={setAccountId}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_CHANGE}>— Non modificare —</SelectItem>
+                {accounts.map((a) => (
+                  <SelectItem key={a.id} value={a.id}>
+                    <span className="flex items-center gap-2">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ background: a.color }}
+                      />
+                      {a.name}
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div>
+            <p className="text-xs font-medium mb-1.5">Stato verificato</p>
+            <Select value={checked} onValueChange={setChecked}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_CHANGE}>— Non modificare —</SelectItem>
+                <SelectItem value="true">Marca come verificato</SelectItem>
+                <SelectItem value="false">Marca come da verificare</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Annulla
+          </Button>
+          <Button onClick={handleApply} disabled={!hasChanges}>
+            Applica a {count} movimenti
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

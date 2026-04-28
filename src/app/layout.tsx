@@ -6,6 +6,7 @@ import "./globals.css";
 // La pagina /login NON deve montarli, sennò farebbe chiamate al DB prima che
 // l'utente sia loggato.
 import { ToastProvider } from "@/components/ui/toaster";
+import { ThemeProvider, THEME_INIT_SCRIPT } from "@/lib/theme-context";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -56,9 +57,22 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="it" className={`${jakarta.variable} ${mono.variable}`}>
+    <html
+      lang="it"
+      className={`${jakarta.variable} ${mono.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        {/* Tema applicato PRIMA della prima paint per evitare il flash light→dark.
+            Lo script inline legge la pref da localStorage, sennò usa system. */}
+        <script
+          dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
+        />
+      </head>
       <body>
-        <ToastProvider>{children}</ToastProvider>
+        <ThemeProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </ThemeProvider>
         <script
           dangerouslySetInnerHTML={{
             __html: `

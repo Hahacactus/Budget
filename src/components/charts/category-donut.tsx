@@ -2,6 +2,7 @@
 
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { formatMoney } from "@/lib/utils";
+import { CHART_COLORS_THEMED } from "./colors";
 import type { CategoryBreakdown } from "@/lib/analytics";
 
 interface CategoryDonutProps {
@@ -33,7 +34,7 @@ export function CategoryDonut({
             innerRadius={60}
             outerRadius={92}
             paddingAngle={2}
-            stroke="hsl(0 0% 100%)"
+            stroke="hsl(var(--card))"
             strokeWidth={2}
           >
             {data.map((d) => (
@@ -44,10 +45,14 @@ export function CategoryDonut({
             formatter={(value: number) => formatMoney(value)}
             contentStyle={{
               borderRadius: 12,
-              border: "1px solid hsl(220 18% 90%)",
-              boxShadow: "0 12px 24px -8px rgb(15 23 42 / 0.12)",
+              border: `1px solid ${CHART_COLORS_THEMED.border}`,
+              background: CHART_COLORS_THEMED.popover,
+              color: CHART_COLORS_THEMED.popoverFg,
+              boxShadow: "0 12px 24px -8px rgb(0 0 0 / 0.25)",
               fontSize: 12,
             }}
+            itemStyle={{ color: CHART_COLORS_THEMED.popoverFg }}
+            labelStyle={{ color: CHART_COLORS_THEMED.popoverFg, fontWeight: 600 }}
           />
         </PieChart>
       </ResponsiveContainer>

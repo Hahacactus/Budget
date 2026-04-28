@@ -250,6 +250,25 @@ export class LocalRepository implements Repository {
     return v;
   }
 
+  async bulkInsertVendors(items: Vendor[]) {
+    const s = read();
+    // Dedup case-insensitive sul nome — se esiste già lo skippiamo.
+    const byNameLower = new Map(
+      s.vendors.map((v) => [v.name.toLowerCase().trim(), v])
+    );
+    const inserted: Vendor[] = [];
+    for (const v of items) {
+      const k = v.name.toLowerCase().trim();
+      if (!k) continue;
+      if (byNameLower.has(k)) continue;
+      s.vendors.push(v);
+      byNameLower.set(k, v);
+      inserted.push(v);
+    }
+    write(s);
+    return inserted;
+  }
+
   async deleteVendor(id: string) {
     if (id === UNKNOWN_VENDOR_ID) {
       throw new Error('Non puoi eliminare il fornitore di sistema "Sconosciuto".');

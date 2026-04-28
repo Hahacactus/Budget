@@ -614,7 +614,7 @@ export default function BudgetPage() {
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <p className="truncate text-sm font-medium">
+                            <p className="truncate text-sm font-semibold">
                               {parent.name}
                             </p>
                             {hasChildren ? (
@@ -623,23 +623,19 @@ export default function BudgetPage() {
                               </Badge>
                             ) : null}
                           </div>
-                          <p className="text-[11px] text-muted-foreground">
-                            Speso {formatMoney(agg.totalSpent)}
+                          <p className="text-xs text-muted-foreground">
+                            Speso{" "}
+                            <span className="font-numeric font-medium text-foreground">
+                              {formatMoney(agg.totalSpent)}
+                            </span>
                             {totalEffective > 0
                               ? ` di ${formatMoney(totalEffective)}`
                               : ""}
                           </p>
-                          {hasChildren && childrenDirectSum > 0 ? (
-                            <p className="text-[10px] text-muted-foreground italic">
-                              Diretto sul padre: {formatMoney(agg.directBudget)} +
-                              sotto-cat: {formatMoney(childrenDirectSum)}
-                            </p>
-                          ) : null}
                           {(agg.derivedDirect || agg.derivedAnyChild) ? (
-                            <p className="text-[10px] text-primary flex items-center gap-1">
-                              <Sparkles className="h-2.5 w-2.5" />
-                              Alcuni valori derivano da budget di periodo più
-                              ampio
+                            <p className="text-[11px] text-primary flex items-center gap-1 mt-0.5">
+                              <Sparkles className="h-3 w-3" />
+                              Alcuni valori derivano da budget periodo più ampio
                             </p>
                           ) : null}
                         </div>
@@ -691,6 +687,45 @@ export default function BudgetPage() {
                         )}
                       </div>
                     </div>
+
+                    {/* BANNER BUDGET COMPLESSIVO — visibile e leggibile quando
+                        il padre ha sotto-categorie con budget proprio. Mostra
+                        chiaramente:
+                          Budget effettivo (=padre+figli)  €XYZ
+                          Diretto sul padre  €XX  +  Sotto-categorie  €YY
+                        Il colore primario lega il banner al brand e lo stacca
+                        dalla riga sopra. */}
+                    {hasChildren && (childrenDirectSum > 0 || agg.directBudget > 0) ? (
+                      <div className="grid grid-cols-12 gap-3 items-center px-3.5 py-2.5 border-t border-border/60 bg-accent/40">
+                        <div className="col-span-12 md:col-span-7 flex items-center gap-2.5 flex-wrap">
+                          <Badge variant="primary" className="gap-1.5 text-[10px]">
+                            <Wallet className="h-3 w-3" />
+                            Budget effettivo
+                          </Badge>
+                          <span className="text-xs text-muted-foreground">
+                            Diretto:{" "}
+                            <span className="font-numeric font-semibold text-foreground">
+                              {formatMoney(agg.directBudget)}
+                            </span>
+                          </span>
+                          <span className="text-muted-foreground">+</span>
+                          <span className="text-xs text-muted-foreground">
+                            Sotto-cat:{" "}
+                            <span className="font-numeric font-semibold text-foreground">
+                              {formatMoney(childrenDirectSum)}
+                            </span>
+                          </span>
+                        </div>
+                        <div className="col-span-12 md:col-span-5 flex items-center justify-end gap-2">
+                          <span className="text-xs text-muted-foreground">
+                            Totale:
+                          </span>
+                          <span className="font-numeric text-base font-bold text-primary">
+                            {formatMoney(totalEffective)}
+                          </span>
+                        </div>
+                      </div>
+                    ) : null}
 
                     {/* RIGHE FIGLIE — visibili solo se padre espanso */}
                     {hasChildren && isOpen ? (

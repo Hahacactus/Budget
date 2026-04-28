@@ -5,6 +5,7 @@ import { ShieldCheck, LogOut } from "lucide-react";
 import * as React from "react";
 import { NAV_ITEMS } from "./nav-items";
 import { AccountSwitcher } from "./account-switcher";
+import { ThemeToggle } from "./theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 
 // Pagine in cui ha senso poter scegliere il conto. Su Categorie e Scan il
@@ -44,6 +45,8 @@ export function Topbar() {
           <h1 className="text-base font-semibold truncate">{current.label}</h1>
         </div>
         {showAccount ? <AccountSwitcher variant="compact" /> : null}
+        {/* Toggle tema sempre visibile in alto a destra (mobile). */}
+        <ThemeToggle variant="icon" />
         <button
           type="button"
           onClick={handleSignOut}

@@ -8,13 +8,19 @@ import {
   Store as StoreIcon,
   Search,
   ShieldCheck,
+  Upload,
+  FileSpreadsheet,
+  CheckSquare,
+  Square,
+  X,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -30,6 +36,7 @@ import type { Vendor } from "@/lib/types";
 import { CATEGORY_PALETTE, pickColor } from "@/components/charts/colors";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 import { UNKNOWN_VENDOR_ID } from "@/lib/seed";
+import { parseVendorsFile, type VendorImportRow } from "@/lib/import";
 import { cn } from "@/lib/utils";
 
 export default function VendorsPage() {
@@ -40,8 +47,20 @@ export default function VendorsPage() {
   const [editing, setEditing] = React.useState<Vendor | null>(null);
   const [search, setSearch] = React.useState("");
 
-  // Conteggio movimenti per fornitore: utile per ordinare e capire quali
-  // fornitori sono "vivi" e quali no.
+  // Import
+  const fileRef = React.useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = React.useState<VendorImportRow[] | null>(null);
+
+  // Multi-select per bulk delete
+  const [selected, setSelected] = React.useState<Set<string>>(new Set());
+  const toggleSelect = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
   const txCountByVendor = React.useMemo(() => {
     const map = new Map<string, number>();
     for (const t of store.transactions) {
@@ -54,11 +73,9 @@ export default function VendorsPage() {
   const filtered = React.useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = store.vendors.slice();
-    // Sistema sempre in cima per facilità
     list.sort((a, b) => {
       if (a.isSystem && !b.isSystem) return -1;
       if (!a.isSystem && b.isSystem) return 1;
-      // Poi per numero movimenti (più usati prima)
       const ca = txCountByVendor.get(a.id) ?? 0;
       const cb = txCountByVendor.get(b.id) ?? 0;
       if (ca !== cb) return cb - ca;
@@ -68,32 +85,198 @@ export default function VendorsPage() {
     return list.filter((v) => v.name.toLowerCase().includes(q));
   }, [store.vendors, search, txCountByVendor]);
 
+  // Solo gli id selezionabili (no sistema) per la "select all"
+  const selectableIds = React.useMemo(
+    () => filtered.filter((v) => !v.isSystem).map((v) => v.id),
+    [filtered]
+  );
+  const allSelected =
+    selectableIds.length > 0 &&
+    selectableIds.every((id) => selected.has(id));
+
+  const onPickFile = async (file: File) => {
+    try {
+      const rows = await parseVendorsFile(file);
+      if (rows.length === 0) {
+        toast.error(
+          "File vuoto",
+          "Non sono stati trovati fornitori validi. Controlla l'intestazione del file."
+        );
+        return;
+      }
+      setPreview(rows);
+    } catch (e) {
+      toast.error("Importazione non riuscita", String(e));
+    }
+  };
+
+  const confirmImport = async () => {
+    if (!preview) return;
+    try {
+      const inserted = await store.importVendors(preview);
+      const skipped = preview.length - inserted;
+      toast.success(
+        `${inserted} fornitori importati`,
+        skipped > 0 ? `${skipped} duplicati ignorati` : undefined
+      );
+      setPreview(null);
+    } catch (err) {
+      const msg = (err as Error)?.message ?? String(err);
+      if (isSchemaMissingError(err)) {
+        toast.error(
+          "Schema Supabase da aggiornare",
+          "Manca la tabella vendors. Click sul bottone per applicare il fix.",
+          {
+            label: "Copia SQL e apri Supabase",
+            onClick: async () => {
+              const { copied } = await applySchemaFix();
+              toast.info(
+                copied ? "SQL copiato" : "SQL Editor aperta",
+                copied ? "Su Supabase: Cmd+V e Run." : "Copia manualmente lo SQL."
+              );
+            },
+          }
+        );
+      } else {
+        toast.error("Import fornitori fallito", msg);
+      }
+    }
+  };
+
+  const handleBulkDelete = async () => {
+    const ids = Array.from(selected);
+    if (ids.length === 0) return;
+    if (
+      !window.confirm(
+        `Eliminare ${ids.length} fornitori? I movimenti collegati passeranno al fornitore "Sconosciuto". Operazione irreversibile.`
+      )
+    ) {
+      return;
+    }
+    let okCount = 0;
+    let failCount = 0;
+    for (const id of ids) {
+      try {
+        await store.deleteVendor(id);
+        okCount++;
+      } catch {
+        failCount++;
+      }
+    }
+    setSelected(new Set());
+    if (failCount > 0) {
+      toast.error(
+        `${okCount} eliminati, ${failCount} falliti`,
+        "Alcuni fornitori (sistema) non sono eliminabili."
+      );
+    } else {
+      toast.success(`${okCount} fornitori eliminati`);
+    }
+  };
+
   return (
     <div>
       <PageHeader
         title="Fornitori"
         description="Esercizi e controparti dove fai i tuoi pagamenti o da cui ricevi entrate. Compaiono nei menu di nuovo movimento."
         actions={
-          <Button onClick={() => { setEditing(null); setOpen(true); }}>
-            <Plus className="h-4 w-4" />
-            Nuovo fornitore
-          </Button>
+          <>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) onPickFile(f);
+                e.target.value = "";
+              }}
+            />
+            <Button variant="outline" onClick={() => fileRef.current?.click()}>
+              <Upload className="h-4 w-4" />
+              Importa Excel/CSV
+            </Button>
+            <Button
+              onClick={() => {
+                setEditing(null);
+                setOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              Nuovo fornitore
+            </Button>
+          </>
         }
       />
 
       <Card className="mb-4">
         <CardContent className="p-3 md:p-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cerca fornitore..."
-              className="pl-9"
-            />
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cerca fornitore..."
+                className="pl-9"
+              />
+            </div>
+            {selectableIds.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (allSelected) {
+                    setSelected(new Set());
+                  } else {
+                    setSelected(new Set(selectableIds));
+                  }
+                }}
+                className="inline-flex items-center gap-2 rounded-xl border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-secondary transition-colors"
+              >
+                {allSelected ? (
+                  <CheckSquare className="h-4 w-4 text-primary" />
+                ) : (
+                  <Square className="h-4 w-4" />
+                )}
+                {allSelected ? "Deseleziona tutti" : "Seleziona tutti"}
+              </button>
+            ) : null}
           </div>
         </CardContent>
       </Card>
+
+      {/* Bulk action bar — visibile solo con selezione attiva */}
+      {selected.size > 0 ? (
+        <Card className="mb-3 border-primary/40 bg-accent/40">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3">
+            <div className="flex items-center gap-2 text-sm">
+              <CheckSquare className="h-4 w-4 text-primary" />
+              <span className="font-medium">
+                {selected.size} {selected.size === 1 ? "selezionato" : "selezionati"}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelected(new Set())}
+              >
+                <X className="h-3.5 w-3.5" />
+                Deseleziona
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-expense border-expense/40 hover:bg-expense-soft"
+                onClick={handleBulkDelete}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Elimina selezionati
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {filtered.length === 0 ? (
         <Card>
@@ -108,7 +291,7 @@ export default function VendorsPage() {
               description={
                 search
                   ? "Prova a cambiare i criteri di ricerca."
-                  : "Aggiungi il primo fornitore per popolare il menu dei movimenti."
+                  : "Aggiungi il primo fornitore o importa un Excel."
               }
               action={
                 search
@@ -128,9 +311,26 @@ export default function VendorsPage() {
         <div className="space-y-2">
           {filtered.map((v) => {
             const count = txCountByVendor.get(v.id) ?? 0;
+            const isSelected = selected.has(v.id);
             return (
-              <Card key={v.id} className="overflow-hidden">
+              <Card
+                key={v.id}
+                className={cn(
+                  "overflow-hidden",
+                  isSelected ? "ring-2 ring-primary/40" : ""
+                )}
+              >
                 <div className="group flex items-center gap-3 px-3 py-3">
+                  {/* Checkbox di selezione (no per sistema) */}
+                  {!v.isSystem ? (
+                    <Checkbox
+                      checked={isSelected}
+                      onCheckedChange={() => toggleSelect(v.id)}
+                      aria-label={`Seleziona ${v.name}`}
+                    />
+                  ) : (
+                    <div className="w-4 shrink-0" />
+                  )}
                   <div
                     className="flex h-10 w-10 items-center justify-center rounded-xl text-white shrink-0"
                     style={{ background: v.color ?? pickColor(v.name) }}
@@ -166,8 +366,6 @@ export default function VendorsPage() {
                         setOpen(true);
                       }}
                       aria-label="Modifica"
-                      // anche il sistema può essere editato per cambiare colore/note,
-                      // il form vieta solo il rename del nome
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
@@ -206,6 +404,42 @@ export default function VendorsPage() {
         </div>
       )}
 
+      {/* Card formato accettato — visibile sempre come per Categorie */}
+      <Card className="mt-4">
+        <CardHeader className="pb-2">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <FileSpreadsheet className="h-4 w-4 text-primary" />
+            Formato file accettato per import
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm text-muted-foreground space-y-2">
+          <p>
+            Carica un file Excel (.xlsx) o CSV con queste colonne (in qualsiasi
+            ordine, nomi case-insensitive):
+          </p>
+          <ul className="list-disc list-inside space-y-0.5 text-xs">
+            <li>
+              <code className="font-mono">Fornitore</code> (o{" "}
+              <code className="font-mono">Nome</code>) — il nome del fornitore
+            </li>
+            <li>
+              <code className="font-mono">Colore</code> — opzionale, codice
+              esadecimale (#RRGGBB)
+            </li>
+            <li>
+              <code className="font-mono">Note</code> (o{" "}
+              <code className="font-mono">Descrizione</code>) — opzionale, testo
+              libero
+            </li>
+          </ul>
+          <p className="text-[11px] mt-2">
+            I fornitori già esistenti (stesso nome case-insensitive) vengono
+            ignorati: nessun rischio di duplicati.
+          </p>
+        </CardContent>
+      </Card>
+
+      {/* Dialog Crea/Modifica */}
       <Dialog
         open={open}
         onOpenChange={(o) => {
@@ -252,7 +486,7 @@ export default function VendorsPage() {
                 if (isSchemaMissingError(err)) {
                   toast.error(
                     "Schema Supabase da aggiornare",
-                    "Click sul bottone: copio lo SQL fix e apro la SQL Editor di Supabase. Tu fai Cmd+V → Run.",
+                    "Click sul bottone: copio lo SQL fix e apro la SQL Editor.",
                     {
                       label: "Copia SQL e apri Supabase",
                       onClick: async () => {
@@ -262,8 +496,8 @@ export default function VendorsPage() {
                             ? "SQL copiato negli appunti"
                             : "SQL Editor aperta",
                           copied
-                            ? "Vai sulla tab di Supabase appena aperta, fai Cmd+V e Run."
-                            : "Copia manualmente lo SQL dalla console se serve."
+                            ? "Vai sulla tab di Supabase, fai Cmd+V e Run."
+                            : "Copia manualmente lo SQL se serve."
                         );
                       },
                     }
@@ -274,6 +508,52 @@ export default function VendorsPage() {
               }
             }}
           />
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Anteprima Import */}
+      <Dialog
+        open={preview !== null}
+        onOpenChange={(o) => {
+          if (!o) setPreview(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Anteprima importazione fornitori</DialogTitle>
+            <DialogDescription>
+              {preview?.length ?? 0} fornitori pronti all&apos;importazione. I
+              duplicati (stesso nome case-insensitive) saranno ignorati.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[40vh] overflow-y-auto rounded-xl border border-border/60 divide-y divide-border/60">
+            {preview?.map((r, i) => (
+              <div
+                key={i}
+                className="flex items-center gap-2 px-3 py-2 text-sm"
+              >
+                <StoreIcon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                <span className="flex-1 truncate font-medium">{r.name}</span>
+                {r.color ? (
+                  <span
+                    className="h-3 w-3 rounded-full"
+                    style={{ background: r.color }}
+                  />
+                ) : null}
+                {r.notes ? (
+                  <span className="text-[10px] text-muted-foreground truncate max-w-[120px]">
+                    {r.notes}
+                  </span>
+                ) : null}
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+            <Button variant="outline" onClick={() => setPreview(null)}>
+              Annulla
+            </Button>
+            <Button onClick={confirmImport}>Importa</Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

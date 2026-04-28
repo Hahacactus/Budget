@@ -7,6 +7,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "./nav-items";
 import { useStore } from "@/lib/store";
+import { ThemeToggle } from "./theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 
 export function Sidebar() {
@@ -43,12 +44,14 @@ export function Sidebar() {
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-soft">
           <ShieldCheck className="h-5 w-5" strokeWidth={2.25} />
         </div>
-        <div className="leading-tight">
-          <p className="text-sm font-semibold">FamilyVault</p>
+        <div className="leading-tight flex-1 min-w-0">
+          <p className="text-sm font-semibold truncate">FamilyVault</p>
           <p className="text-[11px] text-muted-foreground">
             Budget familiare
           </p>
         </div>
+        {/* Quick theme toggle nella header della sidebar — sempre raggiungibile */}
+        <ThemeToggle variant="icon" />
       </div>
 
       <nav className="flex-1 px-3 py-4 space-y-1">
@@ -104,6 +107,8 @@ export function Sidebar() {
           />
           {isRemote ? "Sincronizzato (Supabase)" : "Locale (questo dispositivo)"}
         </span>
+        {/* Tema con menu esplicito (light/dark/system) per scelta consapevole */}
+        <ThemeToggle variant="menu" className="w-full" />
         <button
           type="button"
           onClick={handleSignOut}

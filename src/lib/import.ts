@@ -7,6 +7,15 @@ export interface ImportRow {
   color?: string;
 }
 
+/** Riga di import per i fornitori. I fornitori non hanno tipo (entrata/uscita)
+ *  perché un fornitore può comparire indifferentemente in entrate o uscite
+ *  (es. un cliente che ti paga e a cui poi rimborsi qualcosa). */
+export interface VendorImportRow {
+  name: string;
+  color?: string;
+  notes?: string;
+}
+
 const INCOME_TOKENS = ["entrata", "entrate", "income", "ricavo", "ricavi"];
 const EXPENSE_TOKENS = ["uscita", "uscite", "expense", "spesa", "spese", "costo"];
 
@@ -64,6 +73,63 @@ export async function parseCategoriesFile(file: File): Promise<ImportRow[]> {
           : undefined;
 
     rows.push({ name, kind, color });
+  }
+  return rows;
+}
+
+/**
+ * Parse an Excel/CSV file containing vendors.
+ * Expected columns (case-insensitive, any order):
+ *   - "fornitore" | "name" | "nome"  → required
+ *   - "colore" | "color"             → optional hex
+ *   - "note" | "notes" | "descrizione" → optional text
+ * If only a single column is provided, it is treated as the name.
+ *
+ * Niente "tipo" perché i fornitori non sono separati per entrata/uscita.
+ */
+export async function parseVendorsFile(
+  file: File
+): Promise<VendorImportRow[]> {
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: "array" });
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  if (!ws) return [];
+  const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, {
+    defval: "",
+    raw: true,
+  });
+
+  const rows: VendorImportRow[] = [];
+  for (const r of json) {
+    const lowered: Record<string, unknown> = {};
+    for (const k of Object.keys(r)) lowered[k.trim().toLowerCase()] = r[k];
+
+    const name = String(
+      lowered["fornitore"] ??
+        lowered["name"] ??
+        lowered["nome"] ??
+        Object.values(lowered)[0] ??
+        ""
+    ).trim();
+    if (!name) continue;
+
+    const color =
+      typeof lowered["colore"] === "string"
+        ? (lowered["colore"] as string)
+        : typeof lowered["color"] === "string"
+          ? (lowered["color"] as string)
+          : undefined;
+
+    const notes =
+      typeof lowered["note"] === "string"
+        ? (lowered["note"] as string)
+        : typeof lowered["notes"] === "string"
+          ? (lowered["notes"] as string)
+          : typeof lowered["descrizione"] === "string"
+            ? (lowered["descrizione"] as string)
+            : undefined;
+
+    rows.push({ name, color, notes });
   }
   return rows;
 }

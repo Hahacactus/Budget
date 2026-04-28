@@ -24,6 +24,11 @@ interface TransactionRowProps {
   onEdit?: () => void;
   onDelete?: () => void;
   compact?: boolean;
+  /** Se true, mostra la checkbox di selezione bulk a sinistra (sostituisce il
+   *  toggle "verificato"). */
+  selectable?: boolean;
+  selected?: boolean;
+  onToggleSelect?: () => void;
 }
 
 export function TransactionRow({
@@ -34,6 +39,9 @@ export function TransactionRow({
   onEdit,
   onDelete,
   compact = false,
+  selectable = false,
+  selected = false,
+  onToggleSelect,
 }: TransactionRowProps) {
   const isIncome = transaction.kind === "income";
   return (
@@ -41,10 +49,19 @@ export function TransactionRow({
       className={cn(
         "group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors duration-200",
         "hover:bg-secondary/50",
-        transaction.checked && "opacity-70"
+        transaction.checked && "opacity-70",
+        selected && "bg-accent/40 ring-1 ring-primary/30"
       )}
     >
-      {onToggle ? (
+      {/* Modalità bulk-select prevale sul toggle "verificato": una sola
+          checkbox a sinistra, sennò sarebbero due adiacenti e confondenti. */}
+      {selectable ? (
+        <Checkbox
+          checked={selected}
+          onCheckedChange={onToggleSelect}
+          aria-label={`Seleziona movimento ${transaction.vendor || ""}`}
+        />
+      ) : onToggle ? (
         <Checkbox
           checked={transaction.checked}
           onCheckedChange={onToggle}

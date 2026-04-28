@@ -97,6 +97,7 @@ export interface Repository {
   // vendors
   upsertVendor(v: Vendor): Promise<Vendor>;
   deleteVendor(id: string): Promise<void>;
+  bulkInsertVendors(items: Vendor[]): Promise<Vendor[]>;
   // transactions
   upsertTransaction(t: Transaction): Promise<Transaction>;
   deleteTransaction(id: string): Promise<void>;

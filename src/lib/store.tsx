@@ -48,6 +48,9 @@ interface StoreContextValue extends AppState {
   }) => Promise<Vendor>;
   updateVendor: (v: Vendor) => Promise<void>;
   deleteVendor: (id: string) => Promise<void>;
+  importVendors: (
+    items: Array<{ name: string; color?: string; notes?: string }>
+  ) => Promise<number>;
   // transactions
   addTransaction: (
     input: Omit<
@@ -257,6 +260,38 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const importVendors: StoreContextValue["importVendors"] = async (items) => {
+    const now = new Date().toISOString();
+    // Deduplico anche QUI lato client: se l'utente carica un file con lo stesso
+    // fornitore due volte, lo prendiamo solo una. Inoltre confrontiamo con i
+    // vendor già esistenti (case-insensitive) per non duplicare nemmeno quelli.
+    const seen = new Set<string>(
+      state.vendors.map((v) => v.name.toLowerCase().trim())
+    );
+    const candidates: Vendor[] = [];
+    for (const i of items) {
+      const trimmed = i.name.trim();
+      if (!trimmed) continue;
+      const k = trimmed.toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k);
+      candidates.push({
+        id: uuid(),
+        name: trimmed,
+        color: i.color ?? null,
+        notes: i.notes ?? null,
+        isSystem: false,
+        createdAt: now,
+      });
+    }
+    if (candidates.length === 0) return 0;
+    const inserted = await repo.bulkInsertVendors(candidates);
+    if (inserted.length) {
+      setState((s) => ({ ...s, vendors: [...s.vendors, ...inserted] }));
+    }
+    return inserted.length;
+  };
+
   const deleteVendor: StoreContextValue["deleteVendor"] = async (id) => {
     if (id === UNKNOWN_VENDOR_ID) {
       throw new Error('Non puoi eliminare il fornitore di sistema "Sconosciuto".');
@@ -388,6 +423,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     addVendor,
     updateVendor,
     deleteVendor,
+    importVendors,
     addTransaction,
     updateTransaction,
     toggleCheck,

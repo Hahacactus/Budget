@@ -13,6 +13,8 @@ import {
   CornerDownRight,
   ChevronDown,
   ChevronRight,
+  CheckSquare,
+  X,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -34,6 +36,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { useStore } from "@/lib/store";
@@ -55,11 +58,45 @@ export default function CategoriesPage() {
 
   const [open, setOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Category | null>(null);
-  // Quando si crea una sotto-categoria da un padre specifico, lo memorizziamo
-  // qui per pre-impostare il form.
   const [presetParent, setPresetParent] = React.useState<Category | null>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [preview, setPreview] = React.useState<ImportRow[] | null>(null);
+
+  // Multi-select per bulk delete
+  const [selectionMode, setSelectionMode] = React.useState(false);
+  const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
+  const toggleSelect = (id: string) =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const clearSelection = () => {
+    setSelectedIds(new Set());
+    setSelectionMode(false);
+  };
+  const handleBulkDelete = async () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    if (
+      !window.confirm(
+        `Eliminare ${ids.length} categorie? I movimenti collegati resteranno senza categoria, le sotto-categorie diventeranno top-level. Operazione irreversibile.`
+      )
+    )
+      return;
+    let okCount = 0;
+    for (const id of ids) {
+      try {
+        await store.deleteCategory(id);
+        okCount++;
+      } catch {
+        // continue
+      }
+    }
+    clearSelection();
+    toast.success(`${okCount} categorie eliminate`);
+  };
 
   const onPickFile = async (file: File) => {
     try {
@@ -116,6 +153,17 @@ export default function CategoriesPage() {
                 e.target.value = "";
               }}
             />
+            <Button
+              variant="outline"
+              onClick={() => {
+                setSelectionMode((s) => !s);
+                if (selectionMode) setSelectedIds(new Set());
+              }}
+              title={selectionMode ? "Esci dalla selezione" : "Seleziona più categorie per eliminarle in blocco"}
+            >
+              <CheckSquare className="h-4 w-4" />
+              {selectionMode ? "Esci" : "Seleziona"}
+            </Button>
             <Button variant="outline" onClick={() => fileRef.current?.click()}>
               <Upload className="h-4 w-4" />
               Importa Excel/CSV
@@ -128,6 +176,36 @@ export default function CategoriesPage() {
         }
       />
 
+      {/* BULK ACTION BAR */}
+      {selectionMode && selectedIds.size > 0 ? (
+        <Card className="mb-3 border-primary/40 bg-accent/40">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3">
+            <div className="flex items-center gap-2 text-sm">
+              <CheckSquare className="h-4 w-4 text-primary" />
+              <span className="font-medium">
+                {selectedIds.size}{" "}
+                {selectedIds.size === 1 ? "selezionata" : "selezionate"}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={clearSelection}>
+                <X className="h-3.5 w-3.5" />
+                Annulla
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-expense border-expense/40 hover:bg-expense-soft"
+                onClick={handleBulkDelete}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Elimina selezionate
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
       <Tabs defaultValue="all">
         <TabsList>
           <TabsTrigger value="all">Tutte ({store.categories.length})</TabsTrigger>
@@ -138,6 +216,9 @@ export default function CategoriesPage() {
         <TabsContent value="all">
           <CategoriesTree
             allCategories={store.categories}
+            selectionMode={selectionMode}
+            selectedIds={selectedIds}
+            onToggleSelect={toggleSelect}
             onEdit={(c) => {
               setEditing(c);
               setPresetParent(null);
@@ -159,6 +240,9 @@ export default function CategoriesPage() {
         <TabsContent value="expense">
           <CategoriesTree
             allCategories={expenseCats}
+            selectionMode={selectionMode}
+            selectedIds={selectedIds}
+            onToggleSelect={toggleSelect}
             onEdit={(c) => {
               setEditing(c);
               setPresetParent(null);
@@ -176,6 +260,9 @@ export default function CategoriesPage() {
         <TabsContent value="income">
           <CategoriesTree
             allCategories={incomeCats}
+            selectionMode={selectionMode}
+            selectedIds={selectedIds}
+            onToggleSelect={toggleSelect}
             onEdit={(c) => {
               setEditing(c);
               setPresetParent(null);
@@ -365,11 +452,17 @@ export default function CategoriesPage() {
 
 function CategoriesTree({
   allCategories,
+  selectionMode = false,
+  selectedIds,
+  onToggleSelect,
   onEdit,
   onAddChild,
   onDelete,
 }: {
   allCategories: Category[];
+  selectionMode?: boolean;
+  selectedIds?: Set<string>;
+  onToggleSelect?: (id: string) => void;
   onEdit: (c: Category) => void;
   onAddChild: (parent: Category) => void;
   onDelete: (c: Category) => void;
@@ -464,6 +557,11 @@ function CategoriesTree({
               onEdit={() => onEdit(parent)}
               onAddChild={() => onAddChild(parent)}
               onDelete={() => onDelete(parent)}
+              selectable={selectionMode}
+              selected={!!selectedIds?.has(parent.id)}
+              onToggleSelect={
+                onToggleSelect ? () => onToggleSelect(parent.id) : undefined
+              }
             />
             {hasChildren && isOpen ? (
               <div className="border-t border-border/60 bg-secondary/30 divide-y divide-border/60">
@@ -474,6 +572,11 @@ function CategoriesTree({
                     isChild
                     onEdit={() => onEdit(child)}
                     onDelete={() => onDelete(child)}
+                    selectable={selectionMode}
+                    selected={!!selectedIds?.has(child.id)}
+                    onToggleSelect={
+                      onToggleSelect ? () => onToggleSelect(child.id) : undefined
+                    }
                   />
                 ))}
               </div>
@@ -491,6 +594,11 @@ function CategoriesTree({
             category={c}
             onEdit={() => onEdit(c)}
             onDelete={() => onDelete(c)}
+            selectable={selectionMode}
+            selected={!!selectedIds?.has(c.id)}
+            onToggleSelect={
+              onToggleSelect ? () => onToggleSelect(c.id) : undefined
+            }
           />
         </div>
       ))}
@@ -508,30 +616,42 @@ function CategoryRow({
   onEdit,
   onAddChild,
   onDelete,
+  selectable = false,
+  selected = false,
+  onToggleSelect,
 }: {
   category: Category;
   isParent?: boolean;
   isChild?: boolean;
-  /** Numero di sotto-categorie (mostrato come badge accanto al nome). */
   childCount?: number;
-  /** True/false se il padre è espanso. undefined se non è togglable. */
   expanded?: boolean;
-  /** Callback per toggle expand. Passato solo se la categoria ha figli. */
   onToggle?: () => void;
   onEdit: () => void;
   onAddChild?: () => void;
   onDelete: () => void;
+  selectable?: boolean;
+  selected?: boolean;
+  onToggleSelect?: () => void;
 }) {
   const c = category;
-  // L'intera riga è cliccabile per il toggle se è un padre con figli
-  const rowClickable = !!onToggle;
+  // In modalità selezione, il click sulla riga seleziona invece di togglare.
+  const rowClickable = !!onToggle && !selectable;
   return (
     <div
-      className={`group flex items-center gap-3 px-3 ${isChild ? "py-2 pl-10" : "py-3"} ${rowClickable ? "cursor-pointer hover:bg-secondary/40 transition-colors" : ""}`}
+      className={`group flex items-center gap-3 px-3 ${isChild ? "py-2 pl-10" : "py-3"} ${rowClickable ? "cursor-pointer hover:bg-secondary/40 transition-colors" : ""} ${selected ? "bg-accent/40 ring-1 ring-primary/30 rounded-lg" : ""}`}
       onClick={rowClickable ? onToggle : undefined}
       role={rowClickable ? "button" : undefined}
       aria-expanded={rowClickable ? expanded : undefined}
     >
+      {/* Checkbox di selezione bulk — visibile solo in selectionMode */}
+      {selectable && onToggleSelect ? (
+        <Checkbox
+          checked={selected}
+          onCheckedChange={onToggleSelect}
+          aria-label={`Seleziona ${c.name}`}
+          onClick={(e) => e.stopPropagation()}
+        />
+      ) : null}
       {/* Chevron solo per padri con figli */}
       {onToggle ? (
         <button
