@@ -8,9 +8,11 @@ import {
   Search,
   ListChecks,
   CheckSquare,
+  Square,
   X,
   Trash2,
   Pencil,
+  AlertTriangle,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccountSwitcher } from "@/components/layout/account-switcher";
@@ -78,10 +80,18 @@ function TransactionsPageInner() {
   const [vendorFilter, setVendorFilter] = React.useState<string>("all");
   const [yearFilter, setYearFilter] = React.useState<string>("all");
   const [monthFilter, setMonthFilter] = React.useState<string>("all");
-  // Solo due stati: spuntato → solo verificati. Non spuntato → solo NON verificati.
-  // Niente "tutti": l'utente lo vuole come switch binario.
-  const [showVerifiedOnly, setShowVerifiedOnly] =
-    React.useState<boolean>(false);
+  // Filtro stato verifica: tri-state.
+  //   "all"     → mostra TUTTI i movimenti (default, sicuro per evitare di
+  //               nascondere accidentalmente movimenti dietro al filtro)
+  //   "checked" → solo verificati
+  //   "pending" → solo non verificati
+  // Una versione precedente era binaria (verificati/non-verificati senza
+  // "tutti"): nascondeva movimenti senza che fosse evidente all'utente, e ha
+  // causato il bug "ho eliminato i movimenti ma la dashboard li mostra
+  // ancora" — i verificati restavano nascosti dal filtro.
+  const [statusFilter, setStatusFilter] = React.useState<
+    "all" | "checked" | "pending"
+  >("all");
 
   // Multi-select per bulk actions
   const [selectionMode, setSelectionMode] = React.useState(false);
@@ -217,7 +227,8 @@ function TransactionsPageInner() {
       )
         continue;
       if (monthFilter !== "all" && monthKey(t.date) !== monthFilter) continue;
-      if (showVerifiedOnly ? !t.checked : t.checked) continue;
+      if (statusFilter === "checked" && !t.checked) continue;
+      if (statusFilter === "pending" && t.checked) continue;
 
       // Search "soft": se non c'è query, score 0 e tutti passano. Se c'è,
       // applichiamo scoreItem (>0 → matcha, 0 → escluso).
@@ -244,7 +255,7 @@ function TransactionsPageInner() {
     yearFilter,
     monthFilter,
     search,
-    showVerifiedOnly,
+    statusFilter,
     buildFields,
   ]);
 
@@ -262,6 +273,14 @@ function TransactionsPageInner() {
       .reduce((s, t) => s + t.amount, 0);
     return { income, expense, balance: income - expense };
   }, [filtered]);
+
+  // Movimenti totali NELLO SCOPE (conto selezionato): serve a distinguere
+  // "X di Y filtrati" da "ce ne sono altri Y - X invisibili".
+  const scopeTotal = React.useMemo(() => {
+    if (!selectedAccountId) return store.transactions.length;
+    return store.transactions.filter((t) => t.accountId === selectedAccountId)
+      .length;
+  }, [store.transactions, selectedAccountId]);
 
   const grouped = React.useMemo(() => {
     if (isSearching) return [] as Array<[string, Transaction[]]>; // lista piatta in modalità ricerca
@@ -467,19 +486,31 @@ function TransactionsPageInner() {
               </Select>
             </div>
             <div className="md:col-span-3">
-              {/* Checkbox binaria: spuntato = solo verificati, non spuntato =
-                  solo NON verificati. Niente "Tutti": l'utente vuole forzare
-                  la scelta tra le due liste. */}
-              <label
-                className="flex h-full w-full items-center justify-start gap-2 rounded-xl border border-input bg-card px-3 py-2 text-sm font-medium hover:bg-secondary transition-colors cursor-pointer"
-                title="Spuntato: vedi solo i verificati. Non spuntato: vedi solo i non verificati."
+              {/* Filtro stato verifica tri-state. Click cicla:
+                  Tutti → Solo verificati → Solo da verificare → Tutti. */}
+              <button
+                type="button"
+                onClick={() =>
+                  setStatusFilter((s) =>
+                    s === "all" ? "checked" : s === "checked" ? "pending" : "all"
+                  )
+                }
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-input bg-card px-3 py-2 text-sm font-medium hover:bg-secondary transition-colors"
+                title="Click per ciclare: Tutti / Solo verificati / Solo da verificare"
               >
-                <Checkbox
-                  checked={showVerifiedOnly}
-                  onCheckedChange={(c) => setShowVerifiedOnly(Boolean(c))}
-                />
-                <span>Solo verificati</span>
-              </label>
+                {statusFilter === "checked" ? (
+                  <CheckSquare className="h-4 w-4 text-income" />
+                ) : statusFilter === "pending" ? (
+                  <Square className="h-4 w-4 text-warn" />
+                ) : (
+                  <ListChecks className="h-4 w-4 text-muted-foreground" />
+                )}
+                {statusFilter === "all"
+                  ? "Tutti gli stati"
+                  : statusFilter === "checked"
+                    ? "Solo verificati"
+                    : "Solo da verificare"}
+              </button>
             </div>
           </div>
 
@@ -620,8 +651,46 @@ function TransactionsPageInner() {
             <Badge variant={totals.balance >= 0 ? "income" : "expense"}>
               Saldo {formatMoney(totals.balance)}
             </Badge>
-            <Badge variant="outline">{filtered.length} movimenti</Badge>
+            <Badge variant="outline">
+              {filtered.length} di {scopeTotal}
+              {selectedAccountId ? " nel conto" : " complessivi"}
+            </Badge>
           </div>
+
+          {/* Avviso quando ci sono movimenti nello scope (conto selezionato)
+              che NON sono visibili perché nascosti dai filtri attivi. Risolve
+              il bug "ho eliminato i movimenti ma la dashboard ne mostra
+              ancora": prima il filtro stato binario nascondeva i verificati
+              senza che fosse evidente. */}
+          {filtered.length < scopeTotal ? (
+            <div className="mt-3 flex items-start gap-2 rounded-xl bg-warn-soft/60 border border-warn/30 px-3 py-2 text-xs">
+              <AlertTriangle className="h-4 w-4 text-warn shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <p className="font-medium text-foreground">
+                  {scopeTotal - filtered.length} movimenti nascosti dai filtri.
+                </p>
+                <p className="text-muted-foreground mt-0.5">
+                  Se vuoi vederli o eliminarli tutti, resetta i filtri.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setKindFilter("all");
+                  setCategoryParentFilter("all");
+                  setCategoryChildFilter("all");
+                  setVendorFilter("all");
+                  setYearFilter("all");
+                  setMonthFilter("all");
+                  setStatusFilter("all");
+                }}
+                className="rounded-lg border border-warn/40 bg-card px-2 py-1 text-xs font-medium hover:bg-warn-soft transition-colors shrink-0"
+              >
+                Reset filtri
+              </button>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 
