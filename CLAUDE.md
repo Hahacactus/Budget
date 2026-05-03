@@ -1,0 +1,437 @@
+# Budget_Famiglia (FamilyVault) — Guida di Progetto per Claude Code
+
+> Questo file descrive l'app **Budget_Famiglia** (codename interno: `familyvault`).
+> NON ha NULLA a che fare con il progetto FaceUnlockAI. Sono due progetti distinti.
+> Il CLAUDE.md di FaceUnlockAI vive in `/Users/lollo/FaceUnlockAI/CLAUDE.md` —
+> non modificarlo da qui.
+
+---
+
+## 1. Cos'è questo progetto
+
+App web Next.js per la **gestione del budget familiare**. Tracking di
+movimenti (entrate/uscite), categorie con sotto-categorie, fornitori,
+budget pianificati per periodo (mensile/trimestrale/annuale), report,
+multi-conto, OCR scontrini, import/export Excel, multi-utente con
+isolamento dati per utente.
+
+- **Repo Git**: `https://github.com/Hahacactus/Budget.git`
+- **Path locale**: `/Users/lollo/Desktop/Budget_Famiglia`
+- **Hosting**: Vercel (auto-deploy on push to `main`)
+- **DB / Auth**: Supabase (Postgres + Auth invite-only via magic link)
+- **Local dev DB**: localStorage (vedi `src/lib/storage/local.ts`) — fallback
+  automatico quando le env Supabase mancano.
+
+---
+
+## 2. Stack tecnico
+
+```
+Next.js 14 (App Router) — TypeScript strict
+├── @supabase/ssr            Auth + DB con cookie-based sessions
+├── @supabase/supabase-js    Client REST/PostgREST
+├── React 18                 UI
+├── Tailwind CSS             Styling con CSS vars per dark mode
+├── Radix UI                 Headless components (Select, Dialog, Tabs, ecc.)
+├── lucide-react             Icone
+├── recharts                 Grafici (cashflow, categorie, comparison)
+├── date-fns                 Date handling
+├── xlsx                     Import/export Excel/CSV
+├── tesseract.js             OCR scontrini (lato client)
+└── uuid v4                  Id generation
+```
+
+Comandi standard:
+```bash
+cd /Users/lollo/Desktop/Budget_Famiglia
+npm run dev        # http://localhost:3000
+npm run build      # production build (test prima del push)
+npm run lint
+node_modules/.bin/tsc --noEmit -p .   # type check standalone
+```
+
+---
+
+## 3. Mappa del codice
+
+```
+src/
+├── app/
+│   ├── (main)/              Tutte le route protette (richiedono login)
+│   │   ├── page.tsx         Dashboard
+│   │   ├── accounts/        Gestione conti
+│   │   ├── budget/          Budget per categoria, mensile/trimestrale/annuale
+│   │   ├── categories/      CRUD categorie + sotto-categorie
+│   │   ├── import/          Import Excel/CSV (rigoroso, no auto-create)
+│   │   ├── reports/         Report annuali, mese-per-mese, drill-down
+│   │   ├── scan/            OCR scontrini
+│   │   ├── transactions/    Lista movimenti (filtri, multi-select, search)
+│   │   └── vendors/         CRUD fornitori
+│   ├── auth/signout/        Route handler logout
+│   ├── login/               Pagina login (magic link)
+│   ├── globals.css          Tailwind + CSS vars (light/dark)
+│   └── layout.tsx           Root layout (StoreProvider, ThemeProvider)
+├── components/
+│   ├── charts/              Recharts wrappers (donut, bars, cashflow, ecc.)
+│   ├── dashboard/           Stat cards
+│   ├── layout/              Sidebar, topbar, account-switcher, page-header
+│   ├── pwa/                 Service worker hooks
+│   ├── transactions/        TransactionForm, TransactionRow
+│   └── ui/                  Primitive shadcn-style (Button, Card, Dialog…)
+├── lib/
+│   ├── account-context.tsx  Conto attivo selezionato (cross-page state)
+│   ├── analytics.ts         Calcoli budget derivati, period helpers, txInPeriod
+│   ├── color-utils.ts       Light/dark contrast helpers
+│   ├── export.ts            Excel export
+│   ├── import-strict.ts     Parser strict per import movimenti (con suggestions)
+│   ├── import.ts            Parser per categorie/vendors
+│   ├── ocr.ts               Tesseract wrapper
+│   ├── schema-fix.ts        SQL fix copy-to-clipboard + open Supabase
+│   ├── search.ts            Search query parsing
+│   ├── seed.ts              SEED_*, PRIMARY_ACCOUNT_ID, UNKNOWN_VENDOR_ID,
+│   │                        getSystemVendorId helper
+│   ├── storage/
+│   │   ├── index.ts         getRepository: Supabase se configurato, sennò Local
+│   │   ├── local.ts         LocalRepository (localStorage)
+│   │   └── supabase.ts      SupabaseRepository (Postgres + RLS)
+│   ├── store.tsx            StoreProvider + useStore hook (single source of truth)
+│   ├── supabase/
+│   │   ├── client.ts        Browser Supabase client (singleton)
+│   │   ├── server.ts        Server Components/Actions client
+│   │   └── middleware.ts    updateSession (token refresh + auth gate)
+│   ├── theme-context.tsx    Light/dark/auto + persist
+│   ├── types.ts             AppState, Account, Category, Vendor, Transaction,
+│   │                        BudgetEntry, Repository, BudgetPeriod
+│   └── utils.ts             cn(), formatMoney, formatDate
+└── middleware.ts            Next middleware → updateSession
+```
+
+**File SQL da lanciare su Supabase** (nella radice del progetto):
+
+| File | Quando lanciarlo |
+|---|---|
+| `supabase_schema_v2.sql` | Solo se NON l'hai mai lanciato. Crea le tabelle base (accounts, categories, vendors, transactions, budgets) e fa la migrazione v2→v3. **Idempotente** + **safe se già esiste multi_tenant**. |
+| `supabase_subcategories.sql` | Migrazione minore per parent_id (incluso anche in v2). |
+| `supabase_fix_rls.sql` | Patch RLS storica (preliminare al multi-tenant). |
+| `supabase_multi_tenant.sql` | **Lancia QUESTO per attivare l'isolamento per-utente.** Aggiunge `user_id NOT NULL` su tutte le tabelle, fa backfill dei dati esistenti al primo utente, attiva RLS strict (`user_id = auth.uid()`). |
+
+---
+
+## 4. Concetti chiave del dominio
+
+### Multi-conto (Accounts)
+Ogni utente ha N conti. Ogni movimento è legato a un conto.
+- `PRIMARY_ACCOUNT_ID` (`00000000-0000-0000-0000-000000000001`) era il
+  conto seed globale prima del multi-utente. **Dopo multi-tenant**: questo
+  uuid esiste solo per il primo utente. Gli utenti successivi hanno il loro
+  account "Principale" con uuid generato (`uuid()`) al primo login.
+- `defaultAccountId()` nello store ritorna il primo account dello state
+  (non più l'uuid fisso) — funziona correttamente per qualunque utente.
+
+### Categorie
+- 2 livelli: `parent_id` self-reference (max 1 livello di nesting, una
+  sotto-cat. non può avere sotto-sotto-cat.).
+- `kind: "income" | "expense"` separa entrate da uscite.
+- Eliminare un padre → figli promossi a top-level (`parent_id = null`).
+
+### Fornitori (Vendors)
+- Entità prima classe con id, nome (unique per-utente case-insensitive),
+  colore, note.
+- Esiste un **Vendor di sistema** "Sconosciuto" (`isSystem = true`) che
+  riceve i movimenti senza fornitore esplicito — non è eliminabile né
+  rinominabile.
+- `UNKNOWN_VENDOR_ID` (`00000000-0000-0000-0000-000000000099`) come per
+  PRIMARY_ACCOUNT_ID è legacy: solo il primo utente ha questo uuid. Gli
+  altri utenti hanno il loro Sconosciuto con uuid fresco.
+- **Per scrivere codice multi-tenant safe**: usa sempre
+  `getSystemVendorId(state.vendors)` (vedi `src/lib/seed.ts`) invece
+  dell'uuid fisso.
+
+### Movimenti (Transactions)
+- `kind: "income" | "expense"`, `accountId`, `categoryId | null`,
+  `vendorId | null`, `vendor` (nome denormalizzato, copy of vendors[id].name),
+  `amount > 0`, `notes`, `checked` (verificato), `receiptImage`.
+- `vendor` è denormalizzato per export e legacy compatibility — viene
+  aggiornato automaticamente in `updateVendor` per tenere lo storico
+  coerente con eventuali rinomine.
+
+### Budget
+- 3 periodi: `monthly | quarterly | yearly`. `monthKey` è la chiave del
+  periodo: `"2026-04"`, `"2026-Q2"`, `"2026"`.
+- `accountId` può essere `null` = budget **complessivo** (cross-conto).
+- Derivazione automatica: se hai un budget yearly e nessuno
+  monthly/quarterly per la stessa categoria, il budget yearly viene
+  diviso pro-quota (`getDerivedBudget` in `src/lib/analytics.ts`).
+- "Budget effettivo" del padre = `directBudget + sum(children.directBudget)`.
+
+---
+
+## 5. Multi-utente (RLS per-utente)
+
+### Architettura
+Tutte e 5 le tabelle (`accounts`, `categories`, `vendors`, `transactions`,
+`budgets`) hanno una colonna `user_id uuid NOT NULL` con FK a
+`auth.users(id) ON DELETE CASCADE`. Le RLS permettono al singolo utente
+di vedere/scrivere solo le righe con `user_id = auth.uid()`.
+
+Quattro policy separate per tabella (più granulari di una sola "fv user all"):
+- `fv user select` — `using (user_id = auth.uid())`
+- `fv user insert` — `with check (user_id = auth.uid())`
+- `fv user update` — `using ... with check ...`
+- `fv user delete` — `using ...`
+
+### Bootstrap nuovo utente
+Quando un utente nuovo fa login per la prima volta e ha `0 accounts + 0
+categories + 0 vendors`, `SupabaseRepository.load()` chiama
+`bootstrapNewUser(uid)` che crea:
+- 1 account "Principale" (uuid fresco, color #3b82f6)
+- 1 vendor "Sconosciuto" (uuid fresco, isSystem=true)
+- 12 categorie seed (vedi `SEED_CATEGORIES` in `src/lib/seed.ts`)
+
+### Self-heal vendor di sistema
+Se un utente ha account o categorie ma NON ha un vendor con
+`isSystem = true`, `load()` glielo crea automaticamente (caso edge per
+utenti legacy o stato corrotto).
+
+### Regole d'oro per modifiche multi-tenant safe
+1. **Nelle insert/upsert dello SupabaseRepository**: includi sempre
+   `user_id: await this.userId()`.
+2. **Nei row mappers**: NON fare fallback all'`UNKNOWN_VENDOR_ID` legacy
+   (cross-user pericoloso) o all'`PRIMARY_ACCOUNT_ID` legacy. Usa sempre
+   id già passati dallo store.
+3. **Nei componenti che cercano il vendor di sistema**: usa
+   `getSystemVendorId(vendors)` da `src/lib/seed.ts`, mai l'uuid fisso.
+4. **Negli script SQL**: ogni INSERT seed deve essere wrappata in un
+   `do $$ ... end $$` che rileva se la colonna `user_id` esiste e in
+   tal caso include `user_id = (select id from auth.users order by
+   created_at asc limit 1)`. Vedi `supabase_schema_v2.sql` per esempio.
+
+---
+
+## 6. Storage abstraction
+
+Lo `Repository` (`src/lib/types.ts`) è l'interfaccia comune tra Local
+(`localStorage`) e Supabase. `getRepository()` (`src/lib/storage/index.ts`)
+sceglie automaticamente Supabase se `NEXT_PUBLIC_SUPABASE_URL` e
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` sono settati, sennò Local.
+
+Metodi del `Repository`:
+- accounts: `upsertAccount`, `deleteAccount`
+- categories: `upsertCategory`, `deleteCategory`, `bulkInsertCategories`
+- vendors: `upsertVendor`, `deleteVendor`, `bulkInsertVendors`
+- transactions: `upsertTransaction`, **`bulkInsertTransactions`**,
+  `deleteTransaction`, `deleteTransactionsByVendor`
+- budgets: `upsertBudget`, `deleteBudget`
+- misc: `load()`, `clearAll()`, `isRemote: boolean`
+
+### Bulk insert atomico (import file grandi)
+`bulkInsertTransactions` esiste apposta per evitare il pattern
+"N awaits in sequenza" che su file di centinaia di righe causava:
+- duplicati (se una tab perdeva il focus e ricaricava nel mezzo)
+- perdite (state stale che sovrascriveva il nuovo)
+- rate-limit Supabase
+
+Implementazione:
+- LocalRepository: dedup interno su id, single write.
+- SupabaseRepository: chunk di 200 righe per evitare timeout su payload
+  grandi. Tutti gli insert ricevono `user_id`.
+
+Lo `store.bulkAddTransactions` aggiunge:
+- **lock `refreshLockRef`** sul refresh-on-focus durante l'import (sennò
+  un focus a metà import ricaricherebbe lo state e rompe l'invariant)
+- reload completo dello state alla fine in remote mode (DB = source of truth).
+
+---
+
+## 7. Auth flow
+
+Magic link via Supabase. Flow:
+1. User digita email su `/login` → Supabase invia magic link
+2. Click sul link → callback handler setta i cookie di sessione
+3. `src/middleware.ts` (`updateSession`) intercetta ogni request:
+   - Refresha il token se serve
+   - Se non autenticato e su rotta privata → redirect `/login`
+   - Se autenticato e su `/login` → redirect `/`
+4. I client `@supabase/ssr` leggono i cookie automaticamente, l'utente è
+   `authenticated` per le RLS.
+
+**Invite-only**: non c'è registrazione self-service. Per creare un nuovo
+utente, vai su Supabase Dashboard → Authentication → Users → "Add user"
+con email + password (magic link) o invita per email.
+
+---
+
+## 8. Tema (light/dark)
+
+`src/lib/theme-context.tsx` gestisce 3 stati: `light | dark | auto`.
+- Persiste su localStorage
+- `auto` rispetta `prefers-color-scheme` di sistema
+- Toggle in topbar (mobile) + popover sidebar (desktop)
+- Tutte le palette sono in CSS vars (`globals.css`): `--primary`, `--income`,
+  `--expense`, `--warn`, `--muted-foreground`, ecc. + le varianti `*-soft`
+  per gli sfondi tinted.
+
+**Regola colori categorie/vendors**: NON usare mai `color ?? "currentColor"`
+come fallback — in dark mode `currentColor` eredita il foreground (= bianco)
+e i pallini delle categorie spariscono. Usa invece
+`pickColor(entityId, color ?? undefined)` da `src/components/charts/colors.ts`
+che genera un colore deterministico dal hash dell'id se quello esplicito
+manca.
+
+---
+
+## 9. Comandi utili (cheat sheet)
+
+### Avvio dev
+```bash
+cd /Users/lollo/Desktop/Budget_Famiglia
+npm run dev
+# Apri http://localhost:3000 → login con magic link
+```
+
+### Pre-deploy check
+```bash
+cd /Users/lollo/Desktop/Budget_Famiglia
+node_modules/.bin/tsc --noEmit -p .   # type check
+npm run build                          # build production
+```
+
+### Push a main (auto-deploy Vercel)
+```bash
+cd /Users/lollo/Desktop/Budget_Famiglia
+git add src/
+git commit -m "..."
+git push origin main
+```
+
+### Reset completo dei dati (modalità Local)
+Apri DevTools → Console:
+```js
+localStorage.removeItem("familyvault.v3");
+localStorage.removeItem("familyvault.v2");
+location.reload();
+```
+
+### Reset completo dei dati (modalità Supabase)
+SQL Editor:
+```sql
+truncate table public.transactions, public.budgets,
+              public.categories, public.vendors restart identity cascade;
+delete from public.accounts;
+```
+Poi rilancia `supabase_schema_v2.sql` per ricreare i seed (in mode
+multi-tenant li seedda al primo utente).
+
+---
+
+## 10. Modificare il codice in sicurezza — checklist
+
+Prima di accettare modifiche da Claude o da te stesso:
+
+### 1. Mai introdurre fallback hardcoded a `UNKNOWN_VENDOR_ID` o `PRIMARY_ACCOUNT_ID`
+Sono uuid del primo utente. Per altri utenti puntano a righe non
+accessibili (RLS bloccca, FK fallisce, o cross-user data leak). Usa
+sempre i lookup dinamici (`getSystemVendorId`, `state.accounts[0]?.id`).
+
+### 2. Mai toccare le RLS policy a mano nel codice TS
+Sono gestite via SQL. Se devi cambiare le regole di accesso, modifica
+`supabase_multi_tenant.sql` e fallo girare di nuovo (idempotente).
+
+### 3. Per ogni mutation che inserisce/aggiorna su Supabase
+Devi includere `user_id: await this.userId()`. Vedi gli esempi in
+`SupabaseRepository.upsertAccount`, `upsertVendor`, ecc.
+
+### 4. Nei componenti, sempre passa il vendor di sistema dinamicamente
+```tsx
+const systemVendorId = getSystemVendorId(store.vendors);
+// ...
+<Form defaultVendorId={systemVendorId} />
+```
+
+### 5. Per import di massa, usa `store.bulkAddTransactions`
+NON fare `for (const r of rows) await store.addTransaction(r)`. È N volte
+più lento E rompe quando il refresh-on-focus si attiva nel mezzo.
+
+### 6. Per i pallini colorati delle categorie nel rendering
+Usa `pickColor(category.id, category.color ?? undefined)` in modo che
+le categorie senza colore esplicito non appaiano bianche in dark mode.
+
+### 7. TypeScript STRICT — il `tsc --noEmit` deve passare prima di committare
+Nessun `any` implicito, nessun `// @ts-ignore` senza una nota chiara.
+
+### 8. Test della build production
+`npm run build` deve completare senza errori prima del push. Vercel
+fallisce il deploy se la build fallisce.
+
+### 9. Le 5 tabelle Supabase
+`accounts`, `categories`, `vendors`, `transactions`, `budgets`. Se ne
+aggiungi una NUOVA: deve avere `user_id uuid NOT NULL` + FK a
+`auth.users(id) ON DELETE CASCADE` + RLS policy strict per-utente +
+indice su `user_id`. Vedi `supabase_multi_tenant.sql` come template.
+
+### 10. Mai cancellare i 2 file SQL di migrazione storica
+`supabase_schema_v2.sql` e `supabase_multi_tenant.sql` documentano lo
+stato del DB. Se modifichi lo schema, aggiungi un NUOVO file
+(`supabase_v5_*.sql`) — non riscrivere quelli esistenti, sennò perdi
+la storia per chi deploya da zero.
+
+---
+
+## 11. Bug noti / debt
+
+- I file lock di Excel (`~$pabase_schema_v2.sql`, `~$pabase_fix_rls.sql`)
+  sono nella root: non toccare, sono lock file di Numbers/Excel.
+- `tsconfig.tsbuildinfo` viene rigenerato a ogni build (non è in `.gitignore`
+  ma andrebbe).
+- L'OCR (`scan/page.tsx`) usa Tesseract lato client: lento, ~3-5s per
+  scontrino. Non funziona offline al primo caricamento (scarica i modelli).
+- `accounts/page.tsx:172` ha `const isPrimary = a.id === PRIMARY_ACCOUNT_ID`
+  che è dead-code (il branch usa `isPrimary ? "Elimina" : "Elimina"`). Non
+  rompere lasciandolo, può essere rimosso al prossimo refactor del file.
+
+---
+
+## 12. Variabili d'ambiente
+
+`.env.local`:
+```
+NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+```
+
+Se mancano: l'app gira in modalità localStorage (sviluppo locale solo,
+nessun multi-utente, nessun cloud).
+
+Su Vercel: setta le stesse env nelle Settings → Environment Variables.
+
+---
+
+## 13. Procedura per attivare un secondo utente VIP
+
+1. Lancia `supabase_multi_tenant.sql` (se non l'hai mai fatto). Tutti i
+   tuoi dati attuali finiscono al primo utente esistente.
+2. Aspetta che Vercel deployi il codice nuovo (o pusha tu manualmente
+   se hai modifiche locali).
+3. Su Supabase Dashboard → Authentication → Users → "Add user"
+   con email del nuovo utente.
+4. Manda l'invito magic-link (o crea password manuale).
+5. L'utente nuovo si logga → l'app gli crea automaticamente un
+   "Principale" + "Sconosciuto" + 12 categorie seed con uuid freschi.
+6. Da quel momento i due utenti vedono dati isolati: cambi nell'uno
+   non sono visibili all'altro. Le RLS bloccano qualunque tentativo
+   di leggere o scrivere sui dati di un altro utente.
+
+---
+
+## 14. Storia delle migrazioni schema
+
+| Versione | File SQL | Cosa cambia |
+|---|---|---|
+| v1 | (nessuno, schema iniziale) | Tabelle base accounts/categories/transactions/budgets |
+| v2 | `supabase_subcategories.sql` | Aggiunge `parent_id` su categories |
+| v3 | `supabase_schema_v2.sql` | Multi-conto + vendor entity + budget complessivo + budget periods |
+| v3.1 | `supabase_fix_rls.sql` | Patch RLS open per authenticated |
+| **v4** | **`supabase_multi_tenant.sql`** | **user_id NOT NULL su tutte le tabelle + RLS strict per-utente** |
+
+Per uno stato pulito da zero: lancia v3 + v4 in ordine. Sono entrambi
+idempotenti e safe insieme.
