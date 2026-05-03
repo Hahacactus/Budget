@@ -186,12 +186,19 @@ export class SupabaseRepository implements Repository {
   }
 
   /** Bootstrap per nuovo utente: se al primo load non ha conti, gli creiamo
-   *  un account "Principale" e un vendor "Sconosciuto" + categorie seed.
-   *  Tutto con uuid FRESCHI (non quelli legacy globali del primo utente),
-   *  così non collidiamo con la PRIMARY KEY in DB. */
-  private async bootstrapNewUser(uid: string): Promise<{
+   *  un account "Principale" e (se mancano) il vendor "Sconosciuto" + le
+   *  categorie seed. Tutto con uuid FRESCHI (non quelli legacy globali del
+   *  primo utente), così non collidiamo con la PRIMARY KEY in DB.
+   *
+   *  Le opzioni `skipVendor`/`skipCategories` servono per il caso "utente
+   *  parzialmente seedato" (es. self-heal precedente che ha creato solo
+   *  il vendor di sistema): non ri-creiamo le entità che esistono già. */
+  private async bootstrapNewUser(
+    uid: string,
+    options: { skipVendor?: boolean; skipCategories?: boolean } = {}
+  ): Promise<{
     account: Account;
-    vendor: Vendor;
+    vendor: Vendor | null;
     categories: Category[];
   }> {
     const now = new Date().toISOString();
@@ -202,34 +209,46 @@ export class SupabaseRepository implements Repository {
       initialBalance: 0,
       createdAt: now,
     };
-    const vendor: Vendor = {
-      id: uuid(),
-      name: UNKNOWN_VENDOR_NAME,
-      color: "#94a3b8",
-      notes: "Fornitore di sistema per i movimenti senza fornitore esplicito.",
-      isSystem: true,
-      createdAt: now,
-    };
-    // Categorie seed: rigenero gli id (i seed-id sono globali, non possono
-    // coesistere su due utenti diversi).
-    const categories: Category[] = SEED_CATEGORIES.map((c) => ({
-      ...c,
-      id: uuid(),
-      createdAt: now,
-    }));
     const c = sb();
     const { error: e1 } = await c
       .from("accounts")
       .insert({ ...toAccountRow(account), user_id: uid });
     if (e1) throw enrichSupabaseError(e1, "accounts");
-    const { error: e2 } = await c
-      .from("vendors")
-      .insert({ ...toVendorRow(vendor), user_id: uid });
-    if (e2) throw enrichSupabaseError(e2, "vendors");
-    const { error: e3 } = await c
-      .from("categories")
-      .insert(categories.map((cat) => ({ ...toCategoryRow(cat), user_id: uid })));
-    if (e3) throw enrichSupabaseError(e3, "categories");
+
+    let vendor: Vendor | null = null;
+    if (!options.skipVendor) {
+      vendor = {
+        id: uuid(),
+        name: UNKNOWN_VENDOR_NAME,
+        color: "#94a3b8",
+        notes:
+          "Fornitore di sistema per i movimenti senza fornitore esplicito.",
+        isSystem: true,
+        createdAt: now,
+      };
+      const { error: e2 } = await c
+        .from("vendors")
+        .insert({ ...toVendorRow(vendor), user_id: uid });
+      if (e2) throw enrichSupabaseError(e2, "vendors");
+    }
+
+    let categories: Category[] = [];
+    if (!options.skipCategories) {
+      // Categorie seed: rigenero gli id (i seed-id sono globali, non possono
+      // coesistere su due utenti diversi).
+      categories = SEED_CATEGORIES.map((cat) => ({
+        ...cat,
+        id: uuid(),
+        createdAt: now,
+      }));
+      const { error: e3 } = await c
+        .from("categories")
+        .insert(
+          categories.map((cat) => ({ ...toCategoryRow(cat), user_id: uid }))
+        );
+      if (e3) throw enrichSupabaseError(e3, "categories");
+    }
+
     return { account, vendor, categories };
   }
 
@@ -259,40 +278,42 @@ export class SupabaseRepository implements Repository {
     const accounts = (accs.data ?? []).map(fromAccountRow);
     const categories = (cats.data ?? []).map(fromCategoryRow);
 
-    // BOOTSTRAP NUOVO UTENTE: se non ha NESSUN dato, creiamo conto Principale
-    // + vendor Sconosciuto + categorie seed. Lo facciamo SOLO al primo load
-    // di un utente nuovo, così un utente esistente che ha cancellato tutto
-    // NON si vede ricomparire i seed.
-    if (
-      accounts.length === 0 &&
-      categories.length === 0 &&
-      vendors.length === 0
-    ) {
+    // BOOTSTRAP NUOVO UTENTE: il segnale critico è "non ha accounts".
+    // Senza account l'utente non può creare nessun movimento (FK violation),
+    // quindi se accounts è vuoto facciamo bootstrap COMPLETO (account +
+    // vendor di sistema + 12 categorie seed) — anche se per qualche ragione
+    // ha già qualche vendor o categoria isolati (es. self-heal precedente
+    // o cancellazione parziale dell'utente).
+    //
+    // Importante: NON ri-creiamo le entità che esistono già. Mergiamo.
+    if (accounts.length === 0) {
       const uid = await this.userId();
-      const seeded = await this.bootstrapNewUser(uid);
+      const seeded = await this.bootstrapNewUser(uid, {
+        skipVendor: vendors.some((v) => v.isSystem),
+        skipCategories: categories.length > 0,
+      });
       return {
         accounts: [seeded.account],
-        categories: seeded.categories,
-        vendors: [seeded.vendor],
+        categories: seeded.categories.length > 0 ? seeded.categories : categories,
+        vendors:
+          seeded.vendor != null
+            ? [seeded.vendor, ...vendors.filter((v) => !v.isSystem)]
+            : vendors,
         transactions: [],
         budgets: [],
       };
     }
 
-    // SELF-HEAL: utente legacy che ha conti/categorie ma nessun vendor di
-    // sistema (l'app prima della migrazione potrebbe averne lasciato uno
-    // sull'utente sbagliato in shared mode). Creiamo SOLO il sistema-vendor
-    // così tutto il flusso "Sconosciuto" continua a funzionare.
+    // SELF-HEAL: utente con conti/categorie ma senza vendor di sistema.
+    // Creiamo SOLO il sistema-vendor così tutto il flusso "Sconosciuto"
+    // continua a funzionare (delete vendor → riassegna a Sconosciuto).
     const hasSystemVendor = vendors.some((v) => v.isSystem);
-    if (!hasSystemVendor && (accounts.length > 0 || categories.length > 0)) {
+    if (!hasSystemVendor) {
       try {
         const uid = await this.userId();
         const sysVendor = await this.createSystemVendor(uid);
         vendors.push(sysVendor);
       } catch (err) {
-        // Non blocchiamo: il fallback nel codice usa l'UNKNOWN_VENDOR_ID
-        // legacy che, se è ancora presente nel DB sotto user_id del primo
-        // utente, su un secondo utente fallisce. Logghiamo per debug.
         console.warn("[supabase] creazione vendor di sistema fallita:", err);
       }
     }

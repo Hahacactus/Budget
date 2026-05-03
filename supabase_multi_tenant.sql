@@ -140,7 +140,12 @@ create unique index if not exists vendors_name_unique_per_user
 -- ---------------------------------------------------------------------------
 -- 6) RLS policy STRICT per-utente
 -- ---------------------------------------------------------------------------
--- Drop tutte le vecchie policy "open"
+-- Drop TUTTE le vecchie policy "open" (per qualunque ruolo, inclusi anon).
+-- IMPORTANTE: in Postgres le RLS policy si combinano in OR. Se sopravvive
+-- una "anon read all (using true)" sul ruolo `public`, qualunque utente
+-- (anche non loggato!) legge tutto, vanificando le policy strict che
+-- creiamo sotto. Storicamente alcune migrazioni (supabase_fix_rls.sql)
+-- hanno creato policy con nomi diversi: drop di tutti i nomi noti.
 drop policy if exists "fv auth all" on public.accounts;
 drop policy if exists "fv auth all" on public.categories;
 drop policy if exists "fv auth all" on public.vendors;
@@ -152,6 +157,35 @@ drop policy if exists "fv anon all" on public.categories;
 drop policy if exists "fv anon all" on public.vendors;
 drop policy if exists "fv anon all" on public.transactions;
 drop policy if exists "fv anon all" on public.budgets;
+
+-- Policy storiche da supabase_fix_rls.sql (nomi specifici per tabella).
+drop policy if exists "anon read all"  on public.categories;
+drop policy if exists "anon write all" on public.categories;
+drop policy if exists "anon read tx"   on public.transactions;
+drop policy if exists "anon write tx"  on public.transactions;
+drop policy if exists "anon read bg"   on public.budgets;
+drop policy if exists "anon write bg"  on public.budgets;
+drop policy if exists "anon read acc"   on public.accounts;
+drop policy if exists "anon write acc"  on public.accounts;
+drop policy if exists "anon read vendors"   on public.vendors;
+drop policy if exists "anon write vendors"  on public.vendors;
+
+-- Pulizia generica per nomi residui non documentati
+do $$
+declare
+  pol record;
+begin
+  for pol in
+    select schemaname, tablename, policyname
+    from pg_policies
+    where schemaname = 'public'
+      and tablename in ('accounts','categories','vendors','transactions','budgets')
+      and (policyname ilike 'anon%' or policyname ilike '%open%' or policyname = 'fv auth all')
+  loop
+    execute format('drop policy if exists %I on public.%I', pol.policyname, pol.tablename);
+    raise notice 'Dropped legacy policy: % on %', pol.policyname, pol.tablename;
+  end loop;
+end $$;
 
 -- Drop le nuove (idempotenza)
 drop policy if exists "fv user select" on public.accounts;

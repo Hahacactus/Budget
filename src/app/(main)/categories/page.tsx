@@ -15,6 +15,7 @@ import {
   ChevronRight,
   CheckSquare,
   X,
+  Download,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { useStore } from "@/lib/store";
 import { useToast } from "@/components/ui/toaster";
-import { parseCategoriesFile, type ImportRow } from "@/lib/import";
+import {
+  parseCategoriesFile,
+  downloadCategoriesTemplate,
+  type ImportRow,
+} from "@/lib/import";
 import type { Category, TransactionKind } from "@/lib/types";
 import { CATEGORY_PALETTE, pickColor } from "@/components/charts/colors";
 import {
@@ -164,6 +169,14 @@ export default function CategoriesPage() {
               <CheckSquare className="h-4 w-4" />
               {selectionMode ? "Esci" : "Seleziona"}
             </Button>
+            <Button
+              variant="outline"
+              onClick={() => downloadCategoriesTemplate()}
+              title="Scarica un file Excel di esempio già con le colonne giuste"
+            >
+              <Download className="h-4 w-4" />
+              Scarica template
+            </Button>
             <Button variant="outline" onClick={() => fileRef.current?.click()}>
               <Upload className="h-4 w-4" />
               Importa Excel/CSV
@@ -176,8 +189,9 @@ export default function CategoriesPage() {
         }
       />
 
-      {/* BULK ACTION BAR */}
-      {selectionMode && selectedIds.size > 0 ? (
+      {/* BULK ACTION BAR — visibile in selectionMode anche con 0 selezionate
+          (così il bottone "Seleziona tutto" è sempre raggiungibile). */}
+      {selectionMode ? (
         <Card className="mb-3 border-primary/40 bg-accent/40">
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3">
             <div className="flex items-center gap-2 text-sm">
@@ -186,17 +200,42 @@ export default function CategoriesPage() {
                 {selectedIds.size}{" "}
                 {selectedIds.size === 1 ? "selezionata" : "selezionate"}
               </span>
+              <span className="text-xs text-muted-foreground">
+                · clicca su qualunque punto della riga per (de)selezionare
+              </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  if (selectedIds.size === store.categories.length) {
+                    setSelectedIds(new Set());
+                  } else {
+                    setSelectedIds(new Set(store.categories.map((c) => c.id)));
+                  }
+                }}
+                title={
+                  selectedIds.size === store.categories.length
+                    ? "Deseleziona tutto"
+                    : "Seleziona tutte le categorie visibili"
+                }
+              >
+                <CheckSquare className="h-3.5 w-3.5" />
+                {selectedIds.size === store.categories.length
+                  ? "Deseleziona tutto"
+                  : "Seleziona tutto"}
+              </Button>
               <Button variant="ghost" size="sm" onClick={clearSelection}>
                 <X className="h-3.5 w-3.5" />
-                Annulla
+                Esci
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 className="text-expense border-expense/40 hover:bg-expense-soft"
                 onClick={handleBulkDelete}
+                disabled={selectedIds.size === 0}
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Elimina selezionate
@@ -286,24 +325,66 @@ export default function CategoriesPage() {
             Formato file accettato
           </CardTitle>
         </CardHeader>
-        <CardContent className="text-sm text-muted-foreground space-y-2">
+        <CardContent className="text-sm text-muted-foreground space-y-3">
           <p>
-            Carica un file Excel (.xlsx) o CSV con queste colonne (in qualsiasi
-            ordine, nomi case-insensitive):
+            Carica un file Excel (.xlsx) o CSV con queste colonne (qualsiasi
+            ordine, nomi case-insensitive). Scarica il template col bottone in
+            alto per partire da uno schema corretto.
           </p>
+          <div className="overflow-x-auto rounded-xl border border-border/60">
+            <table className="w-full text-xs min-w-[520px]">
+              <thead className="bg-secondary/60 text-[11px] uppercase tracking-wider">
+                <tr>
+                  <th className="px-3 py-2 text-left">Categoria *</th>
+                  <th className="px-3 py-2 text-left">Tipo *</th>
+                  <th className="px-3 py-2 text-left">Colore</th>
+                  <th className="px-3 py-2 text-left">Padre</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono">
+                <tr className="border-t border-border/60">
+                  <td className="px-3 py-2">Spesa alimentare</td>
+                  <td className="px-3 py-2">Uscita</td>
+                  <td className="px-3 py-2">#ef4444</td>
+                  <td className="px-3 py-2 text-muted-foreground">—</td>
+                </tr>
+                <tr className="border-t border-border/60">
+                  <td className="px-3 py-2 pl-5">↳ Supermercato</td>
+                  <td className="px-3 py-2">Uscita</td>
+                  <td className="px-3 py-2 text-muted-foreground">(eredita)</td>
+                  <td className="px-3 py-2">Spesa alimentare</td>
+                </tr>
+                <tr className="border-t border-border/60">
+                  <td className="px-3 py-2 pl-5">↳ Frutta e verdura</td>
+                  <td className="px-3 py-2">Uscita</td>
+                  <td className="px-3 py-2">#10b981</td>
+                  <td className="px-3 py-2">Spesa alimentare</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <ul className="list-disc list-inside space-y-0.5 text-xs">
             <li>
               <code className="font-mono">Categoria</code> (o{" "}
-              <code className="font-mono">Nome</code>) — il nome della categoria
+              <code className="font-mono">Nome</code>) — obbligatorio: il nome
             </li>
             <li>
               <code className="font-mono">Tipo</code> (o{" "}
-              <code className="font-mono">Tipologia</code>) — accetta valori
-              come {`"Entrata"`}, {`"Uscita"`}, {`"income"`}, {`"expense"`}
+              <code className="font-mono">Tipologia</code>) — obbligatorio:{" "}
+              {`"Entrata"`} o {`"Uscita"`}
             </li>
             <li>
-              <code className="font-mono">Colore</code> — opzionale, codice
-              esadecimale
+              <code className="font-mono">Colore</code> — opzionale, hex (es.
+              <code className="font-mono"> #ef4444</code>). Se vuoto su una
+              sotto-categoria, eredita il colore del padre.
+            </li>
+            <li>
+              <code className="font-mono">Padre</code> (o{" "}
+              <code className="font-mono">Parent</code>,{" "}
+              <code className="font-mono">Categoria padre</code>) — opzionale:
+              nome della categoria padre per creare una sotto-categoria. Deve
+              esistere già OPPURE essere stato creato da un&apos;altra riga
+              dello stesso file (top-level → sotto-cat in due passate).
             </li>
           </ul>
         </CardContent>
@@ -424,12 +505,29 @@ export default function CategoriesPage() {
                   )}
                   {r.kind === "income" ? "Entrata" : "Uscita"}
                 </Badge>
-                <span className="flex-1 truncate">{r.name}</span>
+                <div className="flex-1 min-w-0">
+                  <span className="truncate block">
+                    {r.parent ? (
+                      <span className="text-muted-foreground text-xs">
+                        ↳ sotto {r.parent} ·{" "}
+                      </span>
+                    ) : null}
+                    {r.name}
+                  </span>
+                </div>
                 {r.color ? (
                   <span
                     className="h-3 w-3 rounded-full"
                     style={{ background: r.color }}
+                    title={r.color}
                   />
+                ) : r.parent ? (
+                  <span
+                    className="text-[10px] text-muted-foreground"
+                    title="Eredita colore dal padre"
+                  >
+                    eredita
+                  </span>
                 ) : null}
               </div>
             ))}
@@ -634,14 +732,22 @@ function CategoryRow({
   onToggleSelect?: () => void;
 }) {
   const c = category;
-  // In modalità selezione, il click sulla riga seleziona invece di togglare.
-  const rowClickable = !!onToggle && !selectable;
+  // Determinazione del comportamento click sulla riga:
+  // - In selectionMode: tutta la riga è "select-toggle" (più veloce per
+  //   selezione rapida — l'utente non deve mirare al checkbox).
+  // - Altrimenti, se la riga è padre con figli: la riga toggla l'accordion.
+  // - Altrimenti: niente click sulla riga (le azioni sono i bottoni a dx).
+  const rowClickHandler = selectable && onToggleSelect
+    ? onToggleSelect
+    : (!selectable && onToggle ? onToggle : undefined);
+  const rowIsClickable = !!rowClickHandler;
   return (
     <div
-      className={`group flex items-center gap-3 px-3 ${isChild ? "py-2 pl-10" : "py-3"} ${rowClickable ? "cursor-pointer hover:bg-secondary/40 transition-colors" : ""} ${selected ? "bg-accent/40 ring-1 ring-primary/30 rounded-lg" : ""}`}
-      onClick={rowClickable ? onToggle : undefined}
-      role={rowClickable ? "button" : undefined}
-      aria-expanded={rowClickable ? expanded : undefined}
+      className={`group flex items-center gap-3 px-3 ${isChild ? "py-2 pl-10" : "py-3"} ${rowIsClickable ? "cursor-pointer hover:bg-secondary/40 transition-colors" : ""} ${selected ? "bg-accent/40 ring-1 ring-primary/30 rounded-lg" : ""}`}
+      onClick={rowClickHandler}
+      role={rowIsClickable ? "button" : undefined}
+      aria-pressed={selectable ? selected : undefined}
+      aria-expanded={!selectable && onToggle ? expanded : undefined}
     >
       {/* Checkbox di selezione bulk — visibile solo in selectionMode */}
       {selectable && onToggleSelect ? (
@@ -773,9 +879,29 @@ function CategoryForm({
   const [kind, setKind] = React.useState<TransactionKind>(initialKind);
   const initialParentId = initial?.parentId ?? presetParent?.id ?? null;
   const [parentId, setParentId] = React.useState<string | null>(initialParentId);
-  const [color, setColor] = React.useState<string>(
-    initial?.color ?? CATEGORY_PALETTE[0]
+  // Helper: trova il colore effettivo del padre (può essere null/undefined).
+  const parentColorOf = React.useCallback(
+    (pid: string | null): string | undefined => {
+      if (!pid) return undefined;
+      const p = allCategories.find((c) => c.id === pid);
+      return p?.color ?? undefined;
+    },
+    [allCategories]
   );
+  // Default color:
+  // - Se sto modificando una categoria esistente che ha già un colore → quello.
+  // - Sennò se sto creando una sotto-cat (presetParent) → colore del padre.
+  // - Sennò → primo della palette.
+  const defaultColor =
+    initial?.color ??
+    parentColorOf(initialParentId) ??
+    CATEGORY_PALETTE[0];
+  const [color, setColor] = React.useState<string>(defaultColor);
+  // Tracciamo se l'utente ha esplicitamente toccato il colore: in tal caso
+  // NON lo sovrascriviamo quando cambia il padre. Senza questa flag,
+  // cambiando padre dopo aver scelto un colore custom, il colore tornerebbe
+  // a quello del nuovo padre — controintuitivo.
+  const [colorTouched, setColorTouched] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
 
   // Reset parentId se cambia kind in modo incompatibile col padre selezionato
@@ -787,6 +913,15 @@ function CategoryForm({
       }
     }
   }, [kind, parentId, allCategories]);
+
+  // Quando l'utente seleziona/cambia padre E non ha ancora toccato il colore
+  // a mano, eredita automaticamente il colore del nuovo padre. La pulsantiera
+  // resta editabile, ma il default cambia in modo coerente.
+  React.useEffect(() => {
+    if (colorTouched) return;
+    const inherited = parentColorOf(parentId);
+    if (inherited && inherited !== color) setColor(inherited);
+  }, [parentId, parentColorOf, colorTouched, color]);
 
   // Lista padri candidati: stesso kind, NO se stessi (no auto-padre), NO
   // categorie che sono già figli di qualcuno (max 1 livello).
@@ -892,18 +1027,40 @@ function CategoryForm({
       )}
 
       <div className="space-y-1.5">
-        <Label>Colore</Label>
+        <div className="flex items-center justify-between">
+          <Label>Colore</Label>
+          {parentId && !colorTouched ? (
+            <span className="text-[10px] text-muted-foreground">
+              Ereditato dal padre — clicca un altro colore per personalizzare.
+            </span>
+          ) : null}
+        </div>
         <div className="flex flex-wrap gap-2">
           {CATEGORY_PALETTE.map((c) => (
             <button
               key={c}
               type="button"
-              onClick={() => setColor(c)}
+              onClick={() => {
+                setColor(c);
+                setColorTouched(true);
+              }}
               className={`h-8 w-8 rounded-full border-2 transition-transform duration-200 hover:scale-110 ${color === c ? "border-foreground/60 scale-110" : "border-transparent"}`}
               style={{ background: c }}
               aria-label={`Colore ${c}`}
             />
           ))}
+          {/* Mostra anche il colore corrente se non è nella palette (es.
+              ereditato dal padre con un hex custom). */}
+          {!CATEGORY_PALETTE.includes(color) ? (
+            <button
+              type="button"
+              onClick={() => setColorTouched(true)}
+              className="h-8 w-8 rounded-full border-2 border-foreground/60 scale-110"
+              style={{ background: color }}
+              aria-label={`Colore corrente ${color}`}
+              title="Colore custom (ereditato o impostato in precedenza)"
+            />
+          ) : null}
         </div>
       </div>
       <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">

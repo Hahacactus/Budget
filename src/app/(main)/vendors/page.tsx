@@ -319,6 +319,10 @@ export default function VendorsPage() {
             // movimenti senza fornitore esplicito). Quando count > 0 vuol dire
             // che ci sono movimenti orfani da ripulire — bordo warn + hint.
             const hasOrphans = v.isSystem && count > 0;
+            // In selezione attiva (≥1 selezionato) la riga intera diventa
+            // cliccabile per togglare la selezione — più veloce per
+            // selezione bulk. La riga del system-vendor non è selezionabile.
+            const inSelectionMode = selected.size > 0 && !v.isSystem;
             return (
               <Card
                 key={v.id}
@@ -328,13 +332,26 @@ export default function VendorsPage() {
                   hasOrphans ? "border-warn/50 bg-warn-soft/20" : ""
                 )}
               >
-                <div className="group flex items-center gap-3 px-3 py-3">
+                <div
+                  className={cn(
+                    "group flex items-center gap-3 px-3 py-3",
+                    inSelectionMode
+                      ? "cursor-pointer hover:bg-secondary/40 transition-colors"
+                      : ""
+                  )}
+                  onClick={
+                    inSelectionMode ? () => toggleSelect(v.id) : undefined
+                  }
+                  role={inSelectionMode ? "button" : undefined}
+                  aria-pressed={inSelectionMode ? isSelected : undefined}
+                >
                   {/* Checkbox di selezione (no per sistema) */}
                   {!v.isSystem ? (
                     <Checkbox
                       checked={isSelected}
                       onCheckedChange={() => toggleSelect(v.id)}
                       aria-label={`Seleziona ${v.name}`}
+                      onClick={(e) => e.stopPropagation()}
                     />
                   ) : (
                     <div className="w-4 shrink-0" />
@@ -381,6 +398,9 @@ export default function VendorsPage() {
                         ? "opacity-100"
                         : "md:opacity-0 md:group-hover:opacity-100"
                     )}
+                    // I bottoni d'azione non devono propagare il click sulla
+                    // riga (sennò modifica/elimina togglerebbe la selezione).
+                    onClick={(e) => e.stopPropagation()}
                   >
                     {/* Bulk-delete dei movimenti collegati: visibile per
                         QUALSIASI fornitore con count>0. Indispensabile per

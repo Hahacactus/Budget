@@ -38,7 +38,14 @@ interface StoreContextValue extends AppState {
   updateCategory: (c: Category) => Promise<void>;
   deleteCategory: (id: string) => Promise<void>;
   importCategories: (
-    items: Array<{ name: string; kind: TransactionKind; color?: string }>
+    items: Array<{
+      name: string;
+      kind: TransactionKind;
+      color?: string;
+      /** Nome della categoria padre (se sotto-categoria). Lookup
+       *  case-insensitive nello stesso kind. Se non trovato, ignorato. */
+      parent?: string;
+    }>
   ) => Promise<number>;
   // vendors
   addVendor: (input: {
@@ -264,22 +271,103 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     items
   ) => {
     const now = new Date().toISOString();
-    const candidates: Category[] = items
+    // Doppia passata per supportare le sotto-categorie via colonna "Padre":
+    // 1) Crea i top-level (parent vuoto o non risolvibile)
+    // 2) Crea le sotto-cat usando l'id del padre risolto per nome
+    //
+    // Lookup case-insensitive sul nome + kind. Considera sia i padri già
+    // esistenti nel DB sia quelli appena creati nella passata 1.
+    const trimmed = items
       .map((i) => ({
-        id: uuid(),
         name: i.name.trim(),
         kind: i.kind,
-        parentId: null,
-        color: i.color ?? null,
+        color: i.color?.trim() || undefined,
+        parent: i.parent?.trim() || undefined,
+      }))
+      .filter((i) => i.name.length > 0);
+
+    // Mappa "kind:nome_lower" → category esistente (top-level)
+    const existingTopByKey = new Map<string, Category>();
+    for (const c of state.categories) {
+      if (!c.parentId) {
+        existingTopByKey.set(`${c.kind}:${c.name.toLowerCase()}`, c);
+      }
+    }
+
+    // PASS 1: top-level. Una riga è top-level se non ha parent O se il parent
+    // referenziato non risolverà (lo capiamo dopo). Per ora, mettiamo come
+    // top-level tutto ciò che non ha parent. Le sotto-cat vanno alla pass 2.
+    const topLevel: Category[] = [];
+    const subCandidates: Array<{
+      row: (typeof trimmed)[number];
+      parentKey: string;
+    }> = [];
+    for (const i of trimmed) {
+      if (!i.parent) {
+        topLevel.push({
+          id: uuid(),
+          name: i.name,
+          kind: i.kind,
+          parentId: null,
+          color: i.color ?? null,
+          icon: null,
+          createdAt: now,
+        });
+      } else {
+        subCandidates.push({
+          row: i,
+          parentKey: `${i.kind}:${i.parent.toLowerCase()}`,
+        });
+      }
+    }
+
+    const insertedTop = topLevel.length
+      ? await repo.bulkInsertCategories(topLevel)
+      : [];
+    // Aggiorna lo stato locale subito così la pass 2 vede i nuovi padri.
+    let workingState = state;
+    if (insertedTop.length) {
+      workingState = {
+        ...state,
+        categories: [...state.categories, ...insertedTop],
+      };
+      // Aggiorna pure la mappa per il lookup della pass 2
+      for (const c of insertedTop) {
+        if (!c.parentId) {
+          existingTopByKey.set(`${c.kind}:${c.name.toLowerCase()}`, c);
+        }
+      }
+    }
+
+    // PASS 2: sotto-categorie. Per ognuna, trova il padre (esistente o appena
+    // creato). Se non trovato, fallback a top-level (così la riga non si perde).
+    // Color: se non specificato, eredita dal padre.
+    const subs: Category[] = [];
+    for (const { row, parentKey } of subCandidates) {
+      const parent = existingTopByKey.get(parentKey);
+      subs.push({
+        id: uuid(),
+        name: row.name,
+        kind: row.kind,
+        parentId: parent?.id ?? null,
+        // Se non ho color esplicito ed esiste un padre, eredito il suo colore.
+        color: row.color ?? parent?.color ?? null,
         icon: null,
         createdAt: now,
-      }))
-      .filter((c) => c.name.length > 0);
-    const inserted = await repo.bulkInsertCategories(candidates);
-    if (inserted.length) {
-      setState((s) => ({ ...s, categories: [...s.categories, ...inserted] }));
+      });
     }
-    return inserted.length;
+    const insertedSub = subs.length ? await repo.bulkInsertCategories(subs) : [];
+
+    const allInserted = [...insertedTop, ...insertedSub];
+    if (allInserted.length) {
+      setState((s) => ({
+        ...s,
+        categories: [...s.categories, ...allInserted],
+      }));
+    }
+    // Workaround unused warning su workingState quando subs è vuoto
+    void workingState;
+    return allInserted.length;
   };
 
   // ---- Vendors ----

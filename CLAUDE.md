@@ -205,6 +205,17 @@ utenti legacy o stato corrotto).
    `do $$ ... end $$` che rileva se la colonna `user_id` esiste e in
    tal caso include `user_id = (select id from auth.users order by
    created_at asc limit 1)`. Vedi `supabase_schema_v2.sql` per esempio.
+5. **Le policy RLS si combinano in OR**: se sopravvive una sola policy
+   `for X to public using (true)` o anche `to authenticated using (true)`,
+   essa SCAVALCA qualunque policy strict. Quando aggiungi le strict
+   per-utente, devi droppare TUTTE le policy aperte preesistenti — non
+   basta lasciarle e aggiungere le nuove. Vedi `supabase_multi_tenant.sql`
+   sezione "Policy storiche da supabase_fix_rls.sql" + il loop dinamico.
+6. **Bootstrap nuovo utente**: il segnale critico è "ha 0 accounts". NON
+   richiedere "vuoto su tutte e 3 le tabelle" perché un self-heal
+   precedente potrebbe aver creato solo il vendor di sistema, lasciando
+   l'utente bloccato (0 accounts → nessun account_id valido per le
+   transactions → FK violation). Vedi `SupabaseRepository.load()`.
 
 ---
 

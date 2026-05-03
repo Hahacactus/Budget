@@ -5,6 +5,12 @@ export interface ImportRow {
   name: string;
   kind: TransactionKind;
   color?: string;
+  /** Nome della categoria padre. Se presente, dopo il parsing l'import
+   *  cerca un padre con questo nome (case-insensitive, stesso kind) e
+   *  imposta `parentId` di conseguenza. Se non trova nessun padre, il
+   *  campo viene ignorato (la categoria diventa top-level). Le sotto-cat
+   *  ereditano automaticamente il colore del padre se `color` è vuoto. */
+  parent?: string;
 }
 
 /** Riga di import per i fornitori. I fornitori non hanno tipo (entrata/uscita)
@@ -31,9 +37,13 @@ function normaliseKind(value: unknown): TransactionKind | null {
  * Parse an Excel/CSV file containing categories.
  * Expected columns (case-insensitive, any order):
  *   - "categoria" | "name" | "nome"
- *   - "tipo" | "tipologia" | "kind"  → entrata/uscita/income/expense
- *   - "colore" | "color"             → optional hex
- * If only a single column is provided, it is treated as expense by default.
+ *   - "tipo" | "tipologia" | "kind"        → entrata/uscita/income/expense
+ *   - "colore" | "color"                   → optional hex
+ *   - "padre" | "parent" | "categoria padre" → optional, name della cat padre
+ *
+ * Se solo una colonna è presente, è trattata come `name` con tipo `expense`.
+ * La colonna padre rende la riga una sotto-categoria. Per ereditare il
+ * colore del padre, lascia "Colore" vuoto.
  */
 export async function parseCategoriesFile(file: File): Promise<ImportRow[]> {
   const buf = await file.arrayBuffer();
@@ -67,14 +77,42 @@ export async function parseCategoriesFile(file: File): Promise<ImportRow[]> {
 
     const color =
       typeof lowered["colore"] === "string"
-        ? (lowered["colore"] as string)
+        ? (lowered["colore"] as string).trim() || undefined
         : typeof lowered["color"] === "string"
-          ? (lowered["color"] as string)
+          ? (lowered["color"] as string).trim() || undefined
           : undefined;
 
-    rows.push({ name, kind, color });
+    const parent =
+      typeof lowered["padre"] === "string"
+        ? (lowered["padre"] as string).trim() || undefined
+        : typeof lowered["parent"] === "string"
+          ? (lowered["parent"] as string).trim() || undefined
+          : typeof lowered["categoria padre"] === "string"
+            ? (lowered["categoria padre"] as string).trim() || undefined
+            : undefined;
+
+    rows.push({ name, kind, color, parent });
   }
   return rows;
+}
+
+/** Genera un template Excel di import categorie pronto da scaricare. Mostra
+ *  esempi top-level + sotto-categorie + colore ereditato (color vuoto). */
+export function downloadCategoriesTemplate(): void {
+  const today = new Date().toISOString().slice(0, 10);
+  void today;
+  const aoa = [
+    ["Categoria", "Tipo", "Colore", "Padre"],
+    ["Spesa alimentare", "Uscita", "#ef4444", ""],
+    ["Supermercato", "Uscita", "", "Spesa alimentare"], // colore ereditato
+    ["Frutta e verdura", "Uscita", "#10b981", "Spesa alimentare"], // override
+    ["Stipendio", "Entrata", "#22c55e", ""],
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws["!cols"] = [{ wch: 28 }, { wch: 12 }, { wch: 14 }, { wch: 28 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Categorie");
+  XLSX.writeFile(wb, "FamilyVault_template_categorie.xlsx");
 }
 
 /**
