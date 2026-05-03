@@ -100,6 +100,11 @@ export interface Repository {
   bulkInsertVendors(items: Vendor[]): Promise<Vendor[]>;
   // transactions
   upsertTransaction(t: Transaction): Promise<Transaction>;
+  /** Bulk insert atomico — usato dall'import su file grandi: batch a chunk di
+   *  ~200 righe lato Supabase, evita il drift state↔DB del while-await loop e
+   *  riduce drasticamente il rischio di rate-limit. Restituisce il numero di
+   *  righe effettivamente inserite (i duplicati per id vengono skippati). */
+  bulkInsertTransactions(items: Transaction[]): Promise<Transaction[]>;
   deleteTransaction(id: string): Promise<void>;
   /** Elimina tutti i movimenti collegati al fornitore. Usato per la pulizia
    *  del catch-all "Sconosciuto" o di un fornitore prima di eliminarlo. */

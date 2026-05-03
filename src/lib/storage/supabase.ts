@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { v4 as uuid } from "uuid";
 import { createClient as createBrowserSupabaseClient } from "../supabase/client";
 import type {
   Account,
@@ -9,7 +10,11 @@ import type {
   Transaction,
   Vendor,
 } from "../types";
-import { PRIMARY_ACCOUNT_ID, UNKNOWN_VENDOR_ID } from "../seed";
+import {
+  PRIMARY_ACCOUNT_ID,
+  UNKNOWN_VENDOR_NAME,
+  SEED_CATEGORIES,
+} from "../seed";
 
 /**
  * Schema atteso v3 (vedi supabase_schema_v2.sql per lo script completo):
@@ -96,6 +101,9 @@ const fromTxRow = (r: any): Transaction => ({
   id: r.id,
   date: r.date,
   kind: r.kind,
+  // Fallback PRIMARY_ACCOUNT_ID solo per retrocompatibilità con record
+  // legacy del primo utente (multi-utente: ogni utente ha account propri,
+  // questo fallback per loro non è raggiungibile perché RLS filtra prima).
   accountId: r.account_id ?? PRIMARY_ACCOUNT_ID,
   categoryId: r.category_id,
   vendorId: r.vendor_id ?? null,
@@ -114,7 +122,13 @@ const toTxRow = (t: Transaction) => ({
   kind: t.kind,
   account_id: t.accountId,
   category_id: t.categoryId,
-  vendor_id: t.vendorId ?? UNKNOWN_VENDOR_ID,
+  // NOTA multi-tenant: NON facciamo fallback all'UNKNOWN_VENDOR_ID legacy.
+  // In modalità multi-utente quell'uuid esiste solo per il primo utente,
+  // quindi un secondo utente che lo passasse crearebbe un cross-reference
+  // (riga sua → vendor altrui), bloccato dalla FK + RLS. Lo store deve
+  // sempre passare un vendorId valido per l'utente corrente (vedi
+  // getSystemVendorId nel store).
+  vendor_id: t.vendorId,
   vendor: t.vendor,
   amount: t.amount,
   notes: t.notes ?? null,
@@ -146,13 +160,84 @@ const toBudgetRow = (b: BudgetEntry) => ({
 
 export class SupabaseRepository implements Repository {
   isRemote = true;
+  private userIdPromise: Promise<string> | null = null;
 
   static available() {
     return isConfigured();
   }
 
+  /** Ritorna l'uuid dell'utente loggato. È cached per non chiamare getUser()
+   *  ad ogni mutation. Il refresh del token è gestito dal middleware Next; se
+   *  l'utente fa logout/login il singleton SupabaseClient viene rimontato dal
+   *  Provider, quindi una nuova istanza repo avrà un userId fresco. */
+  private async userId(): Promise<string> {
+    if (!this.userIdPromise) {
+      this.userIdPromise = (async () => {
+        const { data, error } = await sb().auth.getUser();
+        if (error || !data.user) {
+          throw new Error(
+            "Nessun utente loggato — impossibile leggere/scrivere dati protetti da RLS."
+          );
+        }
+        return data.user.id;
+      })();
+    }
+    return this.userIdPromise;
+  }
+
+  /** Bootstrap per nuovo utente: se al primo load non ha conti, gli creiamo
+   *  un account "Principale" e un vendor "Sconosciuto" + categorie seed.
+   *  Tutto con uuid FRESCHI (non quelli legacy globali del primo utente),
+   *  così non collidiamo con la PRIMARY KEY in DB. */
+  private async bootstrapNewUser(uid: string): Promise<{
+    account: Account;
+    vendor: Vendor;
+    categories: Category[];
+  }> {
+    const now = new Date().toISOString();
+    const account: Account = {
+      id: uuid(),
+      name: "Principale",
+      color: "#3b82f6",
+      initialBalance: 0,
+      createdAt: now,
+    };
+    const vendor: Vendor = {
+      id: uuid(),
+      name: UNKNOWN_VENDOR_NAME,
+      color: "#94a3b8",
+      notes: "Fornitore di sistema per i movimenti senza fornitore esplicito.",
+      isSystem: true,
+      createdAt: now,
+    };
+    // Categorie seed: rigenero gli id (i seed-id sono globali, non possono
+    // coesistere su due utenti diversi).
+    const categories: Category[] = SEED_CATEGORIES.map((c) => ({
+      ...c,
+      id: uuid(),
+      createdAt: now,
+    }));
+    const c = sb();
+    const { error: e1 } = await c
+      .from("accounts")
+      .insert({ ...toAccountRow(account), user_id: uid });
+    if (e1) throw enrichSupabaseError(e1, "accounts");
+    const { error: e2 } = await c
+      .from("vendors")
+      .insert({ ...toVendorRow(vendor), user_id: uid });
+    if (e2) throw enrichSupabaseError(e2, "vendors");
+    const { error: e3 } = await c
+      .from("categories")
+      .insert(categories.map((cat) => ({ ...toCategoryRow(cat), user_id: uid })));
+    if (e3) throw enrichSupabaseError(e3, "categories");
+    return { account, vendor, categories };
+  }
+
   async load(): Promise<AppState> {
     const c = sb();
+    // Le RLS filtrano già per user_id = auth.uid(), quindi le SELECT non
+    // hanno bisogno di un .eq("user_id", ...) esplicito. Il join client
+    // userebbe il token JWT della sessione corrente.
     const [accs, cats, vens, txs, bds] = await Promise.all([
       c.from("accounts").select("*").order("created_at"),
       c.from("categories").select("*").order("name"),
@@ -170,19 +255,80 @@ export class SupabaseRepository implements Repository {
       : (vens.data ?? []).map(fromVendorRow);
     if (txs.error) throw txs.error;
     if (bds.error) throw bds.error;
+
+    const accounts = (accs.data ?? []).map(fromAccountRow);
+    const categories = (cats.data ?? []).map(fromCategoryRow);
+
+    // BOOTSTRAP NUOVO UTENTE: se non ha NESSUN dato, creiamo conto Principale
+    // + vendor Sconosciuto + categorie seed. Lo facciamo SOLO al primo load
+    // di un utente nuovo, così un utente esistente che ha cancellato tutto
+    // NON si vede ricomparire i seed.
+    if (
+      accounts.length === 0 &&
+      categories.length === 0 &&
+      vendors.length === 0
+    ) {
+      const uid = await this.userId();
+      const seeded = await this.bootstrapNewUser(uid);
+      return {
+        accounts: [seeded.account],
+        categories: seeded.categories,
+        vendors: [seeded.vendor],
+        transactions: [],
+        budgets: [],
+      };
+    }
+
+    // SELF-HEAL: utente legacy che ha conti/categorie ma nessun vendor di
+    // sistema (l'app prima della migrazione potrebbe averne lasciato uno
+    // sull'utente sbagliato in shared mode). Creiamo SOLO il sistema-vendor
+    // così tutto il flusso "Sconosciuto" continua a funzionare.
+    const hasSystemVendor = vendors.some((v) => v.isSystem);
+    if (!hasSystemVendor && (accounts.length > 0 || categories.length > 0)) {
+      try {
+        const uid = await this.userId();
+        const sysVendor = await this.createSystemVendor(uid);
+        vendors.push(sysVendor);
+      } catch (err) {
+        // Non blocchiamo: il fallback nel codice usa l'UNKNOWN_VENDOR_ID
+        // legacy che, se è ancora presente nel DB sotto user_id del primo
+        // utente, su un secondo utente fallisce. Logghiamo per debug.
+        console.warn("[supabase] creazione vendor di sistema fallita:", err);
+      }
+    }
+
     return {
-      accounts: (accs.data ?? []).map(fromAccountRow),
-      categories: (cats.data ?? []).map(fromCategoryRow),
+      accounts,
+      categories,
       vendors,
       transactions: (txs.data ?? []).map(fromTxRow),
       budgets: (bds.data ?? []).map(fromBudgetRow),
     };
   }
 
+  /** Crea SOLO il vendor di sistema "Sconosciuto" per l'utente corrente.
+   *  Usato dal self-heal di load() per utenti legacy. */
+  private async createSystemVendor(uid: string): Promise<Vendor> {
+    const v: Vendor = {
+      id: uuid(),
+      name: UNKNOWN_VENDOR_NAME,
+      color: "#94a3b8",
+      notes: "Fornitore di sistema per i movimenti senza fornitore esplicito.",
+      isSystem: true,
+      createdAt: new Date().toISOString(),
+    };
+    const { error } = await sb()
+      .from("vendors")
+      .insert({ ...toVendorRow(v), user_id: uid });
+    if (error) throw enrichSupabaseError(error, "vendors");
+    return v;
+  }
+
   async upsertAccount(a: Account) {
+    const uid = await this.userId();
     const { error } = await sb()
       .from("accounts")
-      .upsert(toAccountRow(a), { onConflict: "id" });
+      .upsert({ ...toAccountRow(a), user_id: uid }, { onConflict: "id" });
     if (error) {
       console.error("[supabase] upsertAccount failed", {
         error,
@@ -221,9 +367,10 @@ export class SupabaseRepository implements Repository {
   }
 
   async upsertCategory(c: Category) {
+    const uid = await this.userId();
     const { error } = await sb()
       .from("categories")
-      .upsert(toCategoryRow(c), { onConflict: "id" });
+      .upsert({ ...toCategoryRow(c), user_id: uid }, { onConflict: "id" });
     if (error) {
       console.error("[supabase] upsertCategory failed", {
         error,
@@ -241,17 +388,22 @@ export class SupabaseRepository implements Repository {
 
   async bulkInsertCategories(items: Category[]) {
     if (!items.length) return [];
+    const uid = await this.userId();
     const { error } = await sb()
       .from("categories")
-      .upsert(items.map(toCategoryRow), { onConflict: "id" });
+      .upsert(
+        items.map((c) => ({ ...toCategoryRow(c), user_id: uid })),
+        { onConflict: "id" }
+      );
     if (error) throw error;
     return items;
   }
 
   async upsertVendor(v: Vendor) {
+    const uid = await this.userId();
     const { error } = await sb()
       .from("vendors")
-      .upsert(toVendorRow(v), { onConflict: "id" });
+      .upsert({ ...toVendorRow(v), user_id: uid }, { onConflict: "id" });
     if (error) {
       console.error("[supabase] upsertVendor failed", {
         error,
@@ -264,14 +416,16 @@ export class SupabaseRepository implements Repository {
 
   async bulkInsertVendors(items: Vendor[]) {
     if (!items.length) return [];
-    // L'indice `vendors_name_unique_lower` su Supabase rifiuterebbe i duplicati;
-    // preempt-check lato client + ON CONFLICT DO NOTHING via upsert
-    // (onConflict sulla colonna name lower-case non è gestita da PostgREST,
-    // quindi inseriamo tutti e in caso di duplicati il DB rifiuta. Per evitare
-    // errore, l'app dovrebbe pre-filtrare contro `state.vendors`).
+    const uid = await this.userId();
+    // L'indice `vendors_name_unique_per_user` su Supabase rifiuterebbe i
+    // duplicati per-utente; preempt-check lato client + ON CONFLICT DO NOTHING
+    // via upsert su id (l'unique sul nome non è gestita da PostgREST).
     const { data, error } = await sb()
       .from("vendors")
-      .upsert(items.map(toVendorRow), { onConflict: "id" })
+      .upsert(
+        items.map((v) => ({ ...toVendorRow(v), user_id: uid })),
+        { onConflict: "id" }
+      )
       .select("*");
     if (error) {
       console.error("[supabase] bulkInsertVendors failed", { error });
@@ -281,16 +435,31 @@ export class SupabaseRepository implements Repository {
   }
 
   async deleteVendor(id: string) {
-    if (id === UNKNOWN_VENDOR_ID) {
+    const c = sb();
+    // Trova il system-vendor dell'utente (è quello con is_system=true) per
+    // riassegnare i movimenti orfani. NON usiamo l'UUID legacy fisso perché
+    // ogni utente ha il suo system-vendor con uuid diverso.
+    const uid = await this.userId();
+    const { data: sysData, error: eSys } = await c
+      .from("vendors")
+      .select("id, name")
+      .eq("is_system", true)
+      .eq("user_id", uid)
+      .limit(1);
+    if (eSys) throw enrichSupabaseError(eSys, "vendors");
+    const systemVendor = sysData?.[0];
+    if (!systemVendor) {
+      throw new Error(
+        "Vendor di sistema non trovato per l'utente corrente. Controlla che esista un vendor con is_system=true."
+      );
+    }
+    if (id === systemVendor.id) {
       throw new Error('Non puoi eliminare il fornitore di sistema "Sconosciuto".');
     }
-    const c = sb();
-    // Sposta tutti i movimenti collegati al "Sconosciuto" prima di eliminare,
-    // così la denormalizzazione (transactions.vendor) resta coerente con la
-    // FK ON DELETE SET NULL (che invece imposterebbe vendor_id a null).
+    // Sposta tutti i movimenti collegati al system-vendor prima di eliminare.
     const { error: e1 } = await c
       .from("transactions")
-      .update({ vendor_id: UNKNOWN_VENDOR_ID, vendor: "Sconosciuto" })
+      .update({ vendor_id: systemVendor.id, vendor: systemVendor.name })
       .eq("vendor_id", id);
     if (e1) throw e1;
     const { error: e2 } = await c.from("vendors").delete().eq("id", id);
@@ -298,9 +467,10 @@ export class SupabaseRepository implements Repository {
   }
 
   async upsertTransaction(t: Transaction) {
+    const uid = await this.userId();
     const { error } = await sb()
       .from("transactions")
-      .upsert(toTxRow(t), { onConflict: "id" });
+      .upsert({ ...toTxRow(t), user_id: uid }, { onConflict: "id" });
     if (error) {
       console.error("[supabase] upsertTransaction failed", {
         error,
@@ -309,6 +479,34 @@ export class SupabaseRepository implements Repository {
       throw enrichSupabaseError(error, "transactions");
     }
     return t;
+  }
+
+  async bulkInsertTransactions(items: Transaction[]) {
+    if (!items.length) return [];
+    const uid = await this.userId();
+    const c = sb();
+    const CHUNK = 200;
+    const inserted: Transaction[] = [];
+    for (let i = 0; i < items.length; i += CHUNK) {
+      const slice = items.slice(i, i + CHUNK);
+      const { data, error } = await c
+        .from("transactions")
+        .upsert(
+          slice.map((t) => ({ ...toTxRow(t), user_id: uid })),
+          { onConflict: "id" }
+        )
+        .select("*");
+      if (error) {
+        console.error("[supabase] bulkInsertTransactions failed", {
+          error,
+          chunkStart: i,
+          chunkSize: slice.length,
+        });
+        throw enrichSupabaseError(error, "transactions");
+      }
+      for (const row of data ?? []) inserted.push(fromTxRow(row));
+    }
+    return inserted;
   }
 
   async deleteTransaction(id: string) {
@@ -333,9 +531,10 @@ export class SupabaseRepository implements Repository {
   }
 
   async upsertBudget(b: BudgetEntry) {
+    const uid = await this.userId();
     const { error } = await sb()
       .from("budgets")
-      .upsert(toBudgetRow(b), { onConflict: "id" });
+      .upsert({ ...toBudgetRow(b), user_id: uid }, { onConflict: "id" });
     if (error) {
       console.error("[supabase] upsertBudget failed", {
         error,

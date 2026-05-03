@@ -3,7 +3,7 @@
 import * as React from "react";
 import { v4 as uuid } from "uuid";
 import { getRepository } from "./storage";
-import { PRIMARY_ACCOUNT_ID, UNKNOWN_VENDOR_ID } from "./seed";
+import { PRIMARY_ACCOUNT_ID, getSystemVendorId } from "./seed";
 import type {
   Account,
   AppState,
@@ -64,6 +64,22 @@ interface StoreContextValue extends AppState {
       vendor?: string;
     }
   ) => Promise<Transaction>;
+  /** Bulk add atomico per l'import: tiene un lock sul refresh-on-focus
+   *  durante tutta l'operazione (sennò due tab o un focus a metà import
+   *  ricaricano lo state e creano duplicati o perdite), insert in chunk
+   *  via repo.bulkInsertTransactions, refresh finale singolo. Restituisce
+   *  il numero di righe effettivamente create. */
+  bulkAddTransactions: (
+    items: Array<
+      Omit<
+        Transaction,
+        "id" | "createdAt" | "updatedAt" | "accountId" | "vendor"
+      > & {
+        accountId?: string;
+        vendor?: string;
+      }
+    >
+  ) => Promise<number>;
   updateTransaction: (t: Transaction) => Promise<void>;
   toggleCheck: (id: string) => Promise<void>;
   deleteTransaction: (id: string) => Promise<void>;
@@ -97,6 +113,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   });
   const [ready, setReady] = React.useState(false);
   const repoRef = React.useRef<Repository | null>(null);
+  // Lock per disabilitare il refresh-on-focus durante operazioni in cui un
+  // ricaricamento dello state a metà romperebbe l'invariant (es. bulk import:
+  // aggiungiamo le righe in batch e nel mezzo NON vogliamo che un focus su una
+  // tab ricarichi un view stale che poi sovrascrive le righe nuove).
+  const refreshLockRef = React.useRef(0);
 
   const repo = React.useMemo(() => {
     if (!repoRef.current) repoRef.current = getRepository();
@@ -154,6 +175,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
     const onFocus = () => {
       if (document.hidden) return;
+      // Skippa quando c'è un'operazione di mutation a lotti in corso
+      // (vedi refreshLockRef): un refresh nel mezzo causa duplicati/perdite.
+      if (refreshLockRef.current > 0) return;
       const sinceLast = Date.now() - lastRefresh;
       if (sinceLast < 2000) return; // throttle
       if (timeoutId) clearTimeout(timeoutId);
@@ -285,9 +309,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateVendor: StoreContextValue["updateVendor"] = async (v) => {
-    if (v.id === UNKNOWN_VENDOR_ID && v.name !== "Sconosciuto") {
+    // Il sistema-vendor non può cambiare nome. Lo riconosco da `isSystem`
+    // (per supporto multi-utente: ogni utente ha il suo, con uuid diverso).
+    const existing = state.vendors.find((x) => x.id === v.id);
+    if (existing?.isSystem && v.name !== existing.name) {
       throw new Error(
-        'Non puoi rinominare il fornitore di sistema "Sconosciuto".'
+        `Non puoi rinominare il fornitore di sistema "${existing.name}".`
       );
     }
     await repo.upsertVendor(v);
@@ -334,17 +361,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteVendor: StoreContextValue["deleteVendor"] = async (id) => {
-    if (id === UNKNOWN_VENDOR_ID) {
-      throw new Error('Non puoi eliminare il fornitore di sistema "Sconosciuto".');
+    const target = state.vendors.find((v) => v.id === id);
+    if (target?.isSystem) {
+      throw new Error(
+        `Non puoi eliminare il fornitore di sistema "${target.name}".`
+      );
     }
+    const systemVendorId = getSystemVendorId(state.vendors);
+    const systemVendorName =
+      state.vendors.find((v) => v.id === systemVendorId)?.name ?? "Sconosciuto";
     await repo.deleteVendor(id);
     setState((s) => ({
       ...s,
       vendors: s.vendors.filter((v) => v.id !== id),
-      // I movimenti collegati passano al "Sconosciuto"
+      // I movimenti collegati passano al sistema-vendor dell'utente.
       transactions: s.transactions.map((t) =>
         t.vendorId === id
-          ? { ...t, vendorId: UNKNOWN_VENDOR_ID, vendor: "Sconosciuto" }
+          ? { ...t, vendorId: systemVendorId, vendor: systemVendorName }
           : t
       ),
     }));
@@ -354,8 +387,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const addTransaction: StoreContextValue["addTransaction"] = async (input) => {
     const now = new Date().toISOString();
     // Risolvi il nome del vendor: prima prova quello passato esplicitamente,
-    // poi cerca per id, sennò fallback al "Sconosciuto".
-    const vendorId = input.vendorId ?? UNKNOWN_VENDOR_ID;
+    // poi cerca per id, sennò fallback al "Sconosciuto" dell'utente corrente.
+    const vendorId = input.vendorId ?? getSystemVendorId(state.vendors);
     const vendor =
       input.vendor ??
       state.vendors.find((v) => v.id === vendorId)?.name ??
@@ -372,6 +405,60 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     await repo.upsertTransaction(t);
     setState((s) => ({ ...s, transactions: [t, ...s.transactions] }));
     return t;
+  };
+
+  const bulkAddTransactions: StoreContextValue["bulkAddTransactions"] = async (
+    inputs
+  ) => {
+    if (!inputs.length) return 0;
+    const now = new Date().toISOString();
+    const fallbackAccountId = defaultAccountId();
+    // Snapshot degli id già presenti: il batch è atomico, non c'è il rischio
+    // di inserire un id "che esiste già nello state" (id sono uuid freschi
+    // generati qui), però tengo la set di sicurezza per dedup interno al
+    // batch nel caso l'utente accidentalmente passi due righe identiche.
+    const seenIds = new Set<string>();
+    const fallbackVendorId = getSystemVendorId(state.vendors);
+    const built: Transaction[] = [];
+    for (const input of inputs) {
+      const vendorId = input.vendorId ?? fallbackVendorId;
+      const vendor =
+        input.vendor ??
+        state.vendors.find((v) => v.id === vendorId)?.name ??
+        "Sconosciuto";
+      const id = uuid();
+      if (seenIds.has(id)) continue;
+      seenIds.add(id);
+      built.push({
+        ...input,
+        vendorId,
+        vendor,
+        accountId: input.accountId ?? fallbackAccountId,
+        id,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    if (!built.length) return 0;
+    refreshLockRef.current++;
+    try {
+      const inserted = await repo.bulkInsertTransactions(built);
+      // Re-load completo dal repo: in remote mode è la fonte di verità
+      // (gestisce eventuali righe rifiutate da RLS, vincoli, ecc.) e ci
+      // protegge da inconsistenze state↔DB su file molto grandi.
+      if (repo.isRemote) {
+        const data = await repo.load();
+        setState(data);
+      } else {
+        setState((s) => ({
+          ...s,
+          transactions: [...inserted, ...s.transactions],
+        }));
+      }
+      return inserted.length;
+    } finally {
+      refreshLockRef.current = Math.max(0, refreshLockRef.current - 1);
+    }
   };
 
   const updateTransaction: StoreContextValue["updateTransaction"] = async (
@@ -479,6 +566,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     deleteVendor,
     importVendors,
     addTransaction,
+    bulkAddTransactions,
     updateTransaction,
     toggleCheck,
     deleteTransaction,

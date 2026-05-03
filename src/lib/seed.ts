@@ -10,9 +10,24 @@ export const PRIMARY_ACCOUNT_ID = "00000000-0000-0000-0000-000000000001";
 
 /** Id stabile del fornitore di sistema "Sconosciuto". Tutti i movimenti che
  *  non hanno un fornitore esplicito vengono collegati a questo (vedi
- *  migrazione SQL e store). Non è eliminabile né rinominabile. */
+ *  migrazione SQL e store). Non è eliminabile né rinominabile.
+ *
+ *  NB multi-utente (v4): in modalità Supabase, ogni utente ha il SUO vendor
+ *  di sistema con `isSystem = true` ma uuid diverso (Postgres impone unicità
+ *  globale del primary key, quindi non possiamo riusare lo stesso uuid per
+ *  utenti diversi). L'uuid qui sotto è quello del PRIMO utente (creato da
+ *  questa codebase prima del multi-tenant) e in modalità local è ancora
+ *  l'unico — per gli altri utenti `getSystemVendorId(state.vendors)` cerca
+ *  invece il vendor con `isSystem = true`. */
 export const UNKNOWN_VENDOR_ID = "00000000-0000-0000-0000-000000000099";
 export const UNKNOWN_VENDOR_NAME = "Sconosciuto";
+
+/** Risolve l'id del vendor di sistema dell'utente corrente. Usa `isSystem` come
+ *  source-of-truth (così funziona per qualunque utente), con fallback all'uuid
+ *  fisso (legacy, primo utente / modalità local-storage). */
+export function getSystemVendorId(vendors: Vendor[] | undefined): string {
+  return vendors?.find((v) => v.isSystem)?.id ?? UNKNOWN_VENDOR_ID;
+}
 
 export const SEED_ACCOUNTS: Account[] = [
   {

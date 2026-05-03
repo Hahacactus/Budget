@@ -243,23 +243,25 @@ export default function ImportPage() {
 
     setImporting(true);
     try {
-      let created = 0;
-      for (const r of valid) {
-        if (!r.kind || !r.accountId || !r.date || !r.vendorId) continue;
-        await store.addTransaction({
-          date: r.date,
-          kind: r.kind,
-          accountId: r.accountId,
+      // Bulk insert atomico: una sola roundtrip multi-batch al DB invece di
+      // N awaits in serie. Questo elimina la finestra di race in cui un
+      // refresh-on-focus ricaricava lo state in mezzo all'import (causava
+      // duplicati/perdite su file grandi). Vedi store.bulkAddTransactions.
+      const payload = valid
+        .filter((r) => r.kind && r.accountId && r.date && r.vendorId)
+        .map((r) => ({
+          date: r.date as string,
+          kind: r.kind as "income" | "expense",
+          accountId: r.accountId as string,
           categoryId: r.categoryId,
-          vendorId: r.vendorId,
+          vendorId: r.vendorId as string,
           vendor: r.vendor,
           amount: r.amount,
           notes: r.notes || null,
           checked: false,
           receiptImage: null,
-        });
-        created++;
-      }
+        }));
+      const created = await store.bulkAddTransactions(payload);
       if (skipped > 0) {
         toast.success(
           `Import parziale completato`,

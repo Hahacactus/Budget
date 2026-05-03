@@ -38,6 +38,7 @@ import {
 } from "@/lib/analytics";
 import type { BudgetPeriod, Category } from "@/lib/types";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
+import { pickColor } from "@/components/charts/colors";
 
 // id sentinella per "Complessivo (tutti i conti)" nel selettore.
 const ACCOUNT_OVERALL = "__overall__";
@@ -579,7 +580,7 @@ export default function BudgetPage() {
                 const tint = computeTint(
                   totalEffective,
                   agg.totalSpent,
-                  parent.color
+                  pickColor(parent.id, parent.color ?? undefined)
                 );
                 // Padre senza figli: render flat (niente toggle).
                 const hasChildren = kids.length > 0;
@@ -610,7 +611,12 @@ export default function BudgetPage() {
                         )}
                         <span
                           className="h-3 w-3 rounded-full shrink-0"
-                          style={{ background: parent.color ?? "currentColor" }}
+                          style={{
+                            background: pickColor(
+                              parent.id,
+                              parent.color ?? undefined
+                            ),
+                          }}
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 flex-wrap">
@@ -741,7 +747,7 @@ export default function BudgetPage() {
                           const cTint = computeTint(
                             cBudget,
                             cSpent,
-                            child.color
+                            pickColor(child.id, child.color ?? undefined)
                           );
                           return (
                             <div
@@ -755,7 +761,10 @@ export default function BudgetPage() {
                                 <span
                                   className="h-2 w-2 rounded-full shrink-0"
                                   style={{
-                                    background: child.color ?? "currentColor",
+                                    background: pickColor(
+                                      child.id,
+                                      child.color ?? undefined
+                                    ),
                                   }}
                                 />
                                 <div className="min-w-0 flex-1">

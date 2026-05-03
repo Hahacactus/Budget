@@ -36,7 +36,7 @@ import { useToast } from "@/components/ui/toaster";
 import type { Vendor } from "@/lib/types";
 import { CATEGORY_PALETTE, pickColor } from "@/components/charts/colors";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
-import { UNKNOWN_VENDOR_ID } from "@/lib/seed";
+import { getSystemVendorId } from "@/lib/seed";
 import { parseVendorsFile, type VendorImportRow } from "@/lib/import";
 import { cn } from "@/lib/utils";
 
@@ -62,14 +62,15 @@ export default function VendorsPage() {
       return next;
     });
 
+  const systemVendorId = getSystemVendorId(store.vendors);
   const txCountByVendor = React.useMemo(() => {
     const map = new Map<string, number>();
     for (const t of store.transactions) {
-      const id = t.vendorId ?? UNKNOWN_VENDOR_ID;
+      const id = t.vendorId ?? systemVendorId;
       map.set(id, (map.get(id) ?? 0) + 1);
     }
     return map;
-  }, [store.transactions]);
+  }, [store.transactions, systemVendorId]);
 
   const filtered = React.useMemo(() => {
     const q = search.trim().toLowerCase();

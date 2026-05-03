@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { CATEGORY_PALETTE } from "@/components/charts/colors";
-import { UNKNOWN_VENDOR_ID } from "@/lib/seed";
+import { getSystemVendorId } from "@/lib/seed";
 import type {
   Account,
   Category,
@@ -78,18 +78,19 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 
 function defaults(
   initial: Partial<TransactionFormValues> | Transaction | undefined,
-  defaultAccountId: string
+  defaultAccountId: string,
+  defaultVendorId: string
 ): TransactionFormValues {
   const initialVendorId =
     (initial as Partial<TransactionFormValues>)?.vendorId ??
     (initial as Transaction)?.vendorId ??
-    UNKNOWN_VENDOR_ID;
+    defaultVendorId;
   return {
     date: initial?.date ?? todayIso(),
     kind: (initial?.kind as TransactionKind) ?? "expense",
     accountId: initial?.accountId ?? defaultAccountId,
     categoryId: initial?.categoryId ?? null,
-    vendorId: initialVendorId ?? UNKNOWN_VENDOR_ID,
+    vendorId: initialVendorId ?? defaultVendorId,
     vendor: initial?.vendor ?? "",
     amount: typeof initial?.amount === "number" ? initial.amount : 0,
     notes: initial?.notes ?? "",
@@ -110,8 +111,15 @@ export function TransactionForm({
   onCancel,
   submitLabel = "Salva movimento",
 }: TransactionFormProps) {
+  // Sistema-vendor dell'utente corrente: usato come fallback quando il
+  // movimento non ha un fornitore esplicito. È specifico per utente (in
+  // multi-tenant ognuno ha il suo "Sconosciuto" con uuid diverso).
+  const systemVendorId = React.useMemo(
+    () => getSystemVendorId(vendors),
+    [vendors]
+  );
   const [values, setValues] = React.useState<TransactionFormValues>(() =>
-    defaults(initial, defaultAccountId)
+    defaults(initial, defaultAccountId, systemVendorId)
   );
   const [submitting, setSubmitting] = React.useState(false);
 
@@ -173,12 +181,12 @@ export function TransactionForm({
   }, [accounts, values.accountId, defaultAccountId]);
 
   // Se il vendor selezionato non esiste più (es. eliminato in un'altra tab),
-  // ritorniamo sul "Sconosciuto" senza bloccare l'utente.
+  // ritorniamo sul "Sconosciuto" dell'utente senza bloccare l'utente.
   React.useEffect(() => {
     if (!vendors.find((v) => v.id === values.vendorId)) {
-      setValues((v) => ({ ...v, vendorId: UNKNOWN_VENDOR_ID }));
+      setValues((v) => ({ ...v, vendorId: systemVendorId }));
     }
-  }, [vendors, values.vendorId]);
+  }, [vendors, values.vendorId, systemVendorId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

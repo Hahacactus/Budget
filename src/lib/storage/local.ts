@@ -294,6 +294,21 @@ export class LocalRepository implements Repository {
     return t;
   }
 
+  async bulkInsertTransactions(items: Transaction[]) {
+    if (!items.length) return [];
+    const s = read();
+    const seen = new Set(s.transactions.map((t) => t.id));
+    const inserted: Transaction[] = [];
+    for (const t of items) {
+      if (seen.has(t.id)) continue;
+      s.transactions.push(t);
+      seen.add(t.id);
+      inserted.push(t);
+    }
+    write(s);
+    return inserted;
+  }
+
   async deleteTransaction(id: string) {
     const s = read();
     s.transactions = s.transactions.filter((t) => t.id !== id);

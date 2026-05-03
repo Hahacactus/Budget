@@ -22,7 +22,7 @@ import { useToast } from "@/components/ui/toaster";
 import { runOcr, type OcrResult } from "@/lib/ocr";
 import { cn, formatMoney } from "@/lib/utils";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
-import { UNKNOWN_VENDOR_ID } from "@/lib/seed";
+import { getSystemVendorId } from "@/lib/seed";
 
 type Stage = "capture" | "preview" | "form" | "saved";
 
@@ -377,16 +377,21 @@ function FormStage({
   onCreateVendor: React.ComponentProps<typeof TransactionForm>["onCreateVendor"];
 }) {
   // Match dell'OCR vendor (stringa) con un Vendor esistente (case-insensitive).
-  // Se non trovato, lasciamo il default "Sconosciuto" e l'utente può cliccare
-  // "+" per crearne uno nuovo con il nome dell'OCR (lo passiamo nel placeholder).
+  // Se non trovato, lasciamo il default "Sconosciuto" dell'utente corrente
+  // (multi-tenant: ogni utente ha il suo) e l'utente può cliccare "+" per
+  // crearne uno nuovo con il nome dell'OCR (lo passiamo nel placeholder).
+  const systemVendorId = React.useMemo(
+    () => getSystemVendorId(vendors),
+    [vendors]
+  );
   const ocrVendorId = React.useMemo(() => {
-    if (!ocr?.vendor) return UNKNOWN_VENDOR_ID;
+    if (!ocr?.vendor) return systemVendorId;
     const key = ocr.vendor.toLowerCase().trim();
     const found = vendors.find(
       (v) => v.name.toLowerCase().trim() === key
     );
-    return found?.id ?? UNKNOWN_VENDOR_ID;
-  }, [ocr?.vendor, vendors]);
+    return found?.id ?? systemVendorId;
+  }, [ocr?.vendor, vendors, systemVendorId]);
 
   return (
     <div className="grid gap-4 lg:grid-cols-5">
@@ -409,17 +414,17 @@ function FormStage({
             {ocr?.vendor ? (
               <Badge
                 variant={
-                  ocrVendorId === UNKNOWN_VENDOR_ID ? "warn" : "outline"
+                  ocrVendorId === systemVendorId ? "warn" : "outline"
                 }
                 className="max-w-[220px] truncate"
                 title={
-                  ocrVendorId === UNKNOWN_VENDOR_ID
+                  ocrVendorId === systemVendorId
                     ? "Fornitore OCR non riconosciuto: clicca + nel form per crearlo"
                     : "Fornitore riconosciuto"
                 }
               >
                 {ocr.vendor}
-                {ocrVendorId === UNKNOWN_VENDOR_ID ? " · da creare" : ""}
+                {ocrVendorId === systemVendorId ? " · da creare" : ""}
               </Badge>
             ) : null}
           </div>
