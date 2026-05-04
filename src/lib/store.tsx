@@ -90,6 +90,22 @@ interface StoreContextValue extends AppState {
   updateTransaction: (t: Transaction) => Promise<void>;
   toggleCheck: (id: string) => Promise<void>;
   deleteTransaction: (id: string) => Promise<void>;
+  /** Bulk delete: una sola query DELETE WHERE id IN (...) chunked.
+   *  Necessario per gestire >1000 righe senza N round-trip. Tiene il
+   *  lock sul refresh-on-focus durante l'operazione. */
+  bulkDeleteTransactions: (ids: string[]) => Promise<number>;
+  /** Bulk update di campi su N transactions: sostituisce N PATCH separati
+   *  con una singola UPDATE WHERE id IN (...). Tiene il lock refresh. */
+  bulkUpdateTransactions: (
+    ids: string[],
+    changes: {
+      categoryId?: string | null;
+      vendorId?: string;
+      vendor?: string;
+      accountId?: string;
+      checked?: boolean;
+    }
+  ) => Promise<number>;
   /** Elimina TUTTI i movimenti collegati al fornitore. Usato dalla pagina
    *  /vendors per pulire i movimenti orfani su "Sconosciuto". Restituisce il
    *  numero di movimenti eliminati. */
@@ -584,6 +600,72 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const bulkDeleteTransactions: StoreContextValue["bulkDeleteTransactions"] =
+    async (ids) => {
+      if (!ids.length) return 0;
+      refreshLockRef.current++;
+      try {
+        const removed = await repo.bulkDeleteTransactions(ids);
+        const idSet = new Set(ids);
+        setState((s) => ({
+          ...s,
+          transactions: s.transactions.filter((t) => !idSet.has(t.id)),
+        }));
+        return removed;
+      } finally {
+        refreshLockRef.current = Math.max(0, refreshLockRef.current - 1);
+      }
+    };
+
+  const bulkUpdateTransactions: StoreContextValue["bulkUpdateTransactions"] =
+    async (ids, changes) => {
+      if (!ids.length) return 0;
+      refreshLockRef.current++;
+      try {
+        // Auto-denormalizza vendor name se solo vendorId è cambiato
+        const resolvedChanges = { ...changes };
+        if (
+          changes.vendorId !== undefined &&
+          changes.vendor === undefined
+        ) {
+          const v = state.vendors.find((x) => x.id === changes.vendorId);
+          if (v) resolvedChanges.vendor = v.name;
+        }
+        const count = await repo.bulkUpdateTransactions(ids, resolvedChanges);
+        const idSet = new Set(ids);
+        const now = new Date().toISOString();
+        setState((s) => ({
+          ...s,
+          transactions: s.transactions.map((t) =>
+            idSet.has(t.id)
+              ? {
+                  ...t,
+                  ...(resolvedChanges.categoryId !== undefined && {
+                    categoryId: resolvedChanges.categoryId,
+                  }),
+                  ...(resolvedChanges.vendorId !== undefined && {
+                    vendorId: resolvedChanges.vendorId,
+                  }),
+                  ...(resolvedChanges.vendor !== undefined && {
+                    vendor: resolvedChanges.vendor,
+                  }),
+                  ...(resolvedChanges.accountId !== undefined && {
+                    accountId: resolvedChanges.accountId,
+                  }),
+                  ...(resolvedChanges.checked !== undefined && {
+                    checked: resolvedChanges.checked,
+                  }),
+                  updatedAt: now,
+                }
+              : t
+          ),
+        }));
+        return count;
+      } finally {
+        refreshLockRef.current = Math.max(0, refreshLockRef.current - 1);
+      }
+    };
+
   const deleteTransactionsByVendor: StoreContextValue["deleteTransactionsByVendor"] =
     async (vendorId) => {
       const count = await repo.deleteTransactionsByVendor(vendorId);
@@ -658,6 +740,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     updateTransaction,
     toggleCheck,
     deleteTransaction,
+    bulkDeleteTransactions,
+    bulkUpdateTransactions,
     deleteTransactionsByVendor,
     setBudget,
     deleteBudget,

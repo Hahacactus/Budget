@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -31,7 +32,7 @@ interface TransactionRowProps {
   onToggleSelect?: () => void;
 }
 
-export function TransactionRow({
+function TransactionRowImpl({
   transaction,
   category,
   account,
@@ -44,14 +45,23 @@ export function TransactionRow({
   onToggleSelect,
 }: TransactionRowProps) {
   const isIncome = transaction.kind === "income";
+  // In modalità selezione, click in qualunque punto della riga toggla la
+  // selezione — molto più veloce di mirare al checkbox a sinistra. I bottoni
+  // edit/delete e il checkbox stesso usano stopPropagation per non triggerare.
+  const rowClickHandler =
+    selectable && onToggleSelect ? onToggleSelect : undefined;
   return (
     <div
       className={cn(
         "group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors duration-200",
         "hover:bg-secondary/50",
         transaction.checked && "opacity-70",
-        selected && "bg-accent/40 ring-1 ring-primary/30"
+        selected && "bg-accent/40 ring-1 ring-primary/30",
+        rowClickHandler ? "cursor-pointer" : ""
       )}
+      onClick={rowClickHandler}
+      role={rowClickHandler ? "button" : undefined}
+      aria-pressed={selectable ? selected : undefined}
     >
       {/* Modalità bulk-select prevale sul toggle "verificato": una sola
           checkbox a sinistra, sennò sarebbero due adiacenti e confondenti. */}
@@ -60,6 +70,9 @@ export function TransactionRow({
           checked={selected}
           onCheckedChange={onToggleSelect}
           aria-label={`Seleziona movimento ${transaction.vendor || ""}`}
+          // Stop propagation: la riga ha già il click handler per selezionare.
+          // Senza stop, click sul checkbox triggerrebbe due volte (toggle off+on).
+          onClick={(e) => e.stopPropagation()}
         />
       ) : onToggle ? (
         <Checkbox
@@ -146,7 +159,12 @@ export function TransactionRow({
           {formatMoney(transaction.amount)}
         </p>
         {!compact && (onEdit || onDelete) ? (
-          <div className="mt-1 flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div
+            className="mt-1 flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
+            // Bottoni d'azione non devono propagare il click sulla riga
+            // (sennò modifica/elimina togglerebbe la selezione in selectMode).
+            onClick={(e) => e.stopPropagation()}
+          >
             {onEdit ? (
               <Button
                 variant="ghost"
@@ -175,3 +193,28 @@ export function TransactionRow({
     </div>
   );
 }
+
+// React.memo: con una lista di 1000+ righe, ogni keystroke nella search
+// rerendererebbe TUTTE le righe se non memo-izziamo. Il custom equality
+// confronta solo i campi che davvero cambiano l'output visivo (la transaction
+// stessa, l'id di category/account, e gli stati di selezione). Riduce
+// drasticamente il lag a parità di dataset.
+export const TransactionRow = React.memo(TransactionRowImpl, (prev, next) => {
+  return (
+    prev.transaction === next.transaction &&
+    prev.category?.id === next.category?.id &&
+    prev.category?.color === next.category?.color &&
+    prev.category?.name === next.category?.name &&
+    prev.account?.id === next.account?.id &&
+    prev.account?.color === next.account?.color &&
+    prev.account?.name === next.account?.name &&
+    prev.compact === next.compact &&
+    prev.selectable === next.selectable &&
+    prev.selected === next.selected &&
+    // Le funzioni callback NON sono confrontate: assumiamo che il chiamante
+    // le ridefinisca al render (vero) ma che il loro effetto sia sempre lo
+    // stesso per la stessa transaction.id. Memoizzarle nel parent sarebbe
+    // overkill per il caso d'uso.
+    true
+  );
+});

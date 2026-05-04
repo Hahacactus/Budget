@@ -67,6 +67,15 @@ function TransactionsPageInner() {
   const [open, setOpen] = React.useState(params.get("new") === "1");
   const [editing, setEditing] = React.useState<Transaction | null>(null);
   const [search, setSearch] = React.useState("");
+  // Debounced search: il filter (con tokenize + scoreItem fuzzy) costa ~50ms
+  // per ogni keystroke su 5k+ righe. Senza debounce, scrivere "esselunga"
+  // farebbe partire 9 filter in cascata mentre l'utente sta ancora typing.
+  // Aspetto 180ms di inattività prima di applicare la query al filtro.
+  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  React.useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(search), 180);
+    return () => clearTimeout(id);
+  }, [search]);
   const [kindFilter, setKindFilter] = React.useState<KindFilter>("all");
   // Categorie: gestiamo PADRI e FIGLIE come due Select separati così
   // l'utente può scegliere "tutti i figli del padre X" oppure "una figlia
@@ -211,7 +220,7 @@ function TransactionsPageInner() {
   // "esselunga"] senza buchi. scoreItem() applica fuzzy matching (Levenshtein
   // ratio) con AND tra token, OR tra campi.
   const filtered = React.useMemo(() => {
-    const tokens = tokenizeQuery(search);
+    const tokens = tokenizeQuery(debouncedSearch);
     const scored: Array<{ tx: Transaction; score: number }> = [];
     for (const t of store.transactions) {
       // Filtri "hard": account, kind, categoria, vendor, anno, mese, stato.
@@ -254,14 +263,15 @@ function TransactionsPageInner() {
     vendorFilter,
     yearFilter,
     monthFilter,
-    search,
+    debouncedSearch,
     statusFilter,
     buildFields,
   ]);
 
   // Quando c'è una ricerca testuale, mostriamo una lista piatta ordinata per
   // relevance (sennò il group-by-date romperebbe il sort). Senza ricerca,
-  // raggruppiamo per data come prima.
+  // raggruppiamo per data come prima. Usiamo `search` (non debounced) per la
+  // UI così il toggle è immediato; il filter applica `debouncedSearch`.
   const isSearching = search.trim().length > 0;
 
   const totals = React.useMemo(() => {
@@ -282,10 +292,69 @@ function TransactionsPageInner() {
       .length;
   }, [store.transactions, selectedAccountId]);
 
+  // ============================================================================
+  // PAGINAZIONE / LAZY-RENDER
+  // ============================================================================
+  // Per evitare che la pagina lagghi a 1000+ movimenti, NON renderizziamo tutta
+  // la lista filtrata in DOM. Mostriamo le prime PAGE_SIZE righe; un bottone
+  // "Mostra altri" + Intersection Observer alla base della lista carica le
+  // successive PAGE_SIZE in modo incrementale.
+  //
+  // I totali e i conteggi mostrati in alto restano calcolati su `filtered`
+  // INTERA (mille righe in addizione sono <1ms — il problema era il render DOM
+  // di mille TransactionRow, non l'aritmetica).
+  const PAGE_SIZE = 100;
+  const [displayLimit, setDisplayLimit] = React.useState<number>(PAGE_SIZE);
+
+  // Reset del limit quando cambiano filtri / scope / search:
+  // sennò se l'utente filtra una categoria con 5 movimenti dopo aver scrollato
+  // a 1000, il limit resta 1000 e bool sleep di calcolo inutile.
+  React.useEffect(() => {
+    setDisplayLimit(PAGE_SIZE);
+  }, [
+    selectedAccountId,
+    kindFilter,
+    categoryParentFilter,
+    categoryChildFilter,
+    vendorFilter,
+    yearFilter,
+    monthFilter,
+    statusFilter,
+    debouncedSearch,
+  ]);
+
+  // Auto-load via IntersectionObserver: quando la sentinel a fondo lista entra
+  // in viewport, incrementiamo il limit. Smooth scrolling senza bottoni.
+  const sentinelRef = React.useRef<HTMLDivElement | null>(null);
+  React.useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el) return;
+    if (displayLimit >= filtered.length) return; // già mostrato tutto
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setDisplayLimit((n) => Math.min(n + PAGE_SIZE, filtered.length));
+        }
+      },
+      { rootMargin: "400px" } // pre-carica 400px prima del bottom per scroll fluido
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [displayLimit, filtered.length]);
+
+  // Slice lazy-rendered: solo le prime `displayLimit` righe vanno in DOM.
+  // memoizzata per non re-allocare ad ogni render anche se filtered è la stessa.
+  const visible = React.useMemo(
+    () => filtered.slice(0, displayLimit),
+    [filtered, displayLimit]
+  );
+
   const grouped = React.useMemo(() => {
     if (isSearching) return [] as Array<[string, Transaction[]]>; // lista piatta in modalità ricerca
     const map = new Map<string, Transaction[]>();
-    for (const t of filtered) {
+    // Group SOLO le righe lazy-visibili — sennò la Map sarebbe costruita per
+    // 10k righe ad ogni render, anche se ne mostriamo 100.
+    for (const t of visible) {
       const arr = map.get(t.date) ?? [];
       arr.push(t);
       map.set(t.date, arr);
@@ -293,7 +362,7 @@ function TransactionsPageInner() {
     return Array.from(map.entries()).sort((a, b) =>
       a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0
     );
-  }, [filtered, isSearching]);
+  }, [visible, isSearching]);
 
   const handleSubmit = async (values: any) => {
     try {
@@ -320,17 +389,18 @@ function TransactionsPageInner() {
       )
     )
       return;
-    let okCount = 0;
-    for (const id of ids) {
-      try {
-        await store.deleteTransaction(id);
-        okCount++;
-      } catch {
-        // continue, conteggiamo solo i successi
-      }
+    try {
+      // Una sola query (chunked a 500 internamente) invece di N round-trip.
+      // Su 1000+ movimenti la differenza è ~30s vs ~1s.
+      const removed = await store.bulkDeleteTransactions(ids);
+      clearSelection();
+      toast.success(`${removed} movimenti eliminati`);
+    } catch (e) {
+      toast.error(
+        "Eliminazione bulk fallita",
+        String((e as Error)?.message ?? e)
+      );
     }
-    clearSelection();
-    toast.success(`${okCount} movimenti eliminati`);
   };
 
   const handleBulkEdit = async (changes: {
@@ -341,30 +411,19 @@ function TransactionsPageInner() {
   }) => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
-    let okCount = 0;
-    for (const id of ids) {
-      const tx = store.transactions.find((t) => t.id === id);
-      if (!tx) continue;
-      try {
-        await store.updateTransaction({
-          ...tx,
-          categoryId:
-            changes.categoryId !== undefined ? changes.categoryId : tx.categoryId,
-          vendorId:
-            changes.vendorId !== undefined ? changes.vendorId : tx.vendorId,
-          accountId:
-            changes.accountId !== undefined ? changes.accountId : tx.accountId,
-          checked:
-            changes.checked !== undefined ? changes.checked : tx.checked,
-        });
-        okCount++;
-      } catch {
-        // ignore singolo fallimento
-      }
+    try {
+      // bulkUpdateTransactions: una singola UPDATE WHERE id IN (...) invece
+      // di N PATCH separati. Auto-denormalizza vendor name dal vendorId.
+      const count = await store.bulkUpdateTransactions(ids, changes);
+      clearSelection();
+      setBulkEditOpen(false);
+      toast.success(`${count} movimenti aggiornati`);
+    } catch (e) {
+      toast.error(
+        "Modifica bulk fallita",
+        String((e as Error)?.message ?? e)
+      );
     }
-    clearSelection();
-    setBulkEditOpen(false);
-    toast.success(`${okCount} movimenti aggiornati`);
   };
 
   return (
@@ -720,8 +779,11 @@ function TransactionsPageInner() {
               <div className="px-3 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
                 Ordinati per somiglianza alla ricerca · {filtered.length}{" "}
                 risultati
+                {displayLimit < filtered.length ? (
+                  <span> · mostrati i primi {visible.length}</span>
+                ) : null}
               </div>
-              {filtered.map((t) => (
+              {visible.map((t) => (
                 <TransactionRow
                   key={t.id}
                   transaction={t}
@@ -747,6 +809,12 @@ function TransactionsPageInner() {
                   }}
                 />
               ))}
+              <LoadMoreSentinel
+                ref={sentinelRef}
+                shown={visible.length}
+                total={filtered.length}
+                onLoadAll={() => setDisplayLimit(filtered.length)}
+              />
             </div>
           ) : (
             // ====== Modalità STANDARD: raggruppato per data ======
@@ -795,6 +863,12 @@ function TransactionsPageInner() {
                   ))}
                 </div>
               ))}
+              <LoadMoreSentinel
+                ref={sentinelRef}
+                shown={visible.length}
+                total={filtered.length}
+                onLoadAll={() => setDisplayLimit(filtered.length)}
+              />
             </div>
           )}
         </CardContent>
@@ -1119,3 +1193,39 @@ function BulkEditDialog({
     </Dialog>
   );
 }
+
+// =============================================================================
+// LoadMoreSentinel — div invisibile in fondo alla lista che funge da "trigger"
+// per l'IntersectionObserver del genitore. Quando entra in viewport, il
+// genitore aumenta `displayLimit`. Mostra anche uno stato "X di Y caricati"
+// + bottone "Mostra tutto" per chi vuole vedere tutto subito (es. ricerca).
+// =============================================================================
+const LoadMoreSentinel = React.forwardRef<
+  HTMLDivElement,
+  { shown: number; total: number; onLoadAll: () => void }
+>(function LoadMoreSentinel({ shown, total, onLoadAll }, ref) {
+  if (shown >= total) {
+    return (
+      <div className="px-3 py-3 text-center text-[11px] text-muted-foreground">
+        Fine elenco · {total} {total === 1 ? "movimento" : "movimenti"}
+      </div>
+    );
+  }
+  return (
+    <div
+      ref={ref}
+      className="flex flex-col items-center gap-2 px-3 py-4 text-xs text-muted-foreground"
+    >
+      <span>
+        Caricati {shown} di {total}. Continua a scorrere per vedere altri…
+      </span>
+      <button
+        type="button"
+        onClick={onLoadAll}
+        className="rounded-lg border border-input bg-card px-3 py-1.5 hover:bg-secondary transition-colors"
+      >
+        Mostra tutti i {total}
+      </button>
+    </div>
+  );
+});

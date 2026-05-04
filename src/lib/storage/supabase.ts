@@ -535,6 +535,79 @@ export class SupabaseRepository implements Repository {
     if (error) throw error;
   }
 
+  async bulkDeleteTransactions(ids: string[]) {
+    if (!ids.length) return 0;
+    const c = sb();
+    // Chunk a 500: DELETE WHERE id IN (...) sopra ~1000 elementi può
+    // saturare il payload PostgREST o il URL-length se finisce in querystring.
+    // 500 è un compromesso safe (postgres tollera molto di più, è il transport
+    // HTTP che si lamenta per primo).
+    const CHUNK = 500;
+    let total = 0;
+    for (let i = 0; i < ids.length; i += CHUNK) {
+      const slice = ids.slice(i, i + CHUNK);
+      const { error, count } = await c
+        .from("transactions")
+        .delete({ count: "exact" })
+        .in("id", slice);
+      if (error) {
+        console.error("[supabase] bulkDeleteTransactions failed", {
+          error,
+          chunkStart: i,
+          chunkSize: slice.length,
+        });
+        throw enrichSupabaseError(error, "transactions");
+      }
+      total += count ?? 0;
+    }
+    return total;
+  }
+
+  async bulkUpdateTransactions(
+    ids: string[],
+    changes: {
+      categoryId?: string | null;
+      vendorId?: string;
+      vendor?: string;
+      accountId?: string;
+      checked?: boolean;
+    }
+  ) {
+    if (!ids.length) return 0;
+    const c = sb();
+    // Costruisco il payload UPDATE solo coi campi effettivamente specificati.
+    // Snake-case per le colonne DB. updated_at viene aggiornato sempre.
+    const payload: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+    if (changes.categoryId !== undefined) payload.category_id = changes.categoryId;
+    if (changes.vendorId !== undefined) payload.vendor_id = changes.vendorId;
+    if (changes.vendor !== undefined) payload.vendor = changes.vendor;
+    if (changes.accountId !== undefined) payload.account_id = changes.accountId;
+    if (changes.checked !== undefined) payload.checked = changes.checked;
+    if (Object.keys(payload).length === 1) return 0; // solo updated_at = no-op
+
+    const CHUNK = 500;
+    let total = 0;
+    for (let i = 0; i < ids.length; i += CHUNK) {
+      const slice = ids.slice(i, i + CHUNK);
+      const { error, count } = await c
+        .from("transactions")
+        .update(payload, { count: "exact" })
+        .in("id", slice);
+      if (error) {
+        console.error("[supabase] bulkUpdateTransactions failed", {
+          error,
+          chunkStart: i,
+          chunkSize: slice.length,
+        });
+        throw enrichSupabaseError(error, "transactions");
+      }
+      total += count ?? 0;
+    }
+    return total;
+  }
+
   async deleteTransactionsByVendor(vendorId: string) {
     const c = sb();
     // Conta prima per restituire il numero — comodo per il toast.

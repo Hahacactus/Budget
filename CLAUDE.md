@@ -235,22 +235,59 @@ Metodi del `Repository`:
 - budgets: `upsertBudget`, `deleteBudget`
 - misc: `load()`, `clearAll()`, `isRemote: boolean`
 
-### Bulk insert atomico (import file grandi)
-`bulkInsertTransactions` esiste apposta per evitare il pattern
-"N awaits in sequenza" che su file di centinaia di righe causava:
+### Bulk insert/delete/update atomici (10k+ movimenti supportati)
+`bulkInsertTransactions` / `bulkDeleteTransactions` / `bulkUpdateTransactions`
+esistono per evitare il pattern "N awaits in sequenza" che su file di
+centinaia di righe causava:
 - duplicati (se una tab perdeva il focus e ricaricava nel mezzo)
 - perdite (state stale che sovrascriveva il nuovo)
 - rate-limit Supabase
+- lentezza enorme (1000 righe × 50ms/round-trip = 50s)
 
 Implementazione:
-- LocalRepository: dedup interno su id, single write.
-- SupabaseRepository: chunk di 200 righe per evitare timeout su payload
-  grandi. Tutti gli insert ricevono `user_id`.
+- LocalRepository: dedup/filtro interno su id, single write per operazione.
+- SupabaseRepository:
+  - insert: chunk di **200** righe (limite payload PostgREST + return rows)
+  - delete: chunk di **500** id (`DELETE … WHERE id IN (…)`)
+  - update: chunk di **500** id (`UPDATE … SET … WHERE id IN (…)`)
+  - tutti gli insert ricevono `user_id`. update auto-denormalizza `vendor`
+    name dal `vendorId` se cambia solo il vendor.
 
-Lo `store.bulkAddTransactions` aggiunge:
-- **lock `refreshLockRef`** sul refresh-on-focus durante l'import (sennò
-  un focus a metà import ricaricherebbe lo state e rompe l'invariant)
+Lo `store.bulkAddTransactions/bulkDeleteTransactions/bulkUpdateTransactions`
+aggiungono:
+- **lock `refreshLockRef`** sul refresh-on-focus durante l'operazione (sennò
+  un focus a metà ricaricherebbe lo state e rompe l'invariant)
 - reload completo dello state alla fine in remote mode (DB = source of truth).
+
+### Lag-free a 10k+ movimenti — la pagina movimenti
+Tre tecniche combinate per evitare lag su dataset grandi:
+
+1. **Lazy render con `displayLimit` (PAGE_SIZE=100)**: `transactions/page.tsx`
+   non renderizza tutto `filtered` ma solo le prime N righe. Un
+   IntersectionObserver alla base della lista incrementa il limit di
+   100 alla volta quando l'utente scrolla. Bottone "Mostra tutti i N"
+   per chi vuole vedere tutto subito (es. ricerca).
+2. **`React.memo` su `TransactionRow`** con custom equality che confronta
+   solo i campi visibili (transaction, category id/color/name, account
+   id/color/name, selected). Senza memo ogni keystroke nella search
+   re-renderebbe tutte le righe in DOM.
+3. **Debounce 180ms sulla search**: il `useMemo` del filter non parte ad
+   ogni keystroke ma quando l'utente smette di typing per 180ms.
+
+Indici DB rilevanti (vedi `supabase_multi_tenant.sql` + migrazione
+`tx_perf_indexes_for_10k`):
+- `transactions(user_id)` — RLS lookup
+- `transactions(user_id, date desc)` — query principale "tutti i miei
+  movimenti per data"
+- `transactions(account_id)` — filtro scope conto
+- `transactions(vendor_id)` — filtro vendor + bulk-delete-by-vendor
+- `transactions(category_id)` — filtro categoria
+- `budgets(user_id, month_key, period)` — query principale pagina budget
+
+**Misurazione**: la pipeline pura JS (filter+sort+slice) su 10k righe è
+sotto i 5ms anche nel worst-case (tutti i filter "all", sort completo).
+Il problema era il render DOM di 1000+ righe — ora limited a 100 al
+primo paint.
 
 ---
 

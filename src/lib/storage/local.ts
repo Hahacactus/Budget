@@ -315,6 +315,49 @@ export class LocalRepository implements Repository {
     write(s);
   }
 
+  async bulkDeleteTransactions(ids: string[]) {
+    if (!ids.length) return 0;
+    const s = read();
+    const idSet = new Set(ids);
+    const before = s.transactions.length;
+    s.transactions = s.transactions.filter((t) => !idSet.has(t.id));
+    const removed = before - s.transactions.length;
+    write(s);
+    return removed;
+  }
+
+  async bulkUpdateTransactions(
+    ids: string[],
+    changes: {
+      categoryId?: string | null;
+      vendorId?: string;
+      vendor?: string;
+      accountId?: string;
+      checked?: boolean;
+    }
+  ) {
+    if (!ids.length) return 0;
+    const s = read();
+    const idSet = new Set(ids);
+    const now = new Date().toISOString();
+    let count = 0;
+    s.transactions = s.transactions.map((t) => {
+      if (!idSet.has(t.id)) return t;
+      count++;
+      return {
+        ...t,
+        ...(changes.categoryId !== undefined && { categoryId: changes.categoryId }),
+        ...(changes.vendorId !== undefined && { vendorId: changes.vendorId }),
+        ...(changes.vendor !== undefined && { vendor: changes.vendor }),
+        ...(changes.accountId !== undefined && { accountId: changes.accountId }),
+        ...(changes.checked !== undefined && { checked: changes.checked }),
+        updatedAt: now,
+      };
+    });
+    write(s);
+    return count;
+  }
+
   async deleteTransactionsByVendor(vendorId: string) {
     const s = read();
     const before = s.transactions.length;

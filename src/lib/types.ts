@@ -105,6 +105,25 @@ export interface Repository {
    *  riduce drasticamente il rischio di rate-limit. Restituisce il numero di
    *  righe effettivamente inserite (i duplicati per id vengono skippati). */
   bulkInsertTransactions(items: Transaction[]): Promise<Transaction[]>;
+  /** Bulk delete: una singola query DELETE WHERE id IN (...) (chunk 500 su
+   *  Supabase per stare entro i limiti di payload PostgREST). Evita gli N
+   *  round-trip che a 1000+ righe esaurivano timeout/rate-limit. */
+  bulkDeleteTransactions(ids: string[]): Promise<number>;
+  /** Bulk update di un sottoinsieme di campi (categoria, vendor, conto,
+   *  checked) su N transactions. Una singola UPDATE WHERE id IN (...) per
+   *  ogni valore univoco — copre il 99% dei casi di "modifica in blocco"
+   *  senza fare N PATCH separati. Restituisce quante righe sono state
+   *  toccate. Le tx restanti nello state vanno ricaricate dal repo. */
+  bulkUpdateTransactions(
+    ids: string[],
+    changes: {
+      categoryId?: string | null;
+      vendorId?: string;
+      vendor?: string;
+      accountId?: string;
+      checked?: boolean;
+    }
+  ): Promise<number>;
   deleteTransaction(id: string): Promise<void>;
   /** Elimina tutti i movimenti collegati al fornitore. Usato per la pulizia
    *  del catch-all "Sconosciuto" o di un fornitore prima di eliminarlo. */
