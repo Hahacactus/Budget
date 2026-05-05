@@ -473,13 +473,37 @@ Su Vercel: setta le stesse env nelle Settings → Environment Variables.
 
 ## 14. Storia delle migrazioni schema
 
-| Versione | File SQL | Cosa cambia |
+| Versione | File / Nome migrazione | Cosa cambia |
 |---|---|---|
 | v1 | (nessuno, schema iniziale) | Tabelle base accounts/categories/transactions/budgets |
 | v2 | `supabase_subcategories.sql` | Aggiunge `parent_id` su categories |
 | v3 | `supabase_schema_v2.sql` | Multi-conto + vendor entity + budget complessivo + budget periods |
-| v3.1 | `supabase_fix_rls.sql` | Patch RLS open per authenticated |
-| **v4** | **`supabase_multi_tenant.sql`** | **user_id NOT NULL su tutte le tabelle + RLS strict per-utente** |
+| v3.1 | `supabase_fix_rls.sql` | Patch RLS open per authenticated (LEGACY: lascia residui anon) |
+| **v4** | **`supabase_multi_tenant.sql`** | **user_id NOT NULL su tutte le tabelle + RLS strict per-utente. Drop di TUTTE le policy anon residue** |
+| v4.1 | `drop_anon_policies_v4_fix` (apply_migration) | Hot-fix applicato live: drop di policy "anon read/write" residue che scavalcavano le strict |
+| **v4.2** | **`tx_perf_indexes_for_10k`** (apply_migration) | **Indici performance per 10k+ movimenti: idx_tx_account, idx_tx_vendor, composito idx_tx_user_date, idx_bg_user_period** |
 
 Per uno stato pulito da zero: lancia v3 + v4 in ordine. Sono entrambi
-idempotenti e safe insieme.
+idempotenti e safe insieme. La v4.1 è inclusa nel v4 aggiornato. La v4.2
+è solo performance — opzionale ma raccomandata per utenti con >1000 mov.
+
+---
+
+## 15. Tooling Ruflo / MCP — note operative
+
+Quando lavori con Claude Code su questo progetto via Ruflo, sono spesso
+disponibili questi MCP:
+
+- **Supabase MCP** (`mcp__…__execute_sql`, `apply_migration`,
+  `list_projects`, `list_tables`, `get_advisors`): per ispezionare e
+  modificare il DB live. Utile per: vedere policy attive, contare righe
+  per utente, applicare hotfix RLS senza rideploy. **Attenzione a non
+  pompare dati di test in produzione**: chiedi sempre prima di
+  inserire/cancellare migliaia di righe.
+- **Vercel MCP**: per controllare lo stato dei deploy e i runtime log.
+- **Ruflo orchestration**: per parallelizzare task indipendenti
+  (es. analisi migrazione + scrittura test in parallelo).
+
+Convenzione: ogni hotfix DDL applicato via `apply_migration` deve essere
+**replicato** anche nel file SQL versionato (`supabase_multi_tenant.sql`
+o nuovo file v5+) così chi deploya da zero ottiene lo stesso risultato.
