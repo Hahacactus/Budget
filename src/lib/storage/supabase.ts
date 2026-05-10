@@ -257,11 +257,20 @@ export class SupabaseRepository implements Repository {
     // Le RLS filtrano già per user_id = auth.uid(), quindi le SELECT non
     // hanno bisogno di un .eq("user_id", ...) esplicito. Il join client
     // userebbe il token JWT della sessione corrente.
+    //
+    // NOTA cap movimenti: PostgREST (Supabase) ha un default `db-max-rows`
+    // di 1000 righe per SELECT. Senza pagination esplicita, la query
+    // .from("transactions").select("*") restituiva al massimo 1000 righe
+    // (le più recenti per date desc), facendo "sparire" agli occhi
+    // dell'utente i movimenti più vecchi anche se in DB c'erano. I dati
+    // non venivano cancellati: semplicemente non venivano caricati.
+    // loadAllTransactionsPaginated() risolve facendo round-trip multipli
+    // di 1000 righe ciascuno, fino a un cap di MAX_TRANSACTIONS_LOAD = 10000.
     const [accs, cats, vens, txs, bds] = await Promise.all([
       c.from("accounts").select("*").order("created_at"),
       c.from("categories").select("*").order("name"),
       c.from("vendors").select("*").order("name"),
-      c.from("transactions").select("*").order("date", { ascending: false }),
+      this.loadAllTransactionsPaginated(),
       c.from("budgets").select("*"),
     ]);
     if (accs.error) throw accs.error;
@@ -325,6 +334,53 @@ export class SupabaseRepository implements Repository {
       transactions: (txs.data ?? []).map(fromTxRow),
       budgets: (bds.data ?? []).map(fromBudgetRow),
     };
+  }
+
+  /** Carica TUTTE le transactions usando pagination .range() per superare
+   *  il default `db-max-rows = 1000` del PostgREST di Supabase. Senza questo
+   *  loop la singola .select() ne restituiva al massimo 1000 (le più recenti
+   *  per date desc), creando l'illusione che i movimenti più vecchi fossero
+   *  stati eliminati.
+   *
+   *  Cap massimo MAX_TRANSACTIONS_LOAD = 10000 per proteggere il client da
+   *  DB enormi (oltre 10k movimenti la pagina lista lavora comunque in lazy
+   *  render — vedi `transactions/page.tsx`). Il cap è side-client only:
+   *  in DB possono coesistere più movimenti, ma non saranno renderizzati
+   *  finché non si alza il cap.
+   *
+   *  Pagination stabile: ordinamento principale per date desc, tie-breaker
+   *  su created_at desc, secondo tie-breaker su id asc. Senza tie-breaker
+   *  due righe equi-data potrebbero finire spalmate su due pagine diverse
+   *  (duplicati) o saltarne una (perdita).
+   *
+   *  Restituisce la stessa shape `{ data, error }` di una query Supabase
+   *  così il chiamante può usare lo stesso pattern del Promise.all. */
+  private async loadAllTransactionsPaginated(): Promise<{
+    data: any[] | null;
+    error: { message?: string; code?: string } | null;
+  }> {
+    const PAGE_SIZE = 1000;
+    const MAX_TRANSACTIONS_LOAD = 10000;
+    const c = sb();
+    const all: any[] = [];
+    for (let from = 0; from < MAX_TRANSACTIONS_LOAD; from += PAGE_SIZE) {
+      const to = Math.min(from + PAGE_SIZE - 1, MAX_TRANSACTIONS_LOAD - 1);
+      const { data, error } = await c
+        .from("transactions")
+        .select("*")
+        .order("date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(from, to);
+      if (error) return { data: null, error };
+      if (!data || data.length === 0) break;
+      all.push(...data);
+      // Se la pagina è "corta" (meno di PAGE_SIZE righe ricevute), abbiamo
+      // raggiunto la fine del dataset: usciamo subito senza un'ultima
+      // round-trip vuota.
+      if (data.length < to - from + 1) break;
+    }
+    return { data: all, error: null };
   }
 
   /** Crea SOLO il vendor di sistema "Sconosciuto" per l'utente corrente.

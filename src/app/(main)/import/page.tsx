@@ -13,6 +13,9 @@ import {
   Wand2,
   ArrowRight,
   Apple,
+  ChevronUp,
+  ChevronDown,
+  Trash2,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,6 +35,7 @@ import {
   parseStrictFile,
   validateStrictRows,
   applyRowSuggestion,
+  applyManualOverride,
   downloadTemplate,
   REQUIRED_HEADERS,
   OPTIONAL_HEADERS,
@@ -76,6 +80,58 @@ export default function ImportPage() {
   const [pendingCorrections, setPendingCorrections] = React.useState<
     PendingCorrection[] | null
   >(null);
+
+  // Navigazione errori: cursor è l'indice (0-based) nella lista di rowIndex
+  // che hanno errori. -1 = nessuna posizione attiva (badge non ancora cliccato).
+  // Il primo click sul badge "X errori" porta al primo errore (cursor=0).
+  // Le frecce ↑/↓ scorrono prev/next clampando agli estremi.
+  const [errorCursor, setErrorCursor] = React.useState<number>(-1);
+  // Ref-map: rowIndex → <tr> DOM. Popolato dal callback ref nella tabella.
+  // Usato da goToError per scrollIntoView con highlight temporaneo.
+  const rowRefs = React.useRef<Map<number, HTMLTableRowElement>>(new Map());
+
+  // Lista degli rowIndex degli errori, in ordine di apparizione (top→bottom).
+  // Riderivata via useMemo: cambia solo se cambia validatedRows.
+  const errorRowIndexes = React.useMemo<number[]>(
+    () =>
+      (validatedRows ?? [])
+        .filter((r) => r.errors.length > 0)
+        .map((r) => r.rowIndex),
+    [validatedRows]
+  );
+
+  // Reset cursor quando ricarichi un nuovo file o cambi lo stato delle righe.
+  React.useEffect(() => {
+    setErrorCursor(-1);
+  }, [validatedRows]);
+
+  // Naviga all'errore con indice `idx` nella lista degli errori. Clamp agli
+  // estremi, scrollIntoView smooth + highlight ring per ~1.5s così l'utente
+  // riconosce subito quale riga ha il fuoco.
+  const goToError = React.useCallback(
+    (idx: number) => {
+      if (errorRowIndexes.length === 0) return;
+      const clamped = Math.max(
+        0,
+        Math.min(errorRowIndexes.length - 1, idx)
+      );
+      setErrorCursor(clamped);
+      const targetRowIndex = errorRowIndexes[clamped];
+      const el = rowRefs.current.get(targetRowIndex);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        // Highlight temporaneo: aggiungo classi tailwind per ring colorato e
+        // le rimuovo dopo 1.6s. Niente CSS animation per non sporcare le
+        // utility classes globali — un set/clear basta.
+        const ringClasses = ["ring-2", "ring-warn", "ring-offset-2", "ring-offset-background"] as const;
+        for (const cls of ringClasses) el.classList.add(cls);
+        window.setTimeout(() => {
+          for (const cls of ringClasses) el.classList.remove(cls);
+        }, 1600);
+      }
+    },
+    [errorRowIndexes]
+  );
 
   const onPickFile = async (file: File) => {
     // Apple Numbers (.numbers) non è leggibile in browser senza convertitori
@@ -192,30 +248,56 @@ export default function ImportPage() {
     setPendingCorrections(proposals);
   };
 
-  // Conferma bulk: applica le correzioni in pendingCorrections e chiude modale.
+  // Modifica il target di una correzione (Select editabile in modale): l'utente
+  // scavalca il suggerimento automatico con un'altra entità esistente.
+  const updateCorrectionTarget = (i: number, newTo: string) => {
+    setPendingCorrections((prev) => {
+      if (!prev) return prev;
+      const next = prev.slice();
+      next[i] = { ...next[i], to: newTo };
+      return next;
+    });
+  };
+
+  // Rimuove una correzione dalla lista pending: la riga corrispondente non
+  // verrà toccata e resterà in errore — l'utente la sistemerà a mano in
+  // tabella oppure la salterà importando solo le valide.
+  const removeCorrection = (i: number) => {
+    setPendingCorrections((prev) =>
+      prev ? prev.filter((_, idx) => idx !== i) : prev
+    );
+  };
+
+  // Conferma bulk: applica le correzioni (eventualmente modificate dall'utente)
+  // e chiude la modale. Usa applyManualOverride così rispetta il target finale
+  // scelto dall'utente, non quello originariamente suggerito.
   const handleConfirmAll = () => {
     if (!pendingCorrections || !validatedRows) return;
+    if (pendingCorrections.length === 0) {
+      setPendingCorrections(null);
+      toast.info("Nessuna correzione da applicare");
+      return;
+    }
     const next = validatedRows.slice();
     let applied = 0;
-    // Raggruppo le correzioni per riga (ogni applyRowSuggestion può
-    // ricalcolare gli altri suggerimenti). Itero più volte se necessario.
-    const rowsToFix = new Set(pendingCorrections.map((p) => p.rowIndex));
-    for (const rowIndex of rowsToFix) {
+    // Raggruppo le correzioni per riga (ogni applyManualOverride rivalida
+    // l'intera riga, quindi vanno applicate in sequenza sulla stessa riga).
+    const byRow = new Map<number, PendingCorrection[]>();
+    for (const p of pendingCorrections) {
+      const list = byRow.get(p.rowIndex) ?? [];
+      list.push(p);
+      byRow.set(p.rowIndex, list);
+    }
+    for (const [rowIndex, fixes] of byRow) {
       const idx = next.findIndex((r) => r.rowIndex === rowIndex);
       if (idx < 0) continue;
       let cur = next[idx];
-      // Per ogni correzione confermata su questa riga, applico in sequenza.
-      const myFixes = pendingCorrections.filter(
-        (p) => p.rowIndex === rowIndex
-      );
-      for (const fix of myFixes) {
-        if (cur.suggestions[fix.field]?.to === fix.to) {
-          cur = applyRowSuggestion(cur, fix.field, {
-            rows: [cur],
-            ...validateOpts,
-          });
-          applied++;
-        }
+      for (const fix of fixes) {
+        cur = applyManualOverride(cur, fix.field, fix.to, {
+          rows: [cur],
+          ...validateOpts,
+        });
+        applied++;
       }
       next[idx] = cur;
     }
@@ -464,10 +546,60 @@ export default function ImportPage() {
                   {validCount} valide
                 </Badge>
                 {errorCount > 0 ? (
-                  <Badge variant="expense" className="gap-1.5">
-                    <AlertCircle className="h-3 w-3" />
-                    {errorCount} con errori
-                  </Badge>
+                  <div className="flex items-center gap-1">
+                    {/* Badge cliccabile: porta al primo errore se cursor è -1,
+                        altrimenti riporta all'errore corrente (utile dopo aver
+                        scrollato altrove a mano). */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        goToError(errorCursor < 0 ? 0 : errorCursor)
+                      }
+                      title="Vai al primo errore (clicca per navigare)"
+                      className="rounded-full focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1"
+                    >
+                      <Badge
+                        variant="expense"
+                        className="gap-1.5 cursor-pointer hover:opacity-90"
+                      >
+                        <AlertCircle className="h-3 w-3" />
+                        {errorCount} con errori
+                      </Badge>
+                    </button>
+                    {/* Freccia su: errore precedente. */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        goToError((errorCursor < 0 ? 0 : errorCursor) - 1)
+                      }
+                      disabled={errorCursor <= 0}
+                      title="Errore precedente"
+                      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border/60 text-muted-foreground hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    </button>
+                    {/* Freccia giù: errore successivo. Se cursor è -1, il
+                        primo click porta al primo (idx 0). */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        goToError((errorCursor < 0 ? -1 : errorCursor) + 1)
+                      }
+                      disabled={
+                        errorCursor >= 0 &&
+                        errorCursor >= errorRowIndexes.length - 1
+                      }
+                      title="Errore successivo"
+                      className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border/60 text-muted-foreground hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    </button>
+                    {errorCursor >= 0 ? (
+                      <span className="text-xs text-muted-foreground font-numeric tabular-nums">
+                        {errorCursor + 1} / {errorRowIndexes.length}
+                      </span>
+                    ) : null}
+                  </div>
                 ) : null}
                 {correctableCount > 0 ? (
                   <Badge variant="warn" className="gap-1.5">
@@ -540,7 +672,13 @@ export default function ImportPage() {
                       return (
                         <tr
                           key={r.rowIndex}
-                          className={`border-t border-border/60 ${ok ? "" : "bg-expense-soft/30"}`}
+                          ref={(el) => {
+                            // Memorizzo il <tr> nella ref-map così goToError
+                            // può chiamare scrollIntoView. Pulizia su unmount.
+                            if (el) rowRefs.current.set(r.rowIndex, el);
+                            else rowRefs.current.delete(r.rowIndex);
+                          }}
+                          className={`border-t border-border/60 transition-shadow ${ok ? "" : "bg-expense-soft/30"}`}
                         >
                           <td className="px-3 py-2 text-right text-xs text-muted-foreground font-numeric">
                             {r.rowIndex + 1}
@@ -713,28 +851,85 @@ export default function ImportPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-[50vh] overflow-y-auto rounded-xl border border-border/60 divide-y divide-border/40">
-            {pendingCorrections?.map((p, i) => (
-              <div
-                key={`${p.rowIndex}-${p.field}-${i}`}
-                className="grid grid-cols-12 gap-2 items-center px-3 py-2 text-sm"
-              >
-                <span className="col-span-2 text-xs text-muted-foreground font-numeric">
-                  riga {p.rowIndex + 1}
-                </span>
-                <span className="col-span-2 text-xs text-muted-foreground">
-                  {p.field}
-                </span>
-                <span className="col-span-4 text-xs text-expense line-through truncate">
-                  {p.from || "—"}
-                </span>
-                <span className="col-span-1 flex justify-center">
-                  <ArrowRight className="h-3 w-3 text-muted-foreground" />
-                </span>
-                <span className="col-span-3 text-xs font-semibold text-income truncate">
-                  {p.to}
-                </span>
+            {pendingCorrections?.length === 0 ? (
+              <div className="px-4 py-6 text-center text-sm text-muted-foreground">
+                Hai rimosso tutte le correzioni. Clicca Annulla per tornare
+                indietro o lascia vuoto e Conferma per non applicare nulla.
               </div>
-            ))}
+            ) : null}
+            {pendingCorrections?.map((p, i) => {
+              // Trovo la riga di riferimento per filtrare le categorie per kind
+              // (se la riga è "expense", non mostro categorie "income").
+              const refRow = validatedRows?.find(
+                (r) => r.rowIndex === p.rowIndex
+              );
+              // Costruisco la lista di target validi per il campo: nomi delle
+              // entità che esistono già nel DB. Se sono Categorie e la riga
+              // ha un kind definito, filtro per coerenza Entrata/Uscita.
+              const targets: string[] =
+                p.field === "Conto"
+                  ? store.accounts.map((a) => a.name)
+                  : p.field === "Categoria"
+                    ? store.categories
+                        .filter(
+                          (c) => !refRow?.kind || c.kind === refRow.kind
+                        )
+                        .map((c) => c.name)
+                    : store.vendors.map((v) => v.name);
+              // Garantisco che il valore corrente sia presente nelle opzioni
+              // (anche se l'utente l'ha modificato a mano e il target non è
+              // più valido). Sennò la <select> sembra "vuota" ma sotto avrebbe
+              // un valore implicito che non riflette la UI.
+              const opts = targets.includes(p.to)
+                ? targets
+                : [p.to, ...targets];
+              return (
+                <div
+                  key={`${p.rowIndex}-${p.field}-${i}`}
+                  className="grid grid-cols-12 gap-2 items-center px-3 py-2 text-sm"
+                >
+                  <span className="col-span-2 text-xs text-muted-foreground font-numeric">
+                    riga {p.rowIndex + 1}
+                  </span>
+                  <span className="col-span-2 text-xs text-muted-foreground">
+                    {p.field}
+                  </span>
+                  <span className="col-span-3 text-xs text-expense line-through truncate">
+                    {p.from || "—"}
+                  </span>
+                  <span className="col-span-1 flex justify-center">
+                    <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                  </span>
+                  {/* Select editabile: l'utente sostituisce il target proposto
+                      con un'altra entità esistente. Modifica solo questa entry,
+                      le altre restano com'erano. */}
+                  <select
+                    value={p.to}
+                    onChange={(e) => updateCorrectionTarget(i, e.target.value)}
+                    aria-label={`Modifica target ${p.field} riga ${p.rowIndex + 1}`}
+                    className="col-span-3 h-8 rounded-md border border-border/60 bg-background px-2 text-xs font-semibold text-income focus:outline-none focus:ring-2 focus:ring-ring"
+                  >
+                    {opts.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                  {/* Elimina questa correzione: la riga corrispondente non
+                      verrà toccata. L'utente può poi aggiustarla a mano nella
+                      tabella o saltarla importando solo le valide. */}
+                  <button
+                    type="button"
+                    onClick={() => removeCorrection(i)}
+                    aria-label={`Elimina correzione riga ${p.rowIndex + 1}`}
+                    title="Salta questa correzione"
+                    className="col-span-1 inline-flex h-8 w-8 items-center justify-center rounded-md border border-border/60 text-muted-foreground hover:text-expense hover:bg-expense-soft/50 transition-colors"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              );
+            })}
           </div>
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
             <Button
@@ -743,7 +938,10 @@ export default function ImportPage() {
             >
               Annulla
             </Button>
-            <Button onClick={handleConfirmAll}>
+            <Button
+              onClick={handleConfirmAll}
+              disabled={(pendingCorrections?.length ?? 0) === 0}
+            >
               <CheckCircle2 className="h-4 w-4" />
               Conferma {pendingCorrections?.length ?? 0} correzioni
             </Button>

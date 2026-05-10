@@ -358,6 +358,43 @@ export function applyRowSuggestion(
   });
 }
 
+/** Override manuale di un campo della riga: l'utente sceglie un target
+ *  diverso da quello suggerito (es. preferisce "Coop" invece del proposto
+ *  "Conad" per la voce "Coopp"). Imposta `raw[field] = targetName` e
+ *  rivalida l'intera riga. Se `targetName` è il nome di un account/cat/
+ *  vendor esistente, l'errore viene risolto automaticamente. Se non
+ *  esiste, la riga rimane in errore (e mostrerà eventualmente un nuovo
+ *  suggerimento di fuzzy-match più vicino).
+ *
+ *  Differenza vs applyRowSuggestion: questa accetta un targetName libero,
+ *  non si appoggia a row.suggestions[field], quindi può "scavalcare" il
+ *  suggerimento automatico con la scelta dell'utente. */
+export function applyManualOverride(
+  row: StrictRow,
+  field: "Conto" | "Categoria" | "Fornitore",
+  targetName: string,
+  opts: ValidateOptions
+): StrictRow {
+  const newRow: StrictRow = {
+    ...row,
+    raw: { ...row.raw, [field]: targetName },
+  };
+  const accountByName = new Map(
+    opts.accounts.map((a) => [a.name.toLowerCase().trim(), a])
+  );
+  const categoryByName = new Map(
+    opts.categories.map((c) => [c.name.toLowerCase().trim(), c])
+  );
+  const vendorByName = new Map(
+    opts.vendors.map((v) => [v.name.toLowerCase().trim(), v])
+  );
+  return validateOneRow(newRow, opts, {
+    accountByName,
+    categoryByName,
+    vendorByName,
+  });
+}
+
 // -----------------------------------------------------------------------------
 // 3) Generazione template Excel da scaricare
 // -----------------------------------------------------------------------------
