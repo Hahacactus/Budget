@@ -62,7 +62,9 @@ src/
 │   │   ├── accounts/        Gestione conti
 │   │   ├── budget/          Budget per categoria, mensile/trimestrale/annuale
 │   │   ├── categories/      CRUD categorie + sotto-categorie
-│   │   ├── import/          Import Excel/CSV (rigoroso, no auto-create)
+│   │   ├── import/          Import Excel/CSV (rigoroso, no auto-create); badge
+│   │   │                "X errori" cliccabile con ↑↓ navigation + scrollIntoView;
+│   │   │                modale "Rivedi e correggi" con select editabile + delete per riga
 │   │   ├── reports/         Report annuali, mese-per-mese, drill-down
 │   │   ├── scan/            OCR scontrini
 │   │   ├── transactions/    Lista movimenti (filtri, multi-select, search)
@@ -83,7 +85,8 @@ src/
 │   ├── analytics.ts         Calcoli budget derivati, period helpers, txInPeriod
 │   ├── color-utils.ts       Light/dark contrast helpers
 │   ├── export.ts            Excel export
-│   ├── import-strict.ts     Parser strict per import movimenti (con suggestions)
+│   ├── import-strict.ts     Parser strict per import movimenti (con suggestions +
+│   │                        `applyManualOverride` per override libero del target)
 │   ├── import.ts            Parser per categorie/vendors
 │   ├── ocr.ts               Tesseract wrapper
 │   ├── schema-fix.ts        SQL fix copy-to-clipboard + open Supabase
@@ -233,7 +236,23 @@ Metodi del `Repository`:
 - transactions: `upsertTransaction`, **`bulkInsertTransactions`**,
   `deleteTransaction`, `deleteTransactionsByVendor`
 - budgets: `upsertBudget`, `deleteBudget`
-- misc: `load()`, `clearAll()`, `isRemote: boolean`
+- misc: `load()` (**paginato** su Supabase — vedi sotto), `clearAll()`, `isRemote: boolean`
+
+### Fetch paginato in `load()` — limite PostgREST risolto
+
+PostgREST impone `db-max-rows = 1000` per default: senza paginazione,
+`.select("*")` restituisce al massimo 1000 righe e i movimenti più vecchi
+spariscono silenziosamente. `SupabaseRepository.load()` chiama
+`loadAllTransactionsPaginated()` che:
+- Fa round-trip da 1000 righe ciascuno usando `.range(from, to)`
+- Ordina con tie-breaking stabile: `date DESC, created_at DESC, id ASC`
+  (evita duplicati/mancanze ai confini di pagina)
+- Si ferma quando una pagina è "corta" (fine dati) o al cap di **10 000**
+  movimenti (protezione client)
+
+**Regola**: se in futuro aggiungi query `.select()` su transactions per
+export o report, usa sempre `.range()` in loop oppure accetta il limite
+1000 consapevolmente (per query di soli ultimi N movimenti va bene).
 
 ### Bulk insert/delete/update atomici (10k+ movimenti supportati)
 `bulkInsertTransactions` / `bulkDeleteTransactions` / `bulkUpdateTransactions`
@@ -425,7 +444,15 @@ la storia per chi deploya da zero.
 
 ---
 
-## 11. Bug noti / debt
+## 11. Ultime modifiche rilevanti (log)
+
+| Data | Commit | Cosa |
+|---|---|---|
+| 2026-05-10 | `ea5f1f8` | Fix limite 1000 tx (pagination load), modale import editabile, badge errori navigabile |
+
+---
+
+## 12. Bug noti / debt
 
 - I file lock di Excel (`~$pabase_schema_v2.sql`, `~$pabase_fix_rls.sql`)
   sono nella root: non toccare, sono lock file di Numbers/Excel.
@@ -439,7 +466,7 @@ la storia per chi deploya da zero.
 
 ---
 
-## 12. Variabili d'ambiente
+## 13. Variabili d'ambiente
 
 `.env.local`:
 ```
@@ -454,7 +481,7 @@ Su Vercel: setta le stesse env nelle Settings → Environment Variables.
 
 ---
 
-## 13. Procedura per attivare un secondo utente VIP
+## 14. Procedura per attivare un secondo utente VIP
 
 1. Lancia `supabase_multi_tenant.sql` (se non l'hai mai fatto). Tutti i
    tuoi dati attuali finiscono al primo utente esistente.
@@ -471,7 +498,7 @@ Su Vercel: setta le stesse env nelle Settings → Environment Variables.
 
 ---
 
-## 14. Storia delle migrazioni schema
+## 15. Storia delle migrazioni schema
 
 | Versione | File / Nome migrazione | Cosa cambia |
 |---|---|---|
@@ -489,7 +516,7 @@ idempotenti e safe insieme. La v4.1 è inclusa nel v4 aggiornato. La v4.2
 
 ---
 
-## 15. Tooling Ruflo / MCP — note operative
+## 16. Tooling Ruflo / MCP — note operative
 
 Quando lavori con Claude Code su questo progetto via Ruflo, sono spesso
 disponibili questi MCP:
