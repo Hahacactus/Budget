@@ -19,26 +19,33 @@ interface YearOverlapChartProps {
   yearA: MonthSummary[];
   /** 12 mesi del secondo anno */
   yearB: MonthSummary[];
+  /** 12 mesi del terzo anno (opzionale, per confronto a 3 vie) */
+  yearC?: MonthSummary[];
   labelA: string;
   labelB: string;
+  labelC?: string;
   /** "income" | "expense" | "balance" — quale serie confrontare */
   metric: "income" | "expense" | "balance";
 }
 
-/** Grafico a barre raggruppate, una coppia per mese (gen→dic) con il valore
- *  della metric scelta per i due anni a confronto. Versione mese-per-mese
- *  che permette di vedere stagionalità e variazioni anno su anno. */
+/** Grafico a barre raggruppate, una coppia (o terzina) per mese con il valore
+ *  della metric scelta. Versione mese-per-mese che permette di vedere
+ *  stagionalità e variazioni anno su anno tra 2 o 3 anni. */
 export function YearOverlapChart({
   yearA,
   yearB,
+  yearC,
   labelA,
   labelB,
+  labelC,
   metric,
 }: YearOverlapChartProps) {
+  const hasC = !!yearC && !!labelC;
   const data = MONTHS_IT.map((label, i) => ({
     name: label.slice(0, 3),
     A: yearA[i]?.[metric] ?? 0,
     B: yearB[i]?.[metric] ?? 0,
+    ...(hasC ? { C: yearC![i]?.[metric] ?? 0 } : {}),
   }));
 
   const colorA =
@@ -97,6 +104,14 @@ export function YearOverlapChart({
           fill={CHART_COLORS_THEMED.axis}
           radius={[4, 4, 0, 0]}
         />
+        {hasC ? (
+          <Bar
+            dataKey="C"
+            name={labelC}
+            fill={CHART_COLORS_THEMED.warn}
+            radius={[4, 4, 0, 0]}
+          />
+        ) : null}
       </BarChart>
     </ResponsiveContainer>
   );

@@ -34,6 +34,11 @@ import { CategoryDonut } from "@/components/charts/category-donut";
 import { BudgetBars } from "@/components/charts/budget-bars";
 import { ComparisonBars } from "@/components/charts/comparison-bars";
 import { YearOverlapChart } from "@/components/charts/year-overlap-chart";
+import {
+  CategoryHierarchyCompare,
+  MultiDeltaCard,
+  VendorCompareList,
+} from "@/components/reports/compare-views";
 import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import {
@@ -41,8 +46,11 @@ import {
   getCategoryBreakdown,
   getCategoryBreakdownByPeriod,
   getCategoryHierarchyByPeriod,
+  getCategoryHierarchyCompare,
   getMonthSummary,
+  getPeriodSummary,
   getVendorBreakdownByPeriod,
+  getVendorCompare,
   getYearMonthly,
   getYearSummary,
   prettyPeriodLabel,
@@ -62,16 +70,25 @@ export default function ReportsPage() {
   const [month, setMonth] = React.useState<string>(monthKey(today));
 
   // ----- Confronto -----
-  const previousMonthKey = React.useMemo(() => {
-    const d = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-    return monthKey(d);
+  const currentQuarterKey = React.useMemo(() => {
+    const q = Math.ceil((today.getMonth() + 1) / 3);
+    return `${today.getFullYear()}-Q${q}`;
   }, [today]);
-  const [cmpMonthA, setCmpMonthA] = React.useState<string>(monthKey(today));
-  const [cmpMonthB, setCmpMonthB] = React.useState<string>(previousMonthKey);
+  const previousQuarterKey = React.useMemo(() => {
+    // 3 mesi indietro = trimestre precedente
+    const d = new Date(today.getFullYear(), today.getMonth() - 3, 1);
+    const q = Math.ceil((d.getMonth() + 1) / 3);
+    return `${d.getFullYear()}-Q${q}`;
+  }, [today]);
+  const [cmpQuarterA, setCmpQuarterA] =
+    React.useState<string>(currentQuarterKey);
+  const [cmpQuarterB, setCmpQuarterB] =
+    React.useState<string>(previousQuarterKey);
   const [cmpYearA, setCmpYearA] = React.useState<number>(today.getFullYear());
   const [cmpYearB, setCmpYearB] = React.useState<number>(
     today.getFullYear() - 1
   );
+  const [cmpYearC, setCmpYearC] = React.useState<number | null>(null);
   const [cmpYearMetric, setCmpYearMetric] = React.useState<
     "income" | "expense" | "balance"
   >("expense");
@@ -208,23 +225,70 @@ export default function ReportsPage() {
     selectedAccountId
   );
 
-  // ----- Confronto data -----
-  const cmpMonthAData = getMonthSummary(
+  // ----- Confronto TRIMESTRE -----
+  const cmpQuarterAData = getPeriodSummary(
     store.transactions,
-    cmpMonthA,
+    "quarterly",
+    cmpQuarterA,
     selectedAccountId
   );
-  const cmpMonthBData = getMonthSummary(
+  const cmpQuarterBData = getPeriodSummary(
     store.transactions,
-    cmpMonthB,
+    "quarterly",
+    cmpQuarterB,
     selectedAccountId
   );
-  const monthsBars = [
-    { metric: "Entrate", A: cmpMonthAData.income, B: cmpMonthBData.income },
-    { metric: "Uscite", A: cmpMonthAData.expense, B: cmpMonthBData.expense },
-    { metric: "Saldo", A: cmpMonthAData.balance, B: cmpMonthBData.balance },
+  const quartersBars = [
+    {
+      metric: "Entrate",
+      A: cmpQuarterAData.income,
+      B: cmpQuarterBData.income,
+    },
+    {
+      metric: "Uscite",
+      A: cmpQuarterAData.expense,
+      B: cmpQuarterBData.expense,
+    },
+    {
+      metric: "Saldo",
+      A: cmpQuarterAData.balance,
+      B: cmpQuarterBData.balance,
+    },
   ];
+  // Hierarchy / vendor compare per trimestre (2-way A vs B)
+  const quarterKeys = [cmpQuarterA, cmpQuarterB];
+  const quarterKeyLabels = React.useMemo(() => {
+    return {
+      [cmpQuarterA]: prettyPeriodLabel("quarterly", cmpQuarterA),
+      [cmpQuarterB]: prettyPeriodLabel("quarterly", cmpQuarterB),
+    };
+  }, [cmpQuarterA, cmpQuarterB]);
+  const quarterCompareExpense = getCategoryHierarchyCompare(
+    store.transactions,
+    store.categories,
+    "quarterly",
+    quarterKeys,
+    "expense",
+    selectedAccountId
+  );
+  const quarterCompareIncome = getCategoryHierarchyCompare(
+    store.transactions,
+    store.categories,
+    "quarterly",
+    quarterKeys,
+    "income",
+    selectedAccountId
+  );
+  const quarterVendorsCompare = getVendorCompare(
+    store.transactions,
+    store.vendors,
+    "quarterly",
+    quarterKeys,
+    "expense",
+    selectedAccountId
+  );
 
+  // ----- Confronto ANNI (fino a 3) -----
   const cmpYearAData = getYearMonthly(
     store.transactions,
     cmpYearA,
@@ -235,6 +299,10 @@ export default function ReportsPage() {
     cmpYearB,
     selectedAccountId
   );
+  const cmpYearCData =
+    cmpYearC !== null
+      ? getYearMonthly(store.transactions, cmpYearC, selectedAccountId)
+      : null;
   const cmpYearASummary = getYearSummary(
     store.transactions,
     cmpYearA,
@@ -245,23 +313,69 @@ export default function ReportsPage() {
     cmpYearB,
     selectedAccountId
   );
+  const cmpYearCSummary =
+    cmpYearC !== null
+      ? getYearSummary(store.transactions, cmpYearC, selectedAccountId)
+      : null;
   const yearsBars = [
     {
       metric: "Entrate",
       A: cmpYearASummary.income,
       B: cmpYearBSummary.income,
+      ...(cmpYearCSummary ? { C: cmpYearCSummary.income } : {}),
     },
     {
       metric: "Uscite",
       A: cmpYearASummary.expense,
       B: cmpYearBSummary.expense,
+      ...(cmpYearCSummary ? { C: cmpYearCSummary.expense } : {}),
     },
     {
       metric: "Saldo",
       A: cmpYearASummary.balance,
       B: cmpYearBSummary.balance,
+      ...(cmpYearCSummary ? { C: cmpYearCSummary.balance } : {}),
     },
   ];
+  // Chiavi annuali per hierarchy/vendor compare. Quando C non è impostato
+  // restano solo A e B (2-way). Lo stringify dell'anno fa da chiave del periodo.
+  const yearKeysCompare = React.useMemo(() => {
+    const out = [String(cmpYearA), String(cmpYearB)];
+    if (cmpYearC !== null) out.push(String(cmpYearC));
+    return out;
+  }, [cmpYearA, cmpYearB, cmpYearC]);
+  const yearKeyLabels = React.useMemo(() => {
+    const out: Record<string, string> = {
+      [String(cmpYearA)]: String(cmpYearA),
+      [String(cmpYearB)]: String(cmpYearB),
+    };
+    if (cmpYearC !== null) out[String(cmpYearC)] = String(cmpYearC);
+    return out;
+  }, [cmpYearA, cmpYearB, cmpYearC]);
+  const yearCompareExpense = getCategoryHierarchyCompare(
+    store.transactions,
+    store.categories,
+    "yearly",
+    yearKeysCompare,
+    "expense",
+    selectedAccountId
+  );
+  const yearCompareIncome = getCategoryHierarchyCompare(
+    store.transactions,
+    store.categories,
+    "yearly",
+    yearKeysCompare,
+    "income",
+    selectedAccountId
+  );
+  const yearVendorsCompare = getVendorCompare(
+    store.transactions,
+    store.vendors,
+    "yearly",
+    yearKeysCompare,
+    "expense",
+    selectedAccountId
+  );
 
   // ----- Budget vs Reale data -----
   const budgetVsActual = getBudgetVsActual(
@@ -293,6 +407,23 @@ export default function ReportsPage() {
     const set = new Set<number>([cur, cur + 1]);
     store.transactions.forEach((t) => set.add(new Date(t.date).getFullYear()));
     return Array.from(set).sort((a, b) => b - a);
+  }, [store.transactions, today]);
+
+  // Lista trimestri disponibili: ultimi 8 trimestri + quelli con movimenti.
+  // Ordine: dal più recente al più vecchio.
+  const quarters = React.useMemo(() => {
+    const set = new Set<string>();
+    for (let i = -8; i <= 0; i++) {
+      const d = new Date(today.getFullYear(), today.getMonth() + i * 3, 1);
+      const q = Math.ceil((d.getMonth() + 1) / 3);
+      set.add(`${d.getFullYear()}-Q${q}`);
+    }
+    store.transactions.forEach((t) => {
+      const d = new Date(t.date);
+      const q = Math.ceil((d.getMonth() + 1) / 3);
+      set.add(`${d.getFullYear()}-Q${q}`);
+    });
+    return Array.from(set).sort((a, b) => (a < b ? 1 : -1));
   }, [store.transactions, today]);
 
   // Opzioni per il selettore Budget vs Reale (dipende dal periodo)
@@ -665,90 +796,144 @@ export default function ReportsPage() {
 
         {/* ============ CONFRONTO ============ */}
         <TabsContent value="compare">
-          <div className="space-y-6">
-            <div>
-              <div className="mb-3 flex flex-wrap items-center gap-3">
+          <div className="space-y-8">
+            {/* ----------- CONFRONTO TRIMESTRALE ----------- */}
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center gap-3">
                 <span className="text-sm text-muted-foreground">
-                  Confronta mese:
+                  Confronta trimestre:
                 </span>
-                <Select value={cmpMonthA} onValueChange={setCmpMonthA}>
-                  <SelectTrigger className="max-w-[200px]">
+                <Select value={cmpQuarterA} onValueChange={setCmpQuarterA}>
+                  <SelectTrigger className="max-w-[180px]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {months.map((m) => {
-                      const [y, mm] = m.split("-");
-                      return (
-                        <SelectItem key={`a-${m}`} value={m}>
-                          {MONTHS_IT[Number(mm) - 1]} {y}
-                        </SelectItem>
-                      );
-                    })}
+                    {quarters.map((q) => (
+                      <SelectItem key={`qa-${q}`} value={q}>
+                        {prettyPeriodLabel("quarterly", q)}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 <span className="text-sm text-muted-foreground">vs</span>
-                <Select value={cmpMonthB} onValueChange={setCmpMonthB}>
-                  <SelectTrigger className="max-w-[200px]">
+                <Select value={cmpQuarterB} onValueChange={setCmpQuarterB}>
+                  <SelectTrigger className="max-w-[180px]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    {months.map((m) => {
-                      const [y, mm] = m.split("-");
-                      return (
-                        <SelectItem key={`b-${m}`} value={m}>
-                          {MONTHS_IT[Number(mm) - 1]} {y}
-                        </SelectItem>
-                      );
-                    })}
+                    {quarters.map((q) => (
+                      <SelectItem key={`qb-${q}`} value={q}>
+                        {prettyPeriodLabel("quarterly", q)}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
 
-              <div className="grid gap-3 md:grid-cols-3 mb-4">
+              <div className="grid gap-3 md:grid-cols-3">
                 <DeltaCard
                   label="Entrate"
-                  a={cmpMonthAData.income}
-                  b={cmpMonthBData.income}
-                  labelA={cmpMonthAData.label}
-                  labelB={cmpMonthBData.label}
+                  a={cmpQuarterAData.income}
+                  b={cmpQuarterBData.income}
+                  labelA={cmpQuarterAData.label}
+                  labelB={cmpQuarterBData.label}
                   betterIfHigher
                 />
                 <DeltaCard
                   label="Uscite"
-                  a={cmpMonthAData.expense}
-                  b={cmpMonthBData.expense}
-                  labelA={cmpMonthAData.label}
-                  labelB={cmpMonthBData.label}
+                  a={cmpQuarterAData.expense}
+                  b={cmpQuarterBData.expense}
+                  labelA={cmpQuarterAData.label}
+                  labelB={cmpQuarterBData.label}
                   betterIfHigher={false}
                 />
                 <DeltaCard
                   label="Saldo"
-                  a={cmpMonthAData.balance}
-                  b={cmpMonthBData.balance}
-                  labelA={cmpMonthAData.label}
-                  labelB={cmpMonthBData.label}
+                  a={cmpQuarterAData.balance}
+                  b={cmpQuarterBData.balance}
+                  labelA={cmpQuarterAData.label}
+                  labelB={cmpQuarterBData.label}
                   betterIfHigher
                 />
               </div>
 
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base">Confronto mensile</CardTitle>
+                  <CardTitle className="text-base">
+                    Confronto trimestrale
+                  </CardTitle>
                 </CardHeader>
                 <CardContent>
                   <ComparisonBars
-                    data={monthsBars}
-                    labelA={cmpMonthAData.label}
-                    labelB={cmpMonthBData.label}
+                    data={quartersBars}
+                    labelA={cmpQuarterAData.label}
+                    labelB={cmpQuarterBData.label}
                   />
                 </CardContent>
               </Card>
-            </div>
 
-            <div>
-              <div className="mb-3 flex flex-wrap items-center gap-3">
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Uscite per categoria — dettaglio</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <CategoryHierarchyCompare
+                      data={quarterCompareExpense.hierarchy}
+                      uncategorizedByKey={
+                        quarterCompareExpense.uncategorizedByKey
+                      }
+                      totalByKey={quarterCompareExpense.totalByKey}
+                      keys={quarterKeys}
+                      keyLabels={quarterKeyLabels}
+                      emptyText="Nessuna spesa nei trimestri confrontati"
+                      tone="expense"
+                    />
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Entrate per categoria — dettaglio</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <CategoryHierarchyCompare
+                      data={quarterCompareIncome.hierarchy}
+                      uncategorizedByKey={
+                        quarterCompareIncome.uncategorizedByKey
+                      }
+                      totalByKey={quarterCompareIncome.totalByKey}
+                      keys={quarterKeys}
+                      keyLabels={quarterKeyLabels}
+                      emptyText="Nessuna entrata nei trimestri confrontati"
+                      tone="income"
+                    />
+                  </CardContent>
+                </Card>
+              </div>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <StoreIcon className="h-4 w-4" />
+                    Fornitori a confronto
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <VendorCompareList
+                    vendors={quarterVendorsCompare}
+                    keys={quarterKeys}
+                    keyLabels={quarterKeyLabels}
+                    emptyText="Nessun fornitore con spese nei trimestri confrontati."
+                  />
+                </CardContent>
+              </Card>
+            </section>
+
+            {/* ----------- CONFRONTO ANNUALE (fino a 3) ----------- */}
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center gap-3">
                 <span className="text-sm text-muted-foreground">
-                  Confronta anno:
+                  Confronta anni (A è la baseline):
                 </span>
                 <Select
                   value={String(cmpYearA)}
@@ -760,7 +945,7 @@ export default function ReportsPage() {
                   <SelectContent>
                     {years.map((y) => (
                       <SelectItem key={`ya-${y}`} value={String(y)}>
-                        {y}
+                        A · {y}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -776,7 +961,26 @@ export default function ReportsPage() {
                   <SelectContent>
                     {years.map((y) => (
                       <SelectItem key={`yb-${y}`} value={String(y)}>
-                        {y}
+                        B · {y}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <span className="text-sm text-muted-foreground">vs</span>
+                <Select
+                  value={cmpYearC === null ? "__none__" : String(cmpYearC)}
+                  onValueChange={(v) =>
+                    setCmpYearC(v === "__none__" ? null : Number(v))
+                  }
+                >
+                  <SelectTrigger className="max-w-[140px]">
+                    <SelectValue placeholder="C (opz.)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">C · nessuno</SelectItem>
+                    {years.map((y) => (
+                      <SelectItem key={`yc-${y}`} value={String(y)}>
+                        C · {y}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -801,29 +1005,71 @@ export default function ReportsPage() {
                 </Select>
               </div>
 
-              <div className="grid gap-3 md:grid-cols-3 mb-4">
-                <DeltaCard
+              <div className="grid gap-3 md:grid-cols-3">
+                <MultiDeltaCard
                   label="Entrate annue"
-                  a={cmpYearASummary.income}
-                  b={cmpYearBSummary.income}
-                  labelA={String(cmpYearA)}
-                  labelB={String(cmpYearB)}
+                  baseline={{
+                    amount: cmpYearASummary.income,
+                    label: String(cmpYearA),
+                  }}
+                  others={[
+                    {
+                      amount: cmpYearBSummary.income,
+                      label: String(cmpYearB),
+                    },
+                    ...(cmpYearCSummary
+                      ? [
+                          {
+                            amount: cmpYearCSummary.income,
+                            label: String(cmpYearC),
+                          },
+                        ]
+                      : []),
+                  ]}
                   betterIfHigher
                 />
-                <DeltaCard
+                <MultiDeltaCard
                   label="Uscite annue"
-                  a={cmpYearASummary.expense}
-                  b={cmpYearBSummary.expense}
-                  labelA={String(cmpYearA)}
-                  labelB={String(cmpYearB)}
+                  baseline={{
+                    amount: cmpYearASummary.expense,
+                    label: String(cmpYearA),
+                  }}
+                  others={[
+                    {
+                      amount: cmpYearBSummary.expense,
+                      label: String(cmpYearB),
+                    },
+                    ...(cmpYearCSummary
+                      ? [
+                          {
+                            amount: cmpYearCSummary.expense,
+                            label: String(cmpYearC),
+                          },
+                        ]
+                      : []),
+                  ]}
                   betterIfHigher={false}
                 />
-                <DeltaCard
+                <MultiDeltaCard
                   label="Saldo annuo"
-                  a={cmpYearASummary.balance}
-                  b={cmpYearBSummary.balance}
-                  labelA={String(cmpYearA)}
-                  labelB={String(cmpYearB)}
+                  baseline={{
+                    amount: cmpYearASummary.balance,
+                    label: String(cmpYearA),
+                  }}
+                  others={[
+                    {
+                      amount: cmpYearBSummary.balance,
+                      label: String(cmpYearB),
+                    },
+                    ...(cmpYearCSummary
+                      ? [
+                          {
+                            amount: cmpYearCSummary.balance,
+                            label: String(cmpYearC),
+                          },
+                        ]
+                      : []),
+                  ]}
                   betterIfHigher
                 />
               </div>
@@ -840,6 +1086,9 @@ export default function ReportsPage() {
                       data={yearsBars}
                       labelA={String(cmpYearA)}
                       labelB={String(cmpYearB)}
+                      labelC={
+                        cmpYearC !== null ? String(cmpYearC) : undefined
+                      }
                     />
                   </CardContent>
                 </Card>
@@ -858,14 +1107,74 @@ export default function ReportsPage() {
                     <YearOverlapChart
                       yearA={cmpYearAData}
                       yearB={cmpYearBData}
+                      yearC={cmpYearCData ?? undefined}
                       labelA={String(cmpYearA)}
                       labelB={String(cmpYearB)}
+                      labelC={
+                        cmpYearC !== null ? String(cmpYearC) : undefined
+                      }
                       metric={cmpYearMetric}
                     />
                   </CardContent>
                 </Card>
               </div>
-            </div>
+
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Uscite per categoria — dettaglio</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <CategoryHierarchyCompare
+                      data={yearCompareExpense.hierarchy}
+                      uncategorizedByKey={
+                        yearCompareExpense.uncategorizedByKey
+                      }
+                      totalByKey={yearCompareExpense.totalByKey}
+                      keys={yearKeysCompare}
+                      keyLabels={yearKeyLabels}
+                      emptyText="Nessuna spesa negli anni confrontati"
+                      tone="expense"
+                    />
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Entrate per categoria — dettaglio</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <CategoryHierarchyCompare
+                      data={yearCompareIncome.hierarchy}
+                      uncategorizedByKey={
+                        yearCompareIncome.uncategorizedByKey
+                      }
+                      totalByKey={yearCompareIncome.totalByKey}
+                      keys={yearKeysCompare}
+                      keyLabels={yearKeyLabels}
+                      emptyText="Nessuna entrata negli anni confrontati"
+                      tone="income"
+                    />
+                  </CardContent>
+                </Card>
+              </div>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <StoreIcon className="h-4 w-4" />
+                    Fornitori a confronto
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <VendorCompareList
+                    vendors={yearVendorsCompare}
+                    keys={yearKeysCompare}
+                    keyLabels={yearKeyLabels}
+                    emptyText="Nessun fornitore con spese negli anni confrontati."
+                  />
+                </CardContent>
+              </Card>
+            </section>
           </div>
         </TabsContent>
 

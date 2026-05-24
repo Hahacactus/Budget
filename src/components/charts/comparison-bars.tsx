@@ -20,26 +20,35 @@ export interface ComparisonDatum {
   A: number;
   /** Valore del periodo B (di confronto) */
   B: number;
+  /** Valore opzionale del periodo C — usato dal confronto a 3 anni. */
+  C?: number;
 }
 
 interface ComparisonBarsProps {
   data: ComparisonDatum[];
   labelA: string;
   labelB: string;
-  /** colori opzionali per A/B (default: primary + axis) */
+  /** Etichetta opzionale del periodo C. Quando presente E almeno un datum ha
+   *  C definito, viene renderizzata una terza barra per metric. */
+  labelC?: string;
+  /** colori opzionali per A/B/C (default: primary + axis + warn) */
   colorA?: string;
   colorB?: string;
+  colorC?: string;
 }
 
-/** Bar chart raggruppato per confronto fianco-a-fianco di due periodi.
- *  Per ogni metric (es. Entrate / Uscite / Saldo) mostra due barre. */
+/** Bar chart raggruppato per confronto fianco-a-fianco di 2 o 3 periodi.
+ *  Per ogni metric (es. Entrate / Uscite / Saldo) mostra 2 o 3 barre. */
 export function ComparisonBars({
   data,
   labelA,
   labelB,
+  labelC,
   colorA = CHART_COLORS_THEMED.primary,
   colorB = CHART_COLORS_THEMED.axis,
+  colorC = CHART_COLORS_THEMED.warn,
 }: ComparisonBarsProps) {
+  const hasC = !!labelC && data.some((d) => d.C !== undefined);
   return (
     <ResponsiveContainer width="100%" height={260}>
       <BarChart
@@ -87,6 +96,9 @@ export function ComparisonBars({
         />
         <Bar dataKey="A" name={labelA} fill={colorA} radius={[6, 6, 0, 0]} />
         <Bar dataKey="B" name={labelB} fill={colorB} radius={[6, 6, 0, 0]} />
+        {hasC ? (
+          <Bar dataKey="C" name={labelC} fill={colorC} radius={[6, 6, 0, 0]} />
+        ) : null}
       </BarChart>
     </ResponsiveContainer>
   );
