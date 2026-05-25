@@ -15,13 +15,17 @@ import type { Account, Category, Vendor } from "./types";
 //  3. Auto-correggere singoli errori cliccando "Correggi → suggerimento"
 //
 // Colonne richieste (header case-insensitive):
-//   Data        — gg/mm/yyyy o yyyy-mm-dd
-//   Tipo        — "Entrata" o "Uscita"
-//   Conto       — nome del conto, deve esistere
-//   Categoria   — nome della categoria, deve esistere
-//   Fornitore   — nome del fornitore, deve esistere
-//   Importo     — numero positivo
-//   Note        — opzionale
+//   Data             — gg/mm/yyyy o yyyy-mm-dd
+//   Tipo             — "Entrata" o "Uscita"
+//   Conto            — nome del conto, deve esistere
+//   Categoria        — nome della categoria, deve esistere
+//   Fornitore        — nome del fornitore, deve esistere
+//   Importo          — numero positivo
+//   Note             — opzionale
+//   Categoria padre  — opzionale. Disambigua quando esistono una top-level
+//                      e una sotto-cat. con lo STESSO nome (es. "Vario"
+//                      sotto "Animali" + "Vario" top-level). Senza questa
+//                      colonna, il match preferisce sempre la top-level.
 
 export const REQUIRED_HEADERS = [
   "Data",
@@ -31,7 +35,7 @@ export const REQUIRED_HEADERS = [
   "Fornitore",
   "Importo",
 ] as const;
-export const OPTIONAL_HEADERS = ["Note"] as const;
+export const OPTIONAL_HEADERS = ["Note", "Categoria padre"] as const;
 
 export type RequiredHeader = (typeof REQUIRED_HEADERS)[number];
 
@@ -45,6 +49,10 @@ export interface FieldSuggestion {
   to: string;
   /** Id risolto del conto/categoria/fornitore proposto. */
   resolvedId: string;
+  /** Solo per Categoria: se la categoria suggerita è una sotto-categoria,
+   *  contiene il nome del padre da scrivere in raw.CategoriaPadre per
+   *  disambiguare. Stringa vuota = top-level (rimuove eventuale padre). */
+  toParent?: string;
 }
 
 /** Una riga validata pronta per l'import o con errori da risolvere. */
@@ -63,6 +71,9 @@ export interface StrictRow {
     Tipo: string;
     Conto: string;
     Categoria: string;
+    /** Opzionale. Quando presente, disambigua la categoria nei casi di
+     *  collisione di nome (es. "Vario" top-level vs "Vario" sotto "Animali"). */
+    CategoriaPadre: string;
     Fornitore: string;
     Importo: string;
     Note: string;
@@ -152,6 +163,7 @@ export async function parseStrictFile(file: File): Promise<StrictParseResult> {
         Tipo: get("Tipo"),
         Conto: get("Conto"),
         Categoria: get("Categoria"),
+        CategoriaPadre: get("Categoria padre"),
         Fornitore: get("Fornitore"),
         Importo: get("Importo"),
         Note: get("Note"),
@@ -176,27 +188,176 @@ export interface ValidateOptions {
 }
 
 export function validateStrictRows(opts: ValidateOptions): StrictRow[] {
-  const accountByName = new Map(
-    opts.accounts.map((a) => [a.name.toLowerCase().trim(), a])
-  );
-  const categoryByName = new Map(
-    opts.categories.map((c) => [c.name.toLowerCase().trim(), c])
-  );
-  const vendorByName = new Map(
-    opts.vendors.map((v) => [v.name.toLowerCase().trim(), v])
-  );
-
-  return opts.rows.map((src) => validateOneRow(src, opts, {
-    accountByName,
-    categoryByName,
-    vendorByName,
-  }));
+  const maps = buildNameMaps(opts);
+  return opts.rows.map((src) => validateOneRow(src, opts, maps));
 }
 
 interface NameMaps {
   accountByName: Map<string, Account>;
-  categoryByName: Map<string, Category>;
   vendorByName: Map<string, Vendor>;
+  /** Indice categorie per disambiguare nomi duplicati (es. una top-level
+   *  "Vario" + una sotto "Animali > Vario"). Vedi findCategory. */
+  categoryById: Map<string, Category>;
+}
+
+function buildNameMaps(opts: ValidateOptions): NameMaps {
+  return {
+    accountByName: new Map(
+      opts.accounts.map((a) => [a.name.toLowerCase().trim(), a])
+    ),
+    vendorByName: new Map(
+      opts.vendors.map((v) => [v.name.toLowerCase().trim(), v])
+    ),
+    categoryById: new Map(opts.categories.map((c) => [c.id, c])),
+  };
+}
+
+// -----------------------------------------------------------------------------
+// Lookup categoria con disambiguazione padre/figlia
+// -----------------------------------------------------------------------------
+
+interface CategoryLookupResult {
+  category: Category | null;
+  /** Quando category è null, contiene il messaggio di errore già formattato. */
+  error: string | null;
+  /** Suggerimento per fuzzy-match quando il nome non esiste affatto. */
+  suggestion: {
+    name: string;
+    parentName: string;
+    id: string;
+  } | null;
+}
+
+/** Trova una categoria in base a (nome figlio, nome padre opzionale).
+ *
+ *  Regole:
+ *  - Se `parentName` è valorizzato → match esatto solo su categorie figlie
+ *    di un padre con quel nome.
+ *  - Se non c'è padre → se esiste una sola categoria con quel nome, match
+ *    diretto. Se ce ne sono N, preferisci la top-level (parentId === null).
+ *    Se zero top-level e N>1 sotto, errore "ambiguo, specifica padre".
+ *  - Se nome non esiste, ritorna suggestion fuzzy.
+ *
+ *  Inoltre `childName` viene pre-parsato: se contiene " > " o " / ", la
+ *  parte prima viene usata come padre (es. "Animali > Vario" diventa
+ *  child="Vario", parent="Animali") — utile per override manuali UI. */
+export function findCategory(
+  categories: Category[],
+  childName: string,
+  parentName: string
+): CategoryLookupResult {
+  // Pre-process: estrai padre da "Padre > Figlia" o "Padre / Figlia"
+  let child = childName;
+  let parent = parentName;
+  const splitMatch = childName.match(/^(.+?)\s*[>/→]\s*(.+)$/);
+  if (splitMatch && !parent) {
+    parent = splitMatch[1].trim();
+    child = splitMatch[2].trim();
+  }
+  const childKey = child.toLowerCase().trim();
+  const parentKey = parent.toLowerCase().trim();
+
+  if (!childKey) {
+    return { category: null, error: 'campo "Categoria" mancante', suggestion: null };
+  }
+
+  const categoryById = new Map(categories.map((c) => [c.id, c]));
+  const matches = categories.filter(
+    (c) => c.name.toLowerCase().trim() === childKey
+  );
+
+  if (matches.length === 0) {
+    const sug = fuzzyCategorySuggestion(categories, child);
+    return {
+      category: null,
+      error: `Categoria "${child}" non esiste${sug ? ` (forse "${sug.label}"?)` : ""}`,
+      suggestion: sug
+        ? { name: sug.name, parentName: sug.parentName, id: sug.id }
+        : null,
+    };
+  }
+
+  if (parentKey) {
+    // Padre specificato → match disambiguato esatto
+    const matched = matches.find((m) => {
+      if (!m.parentId) {
+        // Anche il padre potrebbe essere "Senza padre" / "" — accettiamo
+        // entrambi solo se l'utente NON specifica un padre. Se specifica
+        // un padre, deve essere una sotto-cat.
+        return false;
+      }
+      const p = categoryById.get(m.parentId);
+      return p?.name.toLowerCase().trim() === parentKey;
+    });
+    if (matched) {
+      return { category: matched, error: null, suggestion: null };
+    }
+    // Se ha specificato padre ma esiste solo top-level, suggeriscilo
+    const topMatch = matches.find((m) => !m.parentId);
+    return {
+      category: null,
+      error: `Categoria "${child}" sotto "${parent}" non esiste${
+        topMatch ? ` (esiste come categoria top-level)` : ""
+      }`,
+      suggestion: topMatch
+        ? { name: topMatch.name, parentName: "", id: topMatch.id }
+        : null,
+    };
+  }
+
+  // Nessun padre specificato
+  if (matches.length === 1) {
+    return { category: matches[0], error: null, suggestion: null };
+  }
+  const topLevels = matches.filter((m) => !m.parentId);
+  if (topLevels.length === 1) {
+    // Più match ma una sola top-level: la preferiamo (fix bug "Vario").
+    return { category: topLevels[0], error: null, suggestion: null };
+  }
+  if (topLevels.length > 1) {
+    return {
+      category: null,
+      error: `Categoria "${child}" ambigua: esistono ${topLevels.length} categorie top-level con questo nome. Specifica "Categoria padre".`,
+      suggestion: null,
+    };
+  }
+  // 0 top-level, >1 sotto-cat. con stesso nome
+  const parentNames = matches
+    .map((m) => categoryById.get(m.parentId ?? "")?.name ?? "?")
+    .join(", ");
+  return {
+    category: null,
+    error: `Categoria "${child}" esiste solo come sotto-categoria di: ${parentNames}. Specifica "Categoria padre".`,
+    suggestion: {
+      name: matches[0].name,
+      parentName: categoryById.get(matches[0].parentId!)?.name ?? "",
+      id: matches[0].id,
+    },
+  };
+}
+
+/** Suggerimento fuzzy basato sui nomi delle categorie. Ritorna anche il
+ *  nome padre per costruire una label "Padre > Figlia" visualizzabile. */
+function fuzzyCategorySuggestion(
+  categories: Category[],
+  needle: string
+): { name: string; parentName: string; id: string; label: string } | null {
+  const closest = closestNameSuggestion(
+    needle,
+    categories.map((c) => c.name)
+  );
+  if (!closest) return null;
+  const target = categories.find((c) => c.name === closest);
+  if (!target) return null;
+  const parent = target.parentId
+    ? categories.find((c) => c.id === target.parentId)
+    : null;
+  return {
+    name: target.name,
+    parentName: parent?.name ?? "",
+    id: target.id,
+    label: parent ? `${parent.name} > ${target.name}` : target.name,
+  };
 }
 
 function validateOneRow(
@@ -262,36 +423,29 @@ function validateOneRow(
     }
   }
 
-  // --- Categoria ---
-  const catKey = r.raw.Categoria.toLowerCase().trim();
-  if (!catKey) {
-    r.errors.push('campo "Categoria" mancante');
-  } else {
-    const cat = maps.categoryByName.get(catKey);
-    if (!cat) {
-      const suggestion = closestNameSuggestion(
-        r.raw.Categoria,
-        opts.categories.map((c) => c.name)
-      );
+  // --- Categoria (con disambiguazione padre/figlia) ---
+  const lookup = findCategory(
+    opts.categories,
+    r.raw.Categoria,
+    r.raw.CategoriaPadre
+  );
+  if (lookup.category) {
+    if (r.kind && lookup.category.kind !== r.kind) {
       r.errors.push(
-        `Categoria "${r.raw.Categoria}" non esiste${suggestion ? ` (forse "${suggestion}"?)` : ""}`
-      );
-      if (suggestion) {
-        const target = opts.categories.find((c) => c.name === suggestion);
-        if (target) {
-          r.suggestions.Categoria = {
-            from: r.raw.Categoria,
-            to: suggestion,
-            resolvedId: target.id,
-          };
-        }
-      }
-    } else if (r.kind && cat.kind !== r.kind) {
-      r.errors.push(
-        `Categoria "${cat.name}" è di tipo "${cat.kind === "income" ? "Entrata" : "Uscita"}" ma la riga è "${tipo}"`
+        `Categoria "${lookup.category.name}" è di tipo "${lookup.category.kind === "income" ? "Entrata" : "Uscita"}" ma la riga è "${tipo}"`
       );
     } else {
-      r.categoryId = cat.id;
+      r.categoryId = lookup.category.id;
+    }
+  } else if (lookup.error) {
+    r.errors.push(lookup.error);
+    if (lookup.suggestion) {
+      r.suggestions.Categoria = {
+        from: r.raw.Categoria,
+        to: lookup.suggestion.name,
+        resolvedId: lookup.suggestion.id,
+        toParent: lookup.suggestion.parentName,
+      };
     }
   }
 
@@ -329,7 +483,9 @@ function validateOneRow(
 }
 
 /** Applica una correzione (suggestion) a una riga: modifica il raw + l'id
- *  risolto e rivalida tutto. Restituisce una nuova StrictRow. */
+ *  risolto e rivalida tutto. Restituisce una nuova StrictRow.
+ *  Per Categoria: se il suggerimento è una sotto-categoria (sug.toParent
+ *  non vuoto), scrive anche raw.CategoriaPadre per disambiguare. */
 export function applyRowSuggestion(
   row: StrictRow,
   field: "Conto" | "Categoria" | "Fornitore",
@@ -337,25 +493,12 @@ export function applyRowSuggestion(
 ): StrictRow {
   const sug = row.suggestions[field];
   if (!sug) return row;
-  const newRow: StrictRow = {
-    ...row,
-    raw: { ...row.raw, [field]: sug.to },
-  };
-  // Rivalido per ricalcolare errori/suggerimenti dopo la correzione.
-  const accountByName = new Map(
-    opts.accounts.map((a) => [a.name.toLowerCase().trim(), a])
-  );
-  const categoryByName = new Map(
-    opts.categories.map((c) => [c.name.toLowerCase().trim(), c])
-  );
-  const vendorByName = new Map(
-    opts.vendors.map((v) => [v.name.toLowerCase().trim(), v])
-  );
-  return validateOneRow(newRow, opts, {
-    accountByName,
-    categoryByName,
-    vendorByName,
-  });
+  const newRaw = { ...row.raw, [field]: sug.to };
+  if (field === "Categoria" && sug.toParent !== undefined) {
+    newRaw.CategoriaPadre = sug.toParent;
+  }
+  const newRow: StrictRow = { ...row, raw: newRaw };
+  return validateOneRow(newRow, opts, buildNameMaps(opts));
 }
 
 /** Override manuale di un campo della riga: l'utente sceglie un target
@@ -373,26 +516,19 @@ export function applyManualOverride(
   row: StrictRow,
   field: "Conto" | "Categoria" | "Fornitore",
   targetName: string,
-  opts: ValidateOptions
+  opts: ValidateOptions,
+  /** Solo per Categoria: nome del padre da scrivere in raw.CategoriaPadre
+   *  per disambiguare. Se undefined, NON tocca raw.CategoriaPadre (cioè
+   *  preserva quello che c'è). Se stringa vuota "", pulisce il padre
+   *  esistente (selezione esplicita di una top-level). */
+  targetParent?: string
 ): StrictRow {
-  const newRow: StrictRow = {
-    ...row,
-    raw: { ...row.raw, [field]: targetName },
-  };
-  const accountByName = new Map(
-    opts.accounts.map((a) => [a.name.toLowerCase().trim(), a])
-  );
-  const categoryByName = new Map(
-    opts.categories.map((c) => [c.name.toLowerCase().trim(), c])
-  );
-  const vendorByName = new Map(
-    opts.vendors.map((v) => [v.name.toLowerCase().trim(), v])
-  );
-  return validateOneRow(newRow, opts, {
-    accountByName,
-    categoryByName,
-    vendorByName,
-  });
+  const newRaw = { ...row.raw, [field]: targetName };
+  if (field === "Categoria" && targetParent !== undefined) {
+    newRaw.CategoriaPadre = targetParent;
+  }
+  const newRow: StrictRow = { ...row, raw: newRaw };
+  return validateOneRow(newRow, opts, buildNameMaps(opts));
 }
 
 // -----------------------------------------------------------------------------
@@ -405,25 +541,40 @@ export function downloadTemplate(opts: {
   vendors: Vendor[];
 }): void {
   const sampleAcc = opts.accounts[0]?.name ?? "Principale";
-  const sampleCat =
-    opts.categories.find((c) => c.kind === "expense")?.name ??
+  const categoryById = new Map(opts.categories.map((c) => [c.id, c]));
+  // Esempio 1: categoria top-level
+  const sampleTop =
+    opts.categories.find((c) => c.kind === "expense" && !c.parentId)?.name ??
     "Spesa alimentare";
+  // Esempio 2: sotto-categoria (per mostrare l'uso della colonna padre)
+  const sampleSub = opts.categories.find(
+    (c) => c.kind === "expense" && c.parentId
+  );
+  const sampleSubName = sampleSub?.name ?? "Bollette";
+  const sampleSubParent =
+    sampleSub && sampleSub.parentId
+      ? (categoryById.get(sampleSub.parentId)?.name ?? "")
+      : "Casa";
   const sampleVen =
     opts.vendors.find((v) => !v.isSystem)?.name ?? "Sconosciuto";
   const today = new Date().toISOString().slice(0, 10);
-  const aoa = [
+  const aoa: (string | number)[][] = [
     [...REQUIRED_HEADERS, ...OPTIONAL_HEADERS],
-    [today, "Uscita", sampleAcc, sampleCat, sampleVen, 24.5, "Spesa di prova"],
+    // Riga 1: categoria top-level — la colonna "Categoria padre" è vuota
+    [today, "Uscita", sampleAcc, sampleTop, sampleVen, 24.5, "Spesa di prova top-level", ""],
+    // Riga 2: sotto-categoria — la colonna "Categoria padre" disambigua
+    [today, "Uscita", sampleAcc, sampleSubName, sampleVen, 75, "Esempio sotto-cat.", sampleSubParent],
   ];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws["!cols"] = [
-    { wch: 12 },
-    { wch: 10 },
-    { wch: 16 },
-    { wch: 22 },
-    { wch: 22 },
-    { wch: 12 },
-    { wch: 30 },
+    { wch: 12 }, // Data
+    { wch: 10 }, // Tipo
+    { wch: 16 }, // Conto
+    { wch: 22 }, // Categoria
+    { wch: 22 }, // Fornitore
+    { wch: 12 }, // Importo
+    { wch: 30 }, // Note
+    { wch: 22 }, // Categoria padre
   ];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Movimenti");

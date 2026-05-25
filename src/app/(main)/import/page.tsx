@@ -50,6 +50,10 @@ interface PendingCorrection {
   field: "Conto" | "Categoria" | "Fornitore";
   from: string;
   to: string;
+  /** Solo per Categoria: nome della categoria padre per disambiguare.
+   *  Stringa vuota = top-level (rimuove eventuale padre). undefined =
+   *  non toccare il padre già presente sulla riga. */
+  toParent?: string;
 }
 
 export default function ImportPage() {
@@ -230,6 +234,7 @@ export default function ImportPage() {
           field: "Categoria",
           from: r.suggestions.Categoria.from,
           to: r.suggestions.Categoria.to,
+          toParent: r.suggestions.Categoria.toParent,
         });
       }
       if (r.suggestions.Fornitore) {
@@ -250,11 +255,20 @@ export default function ImportPage() {
 
   // Modifica il target di una correzione (Select editabile in modale): l'utente
   // scavalca il suggerimento automatico con un'altra entità esistente.
-  const updateCorrectionTarget = (i: number, newTo: string) => {
+  // `newToParent` opzionale serve per Categoria (disambigua sotto-categorie).
+  const updateCorrectionTarget = (
+    i: number,
+    newTo: string,
+    newToParent?: string
+  ) => {
     setPendingCorrections((prev) => {
       if (!prev) return prev;
       const next = prev.slice();
-      next[i] = { ...next[i], to: newTo };
+      next[i] = {
+        ...next[i],
+        to: newTo,
+        ...(newToParent !== undefined ? { toParent: newToParent } : {}),
+      };
       return next;
     });
   };
@@ -293,10 +307,13 @@ export default function ImportPage() {
       if (idx < 0) continue;
       let cur = next[idx];
       for (const fix of fixes) {
-        cur = applyManualOverride(cur, fix.field, fix.to, {
-          rows: [cur],
-          ...validateOpts,
-        });
+        cur = applyManualOverride(
+          cur,
+          fix.field,
+          fix.to,
+          { rows: [cur], ...validateOpts },
+          fix.field === "Categoria" ? fix.toParent : undefined
+        );
         applied++;
       }
       next[idx] = cur;
@@ -495,6 +512,16 @@ export default function ImportPage() {
             <li>
               <strong className="text-foreground">Importo</strong>: numero
               positivo. La natura entrata/uscita è data dalla colonna Tipo.
+            </li>
+            <li>
+              <strong className="text-foreground">Categoria padre</strong>{" "}
+              <em>(opzionale)</em>: serve solo se hai una categoria top-level e
+              una sotto-categoria con lo <strong>stesso nome</strong> (es.{" "}
+              <code>Vario</code> top-level + <code>Vario</code> sotto{" "}
+              <code>Animali</code>). Senza questa colonna, l&apos;import preferisce
+              la top-level. Puoi anche scrivere{" "}
+              <code>Animali &gt; Vario</code> direttamente nella colonna
+              Categoria.
             </li>
             <li className="flex items-center gap-1.5 text-foreground/70 pt-1">
               <ShieldCheck className="h-3.5 w-3.5" />
@@ -728,7 +755,15 @@ export default function ImportPage() {
                             <FieldCell
                               ok={!!cat}
                               raw={r.raw.Categoria}
+                              rawParent={r.raw.CategoriaPadre}
                               resolved={cat?.name}
+                              resolvedParent={
+                                cat?.parentId
+                                  ? (store.categories.find(
+                                      (c) => c.id === cat.parentId
+                                    )?.name ?? undefined)
+                                  : undefined
+                              }
                               color={cat?.color ?? undefined}
                               suggestion={r.suggestions.Categoria}
                               onApply={() =>
@@ -863,26 +898,12 @@ export default function ImportPage() {
               const refRow = validatedRows?.find(
                 (r) => r.rowIndex === p.rowIndex
               );
-              // Costruisco la lista di target validi per il campo: nomi delle
-              // entità che esistono già nel DB. Se sono Categorie e la riga
-              // ha un kind definito, filtro per coerenza Entrata/Uscita.
-              const targets: string[] =
-                p.field === "Conto"
-                  ? store.accounts.map((a) => a.name)
-                  : p.field === "Categoria"
-                    ? store.categories
-                        .filter(
-                          (c) => !refRow?.kind || c.kind === refRow.kind
-                        )
-                        .map((c) => c.name)
-                    : store.vendors.map((v) => v.name);
-              // Garantisco che il valore corrente sia presente nelle opzioni
-              // (anche se l'utente l'ha modificato a mano e il target non è
-              // più valido). Sennò la <select> sembra "vuota" ma sotto avrebbe
-              // un valore implicito che non riflette la UI.
-              const opts = targets.includes(p.to)
-                ? targets
-                : [p.to, ...targets];
+              // Etichetta corrente (mostrata sotto il select per chiarezza
+              // visiva) — per Categoria mostra "Padre > Figlia" se p.toParent.
+              const currentLabel =
+                p.field === "Categoria" && p.toParent
+                  ? `${p.toParent} > ${p.to}`
+                  : p.to;
               return (
                 <div
                   key={`${p.rowIndex}-${p.field}-${i}`}
@@ -900,21 +921,33 @@ export default function ImportPage() {
                   <span className="col-span-1 flex justify-center">
                     <ArrowRight className="h-3 w-3 text-muted-foreground" />
                   </span>
-                  {/* Select editabile: l'utente sostituisce il target proposto
-                      con un'altra entità esistente. Modifica solo questa entry,
-                      le altre restano com'erano. */}
-                  <select
-                    value={p.to}
-                    onChange={(e) => updateCorrectionTarget(i, e.target.value)}
-                    aria-label={`Modifica target ${p.field} riga ${p.rowIndex + 1}`}
-                    className="col-span-3 h-8 rounded-md border border-border/60 bg-background px-2 text-xs font-semibold text-income focus:outline-none focus:ring-2 focus:ring-ring"
-                  >
-                    {opts.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
+                  {/* Select editabile. Per Categoria uso category.id come value
+                      (univoco) e label "Padre > Figlia" per disambiguare nomi
+                      duplicati. Per Conto/Fornitore tengo l'approccio per nome. */}
+                  {p.field === "Categoria" ? (
+                    <CategorySelect
+                      categories={store.categories}
+                      kindFilter={refRow?.kind ?? null}
+                      currentName={p.to}
+                      currentParent={p.toParent ?? ""}
+                      onChange={(name, parentName) =>
+                        updateCorrectionTarget(i, name, parentName)
+                      }
+                      currentLabel={currentLabel}
+                      label={`Modifica target Categoria riga ${p.rowIndex + 1}`}
+                    />
+                  ) : (
+                    <NameSelect
+                      targets={
+                        p.field === "Conto"
+                          ? store.accounts.map((a) => a.name)
+                          : store.vendors.map((v) => v.name)
+                      }
+                      value={p.to}
+                      onChange={(v) => updateCorrectionTarget(i, v)}
+                      label={`Modifica target ${p.field} riga ${p.rowIndex + 1}`}
+                    />
+                  )}
                   {/* Elimina questa correzione: la riga corrispondente non
                       verrà toccata. L'utente può poi aggiustarla a mano nella
                       tabella o saltarla importando solo le valide. */}
@@ -959,18 +992,35 @@ export default function ImportPage() {
 function FieldCell({
   ok,
   raw,
+  rawParent,
   resolved,
+  resolvedParent,
   color,
   suggestion,
   onApply,
 }: {
   ok: boolean;
   raw: string;
+  /** Solo per Categoria: nome del padre nel file (raw.CategoriaPadre) se
+   *  presente, per mostrare path "Padre > Figlia" anche prima della risoluzione. */
+  rawParent?: string;
   resolved?: string;
+  /** Solo per Categoria: nome del padre della categoria risolta, per
+   *  mostrare path "Padre > Figlia" anche dopo il match riuscito. */
+  resolvedParent?: string;
   color?: string | null;
-  suggestion?: { from: string; to: string; resolvedId: string };
+  suggestion?: {
+    from: string;
+    to: string;
+    resolvedId: string;
+    toParent?: string;
+  };
   onApply: () => void;
 }) {
+  const rawLabel = rawParent ? `${rawParent} > ${raw}` : raw;
+  const resolvedLabel = resolvedParent
+    ? `${resolvedParent} > ${resolved}`
+    : resolved;
   if (ok && resolved) {
     return (
       <span className="flex items-center gap-1.5">
@@ -978,33 +1028,155 @@ function FieldCell({
           className="h-2 w-2 rounded-full shrink-0"
           style={{ background: color ?? "currentColor" }}
         />
-        <span className="truncate max-w-[140px]">{resolved}</span>
+        <span className="truncate max-w-[180px]" title={resolvedLabel}>
+          {resolvedLabel}
+        </span>
       </span>
     );
   }
   if (suggestion) {
+    const suggestionLabel = suggestion.toParent
+      ? `${suggestion.toParent} > ${suggestion.to}`
+      : suggestion.to;
     return (
       <div className="space-y-1">
-        <span className="text-expense block truncate max-w-[140px]">
-          {raw || "—"}
+        <span className="text-expense block truncate max-w-[180px]" title={rawLabel}>
+          {rawLabel || "—"}
         </span>
         <button
           type="button"
           onClick={onApply}
           className="inline-flex items-center gap-1 rounded-lg border border-warn/40 bg-warn-soft px-1.5 py-0.5 text-[10px] font-medium text-foreground/80 hover:bg-warn-soft/80 transition-colors"
-          title={`Correggi: "${suggestion.from}" → "${suggestion.to}"`}
+          title={`Correggi: "${suggestion.from}" → "${suggestionLabel}"`}
         >
           <Wand2 className="h-2.5 w-2.5" />
           {suggestion.from}
           <ArrowRight className="h-2.5 w-2.5" />
-          <span className="font-semibold">{suggestion.to}</span>
+          <span className="font-semibold">{suggestionLabel}</span>
         </button>
       </div>
     );
   }
   return (
-    <span className="text-expense block truncate max-w-[140px]">
-      {raw || "—"}
+    <span className="text-expense block truncate max-w-[180px]" title={rawLabel}>
+      {rawLabel || "—"}
     </span>
+  );
+}
+
+// =============================================================================
+// NameSelect — select semplice per Conto/Fornitore (lookup per nome univoco).
+// =============================================================================
+
+function NameSelect({
+  targets,
+  value,
+  onChange,
+  label,
+}: {
+  targets: string[];
+  value: string;
+  onChange: (v: string) => void;
+  label: string;
+}) {
+  // Garantisco che il valore corrente sia sempre presente (anche se non valido)
+  // così l'UI non sembra "vuota" mostrando implicitamente la prima opzione.
+  const opts = targets.includes(value) ? targets : [value, ...targets];
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label={label}
+      className="col-span-3 h-8 rounded-md border border-border/60 bg-background px-2 text-xs font-semibold text-income focus:outline-none focus:ring-2 focus:ring-ring"
+    >
+      {opts.map((t) => (
+        <option key={t} value={t}>
+          {t}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+// =============================================================================
+// CategorySelect — select per Categoria con disambiguazione "Padre > Figlia".
+// Usa category.id come value (univoco) per evitare collisioni di nome (es.
+// top-level "Vario" + sotto "Animali > Vario") e ritorna (name, parentName)
+// al chiamante. Filtra per kind quando la riga lo specifica.
+// =============================================================================
+
+function CategorySelect({
+  categories,
+  kindFilter,
+  currentName,
+  currentParent,
+  onChange,
+  currentLabel,
+  label,
+}: {
+  categories: Array<{
+    id: string;
+    name: string;
+    parentId?: string | null;
+    kind?: "income" | "expense";
+  }>;
+  kindFilter: "income" | "expense" | null;
+  currentName: string;
+  currentParent: string;
+  onChange: (name: string, parentName: string) => void;
+  /** Etichetta human-readable corrente (es. "Animali > Vario") per fallback
+   *  quando il valore corrente non corrisponde a nessuna categoria esistente. */
+  currentLabel: string;
+  label: string;
+}) {
+  const filtered = React.useMemo(
+    () =>
+      categories.filter((c) => !kindFilter || c.kind === kindFilter),
+    [categories, kindFilter]
+  );
+  const catById = React.useMemo(
+    () => new Map(filtered.map((c) => [c.id, c])),
+    [filtered]
+  );
+  // Trovo l'id della categoria che corrisponde al (currentName, currentParent)
+  // — se nessuno corrisponde, uso un sentinel "__custom__" per renderizzare
+  // un'option fittizia col label originale.
+  const currentId = React.useMemo(() => {
+    const match = filtered.find((c) => {
+      if (c.name !== currentName) return false;
+      if (!c.parentId) return !currentParent;
+      const p = catById.get(c.parentId);
+      return p?.name === currentParent;
+    });
+    return match?.id ?? "__custom__";
+  }, [filtered, catById, currentName, currentParent]);
+
+  return (
+    <select
+      value={currentId}
+      onChange={(e) => {
+        const id = e.target.value;
+        if (id === "__custom__") return;
+        const cat = catById.get(id);
+        if (!cat) return;
+        const parent = cat.parentId ? catById.get(cat.parentId) : null;
+        onChange(cat.name, parent?.name ?? "");
+      }}
+      aria-label={label}
+      className="col-span-3 h-8 rounded-md border border-border/60 bg-background px-2 text-xs font-semibold text-income focus:outline-none focus:ring-2 focus:ring-ring"
+    >
+      {currentId === "__custom__" ? (
+        <option value="__custom__">{currentLabel} (custom)</option>
+      ) : null}
+      {filtered.map((c) => {
+        const parent = c.parentId ? catById.get(c.parentId) : null;
+        const optLabel = parent ? `${parent.name} > ${c.name}` : c.name;
+        return (
+          <option key={c.id} value={c.id}>
+            {optLabel}
+          </option>
+        );
+      })}
+    </select>
   );
 }

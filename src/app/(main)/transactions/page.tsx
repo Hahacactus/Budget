@@ -783,32 +783,39 @@ function TransactionsPageInner() {
                   <span> · mostrati i primi {visible.length}</span>
                 ) : null}
               </div>
-              {visible.map((t) => (
-                <TransactionRow
-                  key={t.id}
-                  transaction={t}
-                  category={categoryById.get(t.categoryId ?? "") ?? undefined}
-                  account={accountById.get(t.accountId)}
-                  onToggle={() => store.toggleCheck(t.id)}
-                  selectable={selectionMode}
-                  selected={selectedIds.has(t.id)}
-                  onToggleSelect={() => toggleSelect(t.id)}
-                  onEdit={() => {
-                    setEditing(t);
-                    setOpen(true);
-                  }}
-                  onDelete={async () => {
-                    if (
-                      window.confirm(
-                        `Eliminare il movimento "${t.vendor || "senza fornitore"}"?`
-                      )
-                    ) {
-                      await store.deleteTransaction(t.id);
-                      toast.success("Movimento eliminato");
-                    }
-                  }}
-                />
-              ))}
+              {visible.map((t) => {
+                const cat = categoryById.get(t.categoryId ?? "");
+                const parent = cat?.parentId
+                  ? categoryById.get(cat.parentId)
+                  : undefined;
+                return (
+                  <TransactionRow
+                    key={t.id}
+                    transaction={t}
+                    category={cat ?? undefined}
+                    parentCategory={parent}
+                    account={accountById.get(t.accountId)}
+                    onToggle={() => store.toggleCheck(t.id)}
+                    selectable={selectionMode}
+                    selected={selectedIds.has(t.id)}
+                    onToggleSelect={() => toggleSelect(t.id)}
+                    onEdit={() => {
+                      setEditing(t);
+                      setOpen(true);
+                    }}
+                    onDelete={async () => {
+                      if (
+                        window.confirm(
+                          `Eliminare il movimento "${t.vendor || "senza fornitore"}"?`
+                        )
+                      ) {
+                        await store.deleteTransaction(t.id);
+                        toast.success("Movimento eliminato");
+                      }
+                    }}
+                  />
+                );
+              })}
               <LoadMoreSentinel
                 ref={sentinelRef}
                 shown={visible.length}
@@ -835,32 +842,39 @@ function TransactionsPageInner() {
                       )}
                     </p>
                   </div>
-                  {items.map((t) => (
-                    <TransactionRow
-                      key={t.id}
-                      transaction={t}
-                      category={categoryById.get(t.categoryId ?? "") ?? undefined}
-                      account={accountById.get(t.accountId)}
-                      onToggle={() => store.toggleCheck(t.id)}
-                      selectable={selectionMode}
-                      selected={selectedIds.has(t.id)}
-                      onToggleSelect={() => toggleSelect(t.id)}
-                      onEdit={() => {
-                        setEditing(t);
-                        setOpen(true);
-                      }}
-                      onDelete={async () => {
-                        if (
-                          window.confirm(
-                            `Eliminare il movimento "${t.vendor || "senza fornitore"}"?`
-                          )
-                        ) {
-                          await store.deleteTransaction(t.id);
-                          toast.success("Movimento eliminato");
-                        }
-                      }}
-                    />
-                  ))}
+                  {items.map((t) => {
+                    const cat = categoryById.get(t.categoryId ?? "");
+                    const parent = cat?.parentId
+                      ? categoryById.get(cat.parentId)
+                      : undefined;
+                    return (
+                      <TransactionRow
+                        key={t.id}
+                        transaction={t}
+                        category={cat ?? undefined}
+                        parentCategory={parent}
+                        account={accountById.get(t.accountId)}
+                        onToggle={() => store.toggleCheck(t.id)}
+                        selectable={selectionMode}
+                        selected={selectedIds.has(t.id)}
+                        onToggleSelect={() => toggleSelect(t.id)}
+                        onEdit={() => {
+                          setEditing(t);
+                          setOpen(true);
+                        }}
+                        onDelete={async () => {
+                          if (
+                            window.confirm(
+                              `Eliminare il movimento "${t.vendor || "senza fornitore"}"?`
+                            )
+                          ) {
+                            await store.deleteTransaction(t.id);
+                            toast.success("Movimento eliminato");
+                          }
+                        }}
+                      />
+                    );
+                  })}
                 </div>
               ))}
               <LoadMoreSentinel

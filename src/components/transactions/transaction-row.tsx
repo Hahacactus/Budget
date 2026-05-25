@@ -4,19 +4,26 @@ import * as React from "react";
 import {
   ArrowDownRight,
   ArrowUpRight,
+  CalendarDays,
+  ChevronRight,
+  MessageSquareText,
   Pencil,
   Trash2,
   Wallet,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn, formatDate, formatMoney } from "@/lib/utils";
 import type { Account, Category, Transaction } from "@/lib/types";
 
 interface TransactionRowProps {
   transaction: Transaction;
+  /** Categoria della transazione (sotto-cat. o top-level). */
   category?: Category;
+  /** Categoria padre, se `category` è una sotto-categoria. Quando presente,
+   *  la riga mostra il percorso "Padre > Figlia" per evitare ambiguità con
+   *  altre categorie omonime (es. "Animali > Vario" vs "Vario" top-level). */
+  parentCategory?: Category;
   /** Conto del movimento. Mostrato sempre come pallino + nome accanto al
    *  fornitore — l'utente ci ha chiesto visibilità immediata di quale conto
    *  ha generato il movimento (utile soprattutto in modalità Complessivo). */
@@ -35,6 +42,7 @@ interface TransactionRowProps {
 function TransactionRowImpl({
   transaction,
   category,
+  parentCategory,
   account,
   onToggle,
   onEdit,
@@ -50,10 +58,11 @@ function TransactionRowImpl({
   // edit/delete e il checkbox stesso usano stopPropagation per non triggerare.
   const rowClickHandler =
     selectable && onToggleSelect ? onToggleSelect : undefined;
+  const hasNotes = !!transaction.notes && transaction.notes.trim().length > 0;
   return (
     <div
       className={cn(
-        "group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors duration-200",
+        "group relative flex items-start gap-3 rounded-2xl px-3 py-3 transition-colors duration-200",
         "hover:bg-secondary/50",
         transaction.checked && "opacity-70",
         selected && "bg-accent/40 ring-1 ring-primary/30",
@@ -63,104 +72,117 @@ function TransactionRowImpl({
       role={rowClickHandler ? "button" : undefined}
       aria-pressed={selectable ? selected : undefined}
     >
-      {/* Modalità bulk-select prevale sul toggle "verificato": una sola
-          checkbox a sinistra, sennò sarebbero due adiacenti e confondenti. */}
-      {selectable ? (
-        <Checkbox
-          checked={selected}
-          onCheckedChange={onToggleSelect}
-          aria-label={`Seleziona movimento ${transaction.vendor || ""}`}
-          // Stop propagation: la riga ha già il click handler per selezionare.
-          // Senza stop, click sul checkbox triggerrebbe due volte (toggle off+on).
-          onClick={(e) => e.stopPropagation()}
-        />
-      ) : onToggle ? (
-        <Checkbox
-          checked={transaction.checked}
-          onCheckedChange={onToggle}
-          aria-label={`Segna come ${transaction.checked ? "non verificato" : "verificato"}`}
-        />
-      ) : null}
-
-      <div
-        className={cn(
-          "flex h-9 w-9 items-center justify-center rounded-xl shrink-0 shadow-inset",
-          isIncome
-            ? "bg-income-soft text-income-foreground"
-            : "bg-expense-soft text-expense-foreground"
-        )}
-      >
-        {isIncome ? (
-          <ArrowUpRight className="h-4 w-4" strokeWidth={2.25} />
-        ) : (
-          <ArrowDownRight className="h-4 w-4" strokeWidth={2.25} />
-        )}
+      {/* COLONNA SINISTRA: checkbox + icona kind (allineate in alto perché
+          il contenuto centrale può andare su più righe). */}
+      <div className="flex items-center gap-3 pt-0.5 shrink-0">
+        {selectable ? (
+          <Checkbox
+            checked={selected}
+            onCheckedChange={onToggleSelect}
+            aria-label={`Seleziona movimento ${transaction.vendor || ""}`}
+            // Stop propagation: la riga ha già il click handler per selezionare.
+            onClick={(e) => e.stopPropagation()}
+          />
+        ) : onToggle ? (
+          <Checkbox
+            checked={transaction.checked}
+            onCheckedChange={onToggle}
+            aria-label={`Segna come ${transaction.checked ? "non verificato" : "verificato"}`}
+          />
+        ) : null}
+        <div
+          className={cn(
+            "flex h-10 w-10 items-center justify-center rounded-xl shadow-inset",
+            isIncome
+              ? "bg-income-soft text-income-foreground"
+              : "bg-expense-soft text-expense-foreground"
+          )}
+        >
+          {isIncome ? (
+            <ArrowUpRight className="h-5 w-5" strokeWidth={2.25} />
+          ) : (
+            <ArrowDownRight className="h-5 w-5" strokeWidth={2.25} />
+          )}
+        </div>
       </div>
 
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 flex-wrap">
-          <p className="truncate text-sm font-medium">
-            {transaction.vendor || "Senza fornitore"}
+      {/* CONTENUTO CENTRALE: vendor + amount in alto, meta sotto, note in fondo */}
+      <div className="min-w-0 flex-1 space-y-1.5">
+        {/* RIGA 1: vendor (sinistra, prominente) + amount (destra) */}
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-sm font-semibold leading-tight truncate">
+            {transaction.vendor || (
+              <span className="italic text-muted-foreground">
+                Senza fornitore
+              </span>
+            )}
           </p>
-          {/* Categoria — pill bordata con pallino, nessun prefisso. */}
+          <p
+            className={cn(
+              "font-numeric text-base font-semibold leading-tight shrink-0",
+              isIncome ? "text-income" : "text-expense"
+            )}
+          >
+            {isIncome ? "+" : "−"}
+            {formatMoney(transaction.amount)}
+          </p>
+        </div>
+
+        {/* RIGA 2: categoria (con path padre→figlia) + conto + data */}
+        <div className="flex items-center gap-2 flex-wrap">
           {category ? (
-            <Badge
-              variant="outline"
-              className="text-[10px] gap-1.5"
-              style={
-                category.color
-                  ? {
-                      borderColor: `${category.color}55`,
-                      color: category.color,
-                      background: `${category.color}10`,
-                    }
-                  : undefined
-              }
-            >
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ background: category.color ?? "currentColor" }}
-              />
-              {category.name}
-            </Badge>
-          ) : null}
-          {/* Conto — chip distinto: bordo SINISTRO grosso colorato + icona
-              wallet + prefisso "Conto:". Sufficienti differenze visive (forma,
-              icona, prefisso) da non confondersi con la categoria. */}
+            <CategoryChip
+              category={category}
+              parentCategory={parentCategory}
+            />
+          ) : (
+            <span className="text-xs text-muted-foreground italic">
+              Senza categoria
+            </span>
+          )}
           {account ? (
             <span
-              className="inline-flex items-center gap-1 rounded-md bg-secondary/40 pl-1.5 pr-2 py-0.5 text-[10px] font-medium border-l-[3px]"
+              className="inline-flex items-center gap-1 rounded-md bg-secondary/40 pl-1.5 pr-2 py-0.5 text-[11px] font-medium border-l-[3px]"
               style={{
                 borderLeftColor: account.color,
                 color: account.color,
               }}
               title={`Conto: ${account.name}`}
             >
-              <Wallet className="h-2.5 w-2.5" strokeWidth={2.5} />
+              <Wallet className="h-3 w-3" strokeWidth={2.5} />
               <span className="text-muted-foreground/80 mr-0.5">Conto:</span>
               <span>{account.name}</span>
             </span>
           ) : null}
+          <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground ml-auto">
+            <CalendarDays className="h-3 w-3" strokeWidth={2} />
+            {formatDate(transaction.date)}
+          </span>
         </div>
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">
-          {formatDate(transaction.date)}
-          {transaction.notes ? ` • ${transaction.notes}` : ""}
-        </p>
-      </div>
 
-      <div className="text-right">
-        <p
-          className={cn(
-            "font-numeric text-sm font-semibold",
-            isIncome ? "text-income" : "text-expense"
-          )}
-        >
-          {isIncome ? "+" : "−"}
-          {formatMoney(transaction.amount)}
-        </p>
+        {/* RIGA 3: note prominenti su riga propria full-width — solo se presenti.
+            L'icona quote + bg-soft le rende riconoscibili a colpo d'occhio anche
+            in liste lunghe. */}
+        {hasNotes ? (
+          <div
+            className={cn(
+              "flex items-start gap-1.5 rounded-lg bg-secondary/40 px-2 py-1.5",
+              "text-[12px] leading-snug text-foreground/90 italic"
+            )}
+            title={transaction.notes ?? undefined}
+          >
+            <MessageSquareText
+              className="h-3.5 w-3.5 text-muted-foreground shrink-0 mt-0.5"
+              strokeWidth={2}
+            />
+            <span className="break-words">{transaction.notes}</span>
+          </div>
+        ) : null}
+
+        {/* Action buttons: appaiono in hover, in basso a destra del contenuto */}
         {!compact && (onEdit || onDelete) ? (
           <div
-            className="mt-1 flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
+            className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
             // Bottoni d'azione non devono propagare il click sulla riga
             // (sennò modifica/elimina togglerebbe la selezione in selectMode).
             onClick={(e) => e.stopPropagation()}
@@ -194,10 +216,61 @@ function TransactionRowImpl({
   );
 }
 
+/** Chip categoria che mostra "Padre > Figlia" quando c'è un padre, altrimenti
+ *  solo il nome. Usa il colore della categoria figlia per il pallino, e il
+ *  colore del padre (più tenue) per il chevron. */
+function CategoryChip({
+  category,
+  parentCategory,
+}: {
+  category: Category;
+  parentCategory?: Category;
+}) {
+  const childColor = category.color ?? "#94a3b8";
+  const parentColor = parentCategory?.color ?? childColor;
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-[11px] font-medium"
+      style={{
+        borderColor: `${childColor}55`,
+        color: childColor,
+        background: `${childColor}10`,
+      }}
+      title={
+        parentCategory
+          ? `${parentCategory.name} > ${category.name}`
+          : category.name
+      }
+    >
+      <span
+        className="h-1.5 w-1.5 rounded-full shrink-0"
+        style={{ background: childColor }}
+      />
+      {parentCategory ? (
+        <>
+          <span
+            className="font-normal opacity-75"
+            style={{ color: parentColor }}
+          >
+            {parentCategory.name}
+          </span>
+          <ChevronRight
+            className="h-3 w-3 opacity-50 shrink-0"
+            strokeWidth={2}
+          />
+          <span>{category.name}</span>
+        </>
+      ) : (
+        <span>{category.name}</span>
+      )}
+    </span>
+  );
+}
+
 // React.memo: con una lista di 1000+ righe, ogni keystroke nella search
 // rerendererebbe TUTTE le righe se non memo-izziamo. Il custom equality
 // confronta solo i campi che davvero cambiano l'output visivo (la transaction
-// stessa, l'id di category/account, e gli stati di selezione). Riduce
+// stessa, l'id di category/account/parent, e gli stati di selezione). Riduce
 // drasticamente il lag a parità di dataset.
 export const TransactionRow = React.memo(TransactionRowImpl, (prev, next) => {
   return (
@@ -205,6 +278,9 @@ export const TransactionRow = React.memo(TransactionRowImpl, (prev, next) => {
     prev.category?.id === next.category?.id &&
     prev.category?.color === next.category?.color &&
     prev.category?.name === next.category?.name &&
+    prev.parentCategory?.id === next.parentCategory?.id &&
+    prev.parentCategory?.color === next.parentCategory?.color &&
+    prev.parentCategory?.name === next.parentCategory?.name &&
     prev.account?.id === next.account?.id &&
     prev.account?.color === next.account?.color &&
     prev.account?.name === next.account?.name &&
