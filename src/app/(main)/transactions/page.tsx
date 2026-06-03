@@ -38,6 +38,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TransactionRow } from "@/components/transactions/transaction-row";
 import { TransactionForm } from "@/components/transactions/transaction-form";
+import {
+  findDuplicateTransactions,
+  describeTransaction,
+} from "@/lib/duplicates";
+import type { TransactionFormValues } from "@/components/transactions/transaction-form";
 import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
@@ -364,7 +369,17 @@ function TransactionsPageInner() {
     );
   }, [visible, isSearching]);
 
-  const handleSubmit = async (values: any) => {
+  // Stato per dialog "movimento duplicato" (solo su nuovo inserimento).
+  // Quando l'utente prova a salvare un movimento identico a uno esistente,
+  // mostriamo la lista delle corrispondenze e chiediamo conferma.
+  const [pendingDup, setPendingDup] = React.useState<{
+    values: TransactionFormValues;
+    matches: Transaction[];
+  } | null>(null);
+
+  // Salvataggio effettivo — separato da handleSubmit così possiamo riusarlo
+  // sia per il path "nessun duplicato" sia per "utente conferma duplicato".
+  const doSaveTransaction = async (values: TransactionFormValues) => {
     try {
       if (editing) {
         await store.updateTransaction({ ...editing, ...values });
@@ -378,6 +393,37 @@ function TransactionsPageInner() {
     } catch (e) {
       toast.error("Salvataggio non riuscito", String(e));
     }
+  };
+
+  const handleSubmit = async (values: TransactionFormValues) => {
+    // Skip duplicate check in edit mode (l'utente sta consciamente modificando
+    // un movimento esistente; sennò warninggli per il match con sé stesso).
+    if (editing) {
+      return doSaveTransaction(values);
+    }
+    const matches = findDuplicateTransactions(
+      {
+        date: values.date,
+        amount: values.amount,
+        accountId: values.accountId,
+        categoryId: values.categoryId,
+        vendorId: values.vendorId,
+        kind: values.kind,
+      },
+      store.transactions
+    );
+    if (matches.length > 0) {
+      setPendingDup({ values, matches });
+      return;
+    }
+    return doSaveTransaction(values);
+  };
+
+  const handleConfirmDuplicate = async () => {
+    if (!pendingDup) return;
+    const { values } = pendingDup;
+    setPendingDup(null);
+    await doSaveTransaction(values);
   };
 
   const handleBulkDelete = async () => {
@@ -1003,6 +1049,65 @@ function TransactionsPageInner() {
             }}
             submitLabel={editing ? "Aggiorna" : "Aggiungi"}
           />
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog conferma duplicato (nuovo movimento) */}
+      <Dialog
+        open={!!pendingDup}
+        onOpenChange={(o) => {
+          if (!o) setPendingDup(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              Movimento identico già presente
+            </DialogTitle>
+            <DialogDescription>
+              Esiste già {pendingDup?.matches.length === 1 ? "un movimento" : `${pendingDup?.matches.length} movimenti`} con stessa data, importo, conto, categoria e fornitore. Vuoi aggiungerlo comunque?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-[40vh] overflow-y-auto rounded-lg border border-border/60 divide-y divide-border/40 text-xs">
+            {pendingDup?.matches.map((t) => {
+              const cat = t.categoryId
+                ? store.categories.find((c) => c.id === t.categoryId)
+                : null;
+              const parent = cat?.parentId
+                ? store.categories.find((c) => c.id === cat.parentId)
+                : null;
+              const catLabel = cat
+                ? parent
+                  ? `${parent.name} > ${cat.name}`
+                  : cat.name
+                : "Senza categoria";
+              const ven = t.vendorId
+                ? store.vendors.find((v) => v.id === t.vendorId)
+                : null;
+              const acc = store.accounts.find((a) => a.id === t.accountId);
+              return (
+                <div key={t.id} className="px-3 py-2 font-numeric">
+                  {describeTransaction(
+                    t,
+                    ven?.name,
+                    catLabel,
+                    acc?.name
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+            <Button
+              variant="outline"
+              onClick={() => setPendingDup(null)}
+            >
+              Annulla, non aggiungere
+            </Button>
+            <Button onClick={handleConfirmDuplicate}>
+              Aggiungi comunque
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>

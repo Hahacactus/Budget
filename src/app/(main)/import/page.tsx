@@ -42,6 +42,11 @@ import {
   type StrictRow,
 } from "@/lib/import-strict";
 import { formatMoney, formatDate } from "@/lib/utils";
+import {
+  analyzeBatchForDuplicates,
+  duplicateKeyOf,
+  type DuplicateCandidate,
+} from "@/lib/duplicates";
 
 // Per ogni proposta, ricostruisco riga + campo + da → a così posso renderla
 // nella modale di conferma e poi applicarla in bulk.
@@ -326,6 +331,77 @@ export default function ImportPage() {
     );
   };
 
+  // Stato per dialog "trovati N duplicati": payload pronto, statistiche del
+  // dedup, e righe scartate per errori (non per duplicati). L'utente sceglie
+  // se saltare i duplicati, importarli comunque, o annullare l'import.
+  type ImportPayloadItem = DuplicateCandidate & {
+    vendor: string;
+    notes: string | null;
+    checked: boolean;
+    receiptImage: string | null;
+  };
+  const [pendingImport, setPendingImport] = React.useState<{
+    payload: ImportPayloadItem[];
+    /** Numero di righe valide ma con esistente già in DB. */
+    existingDupCount: number;
+    /** Numero di righe duplicate di altre righe della stessa batch. */
+    batchDupCount: number;
+    /** Indici nella batch che corrispondono a "saltabili" (= match esistenti
+     *  o duplicati interni successivi al primo). */
+    skippableIndices: Set<number>;
+    /** Righe già scartate prima del check (errori di validazione). */
+    errorSkipped: number;
+  } | null>(null);
+
+  const executeImport = React.useCallback(
+    async (payload: ImportPayloadItem[], extraSkipped: number) => {
+      setImporting(true);
+      try {
+        // Bulk insert atomico: una sola roundtrip multi-batch al DB invece di
+        // N awaits in serie. Questo elimina la finestra di race in cui un
+        // refresh-on-focus ricaricava lo state in mezzo all'import (causava
+        // duplicati/perdite su file grandi). Vedi store.bulkAddTransactions.
+        const created = await store.bulkAddTransactions(
+          payload.map((p) => ({
+            date: p.date,
+            kind: p.kind,
+            accountId: p.accountId,
+            categoryId: p.categoryId,
+            vendorId: p.vendorId as string,
+            vendor: p.vendor,
+            amount: p.amount,
+            notes: p.notes,
+            checked: p.checked,
+            receiptImage: p.receiptImage,
+          }))
+        );
+        if (extraSkipped > 0) {
+          toast.success(
+            `Import parziale completato`,
+            `${created} importate, ${extraSkipped} saltate.`
+          );
+          // Manteniamo le righe con errori in vista, così l'utente le può
+          // sistemare e re-importare. Rimuoviamo le valide già importate.
+          const remaining =
+            validatedRows?.filter((r) => r.errors.length > 0) ?? [];
+          setValidatedRows(remaining.length > 0 ? remaining : null);
+        } else {
+          toast.success(
+            "Import completato",
+            `${created} movimenti aggiunti correttamente.`
+          );
+          setValidatedRows(null);
+        }
+      } catch (e) {
+        toast.error("Import fallito", String(e));
+      } finally {
+        setImporting(false);
+        setPendingImport(null);
+      }
+    },
+    [store, toast, validatedRows]
+  );
+
   const handleImport = async (onlyValid = false) => {
     if (!validatedRows) return;
     const toImport = onlyValid
@@ -338,50 +414,66 @@ export default function ImportPage() {
     // Doppio-check: anche con onlyValid=false, importiamo solo le valide
     // (le invalide vengono saltate silenziosamente).
     const valid = toImport.filter((r) => r.errors.length === 0);
-    const skipped = toImport.length - valid.length;
+    const errorSkipped = toImport.length - valid.length;
 
-    setImporting(true);
-    try {
-      // Bulk insert atomico: una sola roundtrip multi-batch al DB invece di
-      // N awaits in serie. Questo elimina la finestra di race in cui un
-      // refresh-on-focus ricaricava lo state in mezzo all'import (causava
-      // duplicati/perdite su file grandi). Vedi store.bulkAddTransactions.
-      const payload = valid
-        .filter((r) => r.kind && r.accountId && r.date && r.vendorId)
-        .map((r) => ({
-          date: r.date as string,
-          kind: r.kind as "income" | "expense",
-          accountId: r.accountId as string,
-          categoryId: r.categoryId,
-          vendorId: r.vendorId as string,
-          vendor: r.vendor,
-          amount: r.amount,
-          notes: r.notes || null,
-          checked: false,
-          receiptImage: null,
-        }));
-      const created = await store.bulkAddTransactions(payload);
-      if (skipped > 0) {
-        toast.success(
-          `Import parziale completato`,
-          `${created} importate, ${skipped} saltate per errori (correggibili o no).`
-        );
-        // Manteniamo le righe con errori in vista, così l'utente le può
-        // sistemare e re-importare. Rimuoviamo le valide già importate.
-        const remaining = validatedRows.filter((r) => r.errors.length > 0);
-        setValidatedRows(remaining.length > 0 ? remaining : null);
-      } else {
-        toast.success(
-          "Import completato",
-          `${created} movimenti aggiunti correttamente.`
-        );
-        setValidatedRows(null);
-      }
-    } catch (e) {
-      toast.error("Import fallito", String(e));
-    } finally {
-      setImporting(false);
+    const payload: ImportPayloadItem[] = valid
+      .filter((r) => r.kind && r.accountId && r.date && r.vendorId)
+      .map((r) => ({
+        date: r.date as string,
+        kind: r.kind as "income" | "expense",
+        accountId: r.accountId as string,
+        categoryId: r.categoryId,
+        vendorId: r.vendorId as string,
+        vendor: r.vendor,
+        amount: r.amount,
+        notes: r.notes || null,
+        checked: false,
+        receiptImage: null,
+      }));
+
+    if (payload.length === 0) {
+      toast.info("Nessuna riga importabile");
+      return;
     }
+
+    // Analisi duplicati: contro DB esistente + intra-batch.
+    const analysis = analyzeBatchForDuplicates(payload, store.transactions);
+    // Calcolo gli indici "saltabili" se l'utente sceglie skip:
+    //   - tutto ciò che ha match con esistenti
+    //   - intra-batch: TIENI il primo, SALTA i successivi.
+    const skippableIndices = new Set<number>();
+    const seenBatchKeys = new Set<string>();
+    let existingDupCount = 0;
+    let batchDupCount = 0;
+    payload.forEach((p, i) => {
+      const reason = analysis.reasons[i];
+      if (reason.existingMatches.length > 0) {
+        skippableIndices.add(i);
+        existingDupCount++;
+        return;
+      }
+      const k = duplicateKeyOf(p);
+      if (seenBatchKeys.has(k)) {
+        skippableIndices.add(i);
+        batchDupCount++;
+      } else {
+        seenBatchKeys.add(k);
+      }
+    });
+
+    if (analysis.duplicateCount > 0) {
+      // Apri il dialog di conferma — l'utente decide se saltare o importare tutto.
+      setPendingImport({
+        payload,
+        existingDupCount,
+        batchDupCount,
+        skippableIndices,
+        errorSkipped,
+      });
+      return;
+    }
+    // Nessun duplicato: procedi direttamente.
+    return executeImport(payload, errorSkipped);
   };
 
   const validCount =
@@ -977,6 +1069,127 @@ export default function ImportPage() {
             >
               <CheckCircle2 className="h-4 w-4" />
               Conferma {pendingCorrections?.length ?? 0} correzioni
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* ===== Modale: trovati duplicati durante l'import ===== */}
+      <Dialog
+        open={pendingImport !== null}
+        onOpenChange={(o) => {
+          if (!o && !importing) setPendingImport(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertCircle className="h-5 w-5 text-warn" />
+              Trovati movimenti duplicati
+            </DialogTitle>
+            <DialogDescription>
+              Alcuni movimenti del file combaciano con altri (stessa data,
+              importo, conto, categoria e fornitore). Scegli come procedere.
+            </DialogDescription>
+          </DialogHeader>
+          {pendingImport ? (
+            <div className="space-y-3 text-sm">
+              <ul className="rounded-lg border border-border/60 divide-y divide-border/40 text-xs">
+                {pendingImport.existingDupCount > 0 ? (
+                  <li className="px-3 py-2 flex items-center justify-between">
+                    <span>Già presenti nel DB</span>
+                    <strong className="font-numeric text-expense">
+                      {pendingImport.existingDupCount}
+                    </strong>
+                  </li>
+                ) : null}
+                {pendingImport.batchDupCount > 0 ? (
+                  <li className="px-3 py-2 flex items-center justify-between">
+                    <span>Duplicati interni al file (dopo il primo)</span>
+                    <strong className="font-numeric text-expense">
+                      {pendingImport.batchDupCount}
+                    </strong>
+                  </li>
+                ) : null}
+                <li className="px-3 py-2 flex items-center justify-between bg-secondary/40">
+                  <span>Movimenti unici da importare</span>
+                  <strong className="font-numeric text-income">
+                    {pendingImport.payload.length -
+                      pendingImport.skippableIndices.size}
+                  </strong>
+                </li>
+                {pendingImport.errorSkipped > 0 ? (
+                  <li className="px-3 py-2 flex items-center justify-between text-muted-foreground">
+                    <span>Righe scartate per errori</span>
+                    <strong className="font-numeric">
+                      {pendingImport.errorSkipped}
+                    </strong>
+                  </li>
+                ) : null}
+              </ul>
+              <p className="text-xs text-muted-foreground">
+                <strong className="text-foreground">Salta duplicati</strong>:
+                aggiunge solo i {pendingImport.payload.length -
+                  pendingImport.skippableIndices.size}{" "}
+                movimenti unici (consigliato).{" "}
+                <strong className="text-foreground">
+                  Importa tutto comunque
+                </strong>
+                : aggiunge tutti i {pendingImport.payload.length} movimenti,
+                anche se duplicati di esistenti.
+              </p>
+            </div>
+          ) : null}
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+            <Button
+              variant="outline"
+              onClick={() => setPendingImport(null)}
+              disabled={importing}
+            >
+              Annulla
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (!pendingImport) return;
+                // Importa TUTTO (anche duplicati)
+                executeImport(
+                  pendingImport.payload,
+                  pendingImport.errorSkipped
+                );
+              }}
+              disabled={importing}
+            >
+              Importa tutto comunque ({pendingImport?.payload.length ?? 0})
+            </Button>
+            <Button
+              onClick={() => {
+                if (!pendingImport) return;
+                // Salta i duplicati (tieni solo i non-skippable)
+                const filtered = pendingImport.payload.filter(
+                  (_, i) => !pendingImport.skippableIndices.has(i)
+                );
+                if (filtered.length === 0) {
+                  toast.info(
+                    "Tutti i movimenti erano duplicati: niente da importare."
+                  );
+                  setPendingImport(null);
+                  return;
+                }
+                executeImport(
+                  filtered,
+                  pendingImport.errorSkipped +
+                    pendingImport.skippableIndices.size
+                );
+              }}
+              disabled={importing}
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              Salta duplicati e importa{" "}
+              {pendingImport
+                ? pendingImport.payload.length -
+                  pendingImport.skippableIndices.size
+                : 0}
             </Button>
           </div>
         </DialogContent>

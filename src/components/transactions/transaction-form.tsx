@@ -5,7 +5,9 @@ import * as Popover from "@radix-ui/react-popover";
 import {
   ArrowDownRight,
   ArrowUpRight,
+  ChevronRight,
   Plus,
+  Search,
   Sparkles,
   Store as StoreIcon,
 } from "lucide-react";
@@ -192,6 +194,7 @@ export function TransactionForm({
     e.preventDefault();
     if (!values.amount || values.amount <= 0) return;
     if (!values.vendorId) return; // safety: il fornitore è obbligatorio
+    if (!values.categoryId) return; // safety: anche la categoria è obbligatoria
     setSubmitting(true);
     try {
       // Denormalizza il nome dal vendor selezionato così il chiamante non
@@ -203,6 +206,43 @@ export function TransactionForm({
       setSubmitting(false);
     }
   };
+
+  const canSubmit =
+    !!values.amount &&
+    values.amount > 0 &&
+    !!values.vendorId &&
+    !!values.categoryId;
+
+  // Items per SearchPicker categoria — stessa visualizzazione del Select
+  // (rispetta filtro per kind + ordina padre→figlia + mostra path).
+  const categorySearchItems = React.useMemo<SearchPickerItemBase[]>(
+    () =>
+      groupedCategories.map(({ category: c, depth }) => {
+        const parent = c.parentId
+          ? visibleCategories.find((p) => p.id === c.parentId)
+          : null;
+        return {
+          id: c.id,
+          name: c.name,
+          color: c.color ?? undefined,
+          parentName: parent?.name ?? undefined,
+          depth,
+        };
+      }),
+    [groupedCategories, visibleCategories]
+  );
+
+  // Items per SearchPicker fornitori — sistema in fondo come nel Select.
+  const vendorSearchItems = React.useMemo<SearchPickerItemBase[]>(
+    () =>
+      sortedVendors.map((v) => ({
+        id: v.id,
+        name: v.name,
+        color: v.color ?? undefined,
+        sublabel: v.isSystem ? "(sistema)" : undefined,
+      })),
+    [sortedVendors]
+  );
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -314,7 +354,9 @@ export function TransactionForm({
       </div>
 
       <div className="space-y-1.5">
-        <Label>Categoria</Label>
+        <Label>
+          Categoria <span className="text-expense">*</span>
+        </Label>
         <div className="flex items-center gap-2">
           <Select
             value={values.categoryId ?? ""}
@@ -368,6 +410,17 @@ export function TransactionForm({
               )}
             </SelectContent>
           </Select>
+          <SearchPicker
+            items={categorySearchItems}
+            currentId={values.categoryId ?? ""}
+            placeholder="Cerca categoria…"
+            title="Cerca tra le categorie"
+            ariaLabel="Cerca categoria"
+            emptyText="Nessuna categoria corrisponde"
+            onSelect={(id) =>
+              setValues((v) => ({ ...v, categoryId: id }))
+            }
+          />
           {onCreateCategory ? (
             <QuickCreateCategoryButton
               kind={values.kind}
@@ -379,6 +432,12 @@ export function TransactionForm({
             />
           ) : null}
         </div>
+        {!values.categoryId ? (
+          <p className="text-[11px] text-muted-foreground">
+            Obbligatoria. Usa la <strong>lente</strong> per cercare scrivendo,
+            oppure <strong>+</strong> per crearne una nuova.
+          </p>
+        ) : null}
       </div>
 
       {/* Fornitore — Select obbligatorio */}
@@ -433,6 +492,17 @@ export function TransactionForm({
               )}
             </SelectContent>
           </Select>
+          <SearchPicker
+            items={vendorSearchItems}
+            currentId={values.vendorId}
+            placeholder="Cerca fornitore…"
+            title="Cerca tra i fornitori"
+            ariaLabel="Cerca fornitore"
+            emptyText="Nessun fornitore corrisponde"
+            onSelect={(id) =>
+              setValues((vals) => ({ ...vals, vendorId: id }))
+            }
+          />
           {onCreateVendor ? (
             <QuickCreateVendorButton
               vendors={vendors}
@@ -445,9 +515,9 @@ export function TransactionForm({
         </div>
         {onCreateVendor ? (
           <p className="text-[11px] text-muted-foreground">
-            Non trovi quello che ti serve? Click su <strong>+</strong> per
-            crearlo al volo. Lascia <strong>Sconosciuto</strong> se non hai un
-            fornitore preciso.
+            Usa la <strong>lente</strong> per cercare scrivendo,{" "}
+            <strong>+</strong> per crearne uno nuovo. Lascia{" "}
+            <strong>Sconosciuto</strong> se non hai un fornitore preciso.
           </p>
         ) : null}
       </div>
@@ -482,7 +552,12 @@ export function TransactionForm({
             Annulla
           </Button>
         ) : null}
-        <Button type="submit" disabled={submitting} variant="default" size="lg">
+        <Button
+          type="submit"
+          disabled={submitting || !canSubmit}
+          variant="default"
+          size="lg"
+        >
           {submitting ? "Salvataggio..." : submitLabel}
         </Button>
       </div>
@@ -924,3 +999,189 @@ function QuickCreateVendorButton({
     </Popover.Root>
   );
 }
+
+// -----------------------------------------------------------------------------
+// SearchPicker: popover con Input testuale per filtrare a digitazione una
+// lista di item (categorie o fornitori). Bottone trigger con icona lente.
+// Click su un risultato → onSelect + chiude. Match su nome E parentName E
+// sublabel così cercare "Animali" trova anche "Animali > Vario".
+// -----------------------------------------------------------------------------
+
+export interface SearchPickerItemBase {
+  id: string;
+  name: string;
+  color?: string;
+  /** Se presente, viene mostrato come prefisso "Padre › Figlia" nel risultato.
+   *  Usato per categoria sotto-tipo. Anche cercato nel match. */
+  parentName?: string;
+  /** Etichetta secondaria es. "(sistema)" per fornitore Sconosciuto. */
+  sublabel?: string;
+  /** Indentazione visiva (0 top-level, 1 sotto-cat). */
+  depth?: number;
+}
+
+function SearchPicker({
+  items,
+  currentId,
+  placeholder,
+  title,
+  ariaLabel,
+  emptyText,
+  onSelect,
+}: {
+  items: SearchPickerItemBase[];
+  currentId: string;
+  placeholder: string;
+  title: string;
+  ariaLabel: string;
+  emptyText: string;
+  onSelect: (id: string) => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const [query, setQuery] = React.useState("");
+  const inputRef = React.useRef<HTMLInputElement>(null);
+
+  // Quando chiudo, pulisco la query così la prossima apertura non eredita
+  // il filtro precedente.
+  React.useEffect(() => {
+    if (!open) setQuery("");
+  }, [open]);
+
+  // Quando apro, focus sull'input dopo il mount del popover.
+  React.useEffect(() => {
+    if (open) {
+      const t = window.setTimeout(() => inputRef.current?.focus(), 30);
+      return () => window.clearTimeout(t);
+    }
+  }, [open]);
+
+  const filtered = React.useMemo(() => {
+    const q = query.toLowerCase().trim();
+    if (!q) return items;
+    return items.filter((it) => {
+      const hay = [it.name, it.parentName ?? "", it.sublabel ?? ""]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [items, query]);
+
+  const handlePick = (id: string) => {
+    onSelect(id);
+    setOpen(false);
+  };
+
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <button
+          type="button"
+          className={cn(
+            "flex h-10 w-10 items-center justify-center rounded-xl border border-input bg-card shadow-inset shrink-0",
+            "hover:bg-secondary transition-colors",
+            "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
+          )}
+          aria-label={ariaLabel}
+          title={title}
+        >
+          <Search className="h-4 w-4 text-muted-foreground" />
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="end"
+          sideOffset={8}
+          className={cn(
+            "z-50 w-80 rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-soft-lg",
+            "data-[state=open]:animate-in data-[state=closed]:animate-out",
+            "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
+          )}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="space-y-2">
+            <div className="relative">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+              <Input
+                ref={inputRef}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={placeholder}
+                aria-label={ariaLabel}
+                className="pl-8"
+                onKeyDown={(e) => {
+                  // Enter: se c'è un solo risultato, selezionalo subito.
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (filtered.length === 1) {
+                      handlePick(filtered[0].id);
+                    }
+                  }
+                  // Esc: chiudi.
+                  if (e.key === "Escape") {
+                    setOpen(false);
+                  }
+                }}
+              />
+            </div>
+            <div className="max-h-72 overflow-y-auto -mx-1 px-1">
+              {filtered.length === 0 ? (
+                <p className="px-2 py-4 text-center text-xs text-muted-foreground">
+                  {emptyText}
+                </p>
+              ) : (
+                <ul className="space-y-0.5">
+                  {filtered.map((it) => {
+                    const isCurrent = it.id === currentId;
+                    return (
+                      <li key={it.id}>
+                        <button
+                          type="button"
+                          onClick={() => handlePick(it.id)}
+                          className={cn(
+                            "w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors",
+                            isCurrent
+                              ? "bg-accent text-accent-foreground"
+                              : "hover:bg-secondary/70"
+                          )}
+                          style={
+                            it.depth && it.depth > 0
+                              ? { paddingLeft: `${10 + it.depth * 14}px` }
+                              : undefined
+                          }
+                        >
+                          {it.depth && it.depth > 0 ? (
+                            <span className="text-muted-foreground text-xs">
+                              ↳
+                            </span>
+                          ) : null}
+                          <span
+                            className="h-2 w-2 rounded-full shrink-0"
+                            style={{ background: it.color ?? "currentColor" }}
+                          />
+                          {it.parentName ? (
+                            <span className="text-muted-foreground/80 inline-flex items-center gap-0.5">
+                              {it.parentName}
+                              <ChevronRight className="h-3 w-3 opacity-70" />
+                            </span>
+                          ) : null}
+                          <span className="truncate">{it.name}</span>
+                          {it.sublabel ? (
+                            <span className="ml-1 text-[10px] text-muted-foreground">
+                              {it.sublabel}
+                            </span>
+                          ) : null}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
