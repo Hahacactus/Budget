@@ -23,10 +23,14 @@ export const UNKNOWN_VENDOR_ID = "00000000-0000-0000-0000-000000000099";
 export const UNKNOWN_VENDOR_NAME = "Sconosciuto";
 
 /** Risolve l'id del vendor di sistema dell'utente corrente. Usa `isSystem` come
- *  source-of-truth (così funziona per qualunque utente), con fallback all'uuid
- *  fisso (legacy, primo utente / modalità local-storage). */
+ *  source-of-truth (funziona per qualunque utente). Se non esiste un system
+ *  vendor — NON dovrebbe mai succedere, bootstrapNewUser+self-heal lo creano —
+ *  ritorna stringa vuota. NON facciamo fallback all'uuid legacy `UNKNOWN_VENDOR_ID`
+ *  perché in multi-tenant quell'uuid esiste solo per il primo utente, e
+ *  passarlo a un'insert da un altro utente provocherebbe cross-reference o
+ *  FK violation. La stringa vuota fa fallire l'insert con un errore chiaro. */
 export function getSystemVendorId(vendors: Vendor[] | undefined): string {
-  return vendors?.find((v) => v.isSystem)?.id ?? UNKNOWN_VENDOR_ID;
+  return vendors?.find((v) => v.isSystem)?.id ?? "";
 }
 
 export const SEED_ACCOUNTS: Account[] = [

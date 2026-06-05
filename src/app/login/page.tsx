@@ -3,7 +3,14 @@
 import * as React from "react";
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ShieldCheck, Loader2, AlertCircle, Eye, EyeOff } from "lucide-react";
+import {
+  ShieldCheck,
+  Loader2,
+  AlertCircle,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+} from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,53 +27,153 @@ export default function LoginPage() {
   );
 }
 
+type Mode = "signin" | "signup";
+
 function LoginPageInner() {
   const router = useRouter();
   const params = useSearchParams();
-  const nextUrl = params.get("next") || "/";
+  // SEC: validiamo `next` per prevenire open-redirect (un attaccante potrebbe
+  // mandare /login?next=https://evil.com e rubare il referer/session token
+  // dopo il login). Accettiamo SOLO path interni che iniziano con "/" e non
+  // "//..." (protocol-relative URL).
+  const rawNext = params.get("next") || "/";
+  const nextUrl =
+    rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/";
 
+  const [mode, setMode] = React.useState<Mode>("signin");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [showPwd, setShowPwd] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  // Quando signup ha bisogno di conferma email, mostriamo questo invece del form.
+  const [signupConfirmEmail, setSignupConfirmEmail] = React.useState<
+    string | null
+  >(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!email.trim() || !password) return;
+
+    // Pre-check minimo password lato client per signup. Supabase di default
+    // richiede min 6, ma noi vogliamo essere più severi per ridurre i brute-force
+    // su signup pubblico.
+    if (mode === "signup" && password.length < 8) {
+      setError("La password deve essere lunga almeno 8 caratteri.");
+      return;
+    }
+
     setSubmitting(true);
     try {
       const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (error) {
-        // Messaggi user-friendly per i casi più comuni
-        const msg = error.message.toLowerCase();
-        if (msg.includes("invalid login")) {
-          setError("Email o password non corretti.");
-        } else if (msg.includes("email not confirmed")) {
-          setError(
-            "Account non ancora confermato via email. Contatta l'amministratore."
-          );
-        } else {
-          setError(error.message);
+      if (mode === "signin") {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (error) {
+          const msg = error.message.toLowerCase();
+          if (msg.includes("invalid login")) {
+            setError("Email o password non corretti.");
+          } else if (msg.includes("email not confirmed")) {
+            setError(
+              "Email non ancora confermata. Controlla la tua casella di posta per il link di conferma."
+            );
+          } else {
+            setError(error.message);
+          }
+          setSubmitting(false);
+          return;
         }
-        setSubmitting(false);
-        return;
+        router.replace(nextUrl);
+        router.refresh();
+      } else {
+        // signup mode
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            // Se l'email confirmation è ON in Supabase, l'utente riceve un
+            // link. Quando clicca, viene redirezionato qui — il redirect
+            // gestito dal middleware lo manda alla home.
+            emailRedirectTo: `${window.location.origin}${nextUrl}`,
+          },
+        });
+        if (error) {
+          const msg = error.message.toLowerCase();
+          if (
+            msg.includes("already registered") ||
+            msg.includes("already exists")
+          ) {
+            setError(
+              "Email già registrata. Usa 'Accedi' invece, o resetta la password."
+            );
+          } else if (msg.includes("password")) {
+            setError(`Password non valida: ${error.message}`);
+          } else if (msg.includes("rate limit") || msg.includes("too many")) {
+            setError(
+              "Troppi tentativi di registrazione. Riprova tra qualche minuto."
+            );
+          } else {
+            setError(error.message);
+          }
+          setSubmitting(false);
+          return;
+        }
+        // Due esiti possibili:
+        //  A) email confirmation ON → data.session è null, l'utente DEVE cliccare
+        //     il link inviato per email. Mostriamo schermata "controlla email".
+        //  B) email confirmation OFF → data.session è già valida, redirect subito.
+        if (!data.session) {
+          setSignupConfirmEmail(email.trim());
+          setSubmitting(false);
+        } else {
+          router.replace(nextUrl);
+          router.refresh();
+        }
       }
-      // Login OK: redirect (e refresh per ricaricare i Server Components con
-      // la sessione fresca). Il middleware redirezionerà comunque /login → /
-      // se vede l'utente loggato, ma facciamolo esplicito.
-      router.replace(nextUrl);
-      router.refresh();
     } catch (err) {
       setError(String(err));
       setSubmitting(false);
     }
   };
+
+  // Schermata post-signup "controlla la tua mail"
+  if (signupConfirmEmail) {
+    return (
+      <Card className="w-full max-w-sm shadow-soft-lg border-border/60">
+        <CardContent className="p-6 md:p-8 text-center space-y-4">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-income-soft text-income-foreground shadow-soft">
+            <CheckCircle2 className="h-6 w-6" strokeWidth={2.25} />
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="text-xl font-semibold tracking-tight">
+              Controlla la tua email
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Abbiamo inviato un link di conferma a:
+            </p>
+            <p className="font-medium text-foreground">{signupConfirmEmail}</p>
+            <p className="text-xs text-muted-foreground pt-2">
+              Clicca sul link nell&apos;email per attivare il tuo account, poi
+              torna qui per accedere. Se non lo vedi, controlla nello spam.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => {
+              setSignupConfirmEmail(null);
+              setMode("signin");
+            }}
+          >
+            Vai al login
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card className="w-full max-w-sm shadow-soft-lg border-border/60">
@@ -79,12 +186,49 @@ function LoginPageInner() {
             FamilyVault
           </p>
           <h1 className="text-2xl font-semibold tracking-tight">
-            Accedi al budget familiare
+            {mode === "signin"
+              ? "Accedi al budget familiare"
+              : "Crea il tuo account"}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Accesso riservato. Le credenziali vengono create
-            dall&apos;amministratore.
+            {mode === "signin"
+              ? "Inserisci email e password per accedere."
+              : "Crea un account per iniziare a tracciare il tuo budget. I tuoi dati restano privati e isolati."}
           </p>
+        </div>
+
+        {/* Tab toggle signin/signup */}
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-secondary/70 p-1 mb-5">
+          <button
+            type="button"
+            onClick={() => {
+              setMode("signin");
+              setError(null);
+            }}
+            className={cn(
+              "rounded-lg py-1.5 text-sm font-medium transition-colors",
+              mode === "signin"
+                ? "bg-card shadow-soft text-foreground"
+                : "text-muted-foreground"
+            )}
+          >
+            Accedi
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode("signup");
+              setError(null);
+            }}
+            className={cn(
+              "rounded-lg py-1.5 text-sm font-medium transition-colors",
+              mode === "signup"
+                ? "bg-card shadow-soft text-foreground"
+                : "text-muted-foreground"
+            )}
+          >
+            Crea account
+          </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
@@ -114,13 +258,18 @@ function LoginPageInner() {
                 id="password"
                 name="password"
                 type={showPwd ? "text" : "password"}
-                autoComplete="current-password"
+                autoComplete={
+                  mode === "signin" ? "current-password" : "new-password"
+                }
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder={
+                  mode === "signup" ? "Almeno 8 caratteri" : "••••••••"
+                }
                 required
                 disabled={submitting}
                 className="pr-10"
+                minLength={mode === "signup" ? 8 : undefined}
               />
               <button
                 type="button"
@@ -138,6 +287,12 @@ function LoginPageInner() {
                 )}
               </button>
             </div>
+            {mode === "signup" ? (
+              <p className="text-[11px] text-muted-foreground">
+                Almeno 8 caratteri. Usa una password diversa da quelle che
+                usi altrove.
+              </p>
+            ) : null}
           </div>
 
           {error ? (
@@ -157,24 +312,56 @@ function LoginPageInner() {
             type="submit"
             className="w-full"
             size="lg"
-            disabled={submitting || !email.trim() || !password}
+            disabled={
+              submitting ||
+              !email.trim() ||
+              !password ||
+              (mode === "signup" && password.length < 8)
+            }
           >
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Accesso in corso…
+                {mode === "signin" ? "Accesso in corso…" : "Creazione…"}
               </>
-            ) : (
+            ) : mode === "signin" ? (
               "Accedi"
+            ) : (
+              "Crea account"
             )}
           </Button>
         </form>
 
         <p className="mt-6 text-center text-xs text-muted-foreground leading-relaxed">
-          Non hai ancora un account?
-          <br />
-          Le registrazioni sono disabilitate. Chiedi
-          all&apos;amministratore di crearti un accesso.
+          {mode === "signin" ? (
+            <>
+              Non hai ancora un account?{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("signup");
+                  setError(null);
+                }}
+                className="text-primary font-medium hover:underline"
+              >
+                Crea account
+              </button>
+            </>
+          ) : (
+            <>
+              Hai già un account?{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("signin");
+                  setError(null);
+                }}
+                className="text-primary font-medium hover:underline"
+              >
+                Accedi
+              </button>
+            </>
+          )}
         </p>
       </CardContent>
     </Card>

@@ -11,7 +11,6 @@ import type {
   Vendor,
 } from "../types";
 import {
-  PRIMARY_ACCOUNT_ID,
   UNKNOWN_VENDOR_NAME,
   SEED_CATEGORIES,
 } from "../seed";
@@ -101,10 +100,12 @@ const fromTxRow = (r: any): Transaction => ({
   id: r.id,
   date: r.date,
   kind: r.kind,
-  // Fallback PRIMARY_ACCOUNT_ID solo per retrocompatibilità con record
-  // legacy del primo utente (multi-utente: ogni utente ha account propri,
-  // questo fallback per loro non è raggiungibile perché RLS filtra prima).
-  accountId: r.account_id ?? PRIMARY_ACCOUNT_ID,
+  // account_id ha NOT NULL constraint nello schema, quindi questo è solo
+  // defensive. NON usiamo fallback all'uuid legacy PRIMARY_ACCOUNT_ID
+  // (apparterebbe al primo utente in multi-tenant): se mai capita un record
+  // con account_id null lasciamo stringa vuota → UI mostra "conto sconosciuto"
+  // invece di leakare l'identificatore di un altro utente.
+  accountId: r.account_id ?? "",
   categoryId: r.category_id,
   vendorId: r.vendor_id ?? null,
   vendor: r.vendor ?? "",
@@ -161,15 +162,42 @@ const toBudgetRow = (b: BudgetEntry) => ({
 export class SupabaseRepository implements Repository {
   isRemote = true;
   private userIdPromise: Promise<string> | null = null;
+  private authSubscription: { unsubscribe: () => void } | null = null;
+
+  constructor() {
+    // SEC: invalida il cache userId quando cambia la sessione (sign-out,
+    // sign-in con altra mail, token refresh con nuovo user). Senza questo,
+    // il cache userIdPromise sopravvivrebbe a un cambio di utente nella stessa
+    // tab e tutte le mutation successive scriverebbero con `user_id` =
+    // utente PRECEDENTE → cross-tenant write. Vedi SEC-007 audit.
+    if (typeof window !== "undefined") {
+      try {
+        const { data } = sb().auth.onAuthStateChange((event) => {
+          if (
+            event === "SIGNED_OUT" ||
+            event === "SIGNED_IN" ||
+            event === "TOKEN_REFRESHED" ||
+            event === "USER_UPDATED"
+          ) {
+            this.userIdPromise = null;
+          }
+        });
+        this.authSubscription = data.subscription;
+      } catch {
+        // sb() può fallire se env non configurate — in quel caso non saremmo
+        // mai arrivati qui, ma defensive try/catch per non rompere il bundle.
+      }
+    }
+  }
 
   static available() {
     return isConfigured();
   }
 
   /** Ritorna l'uuid dell'utente loggato. È cached per non chiamare getUser()
-   *  ad ogni mutation. Il refresh del token è gestito dal middleware Next; se
-   *  l'utente fa logout/login il singleton SupabaseClient viene rimontato dal
-   *  Provider, quindi una nuova istanza repo avrà un userId fresco. */
+   *  ad ogni mutation. Il cache viene invalidato automaticamente al cambio
+   *  di sessione (vedi onAuthStateChange nel constructor) per prevenire
+   *  cross-tenant write su logout/login senza reload della pagina. */
   private async userId(): Promise<string> {
     if (!this.userIdPromise) {
       this.userIdPromise = (async () => {
@@ -729,15 +757,16 @@ function enrichSupabaseError(
   if (code === "PGRST204" || /could not find/i.test(msg)) {
     return new Error(
       `Lo schema della tabella "${table}" non è aggiornato su Supabase. ` +
-        `Esegui (o riesegui) lo script supabase_schema_v2.sql nella SQL Editor. ` +
-        `Errore originale: ${msg}`
+        `Esegui (o riesegui) gli script supabase_schema_v2.sql + ` +
+        `supabase_multi_tenant.sql nella SQL Editor. Errore originale: ${msg}`
     );
   }
   if (code === "42501" || /row-level security|permission denied/i.test(msg)) {
     return new Error(
-      `Supabase ha bloccato la scrittura su "${table}" per RLS. Esegui lo script ` +
-        `supabase_schema_v2.sql che crea le policy aperte per chiave anon. ` +
-        `Errore originale: ${msg}`
+      `Supabase ha bloccato la scrittura su "${table}" per RLS. La sessione ` +
+        `forse è scaduta — prova a fare logout e re-login. Se persiste, ` +
+        `verifica che supabase_multi_tenant.sql sia stato applicato e che ` +
+        `le RLS policy 'fv user *' esistano. Errore originale: ${msg}`
     );
   }
   // Errore generico: ritorna un Error con il messaggio leggibile.

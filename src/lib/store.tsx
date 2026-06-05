@@ -3,7 +3,7 @@
 import * as React from "react";
 import { v4 as uuid } from "uuid";
 import { getRepository } from "./storage";
-import { PRIMARY_ACCOUNT_ID, getSystemVendorId } from "./seed";
+import { getSystemVendorId } from "./seed";
 import type {
   Account,
   AppState,
@@ -153,7 +153,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [repo]);
 
   const defaultAccountId = React.useCallback(() => {
-    return state.accounts[0]?.id ?? PRIMARY_ACCOUNT_ID;
+    // NON facciamo fallback all'uuid legacy PRIMARY_ACCOUNT_ID: in multi-tenant
+    // appartiene al primo utente e usarlo come default per altri utenti
+    // provocherebbe FK violation o cross-reference cross-utente. Se accounts
+    // è vuoto (impossibile dopo bootstrapNewUser), ritorniamo "" → la mutation
+    // fallirà al DB con un errore chiaro invece di scrivere su un account altrui.
+    return state.accounts[0]?.id ?? "";
   }, [state.accounts]);
 
   React.useEffect(() => {

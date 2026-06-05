@@ -43,8 +43,12 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
+  // SEC: allowlist esplicito di rotte pubbliche, niente prefix-match aperto su
+  // /auth/* perché in futuro potrebbero esserci handler che non vogliamo
+  // esporre (callback, signup, ecc.). Manteniamo tutto restrittivo:
+  // /login e /auth/signout (POST) sono gli unici endpoint senza auth.
   const isPublic =
-    path.startsWith("/login") || path.startsWith("/auth");
+    path === "/login" || path === "/auth/signout";
 
   // Non autenticato e su rotta privata → manda al login
   if (!user && !isPublic) {
