@@ -312,19 +312,30 @@ primo paint.
 
 ## 7. Auth flow
 
-Magic link via Supabase. Flow:
-1. User digita email su `/login` → Supabase invia magic link
-2. Click sul link → callback handler setta i cookie di sessione
+Password-based via Supabase. Flow:
+1. User digita email + password su `/login`
+   - Tab **Accedi**: `signInWithPassword({email, password})`
+   - Tab **Crea account**: `signUp({email, password})` con minlen 8
+2. Se email confirmation è ON (dashboard) → utente riceve link via email,
+   stato post-signup mostra "controlla la tua email"
 3. `src/middleware.ts` (`updateSession`) intercetta ogni request:
    - Refresha il token se serve
    - Se non autenticato e su rotta privata → redirect `/login`
-   - Se autenticato e su `/login` → redirect `/`
+   - Se autenticato e su `/login` → redirect `/` (home)
 4. I client `@supabase/ssr` leggono i cookie automaticamente, l'utente è
    `authenticated` per le RLS.
 
-**Invite-only**: non c'è registrazione self-service. Per creare un nuovo
-utente, vai su Supabase Dashboard → Authentication → Users → "Add user"
-con email + password (magic link) o invita per email.
+**Public signup attivo** (da maggio 2026). Chiunque conosca l'URL può
+registrarsi. RLS multi-tenant strict (vedi §5) garantisce l'isolamento
+dati. Per chiudere le registrazioni (es. per moderazione):
+Supabase Dashboard → Authentication → Providers → Email → `Enable signups` OFF.
+
+**Allowlist middleware**: solo `/login` (esatto) e `/auth/signout` (esatto)
+sono pubbliche. Nessun prefix-match aperto su `/auth/*`.
+
+**Open-redirect protection**: il parametro `?next=` nel login viene
+validato — deve iniziare con `/` e NON con `//` (protocol-relative).
+Altrimenti viene ignorato e redirect va su `/`.
 
 ---
 
@@ -505,10 +516,11 @@ Su Vercel: setta le stesse env nelle Settings → Environment Variables.
 | v1 | (nessuno, schema iniziale) | Tabelle base accounts/categories/transactions/budgets |
 | v2 | `supabase_subcategories.sql` | Aggiunge `parent_id` su categories |
 | v3 | `supabase_schema_v2.sql` | Multi-conto + vendor entity + budget complessivo + budget periods |
-| v3.1 | `supabase_fix_rls.sql` | Patch RLS open per authenticated (LEGACY: lascia residui anon) |
+| ~~v3.1~~ | ~~`supabase_fix_rls.sql`~~ | **RIMOSSO** (giugno 2026): creava policy open per anon, pericoloso se rieseguito post-multi-tenant |
 | **v4** | **`supabase_multi_tenant.sql`** | **user_id NOT NULL su tutte le tabelle + RLS strict per-utente. Drop di TUTTE le policy anon residue** |
 | v4.1 | `drop_anon_policies_v4_fix` (apply_migration) | Hot-fix applicato live: drop di policy "anon read/write" residue che scavalcavano le strict |
 | **v4.2** | **`tx_perf_indexes_for_10k`** (apply_migration) | **Indici performance per 10k+ movimenti: idx_tx_account, idx_tx_vendor, composito idx_tx_user_date, idx_bg_user_period** |
+| **v4.3** | **`supabase_schema_v2.sql` cleanup** (giugno 2026) | **Rimosso blocco RLS fallback "fv auth all" da v2: non re-installa più policy aperte se rieseguito** |
 
 Per uno stato pulito da zero: lancia v3 + v4 in ordine. Sono entrambi
 idempotenti e safe insieme. La v4.1 è inclusa nel v4 aggiornato. La v4.2
@@ -534,3 +546,116 @@ disponibili questi MCP:
 Convenzione: ogni hotfix DDL applicato via `apply_migration` deve essere
 **replicato** anche nel file SQL versionato (`supabase_multi_tenant.sql`
 o nuovo file v5+) così chi deploya da zero ottiene lo stesso risultato.
+
+---
+
+## 17. Sicurezza — audit trail & known issues
+
+L'app ha attraversato un audit di sicurezza pre-public-signup a giugno 2026.
+Findings principali e fix applicati:
+
+### Risolto (CRITICAL/HIGH)
+- **CVE-2025-29927 Next.js Middleware Auth Bypass**: upgrade `next` da 14.2.18
+  a 14.2.33. Patch ufficiale del problema, no breaking changes.
+- **`supabase_fix_rls.sql`** rimosso dal repo: creava `fv anon all using (true)`
+  che, se rieseguito, scavalcava le strict policy multi-tenant. Live DB già
+  clean (verificato via `pg_policies`); file rimosso per evitare foot-gun.
+- **Schema v2 RLS fallback block**: rimosso `do $$ ... fv auth all ... $$`
+  che potenzialmente re-installava policy aperte se rieseguito su DB
+  pre-multi-tenant. Ora v2 fa SOLO `alter table ... enable row level security`
+  + drop di eventuali policy aperte storiche. Tutte le policy strict vivono
+  esclusivamente in `supabase_multi_tenant.sql`.
+- **Legacy UUID fallbacks rimossi**: `PRIMARY_ACCOUNT_ID` e
+  `UNKNOWN_VENDOR_ID` non sono più usati come default in `getSystemVendorId`,
+  `defaultAccountId` (store), `fromTxRow` (supabase row mapper). In
+  multi-tenant erano uuid del primo utente: usarli come fallback per altri
+  utenti poteva causare FK violation o cross-reference. Ora ritornano `""`
+  → DB rigetta in modo controllato.
+- **Open-redirect su `/login?next=`**: validato che il path inizi con `/`
+  e NON con `//` (protocol-relative URL).
+- **Middleware allowlist tightened**: da `path.startsWith("/auth")` a
+  `path === "/auth/signout"` (esatto). Niente prefix-match aperto.
+- **`userIdPromise` cache invalidation**: aggiunto `onAuthStateChange`
+  listener in `SupabaseRepository` constructor che invalida il cache su
+  `SIGNED_IN/OUT/TOKEN_REFRESHED/USER_UPDATED`. Previene cross-tenant
+  write quando si fa logout/login nella stessa tab.
+- **xlsx → SheetJS CDN release** (`https://cdn.sheetjs.com/xlsx-0.20.3/...`):
+  release ufficiale con fix di prototype pollution e ReDoS. L'API è
+  invariata, nessun cambio codice. La libreria su npm è abbandonata da
+  SheetJS per ragioni di licensing.
+- **Security headers globali**: aggiunti in `next.config.mjs`:
+  `X-Frame-Options DENY`, `X-Content-Type-Options nosniff`,
+  `Referrer-Policy strict-origin-when-cross-origin`, `Permissions-Policy`
+  che disabilita camera/microphone/geolocation/etc., HSTS extra, e una
+  CSP base con `frame-ancestors 'none'`, `object-src 'none'`,
+  `base-uri 'self'`, `form-action 'self'`, e `connect-src` whitelist
+  per Supabase + Tesseract CDN. `'unsafe-inline'` e `'unsafe-eval'` sono
+  ancora necessari per il theme init inline + Tesseract Wasm.
+- **Console.error redaction**: rimossi i `payload: toXRow(x)` dai log
+  errore di `SupabaseRepository` (contenevano nomi conto, importi, note).
+  Ora si logga solo `error` + `chunkStart/chunkSize` per i bulk (non PII).
+
+### Rimanenti (LOW — non bloccanti)
+- **Next.js 14.2.33** ha ancora `npm audit` warning HIGH per vari DoS:
+  - Server Components DoS — usiamo SC minimamente
+  - Image Optimizer DoS — mitigato con `images.remotePatterns: []` in
+    `next.config.mjs` (nessun host remoto consentito)
+  - HTTP smuggling rewrites — non usiamo `rewrites`
+  - Cache poisoning App Router — usiamo App Router ma senza
+    revalidation aggressiva
+  - WebSocket SSRF — non abbiamo WebSocket server-side
+  - i18n bypass — non usiamo i18n routing
+  - CSP nonce XSS — non usiamo nonce
+  - `beforeInteractive` XSS — non usiamo questa strategia
+  Il fix richiede upgrade a Next 16 (major, breaking). **Decisione**:
+  resto su 14.2.33. Tutti gli attack vector concreti che ci interessavano
+  (CVE-2025-29927) sono patchati. I residui sono in features non usate.
+  **Follow-up**: pianificare upgrade a Next 16 in un branch dedicato con
+  test estesi.
+- **glob/eslint-config-next**: build-time only (linting), no runtime impact.
+- **uuid v9** ha advisory `GHSA-w5hq-g745-h8pq` solo se si passa `buf` arg.
+  Noi usiamo `uuid()` senza argomenti → non sfruttabile.
+- **`xlsx` (CDN release)**: la libreria è SAFE per il nostro pattern d'uso
+  (`{ header: 1 }` ritorna array di array, niente iterazione su chiavi
+  oggetto). La prototype pollution della release npm avrebbe richiesto
+  iterazione su `parsedRow[someKey]`.
+- **Service worker senza CSP nonce**: il SW (`/sw.js`) è servito dalla
+  stessa origin, registrato da uno script inline statico. Possibile
+  attaccare modificandolo su Vercel, ma servirebbe accesso al repo o
+  pipeline.
+
+### Verifiche da fare PERIODICHE
+1. `npm audit` — almeno una volta al mese.
+2. Supabase Dashboard → Database → Policies — verificare che ci siano
+   SOLO le 4 policy `fv user *` per ognuna delle 5 tabelle, ruolo
+   `authenticated`, con `user_id = auth.uid()`. NIENTE policy anon o `using (true)`.
+3. Supabase Dashboard → Auth → Advisors — risolvere ogni warning.
+4. Vercel logs → cercare pattern di abuso (signup massivi, errori 4xx ripetuti).
+
+### Quando rimettere in privato l'app
+1. Supabase Dashboard → Authentication → Providers → Email → `Enable signups` OFF.
+2. Opzionale: cancellare manualmente gli account creati indesiderati via
+   `Authentication → Users`.
+
+### Threat model (post-public-signup)
+- ✅ User A non può MAI leggere/scrivere dati di User B (RLS strict,
+  verificato live + tutti i mutation in SupabaseRepository propagano `user_id`).
+- ✅ Un utente non-autenticato non può accedere a nessuna rotta privata
+  (middleware allowlist esatto).
+- ✅ Iniezione SQL via PostgREST: non possibile (parametrizzato).
+- ✅ XSS via JSX (React auto-escape su tutto il contenuto user-controlled).
+- ✅ Open redirect: validato.
+- ✅ Clickjacking: bloccato da `frame-ancestors 'none'` + `X-Frame-Options DENY`.
+- ⚠️ Brute-force password: Supabase ha rate-limit di default (vedi
+  Dashboard → Auth → Rate Limits). HaveIBeenPwned check ON dal Dashboard.
+- ⚠️ Email spam (signup massivi con email altrui): mitigato da email
+  confirmation ON (utente deve cliccare il link).
+- ⚠️ Compromissione lato Supabase (chiavi service_role leaked, ecc.):
+  non in nostro controllo, ma noi NON usiamo mai service_role lato client.
+
+### File chiave per la sicurezza
+- `src/middleware.ts` + `src/lib/supabase/middleware.ts` — auth gate
+- `src/lib/storage/supabase.ts` — tutti i mutation, ognuno con `user_id: uid`
+- `src/lib/seed.ts:getSystemVendorId` — no legacy UUID fallback
+- `supabase_multi_tenant.sql` — RLS policy strict (source of truth)
+- `next.config.mjs` — security headers + CSP

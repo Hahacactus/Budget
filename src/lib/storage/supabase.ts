@@ -435,10 +435,9 @@ export class SupabaseRepository implements Repository {
       .from("accounts")
       .upsert({ ...toAccountRow(a), user_id: uid }, { onConflict: "id" });
     if (error) {
-      console.error("[supabase] upsertAccount failed", {
-        error,
-        payload: toAccountRow(a),
-      });
+      // SEC: niente payload nei log — contiene PII (nome conto, saldo).
+      // Error code + table sono sufficienti per debug.
+      console.error("[supabase] upsertAccount failed", { error });
       throw enrichSupabaseError(error, "accounts");
     }
     return a;
@@ -477,10 +476,7 @@ export class SupabaseRepository implements Repository {
       .from("categories")
       .upsert({ ...toCategoryRow(c), user_id: uid }, { onConflict: "id" });
     if (error) {
-      console.error("[supabase] upsertCategory failed", {
-        error,
-        payload: toCategoryRow(c),
-      });
+      console.error("[supabase] upsertCategory failed", { error });
       throw enrichSupabaseError(error, "categories");
     }
     return c;
@@ -510,10 +506,7 @@ export class SupabaseRepository implements Repository {
       .from("vendors")
       .upsert({ ...toVendorRow(v), user_id: uid }, { onConflict: "id" });
     if (error) {
-      console.error("[supabase] upsertVendor failed", {
-        error,
-        payload: toVendorRow(v),
-      });
+      console.error("[supabase] upsertVendor failed", { error });
       throw enrichSupabaseError(error, "vendors");
     }
     return v;
@@ -577,10 +570,7 @@ export class SupabaseRepository implements Repository {
       .from("transactions")
       .upsert({ ...toTxRow(t), user_id: uid }, { onConflict: "id" });
     if (error) {
-      console.error("[supabase] upsertTransaction failed", {
-        error,
-        payload: toTxRow(t),
-      });
+      console.error("[supabase] upsertTransaction failed", { error });
       throw enrichSupabaseError(error, "transactions");
     }
     return t;
@@ -714,10 +704,7 @@ export class SupabaseRepository implements Repository {
       .from("budgets")
       .upsert({ ...toBudgetRow(b), user_id: uid }, { onConflict: "id" });
     if (error) {
-      console.error("[supabase] upsertBudget failed", {
-        error,
-        payload: toBudgetRow(b),
-      });
+      console.error("[supabase] upsertBudget failed", { error });
       throw enrichSupabaseError(error, "budgets");
     }
     return b;

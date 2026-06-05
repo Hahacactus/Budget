@@ -314,14 +314,22 @@ alter table public.categories
     foreign key (parent_id) references public.categories(id) on delete set null;
 
 -- ----------------------------------------------------------------------------
--- Row Level Security — invite-only (solo utenti AUTENTICATI possono leggere/scrivere)
+-- Row Level Security — solo enable, NIENTE policy aperte
 --
--- ATTENZIONE: se hai già applicato supabase_multi_tenant.sql, le policy
--- strict per-utente "fv user select/insert/update/delete" sono già attive.
--- NON le sovrascriviamo: se le rimettessimo "open per qualunque autenticato"
--- perderemmo l'isolamento multi-utente che hai appena attivato.
+-- IMPORTANTE: questo script abilita RLS sulle tabelle ma NON crea policy
+-- "fv auth all" (ovvero open-per-qualunque-autenticato). Tutte le policy
+-- vivono nello script v4 supabase_multi_tenant.sql, che le crea strict per
+-- utente (`user_id = auth.uid()`).
 --
--- Quindi: applichiamo "fv auth all" SOLO se NON esiste già "fv user select".
+-- Storia: in passato, prima dell'isolamento multi-utente, questo script
+-- creava policy "fv auth all" per dare accesso completo a chiunque fosse
+-- loggato. Era OK perché c'era un solo utente. Con il multi-utente quella
+-- policy diventerebbe DEVASTANTE (OR-merge con la strict → ogni utente
+-- vede dati altrui). Per evitarlo del tutto, il blocco è rimosso da qui.
+--
+-- Se le 5 tabelle non hanno policy dopo aver applicato questo script,
+-- significa che ti manca ancora supabase_multi_tenant.sql. Lancialo e
+-- otterrai le 4 policy "fv user *" per tabella.
 -- ----------------------------------------------------------------------------
 
 alter table public.accounts     enable row level security;
@@ -330,44 +338,20 @@ alter table public.vendors      enable row level security;
 alter table public.transactions enable row level security;
 alter table public.budgets      enable row level security;
 
-do $$
-declare
-  has_strict_policy boolean;
-begin
-  select exists (
-    select 1 from pg_policies
-    where schemaname = 'public'
-      and tablename = 'accounts'
-      and policyname = 'fv user select'
-  ) into has_strict_policy;
+-- Cleanup eventuali policy aperte di versioni storiche: se erano state
+-- create da una v2 vecchia o da supabase_fix_rls.sql (file ora rimosso),
+-- le droppiamo qui per essere certi di non averle attive. Idempotente.
+drop policy if exists "fv anon all" on public.accounts;
+drop policy if exists "fv anon all" on public.categories;
+drop policy if exists "fv anon all" on public.vendors;
+drop policy if exists "fv anon all" on public.transactions;
+drop policy if exists "fv anon all" on public.budgets;
 
-  if has_strict_policy then
-    raise notice 'Multi-tenant policies già attive — skip overwrite RLS.';
-  else
-    drop policy if exists "fv anon all" on public.accounts;
-    drop policy if exists "fv anon all" on public.categories;
-    drop policy if exists "fv anon all" on public.vendors;
-    drop policy if exists "fv anon all" on public.transactions;
-    drop policy if exists "fv anon all" on public.budgets;
-
-    drop policy if exists "fv auth all" on public.accounts;
-    drop policy if exists "fv auth all" on public.categories;
-    drop policy if exists "fv auth all" on public.vendors;
-    drop policy if exists "fv auth all" on public.transactions;
-    drop policy if exists "fv auth all" on public.budgets;
-
-    create policy "fv auth all" on public.accounts
-      for all to authenticated using (true) with check (true);
-    create policy "fv auth all" on public.categories
-      for all to authenticated using (true) with check (true);
-    create policy "fv auth all" on public.vendors
-      for all to authenticated using (true) with check (true);
-    create policy "fv auth all" on public.transactions
-      for all to authenticated using (true) with check (true);
-    create policy "fv auth all" on public.budgets
-      for all to authenticated using (true) with check (true);
-  end if;
-end $$;
+drop policy if exists "fv auth all" on public.accounts;
+drop policy if exists "fv auth all" on public.categories;
+drop policy if exists "fv auth all" on public.vendors;
+drop policy if exists "fv auth all" on public.transactions;
+drop policy if exists "fv auth all" on public.budgets;
 
 -- 9) Reload schema cache PostgREST ----------------------------------------
 -- Importante: senza questo l'app continua a vedere il vecchio schema.

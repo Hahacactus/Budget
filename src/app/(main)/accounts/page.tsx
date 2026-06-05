@@ -27,7 +27,6 @@ import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
 import { formatMoney } from "@/lib/utils";
-import { PRIMARY_ACCOUNT_ID } from "@/lib/seed";
 import type { Account } from "@/lib/types";
 import { getAccountBalance } from "@/lib/analytics";
 
@@ -169,7 +168,6 @@ export default function AccountsPage() {
             (t) => t.accountId === a.id
           ).length;
           const isActive = selectedAccountId === a.id;
-          const isPrimary = a.id === PRIMARY_ACCOUNT_ID;
           return (
             <Card
               key={a.id}
@@ -246,7 +244,7 @@ export default function AccountsPage() {
                     className="text-expense hover:bg-expense-soft hover:text-expense-foreground"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    {isPrimary ? "Elimina" : "Elimina"}
+                    Elimina
                   </Button>
                 </div>
               </CardContent>
