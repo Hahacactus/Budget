@@ -39,6 +39,7 @@ import {
 import type { BudgetPeriod, Category } from "@/lib/types";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 import { pickColor } from "@/components/charts/colors";
+import { useBudgetUIState } from "@/lib/ui-state-context";
 
 // id sentinella per "Complessivo (tutti i conti)" nel selettore.
 const ACCOUNT_OVERALL = "__overall__";
@@ -106,10 +107,13 @@ export default function BudgetPage() {
   const toast = useToast();
   const today = React.useMemo(() => new Date(), []);
 
-  const [period, setPeriod] = React.useState<BudgetPeriod>("monthly");
-
-  const [selected, setSelected] = React.useState<string>(
-    getPeriodKey(today, "monthly")
+  // Periodo + chiave persistiti via UIStateContext (memoria di sessione).
+  const [budgetUI, setBudgetUI] = useBudgetUIState();
+  const period = budgetUI.period;
+  const selected = budgetUI.selected;
+  const setSelected = React.useCallback(
+    (v: string) => setBudgetUI((s) => ({ ...s, selected: v })),
+    [setBudgetUI]
   );
 
   const periodOptions = React.useMemo(() => {
@@ -119,8 +123,11 @@ export default function BudgetPage() {
   }, [period, today]);
 
   const handlePeriodChange = (next: BudgetPeriod) => {
-    setPeriod(next);
-    setSelected(getPeriodKey(today, next));
+    setBudgetUI((s) => ({
+      ...s,
+      period: next,
+      selected: getPeriodKey(today, next),
+    }));
   };
 
   const [editAccountId, setEditAccountId] = React.useState<string | null>(

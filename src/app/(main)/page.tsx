@@ -39,6 +39,7 @@ import {
   getCategoryBreakdown,
 } from "@/lib/analytics";
 import { monthKey, MONTHS_IT, formatMoney } from "@/lib/utils";
+import { useDashboardUIState } from "@/lib/ui-state-context";
 
 export default function DashboardPage() {
   const store = useStore();
@@ -46,12 +47,17 @@ export default function DashboardPage() {
   const today = React.useMemo(() => new Date(), []);
 
   // Selettori "locali" della Dashboard: mese e anno scelti per l'analisi.
-  // Non confondere con selectedAccountId (è globale via context).
-  const [selectedMonth, setSelectedMonth] = React.useState<string>(
-    monthKey(today)
+  // Persistiti via UIStateContext così naviga via → torna mantiene la scelta.
+  const [dashboardUI, setDashboardUI] = useDashboardUIState();
+  const selectedMonth = dashboardUI.monthKey;
+  const selectedYear = dashboardUI.year;
+  const setSelectedMonth = React.useCallback(
+    (m: string) => setDashboardUI((s) => ({ ...s, monthKey: m })),
+    [setDashboardUI]
   );
-  const [selectedYear, setSelectedYear] = React.useState<number>(
-    today.getFullYear()
+  const setSelectedYear = React.useCallback(
+    (y: number) => setDashboardUI((s) => ({ ...s, year: y })),
+    [setDashboardUI]
   );
 
   // Liste opzioni: ultimi 18 mesi + tutti gli anni con movimenti

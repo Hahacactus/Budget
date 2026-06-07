@@ -50,6 +50,8 @@ import { formatDate, formatMoney, monthKey, MONTHS_IT } from "@/lib/utils";
 import type { Category, Transaction, TransactionKind } from "@/lib/types";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 import { tokenizeQuery, scoreItem, type FieldEntry } from "@/lib/search";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import { useTransactionsUIState } from "@/lib/ui-state-context";
 
 type KindFilter = "all" | TransactionKind;
 // Filtro categoria: "all" / "<id>" specifica / "parent:<id>" = padre + figlie
@@ -71,41 +73,66 @@ function TransactionsPageInner() {
 
   const [open, setOpen] = React.useState(params.get("new") === "1");
   const [editing, setEditing] = React.useState<Transaction | null>(null);
-  const [search, setSearch] = React.useState("");
+
+  // Filtri/search persistiti via UIStateContext: andando in dashboard e
+  // tornando in /transactions, la ricerca + i filtri sono mantenuti.
+  const [txUI, setTxUI] = useTransactionsUIState();
+  const search = txUI.search;
+  const setSearch = React.useCallback(
+    (v: string) => setTxUI((s) => ({ ...s, search: v })),
+    [setTxUI]
+  );
+  const kindFilter = txUI.kindFilter;
+  const setKindFilter = React.useCallback(
+    (v: KindFilter) => setTxUI((s) => ({ ...s, kindFilter: v })),
+    [setTxUI]
+  );
+  // Categorie: gestiamo PADRI e FIGLIE come due Select separati. categoryParentFilter
+  // è "all" oppure un parent.id (top-level) — categoryChildFilter è "all" o
+  // un child.id, abilitato solo quando categoryParentFilter è impostato.
+  const categoryParentFilter = txUI.categoryParentFilter as CategoryFilterValue;
+  const setCategoryParentFilter = React.useCallback(
+    (v: CategoryFilterValue) =>
+      setTxUI((s) => ({ ...s, categoryParentFilter: v })),
+    [setTxUI]
+  );
+  const categoryChildFilter = txUI.categoryChildFilter as CategoryFilterValue;
+  const setCategoryChildFilter = React.useCallback(
+    (v: CategoryFilterValue) =>
+      setTxUI((s) => ({ ...s, categoryChildFilter: v })),
+    [setTxUI]
+  );
+  const vendorFilter = txUI.vendorFilter;
+  const setVendorFilter = React.useCallback(
+    (v: string) => setTxUI((s) => ({ ...s, vendorFilter: v })),
+    [setTxUI]
+  );
+  const yearFilter = txUI.yearFilter;
+  const setYearFilter = React.useCallback(
+    (v: string) => setTxUI((s) => ({ ...s, yearFilter: v })),
+    [setTxUI]
+  );
+  const monthFilter = txUI.monthFilter;
+  const setMonthFilter = React.useCallback(
+    (v: string) => setTxUI((s) => ({ ...s, monthFilter: v })),
+    [setTxUI]
+  );
+  const statusFilter = txUI.statusFilter;
+  const setStatusFilter = React.useCallback(
+    (v: "all" | "checked" | "pending") =>
+      setTxUI((s) => ({ ...s, statusFilter: v })),
+    [setTxUI]
+  );
+
   // Debounced search: il filter (con tokenize + scoreItem fuzzy) costa ~50ms
   // per ogni keystroke su 5k+ righe. Senza debounce, scrivere "esselunga"
   // farebbe partire 9 filter in cascata mentre l'utente sta ancora typing.
   // Aspetto 180ms di inattività prima di applicare la query al filtro.
-  const [debouncedSearch, setDebouncedSearch] = React.useState("");
+  const [debouncedSearch, setDebouncedSearch] = React.useState(search);
   React.useEffect(() => {
     const id = setTimeout(() => setDebouncedSearch(search), 180);
     return () => clearTimeout(id);
   }, [search]);
-  const [kindFilter, setKindFilter] = React.useState<KindFilter>("all");
-  // Categorie: gestiamo PADRI e FIGLIE come due Select separati così
-  // l'utente può scegliere "tutti i figli del padre X" oppure "una figlia
-  // specifica". `categoryParentFilter` è "all" oppure un parent.id (top-level).
-  // `categoryChildFilter` è "all" oppure un child.id, ma è abilitato solo
-  // quando categoryParentFilter è impostato.
-  const [categoryParentFilter, setCategoryParentFilter] =
-    React.useState<CategoryFilterValue>("all");
-  const [categoryChildFilter, setCategoryChildFilter] =
-    React.useState<CategoryFilterValue>("all");
-  const [vendorFilter, setVendorFilter] = React.useState<string>("all");
-  const [yearFilter, setYearFilter] = React.useState<string>("all");
-  const [monthFilter, setMonthFilter] = React.useState<string>("all");
-  // Filtro stato verifica: tri-state.
-  //   "all"     → mostra TUTTI i movimenti (default, sicuro per evitare di
-  //               nascondere accidentalmente movimenti dietro al filtro)
-  //   "checked" → solo verificati
-  //   "pending" → solo non verificati
-  // Una versione precedente era binaria (verificati/non-verificati senza
-  // "tutti"): nascondeva movimenti senza che fosse evidente all'utente, e ha
-  // causato il bug "ho eliminato i movimenti ma la dashboard li mostra
-  // ancora" — i verificati restavano nascosti dal filtro.
-  const [statusFilter, setStatusFilter] = React.useState<
-    "all" | "checked" | "pending"
-  >("all");
 
   // Multi-select per bulk actions
   const [selectionMode, setSelectionMode] = React.useState(false);
@@ -298,76 +325,105 @@ function TransactionsPageInner() {
   }, [store.transactions, selectedAccountId]);
 
   // ============================================================================
-  // PAGINAZIONE / LAZY-RENDER
+  // VIRTUALIZAZIONE (windowed rendering)
   // ============================================================================
-  // Per evitare che la pagina lagghi a 1000+ movimenti, NON renderizziamo tutta
-  // la lista filtrata in DOM. Mostriamo le prime PAGE_SIZE righe; un bottone
-  // "Mostra altri" + Intersection Observer alla base della lista carica le
-  // successive PAGE_SIZE in modo incrementale.
+  // Vogliamo che la pagina non lagghi anche a 10k+ movimenti caricati, e che
+  // SOLO le righe nella viewport (+ piccolo buffer) siano effettivamente
+  // montate nel DOM. Tutto il resto è "calcolato" (occupa altezza fittizia)
+  // ma non rendered. Quando scrolli su/giù, le righe lontane vengono unmount
+  // e quelle nuove mount.
   //
-  // I totali e i conteggi mostrati in alto restano calcolati su `filtered`
-  // INTERA (mille righe in addizione sono <1ms — il problema era il render DOM
-  // di mille TransactionRow, non l'aritmetica).
-  const PAGE_SIZE = 100;
-  const [displayLimit, setDisplayLimit] = React.useState<number>(PAGE_SIZE);
+  // Implementazione: appiattiamo `filtered` (e i suoi header data quando NON
+  // siamo in modalità ricerca) in un unico array `flatItems`, poi lasciamo che
+  // useWindowVirtualizer di @tanstack/react-virtual decida quali render.
+  type FlatItem =
+    | { kind: "header"; date: string; sum: number; key: string }
+    | { kind: "row"; transaction: Transaction; key: string };
 
-  // Reset del limit quando cambiano filtri / scope / search:
-  // sennò se l'utente filtra una categoria con 5 movimenti dopo aver scrollato
-  // a 1000, il limit resta 1000 e bool sleep di calcolo inutile.
-  React.useEffect(() => {
-    setDisplayLimit(PAGE_SIZE);
-  }, [
-    selectedAccountId,
-    kindFilter,
-    categoryParentFilter,
-    categoryChildFilter,
-    vendorFilter,
-    yearFilter,
-    monthFilter,
-    statusFilter,
-    debouncedSearch,
-  ]);
-
-  // Auto-load via IntersectionObserver: quando la sentinel a fondo lista entra
-  // in viewport, incrementiamo il limit. Smooth scrolling senza bottoni.
-  const sentinelRef = React.useRef<HTMLDivElement | null>(null);
-  React.useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el) return;
-    if (displayLimit >= filtered.length) return; // già mostrato tutto
-    const obs = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setDisplayLimit((n) => Math.min(n + PAGE_SIZE, filtered.length));
-        }
-      },
-      { rootMargin: "400px" } // pre-carica 400px prima del bottom per scroll fluido
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [displayLimit, filtered.length]);
-
-  // Slice lazy-rendered: solo le prime `displayLimit` righe vanno in DOM.
-  // memoizzata per non re-allocare ad ogni render anche se filtered è la stessa.
-  const visible = React.useMemo(
-    () => filtered.slice(0, displayLimit),
-    [filtered, displayLimit]
-  );
-
-  const grouped = React.useMemo(() => {
-    if (isSearching) return [] as Array<[string, Transaction[]]>; // lista piatta in modalità ricerca
-    const map = new Map<string, Transaction[]>();
-    // Group SOLO le righe lazy-visibili — sennò la Map sarebbe costruita per
-    // 10k righe ad ogni render, anche se ne mostriamo 100.
-    for (const t of visible) {
-      const arr = map.get(t.date) ?? [];
-      arr.push(t);
-      map.set(t.date, arr);
+  const flatItems = React.useMemo<FlatItem[]>(() => {
+    if (isSearching) {
+      // Modalità ricerca: lista piatta ordinata per relevance, niente header.
+      return filtered.map((t) => ({
+        kind: "row",
+        transaction: t,
+        key: t.id,
+      }));
     }
-    return Array.from(map.entries()).sort((a, b) =>
-      a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0
-    );
-  }, [visible, isSearching]);
+    // Modalità standard: header per data + righe.
+    const out: FlatItem[] = [];
+    let currentDate = "";
+    let currentSum = 0;
+    let headerIdx = -1;
+    for (const t of filtered) {
+      if (t.date !== currentDate) {
+        // chiudo il precedente header settandone la somma
+        if (headerIdx >= 0) {
+          (out[headerIdx] as Extract<FlatItem, { kind: "header" }>).sum =
+            currentSum;
+        }
+        currentDate = t.date;
+        currentSum = 0;
+        headerIdx = out.length;
+        out.push({
+          kind: "header",
+          date: t.date,
+          sum: 0,
+          key: `__h__${t.date}`,
+        });
+      }
+      currentSum += t.kind === "income" ? t.amount : -t.amount;
+      out.push({ kind: "row", transaction: t, key: t.id });
+    }
+    if (headerIdx >= 0) {
+      (out[headerIdx] as Extract<FlatItem, { kind: "header" }>).sum =
+        currentSum;
+    }
+    return out;
+  }, [filtered, isSearching]);
+
+  // Parent ref per misurare l'offset top del container scrollabile rispetto
+  // alla pagina. La virtualizzazione usa il window scroll (l'app scrolla a
+  // livello di body, non di un contenitore). scrollMargin = offsetTop del
+  // contenitore così il virtualizer sa dove "iniziano" gli items nella
+  // pagina e calcola correttamente quali sono visibili.
+  const listParentRef = React.useRef<HTMLDivElement | null>(null);
+  const [scrollMargin, setScrollMargin] = React.useState(0);
+  React.useEffect(() => {
+    if (!listParentRef.current) return;
+    const update = () => {
+      const rect = listParentRef.current?.getBoundingClientRect();
+      if (rect) {
+        // top assoluto rispetto al document, sottratto lo scroll attuale per
+        // ottenere l'offsetTop "statico" del container.
+        setScrollMargin(rect.top + window.scrollY);
+      }
+    };
+    update();
+    window.addEventListener("resize", update);
+    // ResizeObserver per gestire cambi di layout (es. apertura banner errori)
+    const ro = new ResizeObserver(update);
+    if (listParentRef.current) ro.observe(listParentRef.current);
+    return () => {
+      window.removeEventListener("resize", update);
+      ro.disconnect();
+    };
+  }, []);
+
+  const virtualizer = useWindowVirtualizer({
+    count: flatItems.length,
+    // Stima media tra header (~36px) e row (~85px). Il virtualizer misura
+    // poi via ResizeObserver per ottenere il valore esatto e correggere.
+    estimateSize: (i) => (flatItems[i]?.kind === "header" ? 40 : 88),
+    // Overscan: righe extra rendered sopra e sotto la viewport. 8 è un
+    // buon compromesso tra fluidità di scroll e numero di DOM nodes.
+    overscan: 8,
+    // Stable key: importante per React riconoscere lo stesso item dopo
+    // ri-ordinamento e non re-istanziare il componente da zero.
+    getItemKey: (i) => flatItems[i]?.key ?? i,
+    scrollMargin,
+  });
+  const virtualItems = virtualizer.getVirtualItems();
+  const totalSize = virtualizer.getTotalSize();
 
   // Stato per dialog "movimento duplicato" (solo su nuovo inserimento).
   // Quando l'utente prova a salvare un movimento identico a uno esistente,
@@ -595,11 +651,15 @@ function TransactionsPageInner() {
                   Tutti → Solo verificati → Solo da verificare → Tutti. */}
               <button
                 type="button"
-                onClick={() =>
-                  setStatusFilter((s) =>
-                    s === "all" ? "checked" : s === "checked" ? "pending" : "all"
-                  )
-                }
+                onClick={() => {
+                  const next =
+                    statusFilter === "all"
+                      ? "checked"
+                      : statusFilter === "checked"
+                        ? "pending"
+                        : "all";
+                  setStatusFilter(next);
+                }}
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-input bg-card px-3 py-2 text-sm font-medium hover:bg-secondary transition-colors"
                 title="Click per ciclare: Tutti / Solo verificati / Solo da verificare"
               >
@@ -819,83 +879,63 @@ function TransactionsPageInner() {
               }}
               className="m-2"
             />
-          ) : isSearching ? (
-            // ====== Modalità RICERCA: lista piatta ordinata per relevance ======
-            <div className="divide-y divide-border/60">
-              <div className="px-3 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
-                Ordinati per somiglianza alla ricerca · {filtered.length}{" "}
-                risultati
-                {displayLimit < filtered.length ? (
-                  <span> · mostrati i primi {visible.length}</span>
-                ) : null}
-              </div>
-              {visible.map((t) => {
-                const cat = categoryById.get(t.categoryId ?? "");
-                const parent = cat?.parentId
-                  ? categoryById.get(cat.parentId)
-                  : undefined;
-                return (
-                  <TransactionRow
-                    key={t.id}
-                    transaction={t}
-                    category={cat ?? undefined}
-                    parentCategory={parent}
-                    account={accountById.get(t.accountId)}
-                    onToggle={() => store.toggleCheck(t.id)}
-                    selectable={selectionMode}
-                    selected={selectedIds.has(t.id)}
-                    onToggleSelect={() => toggleSelect(t.id)}
-                    onEdit={() => {
-                      setEditing(t);
-                      setOpen(true);
-                    }}
-                    onDelete={async () => {
-                      if (
-                        window.confirm(
-                          `Eliminare il movimento "${t.vendor || "senza fornitore"}"?`
-                        )
-                      ) {
-                        await store.deleteTransaction(t.id);
-                        toast.success("Movimento eliminato");
-                      }
-                    }}
-                  />
-                );
-              })}
-              <LoadMoreSentinel
-                ref={sentinelRef}
-                shown={visible.length}
-                total={filtered.length}
-                onLoadAll={() => setDisplayLimit(filtered.length)}
-              />
-            </div>
           ) : (
-            // ====== Modalità STANDARD: raggruppato per data ======
+            // ============ LISTA VIRTUALIZZATA ============
+            // Una sola lista, virtualizzata: header data + righe per la
+            // modalità standard, righe sole per la modalità ricerca. SOLO
+            // gli item visibili (+ overscan) sono in DOM — la pagina resta
+            // fluida anche con 10k+ movimenti caricati.
             <div className="divide-y divide-border/60">
-              {grouped.map(([date, items]) => (
-                <div key={date} className="py-2">
-                  <div className="flex items-center justify-between px-3 py-1.5">
-                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                      {formatDate(date, { weekday: "short" })}
-                    </p>
-                    <p className="font-numeric text-xs text-muted-foreground">
-                      {formatMoney(
-                        items.reduce(
-                          (s, t) =>
-                            s + (t.kind === "income" ? t.amount : -t.amount),
-                          0
-                        )
-                      )}
-                    </p>
-                  </div>
-                  {items.map((t) => {
-                    const cat = categoryById.get(t.categoryId ?? "");
-                    const parent = cat?.parentId
-                      ? categoryById.get(cat.parentId)
-                      : undefined;
+              {isSearching ? (
+                <div className="px-3 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+                  Ordinati per somiglianza alla ricerca · {filtered.length}{" "}
+                  risultati
+                </div>
+              ) : null}
+              <div
+                ref={listParentRef}
+                className="relative"
+                style={{ height: `${totalSize}px` }}
+              >
+                {virtualItems.map((vItem) => {
+                  const item = flatItems[vItem.index];
+                  if (!item) return null;
+                  const offsetTop = vItem.start - virtualizer.options.scrollMargin;
+                  if (item.kind === "header") {
                     return (
+                      <div
+                        key={vItem.key}
+                        ref={virtualizer.measureElement}
+                        data-index={vItem.index}
+                        className="absolute left-0 right-0"
+                        style={{ transform: `translateY(${offsetTop}px)` }}
+                      >
+                        <div className="flex items-center justify-between px-3 pt-3 pb-1.5 border-t border-border/60 first:border-t-0">
+                          <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                            {formatDate(item.date, { weekday: "short" })}
+                          </p>
+                          <p className="font-numeric text-xs text-muted-foreground">
+                            {formatMoney(item.sum)}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  }
+                  // item.kind === "row"
+                  const t = item.transaction;
+                  const cat = categoryById.get(t.categoryId ?? "");
+                  const parent = cat?.parentId
+                    ? categoryById.get(cat.parentId)
+                    : undefined;
+                  return (
+                    <div
+                      key={vItem.key}
+                      ref={virtualizer.measureElement}
+                      data-index={vItem.index}
+                      className="absolute left-0 right-0"
+                      style={{ transform: `translateY(${offsetTop}px)` }}
+                    >
                       <TransactionRow
-                        key={t.id}
                         transaction={t}
                         category={cat ?? undefined}
                         parentCategory={parent}
@@ -919,16 +959,10 @@ function TransactionsPageInner() {
                           }
                         }}
                       />
-                    );
-                  })}
-                </div>
-              ))}
-              <LoadMoreSentinel
-                ref={sentinelRef}
-                shown={visible.length}
-                total={filtered.length}
-                onLoadAll={() => setDisplayLimit(filtered.length)}
-              />
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </CardContent>

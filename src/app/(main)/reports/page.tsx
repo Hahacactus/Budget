@@ -58,6 +58,7 @@ import {
   type CategoryHierarchyNode,
 } from "@/lib/analytics";
 import { MONTHS_IT, formatDate, formatMoney, monthKey } from "@/lib/utils";
+import { useReportsUIState } from "@/lib/ui-state-context";
 import type { Account, BudgetPeriod, Transaction, Vendor } from "@/lib/types";
 
 export default function ReportsPage() {
@@ -66,49 +67,72 @@ export default function ReportsPage() {
   const toast = useToast();
   const today = React.useMemo(() => new Date(), []);
 
-  const [year, setYear] = React.useState<number>(today.getFullYear());
-  const [month, setMonth] = React.useState<string>(monthKey(today));
-
-  // ----- Confronto -----
-  const currentQuarterKey = React.useMemo(() => {
-    const q = Math.ceil((today.getMonth() + 1) / 3);
-    return `${today.getFullYear()}-Q${q}`;
-  }, [today]);
-  const previousQuarterKey = React.useMemo(() => {
-    // 3 mesi indietro = trimestre precedente
-    const d = new Date(today.getFullYear(), today.getMonth() - 3, 1);
-    const q = Math.ceil((d.getMonth() + 1) / 3);
-    return `${d.getFullYear()}-Q${q}`;
-  }, [today]);
-  const [cmpQuarterA, setCmpQuarterA] =
-    React.useState<string>(currentQuarterKey);
-  const [cmpQuarterB, setCmpQuarterB] =
-    React.useState<string>(previousQuarterKey);
-  const [cmpYearA, setCmpYearA] = React.useState<number>(today.getFullYear());
-  const [cmpYearB, setCmpYearB] = React.useState<number>(
-    today.getFullYear() - 1
+  // Tutti i selettori (mese, anno, confronti, budget) sono persistiti via
+  // UIStateContext. Quando l'utente va su un'altra pagina e poi torna in
+  // /reports, le selezioni restano (memoria di sessione).
+  const [reportsUI, setReportsUI] = useReportsUIState();
+  const year = reportsUI.year;
+  const month = reportsUI.month;
+  const cmpQuarterA = reportsUI.cmpQuarterA;
+  const cmpQuarterB = reportsUI.cmpQuarterB;
+  const cmpYearA = reportsUI.cmpYearA;
+  const cmpYearB = reportsUI.cmpYearB;
+  const cmpYearC = reportsUI.cmpYearC;
+  const cmpYearMetric = reportsUI.cmpYearMetric;
+  const budgetPeriod = reportsUI.budgetPeriod;
+  const budgetKey = reportsUI.budgetKey;
+  const setYear = React.useCallback(
+    (v: number) => setReportsUI((s) => ({ ...s, year: v })),
+    [setReportsUI]
   );
-  const [cmpYearC, setCmpYearC] = React.useState<number | null>(null);
-  const [cmpYearMetric, setCmpYearMetric] = React.useState<
-    "income" | "expense" | "balance"
-  >("expense");
-
-  // ----- Budget vs Reale: ora con period selezionabile -----
-  const [budgetPeriod, setBudgetPeriod] =
-    React.useState<BudgetPeriod>("monthly");
-  // Chiave del periodo per il tab budget — sincronizzata di default con
-  // month/year ma editabile separatamente per non incasinare la vista mensile.
-  const [budgetKey, setBudgetKey] = React.useState<string>(monthKey(today));
+  const setMonth = React.useCallback(
+    (v: string) => setReportsUI((s) => ({ ...s, month: v })),
+    [setReportsUI]
+  );
+  const setCmpQuarterA = React.useCallback(
+    (v: string) => setReportsUI((s) => ({ ...s, cmpQuarterA: v })),
+    [setReportsUI]
+  );
+  const setCmpQuarterB = React.useCallback(
+    (v: string) => setReportsUI((s) => ({ ...s, cmpQuarterB: v })),
+    [setReportsUI]
+  );
+  const setCmpYearA = React.useCallback(
+    (v: number) => setReportsUI((s) => ({ ...s, cmpYearA: v })),
+    [setReportsUI]
+  );
+  const setCmpYearB = React.useCallback(
+    (v: number) => setReportsUI((s) => ({ ...s, cmpYearB: v })),
+    [setReportsUI]
+  );
+  const setCmpYearC = React.useCallback(
+    (v: number | null) => setReportsUI((s) => ({ ...s, cmpYearC: v })),
+    [setReportsUI]
+  );
+  const setCmpYearMetric = React.useCallback(
+    (v: "income" | "expense" | "balance") =>
+      setReportsUI((s) => ({ ...s, cmpYearMetric: v })),
+    [setReportsUI]
+  );
+  const setBudgetPeriod = React.useCallback(
+    (v: BudgetPeriod) => setReportsUI((s) => ({ ...s, budgetPeriod: v })),
+    [setReportsUI]
+  );
+  const setBudgetKey = React.useCallback(
+    (v: string) => setReportsUI((s) => ({ ...s, budgetKey: v })),
+    [setReportsUI]
+  );
 
   // Quando cambia period nel tab budget, riallineo la chiave al periodo
   // "che contiene oggi" del nuovo tipo (es. "2026-04" → "2026-Q2" o "2026").
   const handleBudgetPeriodChange = (next: BudgetPeriod) => {
-    setBudgetPeriod(next);
-    if (next === "monthly") setBudgetKey(monthKey(today));
+    let nextKey: string;
+    if (next === "monthly") nextKey = monthKey(today);
     else if (next === "quarterly") {
       const q = Math.ceil((today.getMonth() + 1) / 3);
-      setBudgetKey(`${today.getFullYear()}-Q${q}`);
-    } else setBudgetKey(String(today.getFullYear()));
+      nextKey = `${today.getFullYear()}-Q${q}`;
+    } else nextKey = String(today.getFullYear());
+    setReportsUI((s) => ({ ...s, budgetPeriod: next, budgetKey: nextKey }));
   };
 
   const handleExport = () => {
@@ -454,7 +478,15 @@ export default function ReportsPage() {
         }
       />
 
-      <Tabs defaultValue="month">
+      <Tabs
+        value={reportsUI.tab}
+        onValueChange={(v) =>
+          setReportsUI((s) => ({
+            ...s,
+            tab: v as typeof s.tab,
+          }))
+        }
+      >
         <TabsList>
           <TabsTrigger value="month">Mensile</TabsTrigger>
           <TabsTrigger value="year">Annuale</TabsTrigger>
