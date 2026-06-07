@@ -5,12 +5,16 @@ import * as Popover from "@radix-ui/react-popover";
 import {
   ArrowDownRight,
   ArrowUpRight,
-  ChevronRight,
   Plus,
-  Search,
   Sparkles,
   Store as StoreIcon,
 } from "lucide-react";
+import {
+  SearchPicker,
+  type SearchPickerItemBase,
+} from "@/components/ui/search-picker";
+import { nextAvailableColor } from "@/lib/color-picker";
+import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -591,13 +595,31 @@ function QuickCreateCategoryButton({
   onSelected: (c: Category) => void;
 }) {
   const [open, setOpen] = React.useState(false);
+  // Colori già usati dalle categorie esistenti dello stesso kind → preset
+  // automatico su un colore libero invece del solito CATEGORY_PALETTE[0] (blu).
+  const usedColorsByKind = React.useMemo(
+    () => categories.filter((c) => c.kind === kind).map((c) => c.color),
+    [categories, kind]
+  );
+  const usedColorsByKindParents = React.useMemo(
+    () =>
+      categories
+        .filter((c) => c.kind === kind && !c.parentId)
+        .map((c) => c.color),
+    [categories, kind]
+  );
+  const initialColor = nextAvailableColor(usedColorsByKind, categories.length);
+  const initialParentColor = nextAvailableColor(
+    usedColorsByKindParents,
+    categories.length
+  );
   const [name, setName] = React.useState("");
-  const [color, setColor] = React.useState<string>(CATEGORY_PALETTE[0]);
+  const [color, setColor] = React.useState<string>(initialColor);
   const [parentId, setParentId] = React.useState<string | null>(null);
   const [newParentMode, setNewParentMode] = React.useState(false);
   const [newParentName, setNewParentName] = React.useState("");
   const [newParentColor, setNewParentColor] = React.useState<string>(
-    CATEGORY_PALETTE[1]
+    initialParentColor
   );
   const [submitting, setSubmitting] = React.useState(false);
 
@@ -605,14 +627,21 @@ function QuickCreateCategoryButton({
     (c) => c.kind === kind && !c.parentId
   );
 
+  // Pannello duplicati: prima di creare, se esiste già una categoria con lo
+  // stesso nome+kind+padre, chiediamo conferma.
+  const [confirmDup, setConfirmDup] = React.useState<Category[] | null>(null);
+
   const reset = () => {
     setName("");
-    setColor(CATEGORY_PALETTE[0]);
+    setColor(nextAvailableColor(usedColorsByKind, categories.length));
     setParentId(null);
     setNewParentMode(false);
     setNewParentName("");
-    setNewParentColor(CATEGORY_PALETTE[1]);
+    setNewParentColor(
+      nextAvailableColor(usedColorsByKindParents, categories.length)
+    );
     setSubmitting(false);
+    setConfirmDup(null);
   };
 
   React.useEffect(() => {
@@ -621,15 +650,23 @@ function QuickCreateCategoryButton({
     }
   }, [parentId, parentCandidates]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    if (newParentMode && !newParentName.trim()) return;
+  const findDuplicates = (
+    n: string,
+    parent: string | null
+  ): Category[] => {
+    const needle = n.toLowerCase().trim();
+    return categories.filter(
+      (c) =>
+        c.kind === kind &&
+        (c.parentId ?? null) === parent &&
+        c.name.toLowerCase().trim() === needle
+    );
+  };
+
+  const doCreate = async (effectiveParentId: string | null) => {
     setSubmitting(true);
     try {
-      let effectiveParentId: string | null = parentId;
+      let resolvedParentId = effectiveParentId;
       if (newParentMode) {
         const parent = await onCreateCategory({
           name: newParentName.trim(),
@@ -637,13 +674,13 @@ function QuickCreateCategoryButton({
           color: newParentColor,
           parentId: null,
         });
-        effectiveParentId = parent.id;
+        resolvedParentId = parent.id;
       }
       const created = await onCreateCategory({
-        name: trimmed,
+        name: name.trim(),
         kind,
         color,
-        parentId: effectiveParentId,
+        parentId: resolvedParentId,
       });
       onSelected(created);
       reset();
@@ -651,6 +688,25 @@ function QuickCreateCategoryButton({
     } catch {
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    if (newParentMode && !newParentName.trim()) return;
+    // Quando creiamo un nuovo padre on-the-fly non possiamo controllare i
+    // duplicati a livello di sotto-cat (il padre non esiste ancora). Controllo
+    // solo se non siamo in newParentMode.
+    if (!newParentMode) {
+      const dups = findDuplicates(trimmed, parentId);
+      if (dups.length > 0) {
+        setConfirmDup(dups);
+        return;
+      }
+    }
+    await doCreate(parentId);
   };
 
   return (
@@ -715,48 +771,71 @@ function QuickCreateCategoryButton({
                 Categoria padre{" "}
                 <span className="text-muted-foreground">(opzionale)</span>
               </Label>
-              <Select
-                value={
-                  newParentMode
-                    ? QUICK_NEW_PARENT
-                    : (parentId ?? QUICK_NO_PARENT)
-                }
-                onValueChange={(v) => {
-                  if (v === QUICK_NEW_PARENT) {
-                    setNewParentMode(true);
-                    setParentId(null);
-                  } else {
-                    setNewParentMode(false);
-                    setParentId(v === QUICK_NO_PARENT ? null : v);
+              <div className="flex items-center gap-1.5">
+                <Select
+                  value={
+                    newParentMode
+                      ? QUICK_NEW_PARENT
+                      : (parentId ?? QUICK_NO_PARENT)
                   }
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={QUICK_NO_PARENT}>
-                    Nessuna (top-level)
-                  </SelectItem>
-                  {parentCandidates.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      <span className="flex items-center gap-2">
-                        <span
-                          className="h-2 w-2 rounded-full"
-                          style={{ background: p.color ?? "currentColor" }}
-                        />
-                        {p.name}
+                  onValueChange={(v) => {
+                    if (v === QUICK_NEW_PARENT) {
+                      setNewParentMode(true);
+                      setParentId(null);
+                    } else {
+                      setNewParentMode(false);
+                      setParentId(v === QUICK_NO_PARENT ? null : v);
+                    }
+                  }}
+                >
+                  <SelectTrigger className="flex-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={QUICK_NO_PARENT}>
+                      Nessuna (top-level)
+                    </SelectItem>
+                    {parentCandidates.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        <span className="flex items-center gap-2">
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ background: p.color ?? "currentColor" }}
+                          />
+                          {p.name}
+                        </span>
+                      </SelectItem>
+                    ))}
+                    <SelectItem value={QUICK_NEW_PARENT}>
+                      <span className="flex items-center gap-2 text-primary">
+                        <Plus className="h-3 w-3" />
+                        Crea nuovo padre…
                       </span>
                     </SelectItem>
-                  ))}
-                  <SelectItem value={QUICK_NEW_PARENT}>
-                    <span className="flex items-center gap-2 text-primary">
-                      <Plus className="h-3 w-3" />
-                      Crea nuovo padre…
-                    </span>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+                  </SelectContent>
+                </Select>
+                {parentCandidates.length > 0 ? (
+                  <SearchPicker
+                    items={parentCandidates.map<SearchPickerItemBase>(
+                      (p) => ({
+                        id: p.id,
+                        name: p.name,
+                        color: p.color ?? undefined,
+                      })
+                    )}
+                    currentId={parentId ?? ""}
+                    placeholder="Cerca padre…"
+                    title="Cerca tra le categorie padre"
+                    ariaLabel="Cerca categoria padre"
+                    emptyText="Nessun padre corrisponde"
+                    triggerSize="compact"
+                    onSelect={(id) => {
+                      setNewParentMode(false);
+                      setParentId(id);
+                    }}
+                  />
+                ) : null}
+              </div>
             </div>
             {newParentMode ? (
               <div className="space-y-2 rounded-lg border border-primary/30 bg-accent/40 p-2.5">
@@ -811,6 +890,38 @@ function QuickCreateCategoryButton({
                 ))}
               </div>
             </div>
+            {confirmDup && confirmDup.length > 0 ? (
+              <div className="rounded-lg border border-warn/40 bg-warn-soft/60 px-2 py-2 text-[11px] space-y-1.5">
+                <p className="flex items-center gap-1 font-medium">
+                  <AlertTriangle className="h-3 w-3 text-warn" />
+                  Esiste già una categoria con questo nome
+                </p>
+                <p className="text-muted-foreground">
+                  Crearla comunque (avrai due categorie con lo stesso nome)?
+                </p>
+                <div className="flex justify-end gap-1.5 pt-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setConfirmDup(null)}
+                  >
+                    Annulla
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      setConfirmDup(null);
+                      void doCreate(parentId);
+                    }}
+                    disabled={submitting}
+                  >
+                    Crea comunque
+                  </Button>
+                </div>
+              </div>
+            ) : null}
             <div className="flex justify-end gap-2 pt-1">
               <Popover.Close asChild>
                 <Button type="button" size="sm" variant="ghost">
@@ -823,7 +934,8 @@ function QuickCreateCategoryButton({
                 disabled={
                   submitting ||
                   !name.trim() ||
-                  (newParentMode && !newParentName.trim())
+                  (newParentMode && !newParentName.trim()) ||
+                  !!confirmDup
                 }
               >
                 {submitting
@@ -861,37 +973,40 @@ function QuickCreateVendorButton({
   onSelected: (v: Vendor) => void;
 }) {
   const [open, setOpen] = React.useState(false);
+  // Auto-color: primo colore palette non usato tra i fornitori esistenti.
+  // Evita il "tutto blu" su creazioni successive.
+  const usedColors = React.useMemo(
+    () => vendors.map((v) => v.color),
+    [vendors]
+  );
   const [name, setName] = React.useState("");
-  const [color, setColor] = React.useState<string>(CATEGORY_PALETTE[2]);
+  const [color, setColor] = React.useState<string>(() =>
+    nextAvailableColor(usedColors, vendors.length)
+  );
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  // Confirm dialog inline per duplicati: prima bloccava, ora chiede conferma.
+  const [confirmDup, setConfirmDup] = React.useState<Vendor[] | null>(null);
 
   const reset = () => {
     setName("");
-    setColor(CATEGORY_PALETTE[2]);
+    setColor(nextAvailableColor(usedColors, vendors.length));
     setSubmitting(false);
     setError(null);
+    setConfirmDup(null);
   };
 
-  // Pre-check duplicato lato UI (case-insensitive). Lo store rilancia
-  // comunque, ma qui evitiamo il roundtrip e diamo un messaggio più chiaro.
-  React.useEffect(() => {
-    if (!name.trim()) {
-      setError(null);
-      return;
-    }
-    const dup = vendors.find(
-      (v) => v.name.toLowerCase().trim() === name.toLowerCase().trim()
+  const findDuplicates = (n: string): Vendor[] => {
+    const needle = n.toLowerCase().trim();
+    if (!needle) return [];
+    return vendors.filter(
+      (v) => v.name.toLowerCase().trim() === needle
     );
-    setError(dup ? `Esiste già: "${dup.name}"` : null);
-  }, [name, vendors]);
+  };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const doCreate = async () => {
     const trimmed = name.trim();
     if (!trimmed) return;
-    if (error) return;
     setSubmitting(true);
     try {
       const created = await onCreateVendor({ name: trimmed, color });
@@ -902,6 +1017,19 @@ function QuickCreateVendorButton({
       setError(String((err as Error)?.message ?? err));
       setSubmitting(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    const dups = findDuplicates(trimmed);
+    if (dups.length > 0) {
+      setConfirmDup(dups);
+      return;
+    }
+    await doCreate();
   };
 
   return (
@@ -979,6 +1107,40 @@ function QuickCreateVendorButton({
                 ))}
               </div>
             </div>
+            {confirmDup && confirmDup.length > 0 ? (
+              <div className="rounded-lg border border-warn/40 bg-warn-soft/60 px-2 py-2 text-[11px] space-y-1.5">
+                <p className="flex items-center gap-1 font-medium">
+                  <AlertTriangle className="h-3 w-3 text-warn" />
+                  Esiste già &quot;{confirmDup[0].name}&quot;
+                  {confirmDup[0].isSystem ? " (sistema)" : ""}
+                </p>
+                <p className="text-muted-foreground">
+                  Vuoi crearlo comunque (avrai due fornitori con lo stesso
+                  nome)?
+                </p>
+                <div className="flex justify-end gap-1.5 pt-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setConfirmDup(null)}
+                  >
+                    Annulla
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      setConfirmDup(null);
+                      void doCreate();
+                    }}
+                    disabled={submitting}
+                  >
+                    Crea comunque
+                  </Button>
+                </div>
+              </div>
+            ) : null}
             <div className="flex justify-end gap-2 pt-1">
               <Popover.Close asChild>
                 <Button type="button" size="sm" variant="ghost">
@@ -988,7 +1150,9 @@ function QuickCreateVendorButton({
               <Button
                 type="submit"
                 size="sm"
-                disabled={submitting || !name.trim() || !!error}
+                disabled={
+                  submitting || !name.trim() || !!error || !!confirmDup
+                }
               >
                 {submitting ? "Creo..." : "Crea e usa"}
               </Button>
@@ -1001,187 +1165,7 @@ function QuickCreateVendorButton({
 }
 
 // -----------------------------------------------------------------------------
-// SearchPicker: popover con Input testuale per filtrare a digitazione una
-// lista di item (categorie o fornitori). Bottone trigger con icona lente.
-// Click su un risultato → onSelect + chiude. Match su nome E parentName E
-// sublabel così cercare "Animali" trova anche "Animali > Vario".
+// SearchPicker estratto in src/components/ui/search-picker.tsx (shared)
+// per riusarlo in /categories, /vendors e in coerenza con il resto dell'app.
 // -----------------------------------------------------------------------------
-
-export interface SearchPickerItemBase {
-  id: string;
-  name: string;
-  color?: string;
-  /** Se presente, viene mostrato come prefisso "Padre › Figlia" nel risultato.
-   *  Usato per categoria sotto-tipo. Anche cercato nel match. */
-  parentName?: string;
-  /** Etichetta secondaria es. "(sistema)" per fornitore Sconosciuto. */
-  sublabel?: string;
-  /** Indentazione visiva (0 top-level, 1 sotto-cat). */
-  depth?: number;
-}
-
-function SearchPicker({
-  items,
-  currentId,
-  placeholder,
-  title,
-  ariaLabel,
-  emptyText,
-  onSelect,
-}: {
-  items: SearchPickerItemBase[];
-  currentId: string;
-  placeholder: string;
-  title: string;
-  ariaLabel: string;
-  emptyText: string;
-  onSelect: (id: string) => void;
-}) {
-  const [open, setOpen] = React.useState(false);
-  const [query, setQuery] = React.useState("");
-  const inputRef = React.useRef<HTMLInputElement>(null);
-
-  // Quando chiudo, pulisco la query così la prossima apertura non eredita
-  // il filtro precedente.
-  React.useEffect(() => {
-    if (!open) setQuery("");
-  }, [open]);
-
-  // Quando apro, focus sull'input dopo il mount del popover.
-  React.useEffect(() => {
-    if (open) {
-      const t = window.setTimeout(() => inputRef.current?.focus(), 30);
-      return () => window.clearTimeout(t);
-    }
-  }, [open]);
-
-  const filtered = React.useMemo(() => {
-    const q = query.toLowerCase().trim();
-    if (!q) return items;
-    return items.filter((it) => {
-      const hay = [it.name, it.parentName ?? "", it.sublabel ?? ""]
-        .join(" ")
-        .toLowerCase();
-      return hay.includes(q);
-    });
-  }, [items, query]);
-
-  const handlePick = (id: string) => {
-    onSelect(id);
-    setOpen(false);
-  };
-
-  return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger asChild>
-        <button
-          type="button"
-          className={cn(
-            "flex h-10 w-10 items-center justify-center rounded-xl border border-input bg-card shadow-inset shrink-0",
-            "hover:bg-secondary transition-colors",
-            "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
-          )}
-          aria-label={ariaLabel}
-          title={title}
-        >
-          <Search className="h-4 w-4 text-muted-foreground" />
-        </button>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          align="end"
-          sideOffset={8}
-          className={cn(
-            "z-50 w-80 rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-soft-lg",
-            "data-[state=open]:animate-in data-[state=closed]:animate-out",
-            "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
-          )}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="space-y-2">
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-              <Input
-                ref={inputRef}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={placeholder}
-                aria-label={ariaLabel}
-                className="pl-8"
-                onKeyDown={(e) => {
-                  // Enter: se c'è un solo risultato, selezionalo subito.
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (filtered.length === 1) {
-                      handlePick(filtered[0].id);
-                    }
-                  }
-                  // Esc: chiudi.
-                  if (e.key === "Escape") {
-                    setOpen(false);
-                  }
-                }}
-              />
-            </div>
-            <div className="max-h-72 overflow-y-auto -mx-1 px-1">
-              {filtered.length === 0 ? (
-                <p className="px-2 py-4 text-center text-xs text-muted-foreground">
-                  {emptyText}
-                </p>
-              ) : (
-                <ul className="space-y-0.5">
-                  {filtered.map((it) => {
-                    const isCurrent = it.id === currentId;
-                    return (
-                      <li key={it.id}>
-                        <button
-                          type="button"
-                          onClick={() => handlePick(it.id)}
-                          className={cn(
-                            "w-full flex items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors",
-                            isCurrent
-                              ? "bg-accent text-accent-foreground"
-                              : "hover:bg-secondary/70"
-                          )}
-                          style={
-                            it.depth && it.depth > 0
-                              ? { paddingLeft: `${10 + it.depth * 14}px` }
-                              : undefined
-                          }
-                        >
-                          {it.depth && it.depth > 0 ? (
-                            <span className="text-muted-foreground text-xs">
-                              ↳
-                            </span>
-                          ) : null}
-                          <span
-                            className="h-2 w-2 rounded-full shrink-0"
-                            style={{ background: it.color ?? "currentColor" }}
-                          />
-                          {it.parentName ? (
-                            <span className="text-muted-foreground/80 inline-flex items-center gap-0.5">
-                              {it.parentName}
-                              <ChevronRight className="h-3 w-3 opacity-70" />
-                            </span>
-                          ) : null}
-                          <span className="truncate">{it.name}</span>
-                          {it.sublabel ? (
-                            <span className="ml-1 text-[10px] text-muted-foreground">
-                              {it.sublabel}
-                            </span>
-                          ) : null}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          </div>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  );
-}
 
