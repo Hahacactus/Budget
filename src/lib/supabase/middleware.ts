@@ -46,9 +46,11 @@ export async function updateSession(request: NextRequest) {
   // SEC: allowlist esplicito di rotte pubbliche, niente prefix-match aperto su
   // /auth/* perché in futuro potrebbero esserci handler che non vogliamo
   // esporre (callback, signup, ecc.). Manteniamo tutto restrittivo:
-  // /login e /auth/signout (POST) sono gli unici endpoint senza auth.
+  // /login, /login/check-email (post-signup confirm), e /auth/signout (POST).
   const isPublic =
-    path === "/login" || path === "/auth/signout";
+    path === "/login" ||
+    path === "/login/check-email" ||
+    path === "/auth/signout";
 
   // Non autenticato e su rotta privata → manda al login
   if (!user && !isPublic) {

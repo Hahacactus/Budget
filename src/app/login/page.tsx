@@ -9,7 +9,6 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
-  CheckCircle2,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -29,6 +28,36 @@ export default function LoginPage() {
 
 type Mode = "signin" | "signup";
 
+/** Tenta di salvare le credenziali nel password manager del browser tramite
+ *  Credential Management API. Funziona su Chrome/Edge/Safari moderni. Su
+ *  browser che non la supportano fallisce silenziosamente — non è bloccante:
+ *  il password manager nativo del browser comunque vede la submit del form
+ *  HTML e l'eventuale navigazione successiva. Questo è "belt and suspenders". */
+async function tryStorePasswordCredential(email: string, password: string) {
+  try {
+    if (typeof window === "undefined") return;
+    if (!("credentials" in navigator)) return;
+    const PasswordCredentialCtor = (
+      window as unknown as {
+        PasswordCredential?: new (init: {
+          id: string;
+          password: string;
+          name?: string;
+        }) => Credential;
+      }
+    ).PasswordCredential;
+    if (!PasswordCredentialCtor) return;
+    const cred = new PasswordCredentialCtor({
+      id: email,
+      password,
+      name: email,
+    });
+    await navigator.credentials.store(cred);
+  } catch {
+    // Browser non supporta o utente ha rifiutato — silent fallback.
+  }
+}
+
 function LoginPageInner() {
   const router = useRouter();
   const params = useSearchParams();
@@ -46,15 +75,12 @@ function LoginPageInner() {
   const [showPwd, setShowPwd] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  // Quando signup ha bisogno di conferma email, mostriamo questo invece del form.
-  const [signupConfirmEmail, setSignupConfirmEmail] = React.useState<
-    string | null
-  >(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!email.trim() || !password) return;
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !password) return;
 
     // Pre-check minimo password lato client per signup. Supabase di default
     // richiede min 6, ma noi vogliamo essere più severi per ridurre i brute-force
@@ -69,7 +95,7 @@ function LoginPageInner() {
       const supabase = createClient();
       if (mode === "signin") {
         const { error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: trimmedEmail,
           password,
         });
         if (error) {
@@ -86,12 +112,15 @@ function LoginPageInner() {
           setSubmitting(false);
           return;
         }
+        // Suggerisci al password manager di salvare le credenziali PRIMA
+        // della navigazione, così il browser ha il tempo di mostrare il prompt.
+        await tryStorePasswordCredential(trimmedEmail, password);
         router.replace(nextUrl);
         router.refresh();
       } else {
         // signup mode
         const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: trimmedEmail,
           password,
           options: {
             // Se l'email confirmation è ON in Supabase, l'utente riceve un
@@ -121,13 +150,22 @@ function LoginPageInner() {
           setSubmitting(false);
           return;
         }
+        // Credential Management API: suggerisci al browser di salvare la
+        // password APPENA possibile. Lo facciamo PRIMA della navigazione così
+        // il prompt di salvataggio appare sulla pagina /login (dove il form
+        // è stato submitto), non sulla pagina successiva.
+        await tryStorePasswordCredential(trimmedEmail, password);
         // Due esiti possibili:
         //  A) email confirmation ON → data.session è null, l'utente DEVE cliccare
-        //     il link inviato per email. Mostriamo schermata "controlla email".
+        //     il link inviato per email. NAVIGHIAMO a /login/check-email (URL
+        //     diverso da /login) — la navigazione è essenziale per far scattare
+        //     il prompt "vuoi salvare la password?" nativo dei browser, che
+        //     altrimenti su una SPA che resta sullo stesso URL viene saltato.
         //  B) email confirmation OFF → data.session è già valida, redirect subito.
         if (!data.session) {
-          setSignupConfirmEmail(email.trim());
-          setSubmitting(false);
+          router.push(
+            `/login/check-email?email=${encodeURIComponent(trimmedEmail)}`
+          );
         } else {
           router.replace(nextUrl);
           router.refresh();
@@ -138,42 +176,6 @@ function LoginPageInner() {
       setSubmitting(false);
     }
   };
-
-  // Schermata post-signup "controlla la tua mail"
-  if (signupConfirmEmail) {
-    return (
-      <Card className="w-full max-w-sm shadow-soft-lg border-border/60">
-        <CardContent className="p-6 md:p-8 text-center space-y-4">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-income-soft text-income-foreground shadow-soft">
-            <CheckCircle2 className="h-6 w-6" strokeWidth={2.25} />
-          </div>
-          <div className="space-y-1.5">
-            <h1 className="text-xl font-semibold tracking-tight">
-              Controlla la tua email
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Abbiamo inviato un link di conferma a:
-            </p>
-            <p className="font-medium text-foreground">{signupConfirmEmail}</p>
-            <p className="text-xs text-muted-foreground pt-2">
-              Clicca sul link nell&apos;email per attivare il tuo account, poi
-              torna qui per accedere. Se non lo vedi, controlla nello spam.
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={() => {
-              setSignupConfirmEmail(null);
-              setMode("signin");
-            }}
-          >
-            Vai al login
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
 
   return (
     <Card className="w-full max-w-sm shadow-soft-lg border-border/60">
@@ -231,14 +233,36 @@ function LoginPageInner() {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        {/*
+          IMPORTANTE: usiamo `key={mode}` per forzare React a smontare e
+          rimontare il <form> quando l'utente cambia tab. Senza questo, alcuni
+          password manager (Safari Keychain, 1Password) restano "agganciati"
+          alla configurazione del form al primo render e ignorano il cambio
+          di autoComplete da current-password → new-password, fallendo a
+          riconoscere la registrazione come una nuova password da salvare.
+
+          Il method="post" + action="#" è cosmetico ma aiuta alcuni manager
+          che usano euristiche basate sull'attributo method.
+        */}
+        <form
+          key={mode}
+          onSubmit={handleSubmit}
+          className="space-y-4"
+          method="post"
+          action="#"
+          noValidate
+        >
           <div className="space-y-1.5">
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
               name="email"
               type="email"
-              autoComplete="email"
+              // SEC/UX: "username" è il token autocomplete canonico per il
+              // login (anche se il valore è un'email). I password manager
+              // (Apple Keychain, Chrome, 1Password) cercano questo per
+              // associare la password al "name" dell'account.
+              autoComplete="username"
               autoCapitalize="none"
               autoCorrect="off"
               spellCheck={false}
