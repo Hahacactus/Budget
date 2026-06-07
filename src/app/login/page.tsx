@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   ShieldCheck,
   Loader2,
@@ -59,7 +59,6 @@ async function tryStorePasswordCredential(email: string, password: string) {
 }
 
 function LoginPageInner() {
-  const router = useRouter();
   const params = useSearchParams();
   // SEC: validiamo `next` per prevenire open-redirect (un attaccante potrebbe
   // mandare /login?next=https://evil.com e rubare il referer/session token
@@ -115,8 +114,13 @@ function LoginPageInner() {
         // Suggerisci al password manager di salvare le credenziali PRIMA
         // della navigazione, così il browser ha il tempo di mostrare il prompt.
         await tryStorePasswordCredential(trimmedEmail, password);
-        router.replace(nextUrl);
-        router.refresh();
+        // IMPORTANTE: usiamo window.location.assign INVECE di router.replace.
+        // router.replace è una navigazione client-side (history.replaceState)
+        // che NON viene riconosciuta da Safari/Apple Keychain come
+        // "navigazione post-submit". Senza una full-page navigation HTTP,
+        // il prompt "Vuoi salvare la password?" non scatta. assign() forza
+        // un reload completo che il password manager nativo riconosce.
+        window.location.assign(nextUrl);
       } else {
         // signup mode
         const { data, error } = await supabase.auth.signUp({
@@ -151,25 +155,26 @@ function LoginPageInner() {
           return;
         }
         // Credential Management API: suggerisci al browser di salvare la
-        // password APPENA possibile. Lo facciamo PRIMA della navigazione così
-        // il prompt di salvataggio appare sulla pagina /login (dove il form
-        // è stato submitto), non sulla pagina successiva.
+        // password APPENA possibile. Funziona su Chrome/Edge moderni;
+        // Safari non implementa PasswordCredential, ma riconosce il salvataggio
+        // tramite la sua euristica nativa del form-submit-then-navigate (vedi
+        // commento sotto).
         await tryStorePasswordCredential(trimmedEmail, password);
         // Due esiti possibili:
         //  A) email confirmation ON → data.session è null, l'utente DEVE cliccare
-        //     il link inviato per email. NAVIGHIAMO a /login/check-email (URL
-        //     diverso da /login) — la navigazione è essenziale per far scattare
-        //     il prompt "vuoi salvare la password?" nativo dei browser, che
-        //     altrimenti su una SPA che resta sullo stesso URL viene saltato.
+        //     il link inviato per email. Navighiamo a /login/check-email.
         //  B) email confirmation OFF → data.session è già valida, redirect subito.
-        if (!data.session) {
-          router.push(
-            `/login/check-email?email=${encodeURIComponent(trimmedEmail)}`
-          );
-        } else {
-          router.replace(nextUrl);
-          router.refresh();
-        }
+        //
+        // IMPORTANTE: window.location.assign INVECE di router.push/replace.
+        // Il router di Next fa una navigazione client-side (history API) che
+        // Safari/Apple Keychain NON riconosce come "submit andato a buon
+        // fine". Senza una vera navigazione HTTP, il prompt "Vuoi salvare la
+        // password?" non scatta. assign() forza un reload completo che il
+        // password manager nativo riconosce in modo affidabile.
+        const targetUrl = !data.session
+          ? `/login/check-email?email=${encodeURIComponent(trimmedEmail)}`
+          : nextUrl;
+        window.location.assign(targetUrl);
       }
     } catch (err) {
       setError(String(err));
