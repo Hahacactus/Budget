@@ -4,7 +4,7 @@
   "description": "Gestione del budget personale con scansione scontrini, categorie personalizzate e analisi mensili.",
   "lang": "it",
   "dir": "ltr",
-  "start_url": "/",
+  "start_url": "/login",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
