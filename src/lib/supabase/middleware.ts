@@ -47,10 +47,15 @@ export async function updateSession(request: NextRequest) {
   // /auth/* perché in futuro potrebbero esserci handler che non vogliamo
   // esporre (callback, signup, ecc.). Manteniamo tutto restrittivo:
   // /login, /login/check-email (post-signup confirm), e /auth/signout (POST).
+  // /api/auth/signin e /api/auth/signup sono gli endpoint POST per il login e
+  // la registrazione via form nativo (password-manager-friendly): devono essere
+  // raggiungibili anche senza sessione attiva.
   const isPublic =
     path === "/login" ||
     path === "/login/check-email" ||
-    path === "/auth/signout";
+    path === "/auth/signout" ||
+    path === "/api/auth/signin" ||
+    path === "/api/auth/signup";
 
   // Non autenticato e su rotta privata → manda al login
   if (!user && !isPublic) {

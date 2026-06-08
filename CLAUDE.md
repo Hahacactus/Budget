@@ -312,12 +312,22 @@ primo paint.
 
 ## 7. Auth flow
 
-Password-based via Supabase. Flow:
-1. User digita email + password su `/login`
-   - Tab **Accedi**: `signInWithPassword({email, password})`
-   - Tab **Crea account**: `signUp({email, password})` con minlen 8
-2. Se email confirmation è ON (dashboard) → utente riceve link via email,
-   stato post-signup mostra "controlla la tua email"
+Password-based via Supabase, tramite **form HTML nativo** che fa POST a una
+**Route Handler server-side** (NON XHR client-side). Essenziale per i password
+manager: Safari/Apple Keychain offre di salvare la password solo dopo una vera
+submit di form + navigazione HTTP (vedi Step C, §11/§17). Flow:
+1. User digita email + password su `/login` (form nativo `method="post"`):
+   - Tab **Accedi** → POST `/api/auth/signin` → `signInWithPassword`
+   - Tab **Crea account** → POST `/api/auth/signup` → `signUp` (minlen 8)
+2. La Route Handler autentica lato server e risponde con **redirect 303**:
+   - signin OK → 303 a `next`, cookie sessione settati sul redirect (via
+     `createRouteClient`, `src/lib/supabase/route.ts`)
+   - signup con email confirmation ON → 303 a `/login/check-email`
+   - errore → 303 a `/login?error=<code>&mode=…&email=…` (messaggi mappati da
+     un `switch`, mai riflessi raw → no XSS reflection)
+   - **Nota**: gli input email/password NON sono `disabled` durante la submit
+     (un input disabled è escluso dal body della POST nativa → credenziali
+     perse). Solo il bottone si disabilita.
 3. `src/middleware.ts` (`updateSession`) intercetta ogni request:
    - Refresha il token se serve
    - Se non autenticato e su rotta privata → redirect `/login`
@@ -330,12 +340,15 @@ registrarsi. RLS multi-tenant strict (vedi §5) garantisce l'isolamento
 dati. Per chiudere le registrazioni (es. per moderazione):
 Supabase Dashboard → Authentication → Providers → Email → `Enable signups` OFF.
 
-**Allowlist middleware**: solo `/login` (esatto) e `/auth/signout` (esatto)
-sono pubbliche. Nessun prefix-match aperto su `/auth/*`.
+**Allowlist middleware**: pubbliche SOLO (match esatto, no prefix): `/login`,
+`/login/check-email`, `/auth/signout`, `/api/auth/signin`, `/api/auth/signup`.
+Gli ultimi due sono gli endpoint POST del form di auth → devono restare
+raggiungibili senza sessione.
 
-**Open-redirect protection**: il parametro `?next=` nel login viene
-validato — deve iniziare con `/` e NON con `//` (protocol-relative).
-Altrimenti viene ignorato e redirect va su `/`.
+**Open-redirect protection**: il parametro `?next=` è validato da `safeNext()`
+(`src/lib/safe-redirect.ts`, helper condiviso client+server). Accetta solo path
+interni: blocca `//host`, `/\host`, URL assolute e i trick di normalizzazione
+dot-segment (`/..//host` → `//host`). Vedi §17.
 
 ---
 
@@ -460,6 +473,7 @@ la storia per chi deploya da zero.
 | Data | Commit | Cosa |
 |---|---|---|
 | 2026-05-10 | `ea5f1f8` | Fix limite 1000 tx (pagination load), modale import editabile, badge errori navigabile |
+| 2026-06-08 | Step C | Auth via form nativo → Route Handlers `/api/auth/{signin,signup}` + 303 redirect (fix salvataggio password Safari/Keychain). Nuovo `src/lib/supabase/route.ts`. Hardening open-redirect dot-segment in `src/lib/safe-redirect.ts` (helper condiviso) |
 
 ---
 
@@ -571,8 +585,14 @@ Findings principali e fix applicati:
   multi-tenant erano uuid del primo utente: usarli come fallback per altri
   utenti poteva causare FK violation o cross-reference. Ora ritornano `""`
   → DB rigetta in modo controllato.
-- **Open-redirect su `/login?next=`**: validato che il path inizi con `/`
-  e NON con `//` (protocol-relative URL).
+- **Open-redirect su `/login?next=`** (hardened giugno 2026, Step C): la
+  validazione vive in `safeNext()` (`src/lib/safe-redirect.ts`), helper
+  condiviso client+server. Oltre a `//` e schemi assoluti, blocca il
+  backslash-trick (`/\host`) e soprattutto il **dot-segment bypass**
+  (`/..//host`, che `new URL` normalizza a `//host` protocol-relative): doppio
+  controllo, pre-normalizzazione sull'input e post-normalizzazione sul path
+  risultante. Verificato con `/..//evil.com`, `/x/..//evil.com`, ecc. Le route
+  handler `/api/auth/*` fanno il redirect 303 server-side usando questo helper.
 - **Middleware allowlist tightened**: da `path.startsWith("/auth")` a
   `path === "/auth/signout"` (esatto). Niente prefix-match aperto.
 - **`userIdPromise` cache invalidation**: aggiunto `onAuthStateChange`
@@ -655,6 +675,11 @@ Findings principali e fix applicati:
 
 ### File chiave per la sicurezza
 - `src/middleware.ts` + `src/lib/supabase/middleware.ts` — auth gate
+- `src/app/api/auth/{signin,signup}/route.ts` — auth POST server-side (form
+  nativo → 303). Origin-check anti-CSRF + `safeNext` anti open-redirect
+- `src/lib/supabase/route.ts` — Supabase client che scrive i cookie di
+  sessione sul redirect 303
+- `src/lib/safe-redirect.ts` — `safeNext()`, validazione redirect interni
 - `src/lib/storage/supabase.ts` — tutti i mutation, ognuno con `user_id: uid`
 - `src/lib/seed.ts:getSystemVendorId` — no legacy UUID fallback
 - `supabase_multi_tenant.sql` — RLS policy strict (source of truth)

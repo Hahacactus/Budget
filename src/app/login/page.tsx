@@ -14,8 +14,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { safeNext } from "@/lib/safe-redirect";
 
 export default function LoginPage() {
   // useSearchParams richiede di essere wrapped in Suspense in Next 14.
@@ -28,159 +28,52 @@ export default function LoginPage() {
 
 type Mode = "signin" | "signup";
 
-/** Tenta di salvare le credenziali nel password manager del browser tramite
- *  Credential Management API. Funziona su Chrome/Edge/Safari moderni. Su
- *  browser che non la supportano fallisce silenziosamente — non è bloccante:
- *  il password manager nativo del browser comunque vede la submit del form
- *  HTML e l'eventuale navigazione successiva. Questo è "belt and suspenders". */
-async function tryStorePasswordCredential(email: string, password: string) {
-  try {
-    if (typeof window === "undefined") return;
-    if (!("credentials" in navigator)) return;
-    const PasswordCredentialCtor = (
-      window as unknown as {
-        PasswordCredential?: new (init: {
-          id: string;
-          password: string;
-          name?: string;
-        }) => Credential;
-      }
-    ).PasswordCredential;
-    if (!PasswordCredentialCtor) return;
-    const cred = new PasswordCredentialCtor({
-      id: email,
-      password,
-      name: email,
-    });
-    await navigator.credentials.store(cred);
-  } catch {
-    // Browser non supporta o utente ha rifiutato — silent fallback.
+/** Mappa il codice errore (query param ?error=) a un messaggio leggibile.
+ *  Gli errori arrivano via redirect dalle route handler /api/auth/* (vedi
+ *  src/app/api/auth/signin/route.ts). Messaggi volutamente generici per non
+ *  rivelare se un'email esiste (anti-enumeration). */
+function messageForError(code: string | null): string | null {
+  switch (code) {
+    case "missing":
+      return "Inserisci email e password.";
+    case "invalid":
+      return "Email o password non corretti.";
+    case "unconfirmed":
+      return "Email non ancora confermata. Controlla la tua casella di posta per il link di conferma.";
+    case "exists":
+      return "Email già registrata. Usa «Accedi», oppure reimposta la password.";
+    case "weak":
+      return "La password deve essere lunga almeno 8 caratteri.";
+    case "ratelimit":
+      return "Troppi tentativi. Riprova tra qualche minuto.";
+    default:
+      return code ? "Si è verificato un errore. Riprova." : null;
   }
 }
 
 function LoginPageInner() {
   const params = useSearchParams();
-  // SEC: validiamo `next` per prevenire open-redirect (un attaccante potrebbe
-  // mandare /login?next=https://evil.com e rubare il referer/session token
-  // dopo il login). Accettiamo SOLO path interni che iniziano con "/" e non
-  // "//..." (protocol-relative URL).
-  const rawNext = params.get("next") || "/";
-  const nextUrl =
-    rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/";
+  // SEC: validiamo `next` per prevenire open-redirect. Accettiamo SOLO path
+  // interni che iniziano con "/" e non "//..." (protocol-relative URL).
+  const nextUrl = safeNext(params.get("next"));
 
-  const [mode, setMode] = React.useState<Mode>("signin");
-  const [email, setEmail] = React.useState("");
+  const initialMode: Mode =
+    params.get("mode") === "signup" ? "signup" : "signin";
+  const [mode, setMode] = React.useState<Mode>(initialMode);
+  const [email, setEmail] = React.useState(params.get("email") ?? "");
   const [password, setPassword] = React.useState("");
   const [showPwd, setShowPwd] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
+  const [error, setError] = React.useState<string | null>(() =>
+    messageForError(params.get("error"))
+  );
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const switchMode = (m: Mode) => {
+    setMode(m);
     setError(null);
-    const trimmedEmail = email.trim();
-    if (!trimmedEmail || !password) return;
-
-    // Pre-check minimo password lato client per signup. Supabase di default
-    // richiede min 6, ma noi vogliamo essere più severi per ridurre i brute-force
-    // su signup pubblico.
-    if (mode === "signup" && password.length < 8) {
-      setError("La password deve essere lunga almeno 8 caratteri.");
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const supabase = createClient();
-      if (mode === "signin") {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: trimmedEmail,
-          password,
-        });
-        if (error) {
-          const msg = error.message.toLowerCase();
-          if (msg.includes("invalid login")) {
-            setError("Email o password non corretti.");
-          } else if (msg.includes("email not confirmed")) {
-            setError(
-              "Email non ancora confermata. Controlla la tua casella di posta per il link di conferma."
-            );
-          } else {
-            setError(error.message);
-          }
-          setSubmitting(false);
-          return;
-        }
-        // Suggerisci al password manager di salvare le credenziali PRIMA
-        // della navigazione, così il browser ha il tempo di mostrare il prompt.
-        await tryStorePasswordCredential(trimmedEmail, password);
-        // IMPORTANTE: usiamo window.location.assign INVECE di router.replace.
-        // router.replace è una navigazione client-side (history.replaceState)
-        // che NON viene riconosciuta da Safari/Apple Keychain come
-        // "navigazione post-submit". Senza una full-page navigation HTTP,
-        // il prompt "Vuoi salvare la password?" non scatta. assign() forza
-        // un reload completo che il password manager nativo riconosce.
-        window.location.assign(nextUrl);
-      } else {
-        // signup mode
-        const { data, error } = await supabase.auth.signUp({
-          email: trimmedEmail,
-          password,
-          options: {
-            // Se l'email confirmation è ON in Supabase, l'utente riceve un
-            // link. Quando clicca, viene redirezionato qui — il redirect
-            // gestito dal middleware lo manda alla home.
-            emailRedirectTo: `${window.location.origin}${nextUrl}`,
-          },
-        });
-        if (error) {
-          const msg = error.message.toLowerCase();
-          if (
-            msg.includes("already registered") ||
-            msg.includes("already exists")
-          ) {
-            setError(
-              "Email già registrata. Usa 'Accedi' invece, o resetta la password."
-            );
-          } else if (msg.includes("password")) {
-            setError(`Password non valida: ${error.message}`);
-          } else if (msg.includes("rate limit") || msg.includes("too many")) {
-            setError(
-              "Troppi tentativi di registrazione. Riprova tra qualche minuto."
-            );
-          } else {
-            setError(error.message);
-          }
-          setSubmitting(false);
-          return;
-        }
-        // Credential Management API: suggerisci al browser di salvare la
-        // password APPENA possibile. Funziona su Chrome/Edge moderni;
-        // Safari non implementa PasswordCredential, ma riconosce il salvataggio
-        // tramite la sua euristica nativa del form-submit-then-navigate (vedi
-        // commento sotto).
-        await tryStorePasswordCredential(trimmedEmail, password);
-        // Due esiti possibili:
-        //  A) email confirmation ON → data.session è null, l'utente DEVE cliccare
-        //     il link inviato per email. Navighiamo a /login/check-email.
-        //  B) email confirmation OFF → data.session è già valida, redirect subito.
-        //
-        // IMPORTANTE: window.location.assign INVECE di router.push/replace.
-        // Il router di Next fa una navigazione client-side (history API) che
-        // Safari/Apple Keychain NON riconosce come "submit andato a buon
-        // fine". Senza una vera navigazione HTTP, il prompt "Vuoi salvare la
-        // password?" non scatta. assign() forza un reload completo che il
-        // password manager nativo riconosce in modo affidabile.
-        const targetUrl = !data.session
-          ? `/login/check-email?email=${encodeURIComponent(trimmedEmail)}`
-          : nextUrl;
-        window.location.assign(targetUrl);
-      }
-    } catch (err) {
-      setError(String(err));
-      setSubmitting(false);
-    }
   };
+
+  const action = mode === "signin" ? "/api/auth/signin" : "/api/auth/signup";
 
   return (
     <Card className="w-full max-w-sm shadow-soft-lg border-border/60">
@@ -208,10 +101,7 @@ function LoginPageInner() {
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-secondary/70 p-1 mb-5">
           <button
             type="button"
-            onClick={() => {
-              setMode("signin");
-              setError(null);
-            }}
+            onClick={() => switchMode("signin")}
             className={cn(
               "rounded-lg py-1.5 text-sm font-medium transition-colors",
               mode === "signin"
@@ -223,10 +113,7 @@ function LoginPageInner() {
           </button>
           <button
             type="button"
-            onClick={() => {
-              setMode("signup");
-              setError(null);
-            }}
+            onClick={() => switchMode("signup")}
             className={cn(
               "rounded-lg py-1.5 text-sm font-medium transition-colors",
               mode === "signup"
@@ -239,24 +126,32 @@ function LoginPageInner() {
         </div>
 
         {/*
-          IMPORTANTE: usiamo `key={mode}` per forzare React a smontare e
-          rimontare il <form> quando l'utente cambia tab. Senza questo, alcuni
-          password manager (Safari Keychain, 1Password) restano "agganciati"
-          alla configurazione del form al primo render e ignorano il cambio
-          di autoComplete da current-password → new-password, fallendo a
-          riconoscere la registrazione come una nuova password da salvare.
+          AUTH via NATIVE FORM POST verso /api/auth/{signin,signup} (route
+          handler server-side). FONDAMENTALE per i password manager, in
+          particolare Safari/Apple Keychain: il prompt "Vuoi salvare la
+          password?" scatta in modo affidabile SOLO quando il browser vede una
+          vera submit di form + navigazione HTTP (303). Il vecchio approccio
+          (preventDefault + signIn XHR + window.location) NON veniva
+          riconosciuto da Safari. NON reintrodurre onSubmit con preventDefault.
 
-          Il method="post" + action="#" è cosmetico ma aiuta alcuni manager
-          che usano euristiche basate sull'attributo method.
+          key={mode} forza il remount del form al cambio tab così l'attributo
+          autoComplete (current-password ↔ new-password) viene rivalutato.
+          Niente noValidate: la validazione nativa (required, type=email,
+          minLength) fa da primo filtro PRIMA della submit.
+
+          ATTENZIONE: gli input email/password NON devono avere `disabled`.
+          Un input disabled viene ESCLUSO dal body della POST nativa → le
+          credenziali andrebbero perse. Disabilitiamo solo il bottone.
         */}
         <form
           key={mode}
-          onSubmit={handleSubmit}
-          className="space-y-4"
           method="post"
-          action="#"
-          noValidate
+          action={action}
+          onSubmit={() => setSubmitting(true)}
+          className="space-y-4"
         >
+          <input type="hidden" name="next" value={nextUrl} />
+
           <div className="space-y-1.5">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -276,7 +171,6 @@ function LoginPageInner() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="tu@dominio.com"
               required
-              disabled={submitting}
             />
           </div>
 
@@ -296,7 +190,6 @@ function LoginPageInner() {
                   mode === "signup" ? "Almeno 8 caratteri" : "••••••••"
                 }
                 required
-                disabled={submitting}
                 className="pr-10"
                 minLength={mode === "signup" ? 8 : undefined}
               />
@@ -304,9 +197,7 @@ function LoginPageInner() {
                 type="button"
                 onClick={() => setShowPwd((s) => !s)}
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground hover:bg-secondary"
-                aria-label={
-                  showPwd ? "Nascondi password" : "Mostra password"
-                }
+                aria-label={showPwd ? "Nascondi password" : "Mostra password"}
                 tabIndex={-1}
               >
                 {showPwd ? (
@@ -318,8 +209,8 @@ function LoginPageInner() {
             </div>
             {mode === "signup" ? (
               <p className="text-[11px] text-muted-foreground">
-                Almeno 8 caratteri. Usa una password diversa da quelle che
-                usi altrove.
+                Almeno 8 caratteri. Usa una password diversa da quelle che usi
+                altrove.
               </p>
             ) : null}
           </div>
@@ -367,10 +258,7 @@ function LoginPageInner() {
               Non hai ancora un account?{" "}
               <button
                 type="button"
-                onClick={() => {
-                  setMode("signup");
-                  setError(null);
-                }}
+                onClick={() => switchMode("signup")}
                 className="text-primary font-medium hover:underline"
               >
                 Crea account
@@ -381,10 +269,7 @@ function LoginPageInner() {
               Hai già un account?{" "}
               <button
                 type="button"
-                onClick={() => {
-                  setMode("signin");
-                  setError(null);
-                }}
+                onClick={() => switchMode("signin")}
                 className="text-primary font-medium hover:underline"
               >
                 Accedi
