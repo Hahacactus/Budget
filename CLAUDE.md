@@ -1,6 +1,10 @@
 # Budget_Famiglia (FamilyVault) — Guida di Progetto per Claude Code
 
 > Questo file descrive l'app **Budget_Famiglia** (codename interno: `familyvault`).
+> **Nome pubblico/brand: `iVault`** (rebrand giugno 2026, ex "FamilyVault"). Il
+> codename interno, il package, le chiavi `localStorage` (`familyvault.*`) e le
+> cache (`fv-*`) restano invariati per non rompere i dati esistenti. L'app NON è
+> più posizionata "per famiglie": copy neutro **"budget personale"**, è per tutti.
 > NON ha NULLA a che fare con il progetto FaceUnlockAI. Sono due progetti distinti.
 > Il CLAUDE.md di FaceUnlockAI vive in `/Users/lollo/FaceUnlockAI/CLAUDE.md` —
 > non modificarlo da qui.
@@ -477,6 +481,7 @@ la storia per chi deploya da zero.
 | 2026-05-10 | `ea5f1f8` | Fix limite 1000 tx (pagination load), modale import editabile, badge errori navigabile |
 | 2026-06-08 | Step C | Auth via form nativo → Route Handlers `/api/auth/{signin,signup}` + 303 redirect (fix salvataggio password Safari/Keychain). Nuovo `src/lib/supabase/route.ts`. Hardening open-redirect dot-segment in `src/lib/safe-redirect.ts` (helper condiviso) |
 | 2026-06-08 | Step D | App "scaricabile" via **PWA installabile** (scelta vs Electron per restare semplice + zero rischi). Nuova route group `(public)`: landing `/scarica` (hero Fraunces, `DownloadCta` con `beforeinstallprompt` + modale istruzioni per Safari, mockup app) + pagine legali GDPR `/privacy` `/cookie` `/termini`. Generati i PNG icona PWA mancanti (192/512/180) da `icon.svg`. Font display Fraunces. Middleware allowlist esteso alle 4 route pubbliche |
+| 2026-06-08 | Rebrand | **FamilyVault → iVault** ovunque (UI in-app, metadata, policy, nomi file export, manifest, SW); rimosso "famiglia/familiare" → copy "budget personale". Nuovo **logo cassaforte/vault** (`icon.svg` + PNG rigenerati, SW `v1.2.0`). **Front-door**: `/` non-loggato → `/scarica` (in `src/lib/supabase/middleware.ts`). **Install 1-clic** su Chrome/Edge (`beforeinstallprompt` qualunque bottone). Chiavi `familyvault.*` invariate. Deploy verificato live (`/`→307→`/scarica`, manifest `iVault`) |
 
 ---
 
