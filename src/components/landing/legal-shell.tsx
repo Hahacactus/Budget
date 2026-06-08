@@ -1,0 +1,52 @@
+import * as React from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+
+// Wrapper condiviso per le pagine legali (/privacy, /cookie, /termini).
+// Fornisce titolo (Fraunces), data di aggiornamento e un contenitore
+// `.legal-prose` (stili in globals.css) per il corpo del documento. Le pagine
+// legali devono solo passare contenuto HTML semantico (h2, p, ul, a…).
+export function LegalShell({
+  title,
+  updated,
+  intro,
+  children,
+}: {
+  title: string;
+  updated: string;
+  intro?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="relative overflow-hidden">
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute -top-32 left-1/2 h-[360px] w-[680px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(63,174,122,0.12),transparent)] blur-2xl" />
+        <div className="absolute inset-0 bg-grain opacity-50" />
+      </div>
+
+      <article className="mx-auto max-w-3xl px-5 py-16 md:py-20">
+        <Link
+          href="/scarica"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#64708d] transition-colors hover:text-[#161b2e]"
+        >
+          <ArrowLeft className="h-4 w-4" /> Torna alla home
+        </Link>
+
+        <h1 className="mt-6 font-display text-[clamp(2rem,4.5vw,3rem)] font-semibold tracking-tight text-[#161b2e]">
+          {title}
+        </h1>
+        <p className="mt-3 text-sm text-[#8a93a8]">
+          Ultimo aggiornamento: {updated}
+        </p>
+
+        {intro ? (
+          <p className="mt-6 text-[15px] leading-relaxed text-[#4f5a76]">
+            {intro}
+          </p>
+        ) : null}
+
+        <div className="legal-prose mt-8">{children}</div>
+      </article>
+    </div>
+  );
+}

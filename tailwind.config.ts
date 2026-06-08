@@ -21,6 +21,7 @@ const config: Config = {
         sans: ["var(--font-jakarta)", "Inter", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
         numeric: ["var(--font-numeric)", "var(--font-jakarta)", "system-ui"],
+        display: ["var(--font-fraunces)", "Fraunces", "Georgia", "serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -99,12 +100,22 @@ const config: Config = {
           "0%": { backgroundPosition: "-200% 0" },
           "100%": { backgroundPosition: "200% 0" },
         },
+        rise: {
+          from: { opacity: "0", transform: "translateY(18px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        "float-soft": {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-10px)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "fade-in": "fade-in 220ms cubic-bezier(0.16, 1, 0.3, 1)",
         shimmer: "shimmer 1.6s linear infinite",
+        rise: "rise 600ms cubic-bezier(0.16, 1, 0.3, 1) both",
+        "float-soft": "float-soft 6s ease-in-out infinite",
       },
       transitionTimingFunction: {
         "spring-soft": "cubic-bezier(0.16, 1, 0.3, 1)",

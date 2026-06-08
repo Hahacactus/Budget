@@ -343,7 +343,9 @@ Supabase Dashboard → Authentication → Providers → Email → `Enable signup
 **Allowlist middleware**: pubbliche SOLO (match esatto, no prefix): `/login`,
 `/login/check-email`, `/auth/signout`, `/api/auth/signin`, `/api/auth/signup`.
 Gli ultimi due sono gli endpoint POST del form di auth → devono restare
-raggiungibili senza sessione.
+raggiungibili senza sessione. Sono inoltre pubbliche le pagine statiche di
+marketing/legali — `/scarica` (landing + installazione PWA), `/privacy`,
+`/cookie`, `/termini` — che NON montano lo Store né fanno chiamate al DB.
 
 **Open-redirect protection**: il parametro `?next=` è validato da `safeNext()`
 (`src/lib/safe-redirect.ts`, helper condiviso client+server). Accetta solo path
@@ -474,6 +476,7 @@ la storia per chi deploya da zero.
 |---|---|---|
 | 2026-05-10 | `ea5f1f8` | Fix limite 1000 tx (pagination load), modale import editabile, badge errori navigabile |
 | 2026-06-08 | Step C | Auth via form nativo → Route Handlers `/api/auth/{signin,signup}` + 303 redirect (fix salvataggio password Safari/Keychain). Nuovo `src/lib/supabase/route.ts`. Hardening open-redirect dot-segment in `src/lib/safe-redirect.ts` (helper condiviso) |
+| 2026-06-08 | Step D | App "scaricabile" via **PWA installabile** (scelta vs Electron per restare semplice + zero rischi). Nuova route group `(public)`: landing `/scarica` (hero Fraunces, `DownloadCta` con `beforeinstallprompt` + modale istruzioni per Safari, mockup app) + pagine legali GDPR `/privacy` `/cookie` `/termini`. Generati i PNG icona PWA mancanti (192/512/180) da `icon.svg`. Font display Fraunces. Middleware allowlist esteso alle 4 route pubbliche |
 
 ---
 

@@ -50,12 +50,18 @@ export async function updateSession(request: NextRequest) {
   // /api/auth/signin e /api/auth/signup sono gli endpoint POST per il login e
   // la registrazione via form nativo (password-manager-friendly): devono essere
   // raggiungibili anche senza sessione attiva.
+  // Pagine pubbliche di marketing + legali (no auth): la landing di download e
+  // i documenti legali devono essere visibili a chiunque, anche da loggati.
   const isPublic =
     path === "/login" ||
     path === "/login/check-email" ||
     path === "/auth/signout" ||
     path === "/api/auth/signin" ||
-    path === "/api/auth/signup";
+    path === "/api/auth/signup" ||
+    path === "/scarica" ||
+    path === "/privacy" ||
+    path === "/cookie" ||
+    path === "/termini";
 
   // Non autenticato e su rotta privata → manda al login
   if (!user && !isPublic) {

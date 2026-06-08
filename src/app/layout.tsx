@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { Plus_Jakarta_Sans, JetBrains_Mono, Fraunces } from "next/font/google";
 import "./globals.css";
 // Nota: StoreProvider e AccountProvider vengono montati nel layout (main),
 // non qui, perché caricano dati da Supabase e richiedono una sessione attiva.
@@ -18,6 +18,16 @@ const mono = JetBrains_Mono({
   subsets: ["latin"],
   variable: "--font-mono",
   display: "swap",
+});
+
+// Fraunces — serif display "caldo/editoriale" per le headline della landing
+// pubblica. Variabile (tutti i pesi) + corsivo per gli accenti. Self-hosted da
+// next/font → nessun CDN esterno, compatibile con la CSP `font-src 'self'`.
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-fraunces",
+  display: "swap",
+  style: ["normal", "italic"],
 });
 
 export const metadata: Metadata = {
@@ -59,7 +69,7 @@ export default function RootLayout({
   return (
     <html
       lang="it"
-      className={`${jakarta.variable} ${mono.variable}`}
+      className={`${jakarta.variable} ${mono.variable} ${fraunces.variable}`}
       suppressHydrationWarning
     >
       <head>

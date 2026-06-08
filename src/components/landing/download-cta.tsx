@@ -1,0 +1,433 @@
+"use client";
+
+import * as React from "react";
+import {
+  X,
+  Check,
+  ArrowUpRight,
+  MonitorDown,
+  Info,
+} from "lucide-react";
+import { AppleLogo, WindowsLogo } from "./os-logos";
+
+// =============================================================================
+// DownloadCta — bottoni "Installa per macOS / Windows" + modale istruzioni.
+// =============================================================================
+// L'app è una PWA: l'installazione avviene tramite il browser, non con un .exe/
+// .dmg. Su Chrome/Edge possiamo intercettare `beforeinstallprompt` e aprire il
+// dialog nativo con un clic. Safari NON espone quell'evento → mostriamo una
+// modale con le istruzioni "Aggiungi al Dock". Rileviamo SO + browser per
+// mostrare i passi giusti. Colori espliciti → indipendente dal tema dark.
+// =============================================================================
+
+type OS = "mac" | "windows" | "ios" | "android" | "other";
+type Browser = "chrome" | "edge" | "safari" | "firefox" | "other";
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+function detectEnv(): { os: OS; browser: Browser; standalone: boolean } {
+  if (typeof navigator === "undefined" || typeof window === "undefined") {
+    return { os: "other", browser: "other", standalone: false };
+  }
+  const ua = navigator.userAgent.toLowerCase();
+  const platform = (navigator.platform || "").toLowerCase();
+  const vendor = (navigator.vendor || "").toLowerCase();
+  const touch = navigator.maxTouchPoints || 0;
+
+  const isIOS =
+    /iphone|ipad|ipod/.test(ua) || (platform.includes("mac") && touch > 1);
+  const isMac = !isIOS && (platform.includes("mac") || ua.includes("mac os"));
+  const isWin = platform.includes("win") || ua.includes("windows");
+  const isAndroid = /android/.test(ua);
+
+  let os: OS = "other";
+  if (isMac) os = "mac";
+  else if (isWin) os = "windows";
+  else if (isIOS) os = "ios";
+  else if (isAndroid) os = "android";
+
+  const isEdge = /edg\//.test(ua);
+  const isOpera = /opr\//.test(ua) || /opera/.test(ua);
+  const isChrome = !isEdge && !isOpera && /chrome|chromium|crios/.test(ua);
+  const isFirefox = /firefox|fxios/.test(ua);
+  const isSafari =
+    !isChrome && !isEdge && !isOpera && /safari/.test(ua) && vendor.includes("apple");
+
+  let browser: Browser = "other";
+  if (isEdge) browser = "edge";
+  else if (isChrome) browser = "chrome";
+  else if (isFirefox) browser = "firefox";
+  else if (isSafari) browser = "safari";
+
+  const standalone =
+    (typeof window.matchMedia === "function" &&
+      window.matchMedia("(display-mode: standalone)").matches) ||
+    (navigator as unknown as { standalone?: boolean }).standalone === true;
+
+  return { os, browser, standalone };
+}
+
+interface Instr {
+  title: string;
+  steps: React.ReactNode[];
+  note?: React.ReactNode;
+}
+
+function instructionsFor(target: OS, browser: Browser, hasPrompt: boolean): Instr {
+  if (browser === "firefox") {
+    return {
+      title: "Firefox non supporta l'installazione",
+      steps: [
+        <>
+          Per installare FamilyVault come app usa <strong>Safari</strong> (su
+          macOS) oppure <strong>Chrome</strong> / <strong>Edge</strong> (su Mac
+          e Windows).
+        </>,
+        <>
+          Puoi comunque usarla subito nel browser: premi{" "}
+          <strong>«Accedi»</strong> in alto.
+        </>,
+      ],
+    };
+  }
+
+  if (target === "mac") {
+    if (browser === "safari") {
+      return {
+        title: "Installa su macOS · Safari",
+        steps: [
+          "Stai già usando Safari: perfetto.",
+          <>
+            Nella barra dei menu in alto, apri <strong>File</strong>.
+          </>,
+          <>
+            Scegli <strong>«Aggiungi al Dock»</strong>.
+          </>,
+          "FamilyVault comparirà nel Dock come una vera app.",
+        ],
+        note: (
+          <>
+            Richiede macOS Sonoma (Safari 17) o successivo. In alternativa puoi
+            installarla con un clic da Chrome o Edge.
+          </>
+        ),
+      };
+    }
+    return {
+      title: "Installa su macOS · Chrome o Edge",
+      steps: [
+        <>
+          Guarda la barra degli indirizzi, in alto a destra: cerca l'icona{" "}
+          <strong>Installa</strong> (un monitor con una freccia).
+        </>,
+        <>
+          Cliccala e conferma <strong>«Installa»</strong>.
+        </>,
+        <>
+          In alternativa, dal menu <strong>⋮</strong>: cerca{" "}
+          <strong>«Installa FamilyVault»</strong>, oppure{" "}
+          <strong>«Salva e condividi»</strong> →{" "}
+          <strong>«Installa pagina come app…»</strong>.
+        </>,
+      ],
+      note: hasPrompt ? (
+        <>Oppure premi di nuovo «Installa per macOS»: si aprirà il dialog del browser.</>
+      ) : undefined,
+    };
+  }
+
+  if (target === "windows") {
+    return {
+      title: "Installa su Windows · Edge o Chrome",
+      steps: [
+        <>
+          Nella barra degli indirizzi, a destra, clicca l'icona{" "}
+          <strong>Installa</strong> (un monitor con la freccia ↓).
+        </>,
+        <>
+          Oppure apri il menu <strong>⋮</strong> → <strong>«App»</strong> →{" "}
+          <strong>«Installa questo sito come app»</strong>.
+        </>,
+        <>
+          Conferma <strong>«Installa»</strong>: l'app finisce nel menu Start e
+          nella barra delle applicazioni.
+        </>,
+      ],
+      note: hasPrompt ? (
+        <>Oppure premi di nuovo «Installa per Windows»: si aprirà il dialog del browser.</>
+      ) : undefined,
+    };
+  }
+
+  // iOS / Android / other
+  return {
+    title: "Installa l'app",
+    steps: [
+      <>
+        Apri questo sito con <strong>Chrome</strong>, <strong>Edge</strong> o{" "}
+        <strong>Safari</strong>.
+      </>,
+      <>
+        Cerca l'opzione del browser <strong>«Installa»</strong> /{" "}
+        <strong>«Aggiungi alla schermata Home»</strong> /{" "}
+        <strong>«Aggiungi al Dock»</strong>.
+      </>,
+    ],
+  };
+}
+
+export function DownloadCta({ className = "" }: { className?: string }) {
+  const [env, setEnv] = React.useState<{
+    os: OS;
+    browser: Browser;
+    standalone: boolean;
+  }>({ os: "other", browser: "other", standalone: false });
+  const [deferred, setDeferred] =
+    React.useState<BeforeInstallPromptEvent | null>(null);
+  const [installed, setInstalled] = React.useState(false);
+  const [modalOS, setModalOS] = React.useState<OS | null>(null);
+
+  React.useEffect(() => {
+    const e = detectEnv();
+    setEnv(e);
+    if (e.standalone) setInstalled(true);
+
+    const onBIP = (ev: Event) => {
+      ev.preventDefault();
+      setDeferred(ev as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setInstalled(true);
+      setDeferred(null);
+      setModalOS(null);
+    };
+    window.addEventListener("beforeinstallprompt", onBIP);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBIP);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+
+  // Lock scroll quando la modale è aperta + chiusura con Escape
+  React.useEffect(() => {
+    if (!modalOS) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setModalOS(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [modalOS]);
+
+  const handle = async (target: OS) => {
+    // Se il browser supporta l'install prompt e l'utente è su QUEL sistema,
+    // apriamo il dialog nativo. Altrimenti mostriamo le istruzioni.
+    if (deferred && target === env.os) {
+      try {
+        await deferred.prompt();
+        const choice = await deferred.userChoice;
+        if (choice.outcome === "accepted") setInstalled(true);
+        setDeferred(null);
+        return;
+      } catch {
+        /* fallback alle istruzioni */
+      }
+    }
+    setModalOS(target);
+  };
+
+  if (installed) {
+    return (
+      <div
+        className={`flex flex-col items-center gap-3 ${className}`}
+        role="status"
+      >
+        <div className="inline-flex items-center gap-2 rounded-full bg-[#e6f6ee] px-4 py-2 text-sm font-semibold text-[#1f7a51]">
+          <Check className="h-4 w-4" /> FamilyVault è installata
+        </div>
+        <a
+          href="/"
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#20284a] px-6 text-base font-semibold text-white transition-transform hover:-translate-y-0.5"
+        >
+          Apri l&apos;app <ArrowUpRight className="h-4 w-4" />
+        </a>
+      </div>
+    );
+  }
+
+  const macPrimary = env.os === "mac";
+  const winPrimary = env.os === "windows";
+
+  const baseBtn =
+    "group relative inline-flex h-14 items-center justify-center gap-2.5 rounded-2xl px-7 text-base font-semibold transition-transform duration-200 will-change-transform hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#20284a]/20";
+  const solid =
+    "bg-[#20284a] text-white shadow-[0_16px_34px_-14px_rgba(20,28,55,0.75)]";
+  const outline =
+    "border border-[#20284a]/15 bg-white/80 text-[#20284a] backdrop-blur hover:bg-white";
+
+  return (
+    <div className={className}>
+      <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <button
+          type="button"
+          onClick={() => handle("mac")}
+          className={`${baseBtn} ${macPrimary ? solid : outline}`}
+        >
+          <AppleLogo className="h-5 w-5" />
+          Installa per macOS
+          {macPrimary ? <RecommendedDot /> : null}
+        </button>
+        <button
+          type="button"
+          onClick={() => handle("windows")}
+          className={`${baseBtn} ${winPrimary ? solid : outline}`}
+        >
+          <WindowsLogo className="h-[18px] w-[18px]" />
+          Installa per Windows
+          {winPrimary ? <RecommendedDot /> : null}
+        </button>
+      </div>
+
+      <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[13px] text-[#64708d]">
+        <span className="inline-flex items-center gap-1.5 text-[#64708d]">
+          <MonitorDown className="h-3.5 w-3.5" />
+          Si installa dal browser in un clic — nessun file da scaricare.
+        </span>
+      </p>
+
+      {modalOS ? (
+        <InstructionsModal
+          instr={instructionsFor(modalOS, env.browser, !!deferred)}
+          onClose={() => setModalOS(null)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function RecommendedDot() {
+  return (
+    <span className="absolute -right-2 -top-2 rounded-full bg-[#2f9e6c] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow">
+      Tu
+    </span>
+  );
+}
+
+function InstructionsModal({
+  instr,
+  onClose,
+}: {
+  instr: Instr;
+  onClose: () => void;
+}) {
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  const closeRef = React.useRef<HTMLButtonElement>(null);
+  React.useEffect(() => {
+    closeRef.current?.focus();
+  }, []);
+
+  // Focus trap: mantiene il focus dentro la modale con Tab / Shift+Tab.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== "Tab") return;
+    const nodes = panelRef.current?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled])'
+    );
+    if (!nodes || nodes.length === 0) return;
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
+      <div
+        className="absolute inset-0 bg-[#141c37]/45 backdrop-blur-sm animate-fade-in"
+        onClick={onClose}
+      />
+      <div
+        ref={panelRef}
+        onKeyDown={onKeyDown}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="install-title"
+        aria-describedby="install-steps"
+        className="relative w-full max-w-md overflow-hidden rounded-3xl border border-black/[0.06] bg-white shadow-[0_40px_90px_-30px_rgba(20,28,55,0.6)] animate-rise"
+      >
+        <div className="flex items-start justify-between gap-4 border-b border-black/[0.06] bg-[#f7f8fb] px-6 py-5">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#20284a] text-white">
+              <MonitorDown className="h-5 w-5" />
+            </span>
+            <h2
+              id="install-title"
+              className="text-lg font-semibold text-[#1b2238]"
+            >
+              {instr.title}
+            </h2>
+          </div>
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Chiudi"
+            className="rounded-lg p-1.5 text-[#9aa3b8] transition-colors hover:bg-black/[0.05] hover:text-[#1b2238]"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="px-6 py-5">
+          <ol id="install-steps" className="space-y-3">
+            {instr.steps.map((s, i) => (
+              <li key={i} className="flex gap-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e6f6ee] text-[12px] font-bold text-[#1f7a51]">
+                  {i + 1}
+                </span>
+                <span className="pt-0.5 text-sm leading-relaxed text-[#3f4a66]">
+                  {s}
+                </span>
+              </li>
+            ))}
+          </ol>
+
+          {instr.note ? (
+            <div className="mt-4 flex gap-2 rounded-2xl bg-[#f7f8fb] px-3.5 py-3 text-[13px] leading-relaxed text-[#64708d]">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#9aa3b8]" />
+              <span>{instr.note}</span>
+            </div>
+          ) : null}
+
+          <div className="mt-5 flex items-center justify-between gap-3">
+            <a
+              href="/login"
+              className="text-sm font-semibold text-[#2f9e6c] hover:underline"
+            >
+              Apri nel browser →
+            </a>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-10 items-center justify-center rounded-xl bg-[#20284a] px-5 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5"
+            >
+              Ho capito
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

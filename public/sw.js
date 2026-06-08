@@ -6,7 +6,7 @@
  *   - Le richieste verso Supabase (REST) NON vengono cachate.
  */
 
-const VERSION = "v1.0.0";
+const VERSION = "v1.1.0";
 const STATIC_CACHE = `fv-static-${VERSION}`;
 const RUNTIME_CACHE = `fv-runtime-${VERSION}`;
 const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png"];
