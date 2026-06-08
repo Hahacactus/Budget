@@ -120,7 +120,8 @@ function instructionsFor(target: OS, browser: Browser, hasPrompt: boolean): Inst
       title: "Installa su macOS · Chrome o Edge",
       steps: [
         <>
-          Guarda la barra degli indirizzi, in alto a destra: cerca l'icona{" "}
+          Guarda la barra degli indirizzi, in alto a destra: cerca
+          l&apos;icona{" "}
           <strong>Installa</strong> (un monitor con una freccia).
         </>,
         <>
@@ -144,7 +145,7 @@ function instructionsFor(target: OS, browser: Browser, hasPrompt: boolean): Inst
       title: "Installa su Windows · Edge o Chrome",
       steps: [
         <>
-          Nella barra degli indirizzi, a destra, clicca l'icona{" "}
+          Nella barra degli indirizzi, a destra, clicca l&apos;icona{" "}
           <strong>Installa</strong> (un monitor con la freccia ↓).
         </>,
         <>
@@ -152,7 +153,8 @@ function instructionsFor(target: OS, browser: Browser, hasPrompt: boolean): Inst
           <strong>«Installa questo sito come app»</strong>.
         </>,
         <>
-          Conferma <strong>«Installa»</strong>: l'app finisce nel menu Start e
+          Conferma <strong>«Installa»</strong>: l&apos;app finisce nel menu
+          Start e
           nella barra delle applicazioni.
         </>,
       ],
@@ -171,7 +173,7 @@ function instructionsFor(target: OS, browser: Browser, hasPrompt: boolean): Inst
         <strong>Safari</strong>.
       </>,
       <>
-        Cerca l'opzione del browser <strong>«Installa»</strong> /{" "}
+        Cerca l&apos;opzione del browser <strong>«Installa»</strong> /{" "}
         <strong>«Aggiungi alla schermata Home»</strong> /{" "}
         <strong>«Aggiungi al Dock»</strong>.
       </>,
