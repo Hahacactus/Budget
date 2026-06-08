@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   MonitorDown,
   Info,
+  Download,
 } from "lucide-react";
 import { AppleLogo, WindowsLogo } from "./os-logos";
 
@@ -164,7 +165,49 @@ function instructionsFor(target: OS, browser: Browser, hasPrompt: boolean): Inst
     };
   }
 
-  // iOS / Android / other
+  if (target === "ios") {
+    return {
+      title: "Installa su iPhone",
+      steps: [
+        <>
+          Assicurati di usare <strong>Safari</strong>.
+        </>,
+        <>
+          Tocca l&apos;icona <strong>Condividi</strong> (il quadrato con la
+          freccia verso l&apos;alto), in basso.
+        </>,
+        <>
+          Scorri e scegli <strong>«Aggiungi a Home»</strong> (o «Aggiungi alla
+          schermata Home»), poi conferma.
+        </>,
+        "iVault comparirà tra le app, come una vera app.",
+      ],
+      note: (
+        <>
+          Su iPhone, Apple non consente l&apos;installazione automatica: questi
+          pochi tocchi sono l&apos;unico modo.
+        </>
+      ),
+    };
+  }
+
+  if (target === "android") {
+    return {
+      title: "Installa su Android",
+      steps: [
+        <>
+          Apri il menu <strong>⋮</strong> del browser (in alto a destra).
+        </>,
+        <>
+          Tocca <strong>«Installa app»</strong> o{" "}
+          <strong>«Aggiungi a schermata Home»</strong>, poi conferma.
+        </>,
+        "iVault verrà aggiunta come app.",
+      ],
+    };
+  }
+
+  // altri casi (browser/sistema non riconosciuto)
   return {
     title: "Installa l'app",
     steps: [
@@ -268,6 +311,9 @@ export function DownloadCta({ className = "" }: { className?: string }) {
 
   const macPrimary = env.os === "mac";
   const winPrimary = env.os === "windows";
+  // Su smartphone (iPhone/Android) i bottoni "macOS/Windows" non hanno senso:
+  // mostriamo un solo bottone "Installa l'app" col flusso giusto del dispositivo.
+  const isMobile = env.os === "ios" || env.os === "android";
 
   const baseBtn =
     "group relative inline-flex h-14 items-center justify-center gap-2.5 rounded-2xl px-7 text-base font-semibold transition-transform duration-200 will-change-transform hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#20284a]/20";
@@ -278,31 +324,46 @@ export function DownloadCta({ className = "" }: { className?: string }) {
 
   return (
     <div className={className}>
-      <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
-        <button
-          type="button"
-          onClick={() => handle("mac")}
-          className={`${baseBtn} ${macPrimary ? solid : outline}`}
-        >
-          <AppleLogo className="h-5 w-5" />
-          Installa per macOS
-          {macPrimary ? <RecommendedDot /> : null}
-        </button>
-        <button
-          type="button"
-          onClick={() => handle("windows")}
-          className={`${baseBtn} ${winPrimary ? solid : outline}`}
-        >
-          <WindowsLogo className="h-[18px] w-[18px]" />
-          Installa per Windows
-          {winPrimary ? <RecommendedDot /> : null}
-        </button>
-      </div>
+      {isMobile ? (
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={() => handle(env.os)}
+            className={`${baseBtn} ${solid} w-full sm:w-auto`}
+          >
+            <Download className="h-5 w-5" />
+            Installa l&apos;app
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <button
+            type="button"
+            onClick={() => handle("mac")}
+            className={`${baseBtn} ${macPrimary ? solid : outline}`}
+          >
+            <AppleLogo className="h-5 w-5" />
+            Installa per macOS
+            {macPrimary ? <RecommendedDot /> : null}
+          </button>
+          <button
+            type="button"
+            onClick={() => handle("windows")}
+            className={`${baseBtn} ${winPrimary ? solid : outline}`}
+          >
+            <WindowsLogo className="h-[18px] w-[18px]" />
+            Installa per Windows
+            {winPrimary ? <RecommendedDot /> : null}
+          </button>
+        </div>
+      )}
 
       <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[13px] text-[#64708d]">
         <span className="inline-flex items-center gap-1.5 text-[#64708d]">
           <MonitorDown className="h-3.5 w-3.5" />
-          Si installa dal browser in un clic — nessun file da scaricare.
+          {isMobile
+            ? "Aggiungila alla schermata Home in pochi tocchi."
+            : "Si installa dal browser in un clic — nessun file da scaricare."}
         </span>
       </p>
 

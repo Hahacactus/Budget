@@ -4,28 +4,22 @@
       <stop offset="0%" stop-color="#2c3559"/>
       <stop offset="100%" stop-color="#1c2236"/>
     </linearGradient>
-    <linearGradient id="m" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#9be3c0"/>
-      <stop offset="100%" stop-color="#3fae7a"/>
+    <linearGradient id="m" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#3fae7a"/>
+      <stop offset="100%" stop-color="#9be3c0"/>
     </linearGradient>
   </defs>
   <rect width="512" height="512" rx="116" fill="url(#bg)"/>
-  <!-- porta della cassaforte (vault) -->
-  <circle cx="256" cy="256" r="138" fill="#222a49"/>
-  <circle cx="256" cy="256" r="150" fill="none" stroke="url(#m)" stroke-width="24"/>
-  <!-- rivetti -->
-  <g fill="#1c2236">
-    <circle cx="256" cy="106" r="8.5"/>
-    <circle cx="406" cy="256" r="8.5"/>
-    <circle cx="256" cy="406" r="8.5"/>
-    <circle cx="106" cy="256" r="8.5"/>
+  <!-- barre crescenti (budget che cresce) -->
+  <g fill="url(#m)">
+    <rect x="120" y="292" width="50" height="96" rx="16"/>
+    <rect x="194" y="238" width="50" height="150" rx="16"/>
+    <rect x="268" y="182" width="50" height="206" rx="16"/>
+    <rect x="342" y="126" width="50" height="262" rx="16"/>
   </g>
-  <!-- maniglia a croce -->
-  <g stroke="url(#m)" stroke-width="30" stroke-linecap="round">
-    <line x1="178" y1="178" x2="334" y2="334"/>
-    <line x1="334" y1="178" x2="178" y2="334"/>
+  <!-- linea di crescita con freccia -->
+  <g fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M118 320 L394 122"/>
+    <path d="M332 122 L394 122 L394 184"/>
   </g>
-  <!-- mozzo / serratura -->
-  <circle cx="256" cy="256" r="42" fill="#9be3c0"/>
-  <circle cx="256" cy="256" r="17" fill="#1c2236"/>
 </svg>
