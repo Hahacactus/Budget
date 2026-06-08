@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { LegalShell } from "@/components/landing/legal-shell";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — FamilyVault",
+  title: "Privacy Policy — iVault",
   description:
-    "Informativa sul trattamento dei dati personali degli utenti di FamilyVault, ai sensi del GDPR (Reg. UE 2016/679).",
+    "Informativa sul trattamento dei dati personali degli utenti di iVault, ai sensi del GDPR (Reg. UE 2016/679).",
 };
 
 export default function PrivacyPage() {
@@ -12,11 +12,11 @@ export default function PrivacyPage() {
     <LegalShell
       title="Privacy Policy"
       updated="8 giugno 2026"
-      intro="La presente informativa descrive come FamilyVault tratta i tuoi dati personali, ai sensi degli artt. 13 e 14 del Regolamento (UE) 2016/679 (GDPR)."
+      intro="La presente informativa descrive come iVault tratta i tuoi dati personali, ai sensi degli artt. 13 e 14 del Regolamento (UE) 2016/679 (GDPR)."
     >
       <h2>1. Titolare del trattamento</h2>
       <p>
-        FamilyVault è un progetto personale, senza scopo di lucro, gestito da
+        iVault è un progetto personale, senza scopo di lucro, gestito da
         una persona fisica residente in Italia («il Titolare»). Per qualsiasi questione relativa ai dati
         personali è possibile contattare il Titolare all&apos;indirizzo{" "}
         <a href="mailto:lollofilipetta@gmail.com">lollofilipetta@gmail.com</a>.

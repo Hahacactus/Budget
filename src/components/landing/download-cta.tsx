@@ -82,7 +82,7 @@ function instructionsFor(target: OS, browser: Browser, hasPrompt: boolean): Inst
       title: "Firefox non supporta l'installazione",
       steps: [
         <>
-          Per installare FamilyVault come app usa <strong>Safari</strong> (su
+          Per installare iVault come app usa <strong>Safari</strong> (su
           macOS) oppure <strong>Chrome</strong> / <strong>Edge</strong> (su Mac
           e Windows).
         </>,
@@ -106,7 +106,7 @@ function instructionsFor(target: OS, browser: Browser, hasPrompt: boolean): Inst
           <>
             Scegli <strong>«Aggiungi al Dock»</strong>.
           </>,
-          "FamilyVault comparirà nel Dock come una vera app.",
+          "iVault comparirà nel Dock come una vera app.",
         ],
         note: (
           <>
@@ -129,7 +129,7 @@ function instructionsFor(target: OS, browser: Browser, hasPrompt: boolean): Inst
         </>,
         <>
           In alternativa, dal menu <strong>⋮</strong>: cerca{" "}
-          <strong>«Installa FamilyVault»</strong>, oppure{" "}
+          <strong>«Installa iVault»</strong>, oppure{" "}
           <strong>«Salva e condividi»</strong> →{" "}
           <strong>«Installa pagina come app…»</strong>.
         </>,
@@ -230,9 +230,10 @@ export function DownloadCta({ className = "" }: { className?: string }) {
   }, [modalOS]);
 
   const handle = async (target: OS) => {
-    // Se il browser supporta l'install prompt e l'utente è su QUEL sistema,
-    // apriamo il dialog nativo. Altrimenti mostriamo le istruzioni.
-    if (deferred && target === env.os) {
+    // Se il browser espone l'install prompt (Chrome/Edge) installiamo in UN
+    // CLIC, qualunque bottone sia stato premuto. Su Safari il prompt non
+    // esiste (limite Apple) → mostriamo le istruzioni "Aggiungi al Dock".
+    if (deferred) {
       try {
         await deferred.prompt();
         const choice = await deferred.userChoice;
@@ -253,7 +254,7 @@ export function DownloadCta({ className = "" }: { className?: string }) {
         role="status"
       >
         <div className="inline-flex items-center gap-2 rounded-full bg-[#e6f6ee] px-4 py-2 text-sm font-semibold text-[#1f7a51]">
-          <Check className="h-4 w-4" /> FamilyVault è installata
+          <Check className="h-4 w-4" /> iVault è installata
         </div>
         <a
           href="/"

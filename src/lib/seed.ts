@@ -67,6 +67,6 @@ export const SEED_CATEGORIES: Category[] = [
   { id: uuid(), name: "Trasporti", kind: "expense", color: "#a855f7", createdAt: now() },
   { id: uuid(), name: "Salute", kind: "expense", color: "#ec4899", createdAt: now() },
   { id: uuid(), name: "Tempo libero", kind: "expense", color: "#3b82f6", createdAt: now() },
-  { id: uuid(), name: "Famiglia & Figli", kind: "expense", color: "#14b8a6", createdAt: now() },
+  { id: uuid(), name: "Figli & Istruzione", kind: "expense", color: "#14b8a6", createdAt: now() },
   { id: uuid(), name: "Casa & Manutenzione", kind: "expense", color: "#8b5cf6", createdAt: now() },
 ];

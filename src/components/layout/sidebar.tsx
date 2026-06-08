@@ -45,9 +45,9 @@ export function Sidebar() {
           <ShieldCheck className="h-5 w-5" strokeWidth={2.25} />
         </div>
         <div className="leading-tight flex-1 min-w-0">
-          <p className="text-sm font-semibold truncate">FamilyVault</p>
+          <p className="text-sm font-semibold truncate">iVault</p>
           <p className="text-[11px] text-muted-foreground">
-            Budget familiare
+            Budget personale
           </p>
         </div>
         {/* Quick theme toggle nella header della sidebar — sempre raggiungibile */}

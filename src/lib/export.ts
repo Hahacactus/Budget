@@ -36,7 +36,7 @@ export function exportWorkbook(
   const year = opts.year ?? new Date().getFullYear();
   const filename =
     opts.filename ??
-    `FamilyVault_${year}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    `iVault_${year}_${new Date().toISOString().slice(0, 10)}.xlsx`;
 
   const wb = XLSX.utils.book_new();
 

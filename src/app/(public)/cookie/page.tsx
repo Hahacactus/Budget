@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { LegalShell } from "@/components/landing/legal-shell";
 
 export const metadata: Metadata = {
-  title: "Cookie Policy — FamilyVault",
+  title: "Cookie Policy — iVault",
   description:
-    "Informativa sull'uso dei cookie e dell'archiviazione locale da parte di FamilyVault.",
+    "Informativa sull'uso dei cookie e dell'archiviazione locale da parte di iVault.",
 };
 
 export default function CookiePage() {
@@ -12,7 +12,7 @@ export default function CookiePage() {
     <LegalShell
       title="Cookie Policy"
       updated="8 giugno 2026"
-      intro="La presente Cookie Policy illustra quali cookie e tecnologie di archiviazione locale vengono utilizzati da FamilyVault e per quali finalità."
+      intro="La presente Cookie Policy illustra quali cookie e tecnologie di archiviazione locale vengono utilizzati da iVault e per quali finalità."
     >
       <h2>1. Cosa sono i cookie</h2>
       <p>
@@ -26,9 +26,9 @@ export default function CookiePage() {
         il comportamento dell&apos;utente a fini commerciali o pubblicitari).
       </p>
 
-      <h2>2. Cookie utilizzati da FamilyVault</h2>
+      <h2>2. Cookie utilizzati da iVault</h2>
       <p>
-        FamilyVault utilizza <strong>esclusivamente cookie tecnici essenziali</strong>,
+        iVault utilizza <strong>esclusivamente cookie tecnici essenziali</strong>,
         necessari per mantenere la sessione autenticata dell&apos;utente. Non
         vengono installati cookie di profilazione, pubblicitari o di tracciamento
         di terze parti.
@@ -70,7 +70,7 @@ export default function CookiePage() {
 
       <h2>3. Archiviazione locale (localStorage)</h2>
       <p>
-        Per completezza e trasparenza, FamilyVault utilizza anche
+        Per completezza e trasparenza, iVault utilizza anche
         l&apos;<strong>archiviazione locale del browser</strong> (Web Storage
         API — <code>localStorage</code>). Questa tecnologia non è
         tecnicamente un cookie e i dati memorizzati{" "}
@@ -109,7 +109,7 @@ export default function CookiePage() {
       </p>
 
       <h2>4. Cookie non utilizzati</h2>
-      <p>FamilyVault <strong>non utilizza</strong>:</p>
+      <p>iVault <strong>non utilizza</strong>:</p>
       <ul>
         <li>cookie analitici (es. Google Analytics o equivalenti);</li>
         <li>cookie di profilazione;</li>
@@ -119,7 +119,7 @@ export default function CookiePage() {
 
       <h2>5. Consenso ai cookie</h2>
       <p>
-        Poiché FamilyVault utilizza esclusivamente cookie tecnici essenziali,
+        Poiché iVault utilizza esclusivamente cookie tecnici essenziali,
         esenti dall&apos;obbligo di consenso preventivo ai sensi delle Linee
         guida del Garante per la protezione dei dati personali in materia di
         cookie e della Direttiva ePrivacy 2002/58/CE (recepita in Italia

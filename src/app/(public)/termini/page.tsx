@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { LegalShell } from "@/components/landing/legal-shell";
 
 export const metadata: Metadata = {
-  title: "Termini e Condizioni — FamilyVault",
+  title: "Termini e Condizioni — iVault",
   description:
-    "Termini e condizioni d'uso del servizio FamilyVault, web app gratuita per la gestione del budget familiare.",
+    "Termini e condizioni d'uso del servizio iVault, web app gratuita per la gestione del budget personale.",
 };
 
 export default function TerminiPage() {
@@ -12,13 +12,13 @@ export default function TerminiPage() {
     <LegalShell
       title="Termini e Condizioni"
       updated="8 giugno 2026"
-      intro="I presenti Termini e Condizioni regolano l'accesso e l'utilizzo di FamilyVault. Leggili attentamente prima di utilizzare il Servizio."
+      intro="I presenti Termini e Condizioni regolano l'accesso e l'utilizzo di iVault. Leggili attentamente prima di utilizzare il Servizio."
     >
       <h2>1. Oggetto e accettazione</h2>
       <p>
         I presenti Termini e Condizioni («Termini») regolano l&apos;uso di
-        FamilyVault («il Servizio»), una web app per la gestione del budget
-        familiare personale. Utilizzando il Servizio, l&apos;utente dichiara di
+        iVault («il Servizio»), una web app per la gestione del budget
+        personale. Utilizzando il Servizio, l&apos;utente dichiara di
         aver letto, compreso e accettato integralmente i presenti Termini. Se
         l&apos;utente non accetta i Termini, è tenuto a non utilizzare il
         Servizio.
@@ -26,7 +26,7 @@ export default function TerminiPage() {
 
       <h2>2. Natura del Servizio</h2>
       <p>
-        FamilyVault è un progetto personale, senza scopo di lucro, offerto
+        iVault è un progetto personale, senza scopo di lucro, offerto
         gratuitamente da un privato («il Titolare»). Il Servizio è fornito
         «così com&apos;è» (<em>as is</em>) e «come disponibile» (<em>as
         available</em>). Nei limiti consentiti dalla legge applicabile, il
@@ -58,7 +58,7 @@ export default function TerminiPage() {
       <h2>4. Uso consentito</h2>
       <p>
         L&apos;utente si impegna a utilizzare il Servizio in modo lecito e per
-        finalità personali o familiari. In particolare, è vietato:
+        finalità personali. In particolare, è vietato:
       </p>
       <ul>
         <li>
@@ -103,7 +103,7 @@ export default function TerminiPage() {
       <p>
         I contenuti, i calcoli, i report e le visualizzazioni forniti dal
         Servizio hanno finalità esclusivamente informative e organizzative.
-        Nulla di quanto presente in FamilyVault costituisce consulenza
+        Nulla di quanto presente in iVault costituisce consulenza
         finanziaria, fiscale, contabile o di investimento, né deve essere
         interpretato come tale. Per decisioni finanziarie rilevanti l&apos;utente
         è invitato a rivolgersi a professionisti qualificati.
@@ -111,7 +111,7 @@ export default function TerminiPage() {
 
       <h2>7. Proprietà intellettuale</h2>
       <p>
-        Il software, il nome «FamilyVault», il logo e gli elementi grafici
+        Il software, il nome «iVault», il logo e gli elementi grafici
         dell&apos;applicazione sono di proprietà del Titolare. L&apos;uso del
         Servizio non trasferisce all&apos;utente alcun diritto di proprietà
         intellettuale: è concessa una licenza d&apos;uso personale, non

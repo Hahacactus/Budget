@@ -83,11 +83,11 @@ function LoginPageInner() {
             <ShieldCheck className="h-6 w-6" strokeWidth={2.25} />
           </div>
           <p className="mt-3 text-[11px] uppercase tracking-wider text-muted-foreground">
-            FamilyVault
+            iVault
           </p>
           <h1 className="text-2xl font-semibold tracking-tight">
             {mode === "signin"
-              ? "Accedi al budget familiare"
+              ? "Accedi al budget personale"
               : "Crea il tuo account"}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">

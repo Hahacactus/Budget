@@ -31,14 +31,14 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "FamilyVault — Budget Familiare",
+  title: "iVault — Budget personale",
   description:
-    "Gestione del budget familiare con scansione scontrini, categorie personalizzate e analisi mensili.",
-  applicationName: "FamilyVault",
+    "Gestione del budget personale con scansione scontrini, categorie personalizzate e analisi mensili.",
+  applicationName: "iVault",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "FamilyVault",
+    title: "iVault",
     statusBarStyle: "default",
   },
   icons: {

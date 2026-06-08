@@ -180,7 +180,7 @@ export default function DashboardPage() {
     <div>
       <PageHeader
         title={monthLabel}
-        description={`Panoramica del budget familiare per "${selectedLabel}".`}
+        description={`Panoramica del budget personale per "${selectedLabel}".`}
         accountSwitcher={<AccountSwitcher />}
         actions={
           <>

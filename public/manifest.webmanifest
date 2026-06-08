@@ -1,7 +1,7 @@
 {
-  "name": "FamilyVault — Budget Familiare",
-  "short_name": "FamilyVault",
-  "description": "Gestione del budget familiare con scansione scontrini, categorie personalizzate e analisi mensili.",
+  "name": "iVault — Budget personale",
+  "short_name": "iVault",
+  "description": "Gestione del budget personale con scansione scontrini, categorie personalizzate e analisi mensili.",
   "lang": "it",
   "dir": "ltr",
   "start_url": "/",

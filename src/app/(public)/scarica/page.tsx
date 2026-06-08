@@ -22,16 +22,16 @@ import { DownloadCta } from "@/components/landing/download-cta";
 import { AppPreview } from "@/components/landing/app-preview";
 
 export const metadata: Metadata = {
-  title: "Scarica FamilyVault — Budget familiare semplice e privato",
+  title: "Scarica iVault — Budget personale semplice e privato",
   description:
-    "Installa FamilyVault su Mac e Windows: traccia entrate e uscite, budget per categoria, scansione scontrini e report. Gratis, senza pubblicità, con i dati isolati per utente.",
+    "Installa iVault su Mac e Windows: traccia entrate e uscite, budget per categoria, scansione scontrini e report. Gratis, senza pubblicità, con i dati isolati per utente.",
   openGraph: {
-    title: "FamilyVault — Il budget familiare, finalmente chiaro",
+    title: "iVault — Il budget personale, finalmente chiaro",
     description:
       "Traccia entrate e uscite, pianifica i budget, scansiona gli scontrini. Gratis, privata, semplice. Installala su Mac e Windows.",
     type: "website",
     locale: "it_IT",
-    siteName: "FamilyVault",
+    siteName: "iVault",
   },
 };
 
@@ -88,7 +88,7 @@ const features = [
   {
     Icon: ShieldCheck,
     title: "Dati isolati per utente",
-    desc: "Ogni famiglia vede solo i propri dati. Isolamento garantito a livello di database.",
+    desc: "Ogni utente vede solo i propri dati. Isolamento garantito a livello di database.",
     bg: "#e6f6ee",
     fg: "#1f7a51",
   },
@@ -154,14 +154,14 @@ export default function ScaricaPage() {
               style={{ animationDelay: "0ms" }}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[#2f9e6c]" />
-              Budget familiare · Privacy-first
+              Budget personale · Privacy-first
             </span>
 
             <h1
               className="animate-rise mt-5 text-balance font-display text-[clamp(2.5rem,6vw,4.2rem)] font-semibold leading-[1.03] tracking-tight text-[#161b2e]"
               style={{ animationDelay: "80ms" }}
             >
-              Il tuo budget familiare,{" "}
+              Il tuo budget personale,{" "}
               <em className="font-medium italic text-[#2f9e6c]">
                 finalmente chiaro
               </em>
@@ -224,7 +224,7 @@ export default function ScaricaPage() {
               Tutto quello che serve, niente di superfluo
             </h2>
             <p className="mt-4 text-[15px] leading-relaxed text-[#64708d]">
-              Pensata per le famiglie, non per i contabili. Potente sotto il
+              Pensata per le persone, non per i contabili. Potente sotto il
               cofano, semplice da usare ogni giorno.
             </p>
           </div>
@@ -270,7 +270,7 @@ export default function ScaricaPage() {
                 I tuoi soldi sono affari tuoi. Punto.
               </h2>
               <p className="mt-5 max-w-md text-[15px] leading-relaxed text-white/70">
-                FamilyVault è costruita attorno alla riservatezza. Non viviamo di
+                iVault è costruita attorno alla riservatezza. Non viviamo di
                 pubblicità: viviamo del fatto che l&apos;app ti sia davvero utile.
               </p>
               <a

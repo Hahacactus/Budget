@@ -112,7 +112,7 @@ export function downloadCategoriesTemplate(): void {
   ws["!cols"] = [{ wch: 28 }, { wch: 12 }, { wch: 14 }, { wch: 28 }];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Categorie");
-  XLSX.writeFile(wb, "FamilyVault_template_categorie.xlsx");
+  XLSX.writeFile(wb, "iVault_template_categorie.xlsx");
 }
 
 /**

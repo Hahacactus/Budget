@@ -578,7 +578,7 @@ export function downloadTemplate(opts: {
   ];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Movimenti");
-  XLSX.writeFile(wb, `FamilyVault_template_movimenti.xlsx`);
+  XLSX.writeFile(wb, `iVault_template_movimenti.xlsx`);
 }
 
 // -----------------------------------------------------------------------------

@@ -148,7 +148,7 @@ export default function AccountsPage() {
     <div>
       <PageHeader
         title="Gestisci conti"
-        description="Crea conti familiari, dai a ognuno un colore identificativo e un saldo iniziale. Il colore tinge l'interfaccia quando il conto è selezionato."
+        description="Crea i tuoi conti, dai a ognuno un colore identificativo e un saldo iniziale. Il colore tinge l'interfaccia quando il conto è selezionato."
         actions={
           <Button onClick={openNew}>
             <Plus className="h-4 w-4" />

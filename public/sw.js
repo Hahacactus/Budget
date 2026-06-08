@@ -1,4 +1,4 @@
-/* FamilyVault — Service Worker
+/* iVault — Service Worker
  * Strategie:
  *   - Navigation: network-first con fallback all'ultima copia.
  *   - Asset statici (Next.js _next/static): cache-first.
@@ -6,7 +6,7 @@
  *   - Le richieste verso Supabase (REST) NON vengono cachate.
  */
 
-const VERSION = "v1.1.0";
+const VERSION = "v1.2.0";
 const STATIC_CACHE = `fv-static-${VERSION}`;
 const RUNTIME_CACHE = `fv-runtime-${VERSION}`;
 const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png"];

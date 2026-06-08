@@ -8,7 +8,7 @@
 /** Minimo SQL necessario per portare il DB a v3 (multi-conto + sotto-categorie
  *  + budget periodi + vendors entity + budget complessivo). È idempotente:
  *  rieseguibile a piacere. */
-export const SCHEMA_FIX_SQL = `-- FamilyVault — fix schema v3 (idempotente, sicuro da rilanciare)
+export const SCHEMA_FIX_SQL = `-- iVault — fix schema v3 (idempotente, sicuro da rilanciare)
 
 -- 1) Tabella accounts
 create table if not exists public.accounts (
@@ -105,7 +105,7 @@ create policy "fv auth all" on public.budgets      for all to authenticated usin
 -- 8) Reload schema cache PostgREST (senza questo l'app continua a vedere il vecchio schema)
 notify pgrst, 'reload schema';`;
 
-/** URL del SQL Editor Supabase per il progetto FamilyVault. È fisso perché
+/** URL del SQL Editor Supabase per il progetto iVault. È fisso perché
  *  l'app punta sempre a quel progetto (`NEXT_PUBLIC_SUPABASE_URL` definisce
  *  l'origin; estraiamo l'host per derivare lo slug del progetto). */
 export function getSupabaseSqlEditorUrl(): string {

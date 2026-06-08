@@ -63,12 +63,20 @@ export async function updateSession(request: NextRequest) {
     path === "/cookie" ||
     path === "/termini";
 
-  // Non autenticato e su rotta privata → manda al login
+  // Non autenticato e su rotta privata → manda al login.
+  // Eccezione: il dominio nudo "/" porta alla landing pubblica di
+  // presentazione (/scarica), così "il link dell'app" mostra il sito a chi
+  // non ha ancora un account. Le rotte profonde mantengono ?next= per il
+  // redirect post-login.
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    // Memorizza dove voleva andare per redirect post-login
-    if (path !== "/") url.searchParams.set("next", path);
+    if (path === "/") {
+      url.pathname = "/scarica";
+      url.search = "";
+    } else {
+      url.pathname = "/login";
+      url.searchParams.set("next", path);
+    }
     return NextResponse.redirect(url);
   }
 

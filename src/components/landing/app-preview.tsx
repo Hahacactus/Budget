@@ -24,7 +24,7 @@ export function AppPreview() {
           <span className="h-2.5 w-2.5 rounded-full bg-[#e0a23b]" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#2f9e6c]" />
           <span className="ml-3 text-[11px] font-medium text-[#9aa3b8]">
-            FamilyVault — Giugno 2026
+            iVault — Giugno 2026
           </span>
         </div>
 

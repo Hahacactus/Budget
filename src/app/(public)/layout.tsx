@@ -23,13 +23,13 @@ export default function PublicLayout({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/icons/icon.svg"
-              alt="FamilyVault"
+              alt="iVault"
               width={32}
               height={32}
               className="h-8 w-8 rounded-[9px] shadow-[0_4px_10px_-4px_rgba(20,28,55,0.5)]"
             />
             <span className="text-[17px] font-semibold tracking-tight text-[#161b2e]">
-              FamilyVault
+              iVault
             </span>
           </Link>
 
@@ -78,11 +78,11 @@ export default function PublicLayout({
                   className="h-7 w-7 rounded-lg"
                 />
                 <span className="text-[15px] font-semibold text-[#161b2e]">
-                  FamilyVault
+                  iVault
                 </span>
               </div>
               <p className="mt-3 max-w-xs text-[13.5px] leading-relaxed text-[#64708d]">
-                Il budget familiare che resta semplice — e privato. Traccia,
+                Il budget personale che resta semplice — e privato. Traccia,
                 pianifica e tieni i tuoi dati al sicuro.
               </p>
             </div>
@@ -136,7 +136,7 @@ export default function PublicLayout({
 
           <div className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-black/[0.06] pt-6 text-[13px] text-[#8a93a8] sm:flex-row sm:items-center">
             <p>
-              © {new Date().getFullYear()} FamilyVault — progetto personale,
+              © {new Date().getFullYear()} iVault — progetto personale,
               senza scopo di lucro.
             </p>
             <p>I tuoi dati restano tuoi.</p>

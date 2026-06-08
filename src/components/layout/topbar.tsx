@@ -40,7 +40,7 @@ export function Topbar() {
         </div>
         <div className="flex-1 leading-tight min-w-0">
           <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-            FamilyVault
+            iVault
           </p>
           <h1 className="text-base font-semibold truncate">{current.label}</h1>
         </div>
