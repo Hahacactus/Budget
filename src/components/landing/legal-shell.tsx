@@ -27,20 +27,20 @@ export function LegalShell({
       <article className="mx-auto max-w-3xl px-5 py-16 md:py-20">
         <Link
           href="/scarica"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#64708d] transition-colors hover:text-[#161b2e]"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#64708d] dark:text-[#94a0b5] transition-colors hover:text-[#161b2e] dark:hover:text-[#f1f4fb]"
         >
           <ArrowLeft className="h-4 w-4" /> Torna alla home
         </Link>
 
-        <h1 className="mt-6 font-display text-[clamp(2rem,4.5vw,3rem)] font-semibold tracking-tight text-[#161b2e]">
+        <h1 className="mt-6 font-display text-[clamp(2rem,4.5vw,3rem)] font-semibold tracking-tight text-[#161b2e] dark:text-[#f1f4fb]">
           {title}
         </h1>
-        <p className="mt-3 text-sm text-[#8a93a8]">
+        <p className="mt-3 text-sm text-[#8a93a8] dark:text-[#828da2]">
           Ultimo aggiornamento: {updated}
         </p>
 
         {intro ? (
-          <p className="mt-6 text-[15px] leading-relaxed text-[#4f5a76]">
+          <p className="mt-6 text-[15px] leading-relaxed text-[#4f5a76] dark:text-[#bcc4d6]">
             {intro}
           </p>
         ) : null}

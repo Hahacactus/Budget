@@ -296,12 +296,12 @@ export function DownloadCta({ className = "" }: { className?: string }) {
         className={`flex flex-col items-center gap-3 ${className}`}
         role="status"
       >
-        <div className="inline-flex items-center gap-2 rounded-full bg-[#e6f6ee] px-4 py-2 text-sm font-semibold text-[#1f7a51]">
+        <div className="inline-flex items-center gap-2 rounded-full bg-[#e6f6ee] dark:bg-[#16331f] px-4 py-2 text-sm font-semibold text-[#1f7a51] dark:text-[#86e3b6]">
           <Check className="h-4 w-4" /> iVault è installata
         </div>
         <a
           href="/"
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#20284a] px-6 text-base font-semibold text-white transition-transform hover:-translate-y-0.5"
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#20284a] dark:bg-[#33406e] px-6 text-base font-semibold text-white transition-transform hover:-translate-y-0.5"
         >
           Apri l&apos;app <ArrowUpRight className="h-4 w-4" />
         </a>
@@ -318,9 +318,9 @@ export function DownloadCta({ className = "" }: { className?: string }) {
   const baseBtn =
     "group relative inline-flex h-14 items-center justify-center gap-2.5 rounded-2xl px-7 text-base font-semibold transition-transform duration-200 will-change-transform hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#20284a]/20";
   const solid =
-    "bg-[#20284a] text-white shadow-[0_16px_34px_-14px_rgba(20,28,55,0.75)]";
+    "bg-[#20284a] dark:bg-[#33406e] text-white shadow-[0_16px_34px_-14px_rgba(20,28,55,0.75)]";
   const outline =
-    "border border-[#20284a]/15 bg-white/80 text-[#20284a] backdrop-blur hover:bg-white";
+    "border border-[#20284a]/15 dark:border-white/15 bg-white/80 dark:bg-[#181d2c]/80 text-[#20284a] dark:text-[#d2d9e8] backdrop-blur hover:bg-white dark:hover:bg-[#181d2c]";
 
   return (
     <div className={className}>
@@ -358,8 +358,8 @@ export function DownloadCta({ className = "" }: { className?: string }) {
         </div>
       )}
 
-      <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[13px] text-[#64708d]">
-        <span className="inline-flex items-center gap-1.5 text-[#64708d]">
+      <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[13px] text-[#64708d] dark:text-[#94a0b5]">
+        <span className="inline-flex items-center gap-1.5 text-[#64708d] dark:text-[#94a0b5]">
           <MonitorDown className="h-3.5 w-3.5" />
           {isMobile
             ? "Aggiungila alla schermata Home in pochi tocchi."
@@ -429,16 +429,16 @@ function InstructionsModal({
         aria-modal="true"
         aria-labelledby="install-title"
         aria-describedby="install-steps"
-        className="relative w-full max-w-md overflow-hidden rounded-3xl border border-black/[0.06] bg-white shadow-[0_40px_90px_-30px_rgba(20,28,55,0.6)] animate-rise"
+        className="relative w-full max-w-md overflow-hidden rounded-3xl border border-black/[0.06] dark:border-white/[0.08] bg-white dark:bg-[#181d2c] shadow-[0_40px_90px_-30px_rgba(20,28,55,0.6)] animate-rise"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-black/[0.06] bg-[#f7f8fb] px-6 py-5">
+        <div className="flex items-start justify-between gap-4 border-b border-black/[0.06] dark:border-white/[0.08] bg-[#f7f8fb] dark:bg-[#161b29] px-6 py-5">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#20284a] text-white">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#20284a] dark:bg-[#33406e] text-white">
               <MonitorDown className="h-5 w-5" />
             </span>
             <h2
               id="install-title"
-              className="text-lg font-semibold text-[#1b2238]"
+              className="text-lg font-semibold text-[#1b2238] dark:text-[#e6ebf4]"
             >
               {instr.title}
             </h2>
@@ -448,7 +448,7 @@ function InstructionsModal({
             type="button"
             onClick={onClose}
             aria-label="Chiudi"
-            className="rounded-lg p-1.5 text-[#9aa3b8] transition-colors hover:bg-black/[0.05] hover:text-[#1b2238]"
+            className="rounded-lg p-1.5 text-[#9aa3b8] transition-colors hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-[#1b2238] dark:hover:text-[#e6ebf4]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -458,10 +458,10 @@ function InstructionsModal({
           <ol id="install-steps" className="space-y-3">
             {instr.steps.map((s, i) => (
               <li key={i} className="flex gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e6f6ee] text-[12px] font-bold text-[#1f7a51]">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#e6f6ee] dark:bg-[#16331f] text-[12px] font-bold text-[#1f7a51] dark:text-[#86e3b6]">
                   {i + 1}
                 </span>
-                <span className="pt-0.5 text-sm leading-relaxed text-[#3f4a66]">
+                <span className="pt-0.5 text-sm leading-relaxed text-[#3f4a66] dark:text-[#bcc4d6]">
                   {s}
                 </span>
               </li>
@@ -469,7 +469,7 @@ function InstructionsModal({
           </ol>
 
           {instr.note ? (
-            <div className="mt-4 flex gap-2 rounded-2xl bg-[#f7f8fb] px-3.5 py-3 text-[13px] leading-relaxed text-[#64708d]">
+            <div className="mt-4 flex gap-2 rounded-2xl bg-[#f7f8fb] dark:bg-[#161b29] px-3.5 py-3 text-[13px] leading-relaxed text-[#64708d] dark:text-[#94a0b5]">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#9aa3b8]" />
               <span>{instr.note}</span>
             </div>
@@ -478,14 +478,14 @@ function InstructionsModal({
           <div className="mt-5 flex items-center justify-between gap-3">
             <a
               href="/login"
-              className="text-sm font-semibold text-[#2f9e6c] hover:underline"
+              className="text-sm font-semibold text-[#2f9e6c] dark:text-[#54d39a] hover:underline"
             >
               Apri nel browser →
             </a>
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-10 items-center justify-center rounded-xl bg-[#20284a] px-5 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5"
+              className="inline-flex h-10 items-center justify-center rounded-xl bg-[#20284a] dark:bg-[#33406e] px-5 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5"
             >
               Ho capito
             </button>

@@ -150,7 +150,7 @@ export default function ScaricaPage() {
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-14 md:pb-24 md:pt-20 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="text-center lg:text-left">
             <span
-              className="animate-rise inline-flex items-center gap-2 rounded-full border border-[#20284a]/10 bg-white/70 px-3 py-1 text-[12px] font-semibold text-[#1f7a51] backdrop-blur"
+              className="animate-rise inline-flex items-center gap-2 rounded-full border border-[#20284a]/10 dark:border-white/15 bg-white/70 dark:bg-[#181d2c]/70 px-3 py-1 text-[12px] font-semibold text-[#1f7a51] dark:text-[#86e3b6] backdrop-blur"
               style={{ animationDelay: "0ms" }}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[#2f9e6c]" />
@@ -158,18 +158,18 @@ export default function ScaricaPage() {
             </span>
 
             <h1
-              className="animate-rise mt-5 text-balance font-display text-[clamp(2.5rem,6vw,4.2rem)] font-semibold leading-[1.03] tracking-tight text-[#161b2e]"
+              className="animate-rise mt-5 text-balance font-display text-[clamp(2.5rem,6vw,4.2rem)] font-semibold leading-[1.03] tracking-tight text-[#161b2e] dark:text-[#f1f4fb]"
               style={{ animationDelay: "80ms" }}
             >
               Il tuo budget personale,{" "}
-              <em className="font-medium italic text-[#2f9e6c]">
+              <em className="font-medium italic text-[#2f9e6c] dark:text-[#54d39a]">
                 finalmente chiaro
               </em>
               .
             </h1>
 
             <p
-              className="animate-rise mx-auto mt-5 max-w-lg text-lg leading-relaxed text-[#4f5a76] lg:mx-0"
+              className="animate-rise mx-auto mt-5 max-w-lg text-lg leading-relaxed text-[#4f5a76] dark:text-[#bcc4d6] lg:mx-0"
               style={{ animationDelay: "160ms" }}
             >
               Traccia entrate e uscite, pianifica i budget per categoria,
@@ -185,13 +185,13 @@ export default function ScaricaPage() {
             </div>
 
             <div
-              className="animate-rise mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-[#64708d] lg:justify-start"
+              className="animate-rise mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-[#64708d] dark:text-[#94a0b5] lg:justify-start"
               style={{ animationDelay: "320ms" }}
             >
               {["Gratis", "Nessuna pubblicità", "Dati isolati per utente"].map(
                 (t) => (
                   <span key={t} className="inline-flex items-center gap-1.5">
-                    <Check className="h-4 w-4 text-[#2f9e6c]" />
+                    <Check className="h-4 w-4 text-[#2f9e6c] dark:text-[#54d39a]" />
                     {t}
                   </span>
                 )
@@ -213,17 +213,17 @@ export default function ScaricaPage() {
       {/* ========================= FUNZIONALITÀ ========================= */}
       <section
         id="funzionalita"
-        className="scroll-mt-20 border-t border-black/[0.05] bg-white"
+        className="scroll-mt-20 border-t border-black/[0.05] dark:border-white/[0.07] bg-white dark:bg-[#181d2c]"
       >
         <div className="mx-auto max-w-6xl px-5 py-20 md:py-24">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#2f9e6c]">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#2f9e6c] dark:text-[#54d39a]">
               Funzionalità
             </p>
-            <h2 className="mt-3 text-balance font-display text-[clamp(1.9rem,3.6vw,2.8rem)] font-semibold leading-tight tracking-tight text-[#161b2e]">
+            <h2 className="mt-3 text-balance font-display text-[clamp(1.9rem,3.6vw,2.8rem)] font-semibold leading-tight tracking-tight text-[#161b2e] dark:text-[#f1f4fb]">
               Tutto quello che serve, niente di superfluo
             </h2>
-            <p className="mt-4 text-[15px] leading-relaxed text-[#64708d]">
+            <p className="mt-4 text-[15px] leading-relaxed text-[#64708d] dark:text-[#94a0b5]">
               Pensata per le persone, non per i contabili. Potente sotto il
               cofano, semplice da usare ogni giorno.
             </p>
@@ -233,7 +233,7 @@ export default function ScaricaPage() {
             {features.map(({ Icon, title, desc, bg, fg }) => (
               <div
                 key={title}
-                className="group rounded-2xl border border-black/[0.06] bg-[#f7f8fb] p-5 transition-all duration-300 hover:-translate-y-1 hover:bg-white hover:shadow-[0_22px_44px_-24px_rgba(20,28,55,0.28)]"
+                className="group rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-[#f7f8fb] dark:bg-[#161b29] p-5 transition-all duration-300 hover:-translate-y-1 hover:bg-white dark:hover:bg-[#181d2c] hover:shadow-[0_22px_44px_-24px_rgba(20,28,55,0.28)]"
               >
                 <span
                   className="flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110"
@@ -241,10 +241,10 @@ export default function ScaricaPage() {
                 >
                   <Icon className="h-5 w-5" />
                 </span>
-                <h3 className="mt-4 text-[15px] font-semibold text-[#1b2238]">
+                <h3 className="mt-4 text-[15px] font-semibold text-[#1b2238] dark:text-[#e6ebf4]">
                   {title}
                 </h3>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#64708d]">
+                <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#64708d] dark:text-[#94a0b5]">
                   {desc}
                 </p>
               </div>
@@ -254,7 +254,7 @@ export default function ScaricaPage() {
       </section>
 
       {/* ========================== SICUREZZA ========================== */}
-      <section id="sicurezza" className="scroll-mt-20 bg-[#161b2e] text-white">
+      <section id="sicurezza" className="scroll-mt-20 bg-[#161b2e] dark:bg-[#0a0e18] text-white">
         <div className="relative overflow-hidden">
           <div aria-hidden className="pointer-events-none absolute inset-0">
             <div className="absolute -left-32 top-0 h-[380px] w-[380px] rounded-full bg-[radial-gradient(closest-side,rgba(63,174,122,0.22),transparent)] blur-2xl" />
@@ -303,13 +303,13 @@ export default function ScaricaPage() {
       </section>
 
       {/* ========================= COME FUNZIONA ========================= */}
-      <section className="border-t border-black/[0.05] bg-white">
+      <section className="border-t border-black/[0.05] dark:border-white/[0.07] bg-white dark:bg-[#181d2c]">
         <div className="mx-auto max-w-6xl px-5 py-20 md:py-24">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#2f9e6c]">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#2f9e6c] dark:text-[#54d39a]">
               Come funziona
             </p>
-            <h2 className="mt-3 text-balance font-display text-[clamp(1.9rem,3.6vw,2.8rem)] font-semibold leading-tight tracking-tight text-[#161b2e]">
+            <h2 className="mt-3 text-balance font-display text-[clamp(1.9rem,3.6vw,2.8rem)] font-semibold leading-tight tracking-tight text-[#161b2e] dark:text-[#f1f4fb]">
               Pronto in meno di un minuto
             </h2>
           </div>
@@ -318,17 +318,17 @@ export default function ScaricaPage() {
             {steps.map(({ Icon, title, desc }, i) => (
               <div key={title} className="relative">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#20284a] text-white">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#20284a] dark:bg-[#33406e] text-white">
                     <Icon className="h-5 w-5" />
                   </span>
                   <span className="font-display text-2xl font-semibold text-[#dbe0ec]">
                     0{i + 1}
                   </span>
                 </div>
-                <h3 className="mt-4 text-[16px] font-semibold text-[#1b2238]">
+                <h3 className="mt-4 text-[16px] font-semibold text-[#1b2238] dark:text-[#e6ebf4]">
                   {title}
                 </h3>
-                <p className="mt-1.5 text-[14px] leading-relaxed text-[#64708d]">
+                <p className="mt-1.5 text-[14px] leading-relaxed text-[#64708d] dark:text-[#94a0b5]">
                   {desc}
                 </p>
               </div>
@@ -338,17 +338,17 @@ export default function ScaricaPage() {
       </section>
 
       {/* ========================== CTA FINALE ========================== */}
-      <section className="relative overflow-hidden border-t border-black/[0.05] bg-[#f6f7fb]">
+      <section className="relative overflow-hidden border-t border-black/[0.05] dark:border-white/[0.07] bg-[#f6f7fb] dark:bg-[#0f1422]">
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
           <div className="absolute left-1/2 top-1/2 h-[420px] w-[760px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(63,174,122,0.16),transparent)] blur-2xl" />
           <div className="absolute inset-0 bg-grain opacity-60" />
         </div>
         <div className="mx-auto max-w-3xl px-5 py-24 text-center">
-          <h2 className="text-balance font-display text-[clamp(2rem,4.4vw,3.2rem)] font-semibold leading-[1.06] tracking-tight text-[#161b2e]">
+          <h2 className="text-balance font-display text-[clamp(2rem,4.4vw,3.2rem)] font-semibold leading-[1.06] tracking-tight text-[#161b2e] dark:text-[#f1f4fb]">
             Metti ordine nel budget,{" "}
-            <em className="font-medium italic text-[#2f9e6c]">oggi</em>.
+            <em className="font-medium italic text-[#2f9e6c] dark:text-[#54d39a]">oggi</em>.
           </h2>
-          <p className="mx-auto mt-4 max-w-md text-[15.5px] leading-relaxed text-[#4f5a76]">
+          <p className="mx-auto mt-4 max-w-md text-[15.5px] leading-relaxed text-[#4f5a76] dark:text-[#bcc4d6]">
             È gratis, è privata e resta semplice. Installala su Mac o Windows in
             un clic.
           </p>

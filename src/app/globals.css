@@ -256,4 +256,32 @@
     color: #1b2238;
     font-weight: 600;
   }
+
+  /* Dark mode della prosa legale (/privacy, /cookie, /termini) */
+  .dark .legal-prose {
+    color: #bcc4d6;
+  }
+  .dark .legal-prose h2 {
+    color: #f1f4fb;
+  }
+  .dark .legal-prose h3 {
+    color: #e6ebf4;
+  }
+  .dark .legal-prose a {
+    color: #54d39a;
+  }
+  .dark .legal-prose strong {
+    color: #f1f4fb;
+  }
+  .dark .legal-prose hr {
+    border-top-color: rgba(255, 255, 255, 0.12);
+  }
+  .dark .legal-prose th,
+  .dark .legal-prose td {
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+  .dark .legal-prose th {
+    background: #181d2c;
+    color: #e6ebf4;
+  }
 }
