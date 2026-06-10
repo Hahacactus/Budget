@@ -6,10 +6,14 @@
  *   - Le richieste verso Supabase (REST) NON vengono cachate.
  */
 
-const VERSION = "v1.3.0";
+const VERSION = "v1.4.0";
 const STATIC_CACHE = `fv-static-${VERSION}`;
 const RUNTIME_CACHE = `fv-runtime-${VERSION}`;
-const APP_SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png"];
+// NB: NON pre-cachiamo "/" perché per gli utenti non loggati il middleware lo
+// redirige a /scarica (landing di marketing): pre-cacharlo significherebbe
+// servire il sito come shell dell'app installata. Le navigazioni sono comunque
+// network-first; lo shell minimo è manifest + icona.
+const APP_SHELL = ["/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -61,7 +65,7 @@ self.addEventListener("fetch", (event) => {
           caches.open(RUNTIME_CACHE).then((c) => c.put(req, copy));
           return res;
         })
-        .catch(() => caches.match(req).then((m) => m || caches.match("/")))
+        .catch(() => caches.match(req).then((m) => m || caches.match("/login")))
     );
     return;
   }
