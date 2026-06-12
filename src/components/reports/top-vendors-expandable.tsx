@@ -1,0 +1,173 @@
+"use client";
+
+import * as React from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { formatMoney, formatDate } from "@/lib/utils";
+import { useStore } from "@/lib/store";
+import { txInPeriod, getVendorBreakdownByPeriod } from "@/lib/analytics";
+import type { BudgetPeriod } from "@/lib/types";
+
+// =============================================================================
+// TopVendorsExpandable — lista fornitori con drill-down al click che mostra
+// tutti i movimenti del fornitore nel periodo selezionato.
+// =============================================================================
+
+export function TopVendorsExpandable({
+  vendors,
+  period,
+  periodKey,
+  accountId,
+  emptyText,
+}: {
+  vendors: ReturnType<typeof getVendorBreakdownByPeriod>;
+  period: BudgetPeriod;
+  periodKey: string;
+  accountId: string | null;
+  emptyText: string;
+}) {
+  const store = useStore();
+  const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
+
+  const toggle = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  if (vendors.length === 0) {
+    return <p className="text-sm text-muted-foreground">{emptyText}</p>;
+  }
+
+  const accountById = new Map(store.accounts.map((a) => [a.id, a]));
+  const categoryById = new Map(store.categories.map((c) => [c.id, c]));
+
+  return (
+    <ul className="space-y-2">
+      {vendors.map((v) => {
+        const isOpen = expanded.has(v.vendorId);
+        // Movimenti di QUESTO fornitore nel periodo + scope
+        const txs = store.transactions
+          .filter(
+            (t) =>
+              t.vendorId === v.vendorId &&
+              t.kind === "expense" &&
+              txInPeriod(t.date, period, periodKey) &&
+              (!accountId || t.accountId === accountId)
+          )
+          .sort((a, b) => (a.date < b.date ? 1 : -1));
+        return (
+          <li
+            key={v.vendorId}
+            className="rounded-xl border border-border/60 overflow-hidden"
+          >
+            <button
+              type="button"
+              onClick={() => toggle(v.vendorId)}
+              className="w-full text-left hover:bg-secondary/40 transition-colors px-3 py-2.5"
+              aria-expanded={isOpen}
+            >
+              <div className="flex items-start gap-2">
+                {isOpen ? (
+                  <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                ) : (
+                  <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                )}
+                <div className="flex-1 min-w-0 space-y-1">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="h-2 w-2 rounded-full shrink-0"
+                        style={{ background: v.color }}
+                      />
+                      <span className="font-medium truncate">{v.name}</span>
+                      <Badge variant="outline" className="text-[10px] shrink-0">
+                        {v.count} mov.
+                      </Badge>
+                    </span>
+                    <span className="font-numeric font-semibold shrink-0">
+                      {formatMoney(v.amount)}
+                    </span>
+                  </div>
+                  <Progress value={v.share * 100} tint={v.color} />
+                </div>
+              </div>
+            </button>
+            {isOpen ? (
+              <div className="border-t border-border/60 bg-secondary/30 divide-y divide-border/40">
+                {txs.length === 0 ? (
+                  <p className="px-3 py-2 text-xs text-muted-foreground italic">
+                    Nessun movimento nel periodo.
+                  </p>
+                ) : (
+                  txs.map((t) => {
+                    const acc = accountById.get(t.accountId);
+                    const cat = t.categoryId
+                      ? categoryById.get(t.categoryId)
+                      : null;
+                    return (
+                      <div
+                        key={t.id}
+                        className="flex items-center gap-3 px-3 py-2 text-xs"
+                      >
+                        <span className="font-numeric text-muted-foreground w-20 shrink-0">
+                          {formatDate(t.date)}
+                        </span>
+                        {cat ? (
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] gap-1 shrink-0"
+                            style={
+                              cat.color
+                                ? {
+                                    borderColor: `${cat.color}55`,
+                                    color: cat.color,
+                                    background: `${cat.color}10`,
+                                  }
+                                : undefined
+                            }
+                          >
+                            <span
+                              className="h-1.5 w-1.5 rounded-full"
+                              style={{ background: cat.color ?? "currentColor" }}
+                            />
+                            {cat.name}
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground italic shrink-0">
+                            (no cat.)
+                          </span>
+                        )}
+                        {acc ? (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-md bg-secondary/60 px-1.5 py-0.5 text-[10px] font-medium border-l-[3px] shrink-0"
+                            style={{
+                              borderLeftColor: acc.color,
+                              color: acc.color,
+                            }}
+                            title={`Conto: ${acc.name}`}
+                          >
+                            {acc.name}
+                          </span>
+                        ) : null}
+                        <span className="flex-1 truncate text-muted-foreground">
+                          {t.notes ?? ""}
+                        </span>
+                        <span className="font-numeric font-medium shrink-0 text-expense">
+                          {formatMoney(t.amount)}
+                        </span>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            ) : null}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

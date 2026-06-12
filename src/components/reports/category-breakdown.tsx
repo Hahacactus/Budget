@@ -1,0 +1,360 @@
+"use client";
+
+import * as React from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { formatMoney, formatDate } from "@/lib/utils";
+import { txInPeriod, type CategoryHierarchyNode } from "@/lib/analytics";
+import type { Account, BudgetPeriod, Transaction, Vendor } from "@/lib/types";
+
+// =============================================================================
+// CategoryHierarchyList — lista padri espandibili → figlie
+// =============================================================================
+
+export function CategoryHierarchyList({
+  data,
+  uncategorized,
+  total,
+  emptyText,
+  tone,
+  transactions,
+  accounts,
+  vendors,
+  period,
+  periodKey,
+  scopeAccountId,
+  kind,
+}: {
+  data: CategoryHierarchyNode[];
+  uncategorized: number;
+  total: number;
+  emptyText: string;
+  tone: "income" | "expense";
+  /** Sotto si dropa al livello dei singoli movimenti: ci servono le tx grezze
+   *  + accounts/vendors per le label. La componente fa il filtering quando
+   *  l'utente espande una sotto-cat. */
+  transactions: Transaction[];
+  accounts: Account[];
+  vendors: Vendor[];
+  period: BudgetPeriod;
+  periodKey: string;
+  scopeAccountId: string | null;
+  kind: "income" | "expense";
+}) {
+  // expanded contiene un set di "id" (parent.id, child.id, oppure
+  // "${parent.id}::direct" per la riga "direttamente sul padre"). Usiamo
+  // Set generico per evitare di doppiare lo stato.
+  const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
+
+  const toggle = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  if (data.length === 0 && uncategorized === 0) {
+    return <p className="text-sm text-muted-foreground">{emptyText}</p>;
+  }
+
+  return (
+    <ul className="space-y-2">
+      {data.map((node) => {
+        const isOpen = expanded.has(node.parent.id);
+        const hasChildren = node.children.length > 0;
+        const directOpen = expanded.has(`${node.parent.id}::direct`);
+        return (
+          <li
+            key={node.parent.id}
+            className="rounded-xl border border-border/60 overflow-hidden"
+          >
+            {/* RIGA PADRE — sempre clickable: se ha figli mostra le sotto,
+                sennò mostra direttamente i movimenti. */}
+            <button
+              type="button"
+              onClick={() => toggle(node.parent.id)}
+              className="w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-secondary/50 cursor-pointer transition-colors"
+              aria-expanded={isOpen}
+            >
+              {isOpen ? (
+                <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
+              ) : (
+                <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+              )}
+              <span
+                className="h-2.5 w-2.5 rounded-full shrink-0"
+                style={{ background: node.parentColor }}
+              />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium text-sm truncate">
+                    {node.parent.name}
+                  </span>
+                  {hasChildren ? (
+                    <Badge variant="outline" className="text-[10px]">
+                      {node.children.length} sotto-cat.
+                    </Badge>
+                  ) : null}
+                </div>
+                <Progress
+                  value={node.share * 100}
+                  tint={node.parentColor}
+                  className="mt-1.5"
+                />
+              </div>
+              <div className="text-right shrink-0">
+                <p
+                  className={`font-numeric font-semibold text-sm ${tone === "income" ? "text-income" : "text-expense"}`}
+                >
+                  {formatMoney(node.totalAmount)}
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  {(node.share * 100).toFixed(1)}% del totale
+                </p>
+              </div>
+            </button>
+
+            {/* LIVELLO 2 — se padre espanso, mostra figli + "direttamente sul padre".
+                Se non ha figli, mostra direttamente i movimenti del padre. */}
+            {isOpen ? (
+              <div className="border-t border-border/60 bg-secondary/30">
+                {!hasChildren ? (
+                  // Padre senza figli → drop diretto ai movimenti
+                  <CategoryMovementsList
+                    transactions={transactions}
+                    accounts={accounts}
+                    vendors={vendors}
+                    period={period}
+                    periodKey={periodKey}
+                    scopeAccountId={scopeAccountId}
+                    kind={kind}
+                    categoryId={node.parent.id}
+                    tone={tone}
+                  />
+                ) : (
+                  <>
+                    {/* Riga "direttamente sul padre" — espandibile */}
+                    {node.directAmount > 0 ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => toggle(`${node.parent.id}::direct`)}
+                          className="w-full flex items-center gap-3 px-3 py-2 pl-10 hover:bg-secondary/50 cursor-pointer transition-colors text-left"
+                          aria-expanded={directOpen}
+                        >
+                          {directOpen ? (
+                            <ChevronDown className="h-3 w-3 text-muted-foreground shrink-0" />
+                          ) : (
+                            <ChevronRight className="h-3 w-3 text-muted-foreground shrink-0" />
+                          )}
+                          <span className="h-1.5 w-1.5 rounded-full bg-foreground/40 shrink-0" />
+                          <span className="text-xs flex-1 italic text-muted-foreground">
+                            Direttamente sul padre
+                          </span>
+                          <span className="text-xs font-numeric">
+                            {formatMoney(node.directAmount)}
+                          </span>
+                          <span className="text-[11px] text-muted-foreground w-12 text-right">
+                            {(
+                              (node.directAmount / node.totalAmount) *
+                              100
+                            ).toFixed(0)}
+                            %
+                          </span>
+                        </button>
+                        {directOpen ? (
+                          <div className="border-t border-border/40 bg-card/50">
+                            <CategoryMovementsList
+                              transactions={transactions}
+                              accounts={accounts}
+                              vendors={vendors}
+                              period={period}
+                              periodKey={periodKey}
+                              scopeAccountId={scopeAccountId}
+                              kind={kind}
+                              categoryId={node.parent.id}
+                              tone={tone}
+                              indent={20}
+                            />
+                          </div>
+                        ) : null}
+                      </>
+                    ) : null}
+                    {/* Sotto-categorie — ogni riga è espandibile */}
+                    {node.children.map((child) => {
+                      const childOpen = expanded.has(child.category.id);
+                      return (
+                        <React.Fragment key={child.category.id}>
+                          <button
+                            type="button"
+                            onClick={() => toggle(child.category.id)}
+                            className="w-full flex items-center gap-3 px-3 py-2 pl-10 hover:bg-secondary/50 cursor-pointer transition-colors text-left border-t border-border/40"
+                            aria-expanded={childOpen}
+                          >
+                            {childOpen ? (
+                              <ChevronDown className="h-3 w-3 text-muted-foreground shrink-0" />
+                            ) : (
+                              <ChevronRight className="h-3 w-3 text-muted-foreground shrink-0" />
+                            )}
+                            <span
+                              className="h-1.5 w-1.5 rounded-full shrink-0"
+                              style={{
+                                background:
+                                  child.category.color ?? "currentColor",
+                              }}
+                            />
+                            <span className="text-xs flex-1 truncate">
+                              ↳ {child.category.name}
+                            </span>
+                            <span className="text-xs font-numeric font-medium">
+                              {formatMoney(child.amount)}
+                            </span>
+                            <span className="text-[11px] text-muted-foreground w-12 text-right">
+                              {((child.amount / node.totalAmount) * 100).toFixed(
+                                0
+                              )}
+                              %
+                            </span>
+                          </button>
+                          {childOpen ? (
+                            <div className="border-t border-border/40 bg-card/50">
+                              <CategoryMovementsList
+                                transactions={transactions}
+                                accounts={accounts}
+                                vendors={vendors}
+                                period={period}
+                                periodKey={periodKey}
+                                scopeAccountId={scopeAccountId}
+                                kind={kind}
+                                categoryId={child.category.id}
+                                tone={tone}
+                                indent={20}
+                              />
+                            </div>
+                          ) : null}
+                        </React.Fragment>
+                      );
+                    })}
+                  </>
+                )}
+              </div>
+            ) : null}
+          </li>
+        );
+      })}
+      {uncategorized > 0 ? (
+        <li className="rounded-xl border border-dashed border-border/60 px-3 py-2.5">
+          <div className="flex items-center gap-3">
+            <span className="w-4 shrink-0" />
+            <span className="h-2.5 w-2.5 rounded-full bg-foreground/30 shrink-0" />
+            <span className="font-medium text-sm flex-1 italic text-muted-foreground">
+              Senza categoria
+            </span>
+            <span
+              className={`font-numeric font-semibold text-sm ${tone === "income" ? "text-income" : "text-expense"}`}
+            >
+              {formatMoney(uncategorized)}
+            </span>
+          </div>
+        </li>
+      ) : null}
+    </ul>
+  );
+}
+
+// =============================================================================
+// CategoryMovementsList — lista movimenti per una specifica categoria, periodo
+// e scope (con conto sempre visibile come chip distinto).
+// =============================================================================
+
+function CategoryMovementsList({
+  transactions,
+  accounts,
+  period,
+  periodKey,
+  scopeAccountId,
+  kind,
+  categoryId,
+  tone,
+  indent = 0,
+}: {
+  transactions: Transaction[];
+  accounts: Account[];
+  vendors: Vendor[];
+  period: BudgetPeriod;
+  periodKey: string;
+  scopeAccountId: string | null;
+  kind: "income" | "expense";
+  categoryId: string;
+  tone: "income" | "expense";
+  /** Indentazione extra a sinistra (px) per allinearsi al livello padre. */
+  indent?: number;
+}) {
+  const accountById = React.useMemo(
+    () => new Map(accounts.map((a) => [a.id, a])),
+    [accounts]
+  );
+  const items = React.useMemo(() => {
+    return transactions
+      .filter(
+        (t) =>
+          t.kind === kind &&
+          t.categoryId === categoryId &&
+          (!scopeAccountId || t.accountId === scopeAccountId) &&
+          txInPeriod(t.date, period, periodKey)
+      )
+      .sort((a, b) => (a.date < b.date ? 1 : -1));
+  }, [transactions, kind, categoryId, scopeAccountId, period, periodKey]);
+
+  if (items.length === 0) {
+    return (
+      <p
+        className="text-[11px] text-muted-foreground italic px-3 py-2"
+        style={{ paddingLeft: 12 + indent }}
+      >
+        Nessun movimento dettagliato per questa voce nel periodo.
+      </p>
+    );
+  }
+
+  return (
+    <ul className="divide-y divide-border/30">
+      {items.map((t) => {
+        const acc = accountById.get(t.accountId);
+        return (
+          <li
+            key={t.id}
+            className="flex items-center gap-2 px-3 py-1.5 text-[11px]"
+            style={{ paddingLeft: 12 + indent }}
+          >
+            <span className="font-numeric text-muted-foreground w-16 shrink-0">
+              {formatDate(t.date)}
+            </span>
+            <span className="flex-1 min-w-0 truncate font-medium">
+              {t.vendor || "Senza fornitore"}
+            </span>
+            {/* Conto: visibile come chip distinto, stile diverso dalla categoria */}
+            {acc ? (
+              <span
+                className="inline-flex items-center gap-1 rounded-md bg-secondary/40 pl-1.5 pr-1.5 py-0.5 text-[10px] border-l-[3px] shrink-0"
+                style={{ borderLeftColor: acc.color, color: acc.color }}
+                title={`Conto: ${acc.name}`}
+              >
+                <span className="text-muted-foreground/80">Conto:</span>
+                <span className="font-semibold">{acc.name}</span>
+              </span>
+            ) : null}
+            <span
+              className={`font-numeric font-semibold w-20 text-right shrink-0 ${tone === "income" ? "text-income" : "text-expense"}`}
+            >
+              {tone === "income" ? "+" : "−"}
+              {formatMoney(t.amount)}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
