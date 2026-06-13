@@ -1,0 +1,124 @@
+import type {
+  Account,
+  BudgetEntry,
+  Category,
+  Transaction,
+  Vendor,
+} from "../types";
+
+export const fromAccountRow = (r: any): Account => ({
+  id: r.id,
+  name: r.name,
+  color: r.color,
+  initialBalance: Number(r.initial_balance ?? 0),
+  createdAt: r.created_at,
+});
+
+export const toAccountRow = (a: Account) => ({
+  id: a.id,
+  name: a.name,
+  color: a.color,
+  initial_balance: a.initialBalance,
+  created_at: a.createdAt,
+});
+
+export const fromCategoryRow = (r: any): Category => ({
+  id: r.id,
+  name: r.name,
+  kind: r.kind,
+  parentId: r.parent_id ?? null,
+  color: r.color,
+  icon: r.icon,
+  createdAt: r.created_at,
+});
+
+export const toCategoryRow = (c: Category) => ({
+  id: c.id,
+  name: c.name,
+  kind: c.kind,
+  parent_id: c.parentId ?? null,
+  color: c.color ?? null,
+  icon: c.icon ?? null,
+  created_at: c.createdAt,
+});
+
+export const fromVendorRow = (r: any): Vendor => ({
+  id: r.id,
+  name: r.name,
+  color: r.color ?? null,
+  notes: r.notes ?? null,
+  isSystem: Boolean(r.is_system),
+  createdAt: r.created_at,
+});
+
+export const toVendorRow = (v: Vendor) => ({
+  id: v.id,
+  name: v.name,
+  color: v.color ?? null,
+  notes: v.notes ?? null,
+  is_system: Boolean(v.isSystem),
+  created_at: v.createdAt,
+});
+
+export const fromTxRow = (r: any): Transaction => ({
+  id: r.id,
+  date: r.date,
+  kind: r.kind,
+  // account_id ha NOT NULL constraint nello schema, quindi questo è solo
+  // defensive. NON usiamo fallback all'uuid legacy PRIMARY_ACCOUNT_ID
+  // (apparterebbe al primo utente in multi-tenant): se mai capita un record
+  // con account_id null lasciamo stringa vuota → UI mostra "conto sconosciuto"
+  // invece di leakare l'identificatore di un altro utente.
+  accountId: r.account_id ?? "",
+  categoryId: r.category_id,
+  vendorId: r.vendor_id ?? null,
+  vendor: r.vendor ?? "",
+  amount: Number(r.amount),
+  notes: r.notes,
+  checked: r.checked,
+  receiptImage: r.receipt_image,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+});
+
+export const toTxRow = (t: Transaction) => ({
+  id: t.id,
+  date: t.date,
+  kind: t.kind,
+  account_id: t.accountId,
+  category_id: t.categoryId,
+  // NOTA multi-tenant: NON facciamo fallback all'UNKNOWN_VENDOR_ID legacy.
+  // In modalità multi-utente quell'uuid esiste solo per il primo utente,
+  // quindi un secondo utente che lo passasse crearebbe un cross-reference
+  // (riga sua → vendor altrui), bloccato dalla FK + RLS. Lo store deve
+  // sempre passare un vendorId valido per l'utente corrente (vedi
+  // getSystemVendorId nel store).
+  vendor_id: t.vendorId,
+  vendor: t.vendor,
+  amount: t.amount,
+  notes: t.notes ?? null,
+  checked: t.checked,
+  receipt_image: t.receiptImage ?? null,
+  created_at: t.createdAt,
+  updated_at: t.updatedAt,
+});
+
+export const fromBudgetRow = (r: any): BudgetEntry => ({
+  id: r.id,
+  monthKey: r.month_key,
+  period: (r.period ?? "monthly") as BudgetEntry["period"],
+  // null = budget complessivo (cross-conto). Lo manteniamo esplicitamente
+  // null senza fallback al PRIMARY: i due hanno semantica diversa.
+  accountId: r.account_id ?? null,
+  categoryId: r.category_id,
+  amount: Number(r.amount),
+});
+
+export const toBudgetRow = (b: BudgetEntry) => ({
+  id: b.id,
+  month_key: b.monthKey,
+  period: b.period,
+  account_id: b.accountId, // può essere null (budget complessivo)
+  category_id: b.categoryId,
+  amount: b.amount,
+});
