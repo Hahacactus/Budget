@@ -1148,39 +1148,3 @@ function TransactionsPageInner() {
     </div>
   );
 }
-
-// =============================================================================
-// LoadMoreSentinel — div invisibile in fondo alla lista che funge da "trigger"
-// per l'IntersectionObserver del genitore. Quando entra in viewport, il
-// genitore aumenta `displayLimit`. Mostra anche uno stato "X di Y caricati"
-// + bottone "Mostra tutto" per chi vuole vedere tutto subito (es. ricerca).
-// =============================================================================
-const LoadMoreSentinel = React.forwardRef<
-  HTMLDivElement,
-  { shown: number; total: number; onLoadAll: () => void }
->(function LoadMoreSentinel({ shown, total, onLoadAll }, ref) {
-  if (shown >= total) {
-    return (
-      <div className="px-3 py-3 text-center text-[11px] text-muted-foreground">
-        Fine elenco · {total} {total === 1 ? "movimento" : "movimenti"}
-      </div>
-    );
-  }
-  return (
-    <div
-      ref={ref}
-      className="flex flex-col items-center gap-2 px-3 py-4 text-xs text-muted-foreground"
-    >
-      <span>
-        Caricati {shown} di {total}. Continua a scorrere per vedere altri…
-      </span>
-      <button
-        type="button"
-        onClick={onLoadAll}
-        className="rounded-lg border border-input bg-card px-3 py-1.5 hover:bg-secondary transition-colors"
-      >
-        Mostra tutti i {total}
-      </button>
-    </div>
-  );
-});
