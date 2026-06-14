@@ -27,7 +27,8 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { CashflowChart } from "@/components/charts/cashflow-chart";
 import { CategoryDonut } from "@/components/charts/category-donut";
-import { BudgetBars } from "@/components/charts/budget-bars";
+import { BudgetVsActualList } from "@/components/reports/budget-vs-actual-list";
+import { pickColor } from "@/components/charts/colors";
 import { ComparisonBars } from "@/components/charts/comparison-bars";
 import { YearOverlapChart } from "@/components/charts/year-overlap-chart";
 import {
@@ -42,7 +43,7 @@ import { TopVendorsExpandable } from "@/components/reports/top-vendors-expandabl
 import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import {
-  getBudgetVsActual,
+  getBudgetVsActualTree,
   getCategoryBreakdown,
   getCategoryBreakdownByPeriod,
   getCategoryHierarchyByPeriod,
@@ -57,7 +58,7 @@ import {
 } from "@/lib/analytics";
 import { MONTHS_IT, formatMoney, monthKey } from "@/lib/utils";
 import { useReportsUIState } from "@/lib/ui-state-context";
-import type { BudgetPeriod } from "@/lib/types";
+import type { BudgetPeriod, TransactionKind } from "@/lib/types";
 
 export default function ReportsPage() {
   const store = useStore();
@@ -79,6 +80,7 @@ export default function ReportsPage() {
   const cmpYearMetric = reportsUI.cmpYearMetric;
   const budgetPeriod = reportsUI.budgetPeriod;
   const budgetKey = reportsUI.budgetKey;
+  const budgetKind = reportsUI.budgetKind;
   const setYear = React.useCallback(
     (v: number) => setReportsUI((s) => ({ ...s, year: v })),
     [setReportsUI]
@@ -118,6 +120,10 @@ export default function ReportsPage() {
   );
   const setBudgetKey = React.useCallback(
     (v: string) => setReportsUI((s) => ({ ...s, budgetKey: v })),
+    [setReportsUI]
+  );
+  const setBudgetKind = React.useCallback(
+    (v: TransactionKind) => setReportsUI((s) => ({ ...s, budgetKind: v })),
     [setReportsUI]
   );
 
@@ -399,19 +405,27 @@ export default function ReportsPage() {
     selectedAccountId
   );
 
-  // ----- Budget vs Reale data -----
-  const budgetVsActual = getBudgetVsActual(
+  // ----- Budget vs Reale data (gerarchico: il padre aggrega i figli) -----
+  const budgetTree = getBudgetVsActualTree(
     store.transactions,
     store.categories,
     store.budgets,
     budgetKey,
     selectedAccountId,
-    budgetPeriod
+    budgetPeriod,
+    budgetKind
   );
-  const overBudget = budgetVsActual.filter((b) => b.ratio > 1);
-  const closeToLimit = budgetVsActual.filter(
-    (b) => b.ratio <= 1 && b.ratio > 0.85
-  );
+  const isIncomeBudget = budgetKind === "income";
+  // Card riepilogo alimentate dai PADRI aggregati (così beneficiano del fix
+  // "speso 0 sul padre"). Semantica invertita per le entrate:
+  //  - uscite:  ALERT = sforamento (ratio>1),    OK = vicine al limite (0.85<ratio<=1)
+  //  - entrate: ALERT = sotto il previsto (ratio<1), OK = obiettivo raggiunto (ratio>=1)
+  const alertParents = isIncomeBudget
+    ? budgetTree.filter((b) => b.ratio < 1).sort((a, b) => a.ratio - b.ratio)
+    : budgetTree.filter((b) => b.ratio > 1);
+  const okParents = isIncomeBudget
+    ? budgetTree.filter((b) => b.ratio >= 1)
+    : budgetTree.filter((b) => b.ratio <= 1 && b.ratio > 0.85);
 
   // Opzioni dei selettori
   const months = React.useMemo(() => {
@@ -1212,6 +1226,15 @@ export default function ReportsPage() {
         <TabsContent value="budget">
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <Tabs
+              value={budgetKind}
+              onValueChange={(v) => setBudgetKind(v as TransactionKind)}
+            >
+              <TabsList>
+                <TabsTrigger value="expense">Uscite</TabsTrigger>
+                <TabsTrigger value="income">Entrate</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <Tabs
               value={budgetPeriod}
               onValueChange={(v) =>
                 handleBudgetPeriodChange(v as BudgetPeriod)
@@ -1238,30 +1261,33 @@ export default function ReportsPage() {
             </Select>
           </div>
 
-          {budgetVsActual.length === 0 ? (
+          {budgetTree.length === 0 ? (
             <Card>
               <CardContent className="p-8 text-center">
                 <AlertTriangle className="mx-auto h-8 w-8 text-warn" />
                 <p className="mt-2 text-sm text-muted-foreground">
                   Nessun budget impostato per questo periodo. Vai nella sezione
-                  Budget per pianificare le spese per categoria.
+                  Budget per pianificare le{" "}
+                  {isIncomeBudget ? "entrate" : "spese"} per categoria.
                 </p>
               </CardContent>
             </Card>
           ) : (
             <div className="grid gap-4">
               <div className="grid gap-3 md:grid-cols-2">
-                {overBudget.length > 0 ? (
+                {alertParents.length > 0 ? (
                   <Card>
                     <CardHeader className="pb-2">
                       <CardTitle className="flex items-center gap-2 text-base">
-                        <AlertTriangle className="h-4 w-4 text-expense" />
-                        In sforamento
+                        <AlertTriangle
+                          className={`h-4 w-4 ${isIncomeBudget ? "text-warn" : "text-expense"}`}
+                        />
+                        {isIncomeBudget ? "Sotto il previsto" : "In sforamento"}
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
                       <ul className="space-y-2 text-sm">
-                        {overBudget.map((b) => (
+                        {alertParents.map((b) => (
                           <li
                             key={b.categoryId}
                             className="flex items-center justify-between"
@@ -1269,18 +1295,25 @@ export default function ReportsPage() {
                             <span className="flex items-center gap-2">
                               <span
                                 className="h-2 w-2 rounded-full"
-                                style={{ background: b.color }}
+                                style={{
+                                  background: pickColor(
+                                    b.categoryId,
+                                    b.color ?? undefined
+                                  ),
+                                }}
                               />
                               {b.name}
-                              {b.derivedFrom ? (
+                              {b.derived ? (
                                 <Sparkles
                                   className="h-3 w-3 text-primary"
-                                  aria-label={`Deriva da budget ${b.derivedFrom}`}
+                                  aria-label="Deriva da budget periodo più ampio"
                                 />
                               ) : null}
                             </span>
-                            <Badge variant="expense">
-                              +{formatMoney(b.delta)}
+                            <Badge variant={isIncomeBudget ? "warn" : "expense"}>
+                              {isIncomeBudget
+                                ? `-${formatMoney(b.effectiveBudget - b.totalActual)}`
+                                : `+${formatMoney(b.totalActual - b.effectiveBudget)}`}
                             </Badge>
                           </li>
                         ))}
@@ -1288,17 +1321,23 @@ export default function ReportsPage() {
                     </CardContent>
                   </Card>
                 ) : null}
-                {closeToLimit.length > 0 ? (
+                {okParents.length > 0 ? (
                   <Card>
                     <CardHeader className="pb-2">
                       <CardTitle className="flex items-center gap-2 text-base">
-                        <AlertTriangle className="h-4 w-4 text-warn" />
-                        Vicine al limite
+                        {isIncomeBudget ? (
+                          <Sparkles className="h-4 w-4 text-income" />
+                        ) : (
+                          <AlertTriangle className="h-4 w-4 text-warn" />
+                        )}
+                        {isIncomeBudget
+                          ? "Obiettivo raggiunto"
+                          : "Vicine al limite"}
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
                       <ul className="space-y-2 text-sm">
-                        {closeToLimit.map((b) => (
+                        {okParents.map((b) => (
                           <li
                             key={b.categoryId}
                             className="flex items-center justify-between"
@@ -1306,17 +1345,22 @@ export default function ReportsPage() {
                             <span className="flex items-center gap-2">
                               <span
                                 className="h-2 w-2 rounded-full"
-                                style={{ background: b.color }}
+                                style={{
+                                  background: pickColor(
+                                    b.categoryId,
+                                    b.color ?? undefined
+                                  ),
+                                }}
                               />
                               {b.name}
-                              {b.derivedFrom ? (
+                              {b.derived ? (
                                 <Sparkles
                                   className="h-3 w-3 text-primary"
-                                  aria-label={`Deriva da budget ${b.derivedFrom}`}
+                                  aria-label="Deriva da budget periodo più ampio"
                                 />
                               ) : null}
                             </span>
-                            <Badge variant="warn">
+                            <Badge variant={isIncomeBudget ? "income" : "warn"}>
                               {Math.round(b.ratio * 100)}%
                             </Badge>
                           </li>
@@ -1327,14 +1371,16 @@ export default function ReportsPage() {
                 ) : null}
               </div>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle>Budget vs Reale</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <BudgetBars data={budgetVsActual} />
-                </CardContent>
-              </Card>
+              <div>
+                <h3 className="text-sm font-medium text-foreground mb-3">
+                  Dettaglio per categoria
+                  <span className="text-muted-foreground font-normal">
+                    {" "}
+                    — espandi per le sotto-categorie
+                  </span>
+                </h3>
+                <BudgetVsActualList data={budgetTree} kind={budgetKind} />
+              </div>
             </div>
           )}
         </TabsContent>

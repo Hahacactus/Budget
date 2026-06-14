@@ -11,19 +11,6 @@ import { getParentPeriodKeys, inScope, txInPeriod } from "./periods";
 // Budget vs Reale (con cascading: yearly → quarterly → monthly)
 // -----------------------------------------------------------------------------
 
-export interface BudgetVsActual {
-  categoryId: string;
-  name: string;
-  color: string;
-  budget: number;
-  actual: number;
-  delta: number; // negative = sotto budget (good), positive = sforamento
-  ratio: number; // actual/budget
-  /** Indica se il budget è stato ricavato dal periodo padre (yearly/quarterly).
-   *  Utile per mostrare "deriva da budget annuale" nella UI. */
-  derivedFrom?: BudgetPeriod;
-}
-
 /** Per il "complessivo" sommiamo i budget di TUTTI i conti per la stessa
  *  categoria/periodo (sennò mostreremmo solo il budget di un conto, fuorviante).
  *  I budget con accountId=null (cross-conto) sono sempre inclusi. */
@@ -35,88 +22,6 @@ function inBudgetScope(b: BudgetEntry, accountId?: string | null): boolean {
   }
   // Modalità "Complessivo": includiamo TUTTO (per categoria sommiamo)
   return true;
-}
-
-export function getBudgetVsActual(
-  transactions: Transaction[],
-  categories: Category[],
-  budgets: BudgetEntry[],
-  periodKeyFilter: string,
-  accountId?: string | null,
-  period: BudgetPeriod = "monthly"
-): BudgetVsActual[] {
-  // Step 1: budget DIRETTI (stesso periodo + key + account scope) per categoria
-  const directByCategory = new Map<string, number>();
-  for (const b of budgets) {
-    if (
-      b.monthKey === periodKeyFilter &&
-      (b.period ?? "monthly") === period &&
-      inBudgetScope(b, accountId)
-    ) {
-      directByCategory.set(
-        b.categoryId,
-        (directByCategory.get(b.categoryId) ?? 0) + b.amount
-      );
-    }
-  }
-
-  // Step 2: per le categorie SENZA budget diretto, cerchiamo nei periodi padre
-  // (cascading: monthly ← quarterly ← yearly)
-  const parentKeys = getParentPeriodKeys(period, periodKeyFilter);
-
-  // Set di tutte le categorie che hanno almeno un budget effettivo (diretto o derivato)
-  const budgetByCategory = new Map<
-    string,
-    { amount: number; derivedFrom?: BudgetPeriod }
-  >();
-  // Direct first
-  directByCategory.forEach((amount, categoryId) => {
-    budgetByCategory.set(categoryId, { amount });
-  });
-
-  // Per ogni periodo padre, riempiamo solo le categorie ancora vuote
-  for (const parent of parentKeys) {
-    for (const b of budgets) {
-      if (
-        b.monthKey === parent.key &&
-        (b.period ?? "monthly") === parent.period &&
-        inBudgetScope(b, accountId) &&
-        !budgetByCategory.has(b.categoryId)
-      ) {
-        budgetByCategory.set(b.categoryId, {
-          amount: b.amount / parent.divisor,
-          derivedFrom: parent.period,
-        });
-      }
-    }
-  }
-
-  // Step 3: actual per categoria nello stesso periodo+key
-  const result: BudgetVsActual[] = [];
-  budgetByCategory.forEach((info, categoryId) => {
-    const cat = categories.find((c) => c.id === categoryId);
-    if (!cat) return;
-    const actual = transactions
-      .filter(
-        (t) =>
-          t.kind === "expense" &&
-          t.categoryId === categoryId &&
-          txInPeriod(t.date, period, periodKeyFilter) &&
-          inScope(t, accountId)
-      )
-      .reduce((s, t) => s + t.amount, 0);
-    result.push({
-      categoryId,
-      name: cat.name,
-      color: cat.color ?? "#94a3b8",
-      budget: info.amount,
-      actual,
-      delta: actual - info.amount,
-      ratio: info.amount > 0 ? actual / info.amount : 0,
-      derivedFrom: info.derivedFrom,
-    });
-  });
-  return result.sort((a, b) => b.ratio - a.ratio);
 }
 
 /** Versione "diretta": ritorna SOLO i budget esplicitamente impostati al
@@ -143,9 +48,9 @@ export function getDirectBudgets(
 
 // -----------------------------------------------------------------------------
 // Budget vs Reale GERARCHICO (padre con figli annidati) — usato dalla scheda
-// Report "Budget vs Reale". A differenza di getBudgetVsActual (piatto, conta
-// solo i movimenti DIRETTI), qui il PADRE aggrega budget e speso dei figli, così
-// un budget messo solo sul padre si confronta col TOTALE della categoria.
+// Report "Budget vs Reale". Il PADRE aggrega budget e speso dei figli (anziché
+// contare i soli movimenti DIRETTI), così un budget messo solo sul padre si
+// confronta col TOTALE della categoria.
 // `kind`-aware: stesse regole per uscite ed entrate.
 // -----------------------------------------------------------------------------
 
