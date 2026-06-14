@@ -3,6 +3,7 @@ import type {
   BudgetPeriod,
   Category,
   Transaction,
+  TransactionKind,
 } from "../types";
 import { getParentPeriodKeys, inScope, txInPeriod } from "./periods";
 
@@ -138,6 +139,189 @@ export function getDirectBudgets(
     }
   }
   return map;
+}
+
+// -----------------------------------------------------------------------------
+// Budget vs Reale GERARCHICO (padre con figli annidati) — usato dalla scheda
+// Report "Budget vs Reale". A differenza di getBudgetVsActual (piatto, conta
+// solo i movimenti DIRETTI), qui il PADRE aggrega budget e speso dei figli, così
+// un budget messo solo sul padre si confronta col TOTALE della categoria.
+// `kind`-aware: stesse regole per uscite ed entrate.
+// -----------------------------------------------------------------------------
+
+export interface BudgetVsActualChild {
+  categoryId: string;
+  name: string;
+  color: string;
+  /** Budget proprio del figlio (diretto o derivato). 0 se non impostato. */
+  budget: number;
+  actual: number;
+  /** actual/budget proprio (0 se il figlio non ha budget proprio). */
+  ratio: number;
+  derivedFrom?: BudgetPeriod;
+  /** Il figlio ha un budget proprio (diretto o derivato)? */
+  hasOwnBudget: boolean;
+  /** Solo se NON ha budget proprio ma il padre sì: quota del budget effettivo
+   *  del padre consumata da questo figlio (0..1). */
+  pctOfParentBudget?: number;
+}
+
+export interface BudgetVsActualParent {
+  categoryId: string;
+  name: string;
+  color: string;
+  /** Budget messo direttamente sul padre. */
+  directBudget: number;
+  /** directBudget + Σ budget diretti dei figli (= "budget effettivo" mostrato). */
+  effectiveBudget: number;
+  /** Speso direttamente sul padre. */
+  directActual: number;
+  /** directActual + Σ speso dei figli (= speso totale mostrato). */
+  totalActual: number;
+  /** totalActual / effectiveBudget. */
+  ratio: number;
+  /** Qualche valore (padre o figli) deriva da un periodo più ampio. */
+  derived: boolean;
+  children: BudgetVsActualChild[];
+}
+
+export function getBudgetVsActualTree(
+  transactions: Transaction[],
+  categories: Category[],
+  budgets: BudgetEntry[],
+  periodKeyFilter: string,
+  accountId: string | null,
+  period: BudgetPeriod,
+  kind: TransactionKind
+): BudgetVsActualParent[] {
+  const kinded = categories.filter((c) => c.kind === kind);
+  const kindedIds = new Set(kinded.map((c) => c.id));
+
+  // --- Budget per categoria (diretto + derivato dal periodo padre) ---
+  const budgetByCategory = new Map<
+    string,
+    { amount: number; derivedFrom?: BudgetPeriod }
+  >();
+  // 1) diretti (stesso periodo+key+scope)
+  for (const b of budgets) {
+    if (
+      b.monthKey === periodKeyFilter &&
+      (b.period ?? "monthly") === period &&
+      kindedIds.has(b.categoryId) &&
+      inBudgetScope(b, accountId)
+    ) {
+      const cur = budgetByCategory.get(b.categoryId);
+      budgetByCategory.set(b.categoryId, {
+        amount: (cur?.amount ?? 0) + b.amount,
+      });
+    }
+  }
+  // 2) derivati dai periodi padre per le categorie ancora senza budget diretto
+  const parentKeys = getParentPeriodKeys(period, periodKeyFilter);
+  for (const parent of parentKeys) {
+    for (const b of budgets) {
+      if (
+        b.monthKey === parent.key &&
+        (b.period ?? "monthly") === parent.period &&
+        kindedIds.has(b.categoryId) &&
+        inBudgetScope(b, accountId) &&
+        !budgetByCategory.has(b.categoryId)
+      ) {
+        budgetByCategory.set(b.categoryId, {
+          amount: b.amount / parent.divisor,
+          derivedFrom: parent.period,
+        });
+      }
+    }
+  }
+
+  // --- Speso per categoria nel periodo/scope ---
+  const actualByCategory = new Map<string, number>();
+  for (const t of transactions) {
+    if (t.kind !== kind) continue;
+    if (!t.categoryId) continue;
+    if (!kindedIds.has(t.categoryId)) continue;
+    if (!txInPeriod(t.date, period, periodKeyFilter)) continue;
+    if (!inScope(t, accountId)) continue;
+    actualByCategory.set(
+      t.categoryId,
+      (actualByCategory.get(t.categoryId) ?? 0) + t.amount
+    );
+  }
+
+  // --- Struttura padre→figli (solo categorie del kind richiesto) ---
+  const childrenByParent = new Map<string, Category[]>();
+  for (const c of kinded) {
+    if (!c.parentId) continue;
+    const arr = childrenByParent.get(c.parentId) ?? [];
+    arr.push(c);
+    childrenByParent.set(c.parentId, arr);
+  }
+  const parents = kinded.filter((c) => !c.parentId);
+
+  const result: BudgetVsActualParent[] = [];
+  for (const p of parents) {
+    const directInfo = budgetByCategory.get(p.id);
+    const directBudget = directInfo?.amount ?? 0;
+    const directActual = actualByCategory.get(p.id) ?? 0;
+    let derived = !!directInfo?.derivedFrom;
+
+    const kids = childrenByParent.get(p.id) ?? [];
+    let childrenBudget = 0;
+    let childrenActual = 0;
+    const childNodes: BudgetVsActualChild[] = [];
+
+    for (const k of kids) {
+      const kInfo = budgetByCategory.get(k.id);
+      const kBudget = kInfo?.amount ?? 0;
+      const kActual = actualByCategory.get(k.id) ?? 0;
+      childrenBudget += kBudget;
+      childrenActual += kActual;
+      if (kInfo?.derivedFrom) derived = true;
+      // Salta i figli "vuoti" (niente budget proprio e niente speso): rumore.
+      if (kBudget <= 0 && kActual <= 0) continue;
+      childNodes.push({
+        categoryId: k.id,
+        name: k.name,
+        color: k.color ?? "#94a3b8",
+        budget: kBudget,
+        actual: kActual,
+        ratio: kBudget > 0 ? kActual / kBudget : 0,
+        derivedFrom: kInfo?.derivedFrom,
+        hasOwnBudget: kBudget > 0,
+      });
+    }
+
+    const effectiveBudget = directBudget + childrenBudget;
+    // Includiamo solo categorie con un budget da qualche parte nel sottoalbero.
+    if (effectiveBudget <= 0) continue;
+
+    const totalActual = directActual + childrenActual;
+
+    // Ora che ho effectiveBudget, calcolo la quota-del-padre per i figli senza
+    // budget proprio (la "% del budget della padre spesa per quella sotto-cat").
+    for (const cn of childNodes) {
+      if (!cn.hasOwnBudget) cn.pctOfParentBudget = cn.actual / effectiveBudget;
+    }
+    // Figli ordinati per speso desc (i maggiori consumatori prima).
+    childNodes.sort((a, b) => b.actual - a.actual);
+
+    result.push({
+      categoryId: p.id,
+      name: p.name,
+      color: p.color ?? "#94a3b8",
+      directBudget,
+      effectiveBudget,
+      directActual,
+      totalActual,
+      ratio: effectiveBudget > 0 ? totalActual / effectiveBudget : 0,
+      derived,
+      children: childNodes,
+    });
+  }
+
+  // Padri ordinati per ratio desc (come la versione piatta storica).
+  return result.sort((a, b) => b.ratio - a.ratio);
 }
 
 /** Restituisce il budget DERIVATO dal periodo padre per una data categoria,

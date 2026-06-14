@@ -1,5 +1,5 @@
 import { getPeriodKey } from "@/lib/analytics";
-import type { BudgetPeriod } from "@/lib/types";
+import type { BudgetPeriod, TransactionKind } from "@/lib/types";
 
 // id sentinella per "Complessivo (tutti i conti)" nel selettore.
 export const ACCOUNT_OVERALL = "__overall__";
@@ -61,16 +61,41 @@ export const PERIOD_DERIVE_LABEL: Record<BudgetPeriod, string> = {
   yearly: "annuale",
 };
 
-// Helper di colorazione tint comune a padre e figli — niente cap, ma usato
-// per scegliere il colore della Progress: rosso oltre 100%, giallo > 85%.
+// Helper di colorazione tint comune a padre e figli — usato per il colore della
+// Progress. `kind`-aware: per le USCITE sforare è negativo (rosso oltre 100%,
+// giallo > 85%); per le ENTRATE è invertito (raggiungere/superare il target è
+// positivo → verde; restare sotto è segnalato).
 export function computeTint(
   budget: number,
   spent: number,
-  catColor?: string | null
+  catColor?: string | null,
+  kind: TransactionKind = "expense"
 ): string {
   if (budget === 0) return "hsl(var(--muted-foreground))";
-  if (spent > budget) return "hsl(var(--expense))";
-  const pct = (spent / budget) * 100;
-  if (pct > 85) return "hsl(var(--warn))";
+  const ratio = spent / budget;
+  if (kind === "income") {
+    if (ratio >= 1) return catColor ?? "hsl(var(--income))";
+    if (ratio > 0.85) return "hsl(var(--warn))";
+    return "hsl(var(--expense))";
+  }
+  if (ratio > 1) return "hsl(var(--expense))";
+  if (ratio > 0.85) return "hsl(var(--warn))";
   return catColor ?? "hsl(var(--income))";
+}
+
+// Variante del Badge "% speso" coerente con computeTint. Stesse soglie, ma
+// ritorna la variante semantica del Badge invece del colore della barra.
+export type BudgetBadgeVariant = "expense" | "warn" | "income";
+export function budgetBadgeVariant(
+  ratio: number,
+  kind: TransactionKind = "expense"
+): BudgetBadgeVariant {
+  if (kind === "income") {
+    if (ratio >= 1) return "income";
+    if (ratio > 0.85) return "warn";
+    return "expense";
+  }
+  if (ratio > 1) return "expense";
+  if (ratio > 0.85) return "warn";
+  return "income";
 }

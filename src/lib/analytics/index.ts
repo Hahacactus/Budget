@@ -5,7 +5,7 @@ export { getCategoryBreakdown, getCategoryBreakdownByPeriod, getCategoryHierarch
 export type { CategoryBreakdown, CategoryHierarchyNode } from "./categories";
 export { getVendorBreakdownByPeriod } from "./vendors";
 export type { VendorBreakdown } from "./vendors";
-export { getBudgetVsActual, getDirectBudgets, getDerivedBudget } from "./budget";
-export type { BudgetVsActual } from "./budget";
+export { getBudgetVsActual, getBudgetVsActualTree, getDirectBudgets, getDerivedBudget } from "./budget";
+export type { BudgetVsActual, BudgetVsActualParent, BudgetVsActualChild } from "./budget";
 export { getCategoryHierarchyCompare, getVendorCompare } from "./compare";
 export type { CategoryHierarchyCompareNode, VendorCompareEntry } from "./compare";

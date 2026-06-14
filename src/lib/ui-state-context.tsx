@@ -50,11 +50,15 @@ export interface ReportsState {
   cmpYearMetric: ReportsCompareMetric;
   budgetPeriod: BudgetPeriod;
   budgetKey: string;
+  /** Tipo mostrato nella scheda "Budget vs Reale" (uscite o entrate). */
+  budgetKind: TransactionKind;
 }
 
 export interface BudgetPageState {
   period: BudgetPeriod;
   selected: string;
+  /** Tipo in editing nell'editor budget (uscite o entrate). */
+  kind: TransactionKind;
 }
 
 interface UIStateValue {
@@ -108,6 +112,7 @@ function makeReportsDefault(today: Date): ReportsState {
     cmpYearMetric: "expense",
     budgetPeriod: "monthly",
     budgetKey: monthKey(today),
+    budgetKind: "expense",
   };
 }
 
@@ -115,6 +120,7 @@ function makeBudgetDefault(today: Date): BudgetPageState {
   return {
     period: "monthly",
     selected: monthKey(today),
+    kind: "expense",
   };
 }
 
