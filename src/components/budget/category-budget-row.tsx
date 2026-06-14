@@ -8,8 +8,8 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "@/lib/utils";
 import { pickColor } from "@/components/charts/colors";
-import { computeTint } from "@/app/(main)/budget/budget-helpers";
-import type { BudgetPeriod, Category } from "@/lib/types";
+import { computeTint, budgetBadgeVariant } from "@/app/(main)/budget/budget-helpers";
+import type { BudgetPeriod, Category, TransactionKind } from "@/lib/types";
 
 type ParentAggregate = {
   directBudget: number;
@@ -33,6 +33,7 @@ export function CategoryBudgetRow(props: {
   period: BudgetPeriod;
   selected: string;
   editAccountId: string | null;
+  kind: TransactionKind;
 }) {
   const parent = props.parent;
   const agg = props.agg;
@@ -51,7 +52,8 @@ export function CategoryBudgetRow(props: {
   const tint = computeTint(
     totalEffective,
     agg.totalSpent,
-    pickColor(parent.id, parent.color ?? undefined)
+    pickColor(parent.id, parent.color ?? undefined),
+    props.kind
   );
   // Padre senza figli: render flat (niente toggle).
   const hasChildren = kids.length > 0;
@@ -146,15 +148,7 @@ export function CategoryBudgetRow(props: {
         </div>
         <div className="col-span-4 md:col-span-1 flex items-center justify-end">
           {totalEffective > 0 ? (
-            <Badge
-              variant={
-                agg.totalSpent > totalEffective
-                  ? "expense"
-                  : pct > 85
-                    ? "warn"
-                    : "income"
-              }
-            >
+            <Badge variant={budgetBadgeVariant(pct / 100, props.kind)}>
               {Math.round(pct)}%
             </Badge>
           ) : (
@@ -218,7 +212,8 @@ export function CategoryBudgetRow(props: {
             const cTint = computeTint(
               cBudget,
               cSpent,
-              pickColor(child.id, child.color ?? undefined)
+              pickColor(child.id, child.color ?? undefined),
+              props.kind
             );
             return (
               <div

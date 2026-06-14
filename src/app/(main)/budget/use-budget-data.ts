@@ -7,36 +7,38 @@ import {
   getDirectBudgets,
   txInPeriod,
 } from "@/lib/analytics";
-import type { BudgetPeriod, Category } from "@/lib/types";
+import type { BudgetPeriod, Category, TransactionKind } from "@/lib/types";
 
 export function useBudgetData(
   period: BudgetPeriod,
   selected: string,
   selectedAccountId: string | null,
-  editAccountId: string | null
+  editAccountId: string | null,
+  kind: TransactionKind
 ) {
   const store = useStore();
 
-  const expenseCategories = React.useMemo(
-    () => store.categories.filter((c) => c.kind === "expense"),
-    [store.categories]
+  // Categorie del tipo in editing (uscite o entrate).
+  const categories = React.useMemo(
+    () => store.categories.filter((c) => c.kind === kind),
+    [store.categories, kind]
   );
 
   // ---- Calcoli ----------------------------------------------------------
 
-  // Spesa per categoria nel periodo (solo movimenti DIRETTI sulla categoria,
-  // non aggregati con figli — gli aggreghiamo dopo per il padre).
+  // Speso/incassato per categoria nel periodo (solo movimenti DIRETTI sulla
+  // categoria, non aggregati con figli — gli aggreghiamo dopo per il padre).
   const spentByCategory = React.useMemo(() => {
     const map = new Map<string, number>();
     for (const t of store.transactions) {
-      if (t.kind !== "expense") continue;
+      if (t.kind !== kind) continue;
       if (!t.categoryId) continue;
       if (!txInPeriod(t.date, period, selected)) continue;
       if (selectedAccountId && t.accountId !== selectedAccountId) continue;
       map.set(t.categoryId, (map.get(t.categoryId) ?? 0) + t.amount);
     }
     return map;
-  }, [store.transactions, period, selected, selectedAccountId]);
+  }, [store.transactions, period, selected, selectedAccountId, kind]);
 
   // Budget per categoria visualizzati (nel SCOPE della pagina = selectedAccountId).
   // Include sia i diretti sia i derivati dal periodo padre (yearly→quarterly,
@@ -62,7 +64,7 @@ export function useBudgetData(
       });
     }
     // 2) Derivati dal periodo padre per le categorie senza diretto
-    for (const c of expenseCategories) {
+    for (const c of categories) {
       if (map.has(c.id)) continue;
       const der = getDerivedBudget(
         store.budgets,
@@ -74,13 +76,7 @@ export function useBudgetData(
       if (der) map.set(c.id, { amount: der.amount, derived: true });
     }
     return map;
-  }, [
-    store.budgets,
-    selected,
-    period,
-    selectedAccountId,
-    expenseCategories,
-  ]);
+  }, [store.budgets, selected, period, selectedAccountId, categories]);
 
   // Budget DIRETTI dell'account in editing (per il valore dell'input). Niente
   // derivazione qui: l'utente deve vedere ESATTAMENTE quanto ha scritto, sennò
@@ -92,19 +88,19 @@ export function useBudgetData(
 
   // Costruisco la struttura padri→figli per il rendering.
   const parents = React.useMemo(
-    () => expenseCategories.filter((c) => !c.parentId),
-    [expenseCategories]
+    () => categories.filter((c) => !c.parentId),
+    [categories]
   );
   const childrenByParent = React.useMemo(() => {
     const map = new Map<string, Category[]>();
-    for (const c of expenseCategories) {
+    for (const c of categories) {
       if (!c.parentId) continue;
       const arr = map.get(c.parentId) ?? [];
       arr.push(c);
       map.set(c.parentId, arr);
     }
     return map;
-  }, [expenseCategories]);
+  }, [categories]);
 
   // Calcoli aggregati sul PADRE.
   // - parent.directBudget = budget messo DIRETTAMENTE sul padre (uncategorized
@@ -162,7 +158,7 @@ export function useBudgetData(
   }, [parentAggregates]);
 
   const totalSpent = React.useMemo(() => {
-    // Spent globale = somma di tutto lo speso nel periodo+scope
+    // Speso/incassato globale = somma di tutto nel periodo+scope
     let sum = 0;
     spentByCategory.forEach((v) => {
       sum += v;
@@ -171,7 +167,7 @@ export function useBudgetData(
   }, [spentByCategory]);
 
   return {
-    expenseCategories,
+    categories,
     spentByCategory,
     budgetsByCategory,
     editDirectBudgets,

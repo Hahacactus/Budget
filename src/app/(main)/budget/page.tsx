@@ -21,7 +21,7 @@ import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
 import { formatMoney } from "@/lib/utils";
 import { getPeriodKey, prettyPeriodLabel } from "@/lib/analytics";
-import type { BudgetPeriod } from "@/lib/types";
+import type { BudgetPeriod, TransactionKind } from "@/lib/types";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 import { useBudgetUIState } from "@/lib/ui-state-context";
 import {
@@ -30,6 +30,7 @@ import {
   buildQuarterOptions,
   buildYearOptions,
   previousPeriodKey,
+  computeTint,
   PERIOD_LABEL,
   PERIOD_COPY_LABEL,
   PERIOD_DERIVE_LABEL,
@@ -49,6 +50,12 @@ export default function BudgetPage() {
   const selected = budgetUI.selected;
   const setSelected = React.useCallback(
     (v: string) => setBudgetUI((s) => ({ ...s, selected: v })),
+    [setBudgetUI]
+  );
+  const kind = budgetUI.kind;
+  const isIncome = kind === "income";
+  const setKind = React.useCallback(
+    (v: TransactionKind) => setBudgetUI((s) => ({ ...s, kind: v })),
     [setBudgetUI]
   );
 
@@ -79,7 +86,7 @@ export default function BudgetPage() {
     : null;
 
   const {
-    expenseCategories,
+    categories,
     spentByCategory,
     budgetsByCategory,
     editDirectBudgets,
@@ -88,7 +95,10 @@ export default function BudgetPage() {
     parentAggregates,
     totalBudget,
     totalSpent,
-  } = useBudgetData(period, selected, selectedAccountId, editAccountId);
+  } = useBudgetData(period, selected, selectedAccountId, editAccountId, kind);
+
+  const overallRatio = totalBudget > 0 ? totalSpent / totalBudget : 0;
+  const remaining = totalBudget - totalSpent;
 
   // Espansione padri nella tabella categoria
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
@@ -160,11 +170,14 @@ export default function BudgetPage() {
 
   const copyFromPrevious = async () => {
     const prevKey = previousPeriodKey(selected, period);
+    // Copia solo i budget del tipo (uscite/entrate) attualmente visibile.
+    const kindCatIds = new Set(categories.map((c) => c.id));
     const prevBudgets = store.budgets.filter(
       (b) =>
         b.monthKey === prevKey &&
         (b.period ?? "monthly") === period &&
-        b.accountId === editAccountId
+        b.accountId === editAccountId &&
+        kindCatIds.has(b.categoryId)
     );
     if (prevBudgets.length === 0) {
       toast.info(
@@ -200,7 +213,7 @@ export default function BudgetPage() {
     <div>
       <PageHeader
         title="Budget"
-        description={`Pianificato vs reale per "${selectedLabel}" — periodo ${PERIOD_LABEL[period].toLowerCase()}.`}
+        description={`Pianificato vs reale (${isIncome ? "entrate" : "uscite"}) per "${selectedLabel}" — periodo ${PERIOD_LABEL[period].toLowerCase()}.`}
         accountSwitcher={<AccountSwitcher />}
         actions={
           <>
@@ -223,6 +236,17 @@ export default function BudgetPage() {
           </>
         }
       />
+
+      <Tabs
+        value={kind}
+        onValueChange={(v) => setKind(v as TransactionKind)}
+        className="mb-3"
+      >
+        <TabsList>
+          <TabsTrigger value="expense">Uscite</TabsTrigger>
+          <TabsTrigger value="income">Entrate</TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       <Tabs
         value={period}
@@ -298,7 +322,7 @@ export default function BudgetPage() {
         <Card>
           <CardContent className="p-5">
             <p className="text-xs uppercase tracking-wider text-muted-foreground">
-              Budget totale
+              {isIncome ? "Obiettivo entrate" : "Budget totale"}
             </p>
             <p className="mt-2 font-numeric text-2xl font-semibold">
               {formatMoney(totalBudget)}
@@ -309,21 +333,21 @@ export default function BudgetPage() {
         <Card>
           <CardContent className="p-5">
             <p className="text-xs uppercase tracking-wider text-muted-foreground">
-              Speso
+              {isIncome ? "Incassato" : "Speso"}
             </p>
-            <p className="mt-2 font-numeric text-2xl font-semibold text-expense">
+            <p
+              className={`mt-2 font-numeric text-2xl font-semibold ${isIncome ? "text-income" : "text-expense"}`}
+            >
               {formatMoney(totalSpent)}
             </p>
             <Progress
-              value={
-                totalBudget > 0
-                  ? Math.min(100, (totalSpent / totalBudget) * 100)
-                  : 0
-              }
+              value={totalBudget > 0 ? Math.min(100, overallRatio * 100) : 0}
               tint={
-                totalBudget > 0 && totalSpent > totalBudget
-                  ? "hsl(var(--expense))"
-                  : "hsl(var(--income))"
+                isIncome
+                  ? computeTint(totalBudget, totalSpent, undefined, "income")
+                  : totalBudget > 0 && totalSpent > totalBudget
+                    ? "hsl(var(--expense))"
+                    : "hsl(var(--income))"
               }
               className="mt-3"
             />
@@ -332,18 +356,37 @@ export default function BudgetPage() {
         <Card>
           <CardContent className="p-5">
             <p className="text-xs uppercase tracking-wider text-muted-foreground">
-              Disponibile
+              {isIncome ? "Ancora da incassare" : "Disponibile"}
             </p>
-            <p
-              className={`mt-2 font-numeric text-2xl font-semibold ${totalBudget - totalSpent >= 0 ? "text-income" : "text-expense"}`}
-            >
-              {formatMoney(totalBudget - totalSpent)}
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              {totalBudget > 0
-                ? `${Math.max(0, Math.round((1 - totalSpent / totalBudget) * 100))}% rimanente`
-                : "Nessun budget impostato"}
-            </p>
+            {isIncome ? (
+              <>
+                <p
+                  className={`mt-2 font-numeric text-2xl font-semibold ${remaining <= 0 ? "text-income" : "text-foreground"}`}
+                >
+                  {formatMoney(Math.max(0, remaining))}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {totalBudget > 0
+                    ? remaining <= 0
+                      ? `Obiettivo superato (+${formatMoney(-remaining)})`
+                      : `${Math.round(overallRatio * 100)}% dell'obiettivo`
+                    : "Nessun obiettivo impostato"}
+                </p>
+              </>
+            ) : (
+              <>
+                <p
+                  className={`mt-2 font-numeric text-2xl font-semibold ${remaining >= 0 ? "text-income" : "text-expense"}`}
+                >
+                  {formatMoney(remaining)}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {totalBudget > 0
+                    ? `${Math.max(0, Math.round((1 - overallRatio) * 100))}% rimanente`
+                    : "Nessun budget impostato"}
+                </p>
+              </>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -356,11 +399,11 @@ export default function BudgetPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {expenseCategories.length === 0 ? (
+          {categories.length === 0 ? (
             <EmptyState
               icon={Wallet}
               title="Crea prima le categorie"
-              description="Per impostare un budget servono categorie di uscita. Vai alla sezione Categorie."
+              description={`Per impostare un budget servono categorie di ${isIncome ? "entrata" : "uscita"}. Vai alla sezione Categorie.`}
             />
           ) : (
             <div className="space-y-3">
@@ -384,6 +427,7 @@ export default function BudgetPage() {
                     period={period}
                     selected={selected}
                     editAccountId={editAccountId}
+                    kind={kind}
                   />
                 );
               })}
