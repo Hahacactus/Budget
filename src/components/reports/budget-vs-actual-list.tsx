@@ -5,7 +5,7 @@
 // =============================================================================
 // Rispecchia ESATTAMENTE lo stile visivo di CategoryBudgetRow (card rounded-2xl,
 // griglia a 12 colonne, pallini colore, Progress, Badge, chevron di espansione,
-// righe figlie indentate con marker "↳" + hint "Sparkles" per i valori derivati).
+// righe figlie indentate con marker "↳").
 //
 // Differenze rispetto all'editor:
 //   - NIENTE colonna <Input>: i dati sono in sola lettura → label e Progress
@@ -17,7 +17,7 @@
 // limita a renderizzarli.
 
 import * as React from "react";
-import { Sparkles, ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "@/lib/utils";
@@ -107,12 +107,6 @@ export function BudgetVsActualList({
                     </span>{" "}
                     di {formatMoney(parent.effectiveBudget)}
                   </p>
-                  {parent.derived ? (
-                    <p className="text-[11px] text-primary flex items-center gap-1 mt-0.5">
-                      <Sparkles className="h-3 w-3" />
-                      Alcuni valori derivano da budget periodo più ampio
-                    </p>
-                  ) : null}
                 </div>
               </div>
               <div className="col-span-12 md:col-span-4">
@@ -161,18 +155,10 @@ export function BudgetVsActualList({
                           <p className="truncate text-sm">{child.name}</p>
                           {child.hasOwnBudget ? (
                             // CASO A — il figlio ha un budget proprio: confronto pieno.
-                            <>
-                              <p className="text-[11px] text-muted-foreground">
-                                Speso {formatMoney(child.actual)} di{" "}
-                                {formatMoney(child.budget)}
-                              </p>
-                              {child.derivedFrom ? (
-                                <p className="text-[10px] text-primary flex items-center gap-1">
-                                  <Sparkles className="h-2.5 w-2.5" />
-                                  Deriva da budget periodo più ampio
-                                </p>
-                              ) : null}
-                            </>
+                            <p className="text-[11px] text-muted-foreground">
+                              Speso {formatMoney(child.actual)} di{" "}
+                              {formatMoney(child.budget)}
+                            </p>
                           ) : (
                             // CASO B — nessun budget proprio: mostriamo la quota
                             // del budget del padre consumata da questo figlio.
