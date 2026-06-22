@@ -6,7 +6,7 @@
  *   - Le richieste verso Supabase (REST) NON vengono cachate.
  */
 
-const VERSION = "v1.4.0";
+const VERSION = "v1.5.0";
 const STATIC_CACHE = `fv-static-${VERSION}`;
 const RUNTIME_CACHE = `fv-runtime-${VERSION}`;
 // NB: NON pre-cachiamo "/" perché per gli utenti non loggati il middleware lo

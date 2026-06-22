@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { ShieldCheck, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import * as React from "react";
 import { NAV_ITEMS } from "./nav-items";
 import { AccountSwitcher } from "./account-switcher";
@@ -35,9 +35,12 @@ export function Topbar() {
   return (
     <header className="sticky top-0 z-30 -mx-4 -mt-6 mb-4 px-4 pt-4 pb-3 bg-background/85 backdrop-blur md:hidden border-b border-border/60">
       <div className="flex items-center gap-3">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-soft">
-          <ShieldCheck className="h-5 w-5" strokeWidth={2.25} />
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/icons/icon-mark.png"
+          alt="iVault"
+          className="h-9 w-9 rounded-xl border border-border/60 shadow-soft object-cover"
+        />
         <div className="flex-1 leading-tight min-w-0">
           <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
             iVault

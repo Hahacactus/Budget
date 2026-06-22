@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ShieldCheck, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "./nav-items";
@@ -41,9 +41,12 @@ export function Sidebar() {
   return (
     <aside className="hidden md:flex md:flex-col md:w-64 md:shrink-0 md:border-r md:border-border/60 md:bg-card/40 md:backdrop-blur-sm">
       <div className="flex h-16 items-center gap-2.5 px-6 border-b border-border/60">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-soft">
-          <ShieldCheck className="h-5 w-5" strokeWidth={2.25} />
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/icons/icon-mark.png"
+          alt="iVault"
+          className="h-9 w-9 rounded-xl border border-border/60 shadow-soft object-cover"
+        />
         <div className="leading-tight flex-1 min-w-0">
           <p className="text-sm font-semibold truncate">iVault</p>
           <p className="text-[11px] text-muted-foreground">

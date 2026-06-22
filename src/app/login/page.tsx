@@ -4,7 +4,6 @@ import * as React from "react";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import {
-  ShieldCheck,
   Loader2,
   AlertCircle,
   Eye,
@@ -79,9 +78,12 @@ function LoginPageInner() {
     <Card className="w-full max-w-sm shadow-soft-lg border-border/60">
       <CardContent className="p-6 md:p-8">
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-soft">
-            <ShieldCheck className="h-6 w-6" strokeWidth={2.25} />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/icons/icon-mark.png"
+            alt="iVault"
+            className="h-12 w-12 rounded-2xl border border-border/60 shadow-soft object-cover"
+          />
           <p className="mt-3 text-[11px] uppercase tracking-wider text-muted-foreground">
             iVault
           </p>

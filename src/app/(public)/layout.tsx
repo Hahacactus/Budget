@@ -23,7 +23,7 @@ export default function PublicLayout({
           <Link href="/scarica" className="flex items-center gap-2.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/icons/icon.svg"
+              src="/icons/icon-mark.png"
               alt="iVault"
               width={32}
               height={32}
@@ -73,7 +73,7 @@ export default function PublicLayout({
               <div className="flex items-center gap-2.5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/icons/icon.svg"
+                  src="/icons/icon-mark.png"
                   alt=""
                   width={28}
                   height={28}
