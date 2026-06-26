@@ -81,14 +81,17 @@ rimovibili** sotto la ricerca. La **lista movimenti è sempre visibile**. Deskto
 (`md+`) mantiene la filter-bar attuale. Riuso la logica filtro esistente
 (`useMemo filtered`), cambia solo la presentazione mobile.
 
-## Piano in fasi (validate, commit per fase)
-- **A — Quick wins**: #1 ESC, #3 top-fornitori toggle, #4 colore inline.
-- **B — Menu mobile drawer** (#7).
-- **C — Sistema icone** (#6): migrazione + registry + IconPicker + EntityIcon +
-  wiring form/liste.
-- **D — Bulk-edit** categorie/fornitori (#2) — dopo C (per bulk-set icona).
-- **E — Impostazioni** (#5).
-- **F — Movimenti mobile** (#8).
+## Piano in fasi (validate, commit per fase) — STATO
+- **A — Quick wins** (#1 ESC, #3 top-fornitori toggle, #4 colore reattivo) — ✅ FATTO+DEPLOY (`83a3370`)
+- **B — Menu mobile drawer** (#7) — ✅ FATTO+DEPLOY (`a4d0e8d`)
+- **E — Impostazioni** (#5) — ✅ FATTO+DEPLOY (`87ebac7`)
+- **C — Sistema icone** (#6): migrazione DB `vendors.icon` + verifica `categories.icon`
+  persistita nel mapper + registry `src/lib/icons.ts` + IconPicker + EntityIcon +
+  wiring in `category-form`/`vendor-form` e liste — ⏳ DA FARE (il più grande)
+- **D — Bulk-edit** categorie/fornitori (#2): dialog bulk (colore, icona; categorie
+  anche tipo + sposta-padre) nelle barre selezione di categories/vendors — ⏳ DA FARE (dopo C)
+- **F — Movimenti mobile** (#8): lista visibile + barra ricerca + bottone Filtri
+  (pannello) + chip filtri attivi; desktop invariato — ⏳ DA FARE
 
 ## Validazione
 Per fase: `node_modules/.bin/tsc --noEmit -p .` + `npm run build`; review
