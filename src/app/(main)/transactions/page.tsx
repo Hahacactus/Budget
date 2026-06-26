@@ -960,6 +960,11 @@ function TransactionsPageInner() {
                         selected={selectedIds.has(t.id)}
                         onToggleSelect={() => toggleSelect(t.id)}
                         onEdit={() => {
+                          // Multiselezione attiva → modifica IN BLOCCO di tutti i selezionati.
+                          if (selectionMode && selectedIds.size >= 2) {
+                            setBulkEditOpen(true);
+                            return;
+                          }
                           setEditing(t);
                           setOpen(true);
                         }}

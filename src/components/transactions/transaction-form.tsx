@@ -14,6 +14,7 @@ import {
   type SearchPickerItemBase,
 } from "@/components/ui/search-picker";
 import { nextAvailableColor } from "@/lib/color-picker";
+import { IconPicker } from "@/components/ui/icon-picker";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -66,6 +67,7 @@ interface TransactionFormProps {
     name: string;
     kind: TransactionKind;
     color?: string;
+    icon?: string | null;
     parentId?: string | null;
   }) => Promise<Category>;
   /** Crea al volo un nuovo fornitore dal popover inline. Se assente, l'icona
@@ -74,6 +76,7 @@ interface TransactionFormProps {
   onCreateVendor?: (input: {
     name: string;
     color?: string;
+    icon?: string | null;
     notes?: string;
   }) => Promise<Vendor>;
   onCancel?: () => void;
@@ -590,6 +593,7 @@ function QuickCreateCategoryButton({
     name: string;
     kind: TransactionKind;
     color?: string;
+    icon?: string | null;
     parentId?: string | null;
   }) => Promise<Category>;
   onSelected: (c: Category) => void;
@@ -615,6 +619,7 @@ function QuickCreateCategoryButton({
   );
   const [name, setName] = React.useState("");
   const [color, setColor] = React.useState<string>(initialColor);
+  const [icon, setIcon] = React.useState<string | null>(null);
   const [parentId, setParentId] = React.useState<string | null>(null);
   const [newParentMode, setNewParentMode] = React.useState(false);
   const [newParentName, setNewParentName] = React.useState("");
@@ -680,6 +685,7 @@ function QuickCreateCategoryButton({
         name: name.trim(),
         kind,
         color,
+        icon,
         parentId: resolvedParentId,
       });
       onSelected(created);
@@ -890,6 +896,10 @@ function QuickCreateCategoryButton({
                 ))}
               </div>
             </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Icona</Label>
+              <IconPicker value={icon} onChange={setIcon} compact />
+            </div>
             {confirmDup && confirmDup.length > 0 ? (
               <div className="rounded-lg border border-warn/40 bg-warn-soft/60 px-2 py-2 text-[11px] space-y-1.5">
                 <p className="flex items-center gap-1 font-medium">
@@ -968,6 +978,7 @@ function QuickCreateVendorButton({
   onCreateVendor: (input: {
     name: string;
     color?: string;
+    icon?: string | null;
     notes?: string;
   }) => Promise<Vendor>;
   onSelected: (v: Vendor) => void;
@@ -983,6 +994,7 @@ function QuickCreateVendorButton({
   const [color, setColor] = React.useState<string>(() =>
     nextAvailableColor(usedColors, vendors.length)
   );
+  const [icon, setIcon] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   // Confirm dialog inline per duplicati: prima bloccava, ora chiede conferma.
@@ -1009,7 +1021,7 @@ function QuickCreateVendorButton({
     if (!trimmed) return;
     setSubmitting(true);
     try {
-      const created = await onCreateVendor({ name: trimmed, color });
+      const created = await onCreateVendor({ name: trimmed, color, icon });
       onSelected(created);
       reset();
       setOpen(false);
@@ -1106,6 +1118,10 @@ function QuickCreateVendorButton({
                   />
                 ))}
               </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Icona</Label>
+              <IconPicker value={icon} onChange={setIcon} compact />
             </div>
             {confirmDup && confirmDup.length > 0 ? (
               <div className="rounded-lg border border-warn/40 bg-warn-soft/60 px-2 py-2 text-[11px] space-y-1.5">

@@ -141,6 +141,18 @@ export default function CategoriesPage() {
     }
   };
 
+  // La matita di riga: se c'è una multiselezione apre la modifica IN BLOCCO
+  // (così "modifica" vale per tutte le selezionate), sennò la singola.
+  const openEditCategory = (c: Category) => {
+    if (selectionMode && selectedIds.size >= 2) {
+      setBulkEditOpen(true);
+      return;
+    }
+    setEditing(c);
+    setPresetParent(null);
+    setOpen(true);
+  };
+
   const onPickFile = async (file: File) => {
     try {
       const rows = await parseCategoriesFile(file);
@@ -314,11 +326,7 @@ export default function CategoriesPage() {
             selectionMode={selectionMode}
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
-            onEdit={(c) => {
-              setEditing(c);
-              setPresetParent(null);
-              setOpen(true);
-            }}
+            onEdit={openEditCategory}
             onAddChild={(parent) => openNew(parent)}
             onDelete={async (c) => {
               if (
@@ -338,11 +346,7 @@ export default function CategoriesPage() {
             selectionMode={selectionMode}
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
-            onEdit={(c) => {
-              setEditing(c);
-              setPresetParent(null);
-              setOpen(true);
-            }}
+            onEdit={openEditCategory}
             onAddChild={(parent) => openNew(parent)}
             onDelete={async (c) => {
               if (window.confirm(`Eliminare "${c.name}"?`)) {
@@ -358,11 +362,7 @@ export default function CategoriesPage() {
             selectionMode={selectionMode}
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
-            onEdit={(c) => {
-              setEditing(c);
-              setPresetParent(null);
-              setOpen(true);
-            }}
+            onEdit={openEditCategory}
             onAddChild={(parent) => openNew(parent)}
             onDelete={async (c) => {
               if (window.confirm(`Eliminare "${c.name}"?`)) {

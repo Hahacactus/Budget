@@ -501,6 +501,11 @@ export default function VendorsPage() {
                       size="icon"
                       className="h-8 w-8"
                       onClick={() => {
+                        // Multiselezione attiva → la matita apre la modifica in blocco.
+                        if (selected.size >= 2) {
+                          setBulkEditOpen(true);
+                          return;
+                        }
                         setEditing(v);
                         setOpen(true);
                       }}
