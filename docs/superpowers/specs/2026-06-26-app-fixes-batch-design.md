@@ -90,9 +90,18 @@ rimovibili** sotto la ricerca. La **lista movimenti è sempre visibile**. Deskto
   IconPicker + wiring form e liste.
 - **D — Bulk-edit** categorie/fornitori (#2) — ✅ FATTO+DEPLOY (`13a8b8d`).
   EntityBulkEditDialog (colore, icona; categorie anche tipo + sposta-padre).
-- **F — Movimenti mobile** (#8): lista visibile + barra ricerca + bottone Filtri
-  (pannello/sheet) + chip filtri attivi; desktop invariato. RISCHIO ALTO (pagina
-  più usata, file ~1150 righe) → fare con sessione fresca/attenzione — ⏳ DA FARE (ultimo)
+- **F — Movimenti mobile** (#8) — ✅ FATTO+DEPLOY (`1403e0e`). Barra ricerca sempre
+  visibile + bottone Filtri (pannello) + chip filtri attivi; desktop invariato.
+
+## Correzioni post-batch (richieste utente, `7bc5b8d`)
+- EntityIcon senza icona → look storico (freccia/negozio, non l'iniziale); freccia
+  in badge solo con icona custom.
+- IconPicker da popover → pannello inline (scroll col mouse OK, niente reposition);
+  `compact` per i form al volo.
+- Matita di riga con ≥2 selezionati → modifica IN BLOCCO (categorie/fornitori/movimenti).
+- Selettore icona (compact) anche nella creazione al volo dal form movimenti.
+
+## TUTTI E 8 GLI ITEM COMPLETATI + correzioni. Batch concluso.
 
 ## Validazione
 Per fase: `node_modules/.bin/tsc --noEmit -p .` + `npm run build`; review
