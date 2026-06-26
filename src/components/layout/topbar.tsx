@@ -1,11 +1,12 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { LogOut, Menu } from "lucide-react";
 import * as React from "react";
 import { NAV_ITEMS } from "./nav-items";
 import { AccountSwitcher } from "./account-switcher";
 import { ThemeToggle } from "./theme-toggle";
+import { MobileDrawer } from "./mobile-drawer";
 import { createClient } from "@/lib/supabase/client";
 
 // Pagine in cui ha senso poter scegliere il conto. Su Categorie e Scan il
@@ -16,6 +17,43 @@ export function Topbar() {
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = React.useState(false);
+  const [navOpen, setNavOpen] = React.useState(false);
+
+  // Apri il menu con uno swipe dal bordo sinistro verso destra.
+  React.useEffect(() => {
+    let startX = 0;
+    let startY = 0;
+    let tracking = false;
+    const onStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      if (t && t.clientX <= 24) {
+        startX = t.clientX;
+        startY = t.clientY;
+        tracking = true;
+      }
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!tracking) return;
+      const t = e.touches[0];
+      if (!t) return;
+      if (t.clientX - startX > 55 && Math.abs(t.clientY - startY) < 40) {
+        tracking = false;
+        setNavOpen(true);
+      }
+    };
+    const onEnd = () => {
+      tracking = false;
+    };
+    document.addEventListener("touchstart", onStart, { passive: true });
+    document.addEventListener("touchmove", onMove, { passive: true });
+    document.addEventListener("touchend", onEnd);
+    return () => {
+      document.removeEventListener("touchstart", onStart);
+      document.removeEventListener("touchmove", onMove);
+      document.removeEventListener("touchend", onEnd);
+    };
+  }, []);
+
   const current =
     NAV_ITEMS.find(
       (i) =>
@@ -33,14 +71,17 @@ export function Topbar() {
   };
 
   return (
-    <header className="sticky top-0 z-30 -mx-4 -mt-6 mb-4 px-4 pt-4 pb-3 bg-background/85 backdrop-blur md:hidden border-b border-border/60">
+    <>
+      <header className="sticky top-0 z-30 -mx-4 -mt-6 mb-4 px-4 pt-4 pb-3 bg-background/85 backdrop-blur md:hidden border-b border-border/60">
       <div className="flex items-center gap-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/icons/icon-mark.png"
-          alt="iVault"
-          className="h-9 w-9 rounded-xl border border-border/60 shadow-soft object-cover"
-        />
+        <button
+          type="button"
+          onClick={() => setNavOpen(true)}
+          aria-label="Apri menu"
+          className="flex h-9 w-9 items-center justify-center rounded-xl text-foreground hover:bg-secondary shrink-0 -ml-1"
+        >
+          <Menu className="h-6 w-6" />
+        </button>
         <div className="flex-1 leading-tight min-w-0">
           <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
             iVault
@@ -61,6 +102,8 @@ export function Topbar() {
           <LogOut className="h-4 w-4" />
         </button>
       </div>
-    </header>
+      </header>
+      <MobileDrawer open={navOpen} onClose={() => setNavOpen(false)} />
+    </>
   );
 }
