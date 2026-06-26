@@ -12,6 +12,7 @@ import {
   X,
   Trash2,
   Pencil,
+  SlidersHorizontal,
   AlertTriangle,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -543,6 +544,69 @@ function TransactionsPageInner() {
     }
   };
 
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const resetFilters = () => {
+    setSearch("");
+    setKindFilter("all");
+    setCategoryParentFilter("all");
+    setCategoryChildFilter("all");
+    setVendorFilter("all");
+    setYearFilter("all");
+    setMonthFilter("all");
+    setStatusFilter("all");
+  };
+  // Chip dei filtri attivi (mobile): etichetta + azzera quel singolo filtro.
+  const activeChips: { key: string; label: string; clear: () => void }[] = [];
+  if (kindFilter !== "all")
+    activeChips.push({
+      key: "kind",
+      label: kindFilter === "income" ? "Entrate" : "Uscite",
+      clear: () => setKindFilter("all"),
+    });
+  if (categoryParentFilter !== "all")
+    activeChips.push({
+      key: "catp",
+      label:
+        store.categories.find((c) => c.id === categoryParentFilter)?.name ??
+        "Categoria",
+      clear: () => setCategoryParentFilter("all"),
+    });
+  if (categoryChildFilter !== "all")
+    activeChips.push({
+      key: "catc",
+      label:
+        store.categories.find((c) => c.id === categoryChildFilter)?.name ??
+        "Sotto-cat.",
+      clear: () => setCategoryChildFilter("all"),
+    });
+  if (vendorFilter !== "all")
+    activeChips.push({
+      key: "ven",
+      label:
+        store.vendors.find((v) => v.id === vendorFilter)?.name ?? "Fornitore",
+      clear: () => setVendorFilter("all"),
+    });
+  if (yearFilter !== "all")
+    activeChips.push({
+      key: "year",
+      label: yearFilter,
+      clear: () => setYearFilter("all"),
+    });
+  if (monthFilter !== "all") {
+    const [my, mm] = monthFilter.split("-");
+    activeChips.push({
+      key: "month",
+      label: `${MONTHS_IT[Number(mm) - 1]} ${my}`,
+      clear: () => setMonthFilter("all"),
+    });
+  }
+  if (statusFilter !== "all")
+    activeChips.push({
+      key: "status",
+      label: statusFilter === "checked" ? "Verificati" : "Da verificare",
+      clear: () => setStatusFilter("all"),
+    });
+
   return (
     <div>
       <PageHeader
@@ -635,9 +699,62 @@ function TransactionsPageInner() {
 
       <Card className="mb-4">
         <CardContent className="p-4 md:p-5">
+          {/* MOBILE: ricerca sempre visibile + bottone Filtri + chip attivi */}
+          <div className="md:hidden mb-1">
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Cerca movimenti…"
+                  className="pl-9"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setFiltersOpen((o) => !o)}
+                aria-expanded={filtersOpen}
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-input bg-card px-3 text-sm font-medium hover:bg-secondary transition-colors"
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                Filtri
+                {activeChips.length > 0 ? (
+                  <span className="ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-semibold text-primary-foreground">
+                    {activeChips.length}
+                  </span>
+                ) : null}
+              </button>
+            </div>
+            {activeChips.length > 0 ? (
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {activeChips.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    onClick={chip.clear}
+                    className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary/60 px-2.5 py-1 text-xs font-medium hover:bg-secondary transition-colors"
+                  >
+                    {chip.label}
+                    <X className="h-3 w-3 text-muted-foreground" />
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                >
+                  Azzera
+                </button>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Filtri completi: desktop sempre visibili, mobile solo se aperto */}
+          <div className={filtersOpen ? "block" : "hidden md:block"}>
           {/* RIGA 1 — Search + tipo + checkbox verificati */}
           <div className="grid gap-3 md:grid-cols-12">
-            <div className="relative md:col-span-6">
+            <div className="relative hidden md:block md:col-span-6">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 value={search}
@@ -819,6 +936,7 @@ function TransactionsPageInner() {
                 </SelectContent>
               </Select>
             </div>
+          </div>
           </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
