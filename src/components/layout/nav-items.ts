@@ -7,6 +7,7 @@ import {
   Store,
   Wallet,
   Upload,
+  Settings,
   type LucideIcon,
 } from "lucide-react";
 
@@ -26,4 +27,5 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/categories", label: "Categorie", icon: FolderKanban, short: "Cat." },
   { href: "/vendors", label: "Fornitori", icon: Store, short: "Forn." },
   { href: "/import", label: "Importa", icon: Upload, short: "Imp." },
+  { href: "/settings", label: "Impostazioni", icon: Settings, short: "Impost." },
 ];
