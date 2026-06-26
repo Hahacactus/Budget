@@ -76,12 +76,11 @@ export function CategoryForm({
   // - Se sto modificando una categoria esistente che ha già un colore → quello.
   // - Sennò se sto creando una sotto-cat (presetParent) → colore del padre.
   // - Sennò → primo colore della palette NON ancora usato (evita il "tutto blu").
+  // Colori già usati dal kind CORRENTE (reattivo al toggle Uscita/Entrata), così
+  // il default resta "un colore mai usato" anche cambiando tipo.
   const usedColorsByKind = React.useMemo(
-    () =>
-      allCategories
-        .filter((c) => c.kind === initialKind)
-        .map((c) => c.color),
-    [allCategories, initialKind]
+    () => allCategories.filter((c) => c.kind === kind).map((c) => c.color),
+    [allCategories, kind]
   );
   const defaultColor =
     initial?.color ??
@@ -108,11 +107,25 @@ export function CategoryForm({
   // Quando l'utente seleziona/cambia padre E non ha ancora toccato il colore
   // a mano, eredita automaticamente il colore del nuovo padre. La pulsantiera
   // resta editabile, ma il default cambia in modo coerente.
+  // Default colore per le NUOVE categorie (mai in modifica): col padre eredita
+  // il suo colore, senza padre pesca il primo colore palette non usato dal kind
+  // corrente. Reattivo a padre/tipo finché l'utente non sceglie a mano.
   React.useEffect(() => {
-    if (colorTouched) return;
+    if (initial || colorTouched) return;
     const inherited = parentColorOf(parentId);
-    if (inherited && inherited !== color) setColor(inherited);
-  }, [parentId, parentColorOf, colorTouched, color]);
+    const next =
+      inherited ?? nextAvailableColor(usedColorsByKind, allCategories.length);
+    if (next && next !== color) setColor(next);
+  }, [
+    initial,
+    parentId,
+    kind,
+    parentColorOf,
+    colorTouched,
+    color,
+    usedColorsByKind,
+    allCategories.length,
+  ]);
 
   // Lista padri candidati: stesso kind, NO se stessi (no auto-padre), NO
   // categorie che sono già figli di qualcuno (max 1 livello).

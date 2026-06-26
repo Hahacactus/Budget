@@ -62,6 +62,18 @@ export default function VendorsPage() {
       return next;
     });
 
+  // ESC esce dalla selezione (se non c'è un dialog aperto da chiudere).
+  React.useEffect(() => {
+    if (selected.size === 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (document.querySelector('[data-state="open"][role="dialog"]')) return;
+      setSelected(new Set());
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selected.size]);
+
   const systemVendorId = getSystemVendorId(store.vendors);
   const txCountByVendor = React.useMemo(() => {
     const map = new Map<string, number>();

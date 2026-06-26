@@ -63,6 +63,18 @@ export default function CategoriesPage() {
     setSelectedIds(new Set());
     setSelectionMode(false);
   };
+  // ESC esce dalla selezione (se non c'è un dialog aperto da chiudere).
+  React.useEffect(() => {
+    if (!selectionMode && selectedIds.size === 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (document.querySelector('[data-state="open"][role="dialog"]')) return;
+      setSelectedIds(new Set());
+      setSelectionMode(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectionMode, selectedIds.size]);
   const handleBulkDelete = async () => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;

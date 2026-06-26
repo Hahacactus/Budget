@@ -52,6 +52,8 @@ export interface ReportsState {
   budgetKey: string;
   /** Tipo mostrato nella scheda "Budget vs Reale" (uscite o entrate). */
   budgetKind: TransactionKind;
+  /** Tipo mostrato nelle card "Top fornitori" (uscite o entrate). */
+  topVendorsKind: TransactionKind;
 }
 
 export interface BudgetPageState {
@@ -113,6 +115,7 @@ function makeReportsDefault(today: Date): ReportsState {
     budgetPeriod: "monthly",
     budgetKey: monthKey(today),
     budgetKind: "expense",
+    topVendorsKind: "expense",
   };
 }
 

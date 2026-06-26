@@ -81,6 +81,7 @@ export default function ReportsPage() {
   const budgetPeriod = reportsUI.budgetPeriod;
   const budgetKey = reportsUI.budgetKey;
   const budgetKind = reportsUI.budgetKind;
+  const topVendorsKind = reportsUI.topVendorsKind;
   const setYear = React.useCallback(
     (v: number) => setReportsUI((s) => ({ ...s, year: v })),
     [setReportsUI]
@@ -124,6 +125,10 @@ export default function ReportsPage() {
   );
   const setBudgetKind = React.useCallback(
     (v: TransactionKind) => setReportsUI((s) => ({ ...s, budgetKind: v })),
+    [setReportsUI]
+  );
+  const setTopVendorsKind = React.useCallback(
+    (v: TransactionKind) => setReportsUI((s) => ({ ...s, topVendorsKind: v })),
     [setReportsUI]
   );
 
@@ -198,7 +203,7 @@ export default function ReportsPage() {
     store.vendors,
     "monthly",
     month,
-    "expense",
+    topVendorsKind,
     selectedAccountId
   );
 
@@ -249,7 +254,7 @@ export default function ReportsPage() {
     store.vendors,
     "yearly",
     yearKey,
-    "expense",
+    topVendorsKind,
     selectedAccountId
   );
 
@@ -639,10 +644,21 @@ export default function ReportsPage() {
 
           <Card className="mt-4">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <StoreIcon className="h-4 w-4" />
-                Top fornitori del mese
-              </CardTitle>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <CardTitle className="flex items-center gap-2">
+                  <StoreIcon className="h-4 w-4" />
+                  Top fornitori del mese
+                </CardTitle>
+                <Tabs
+                  value={topVendorsKind}
+                  onValueChange={(v) => setTopVendorsKind(v as TransactionKind)}
+                >
+                  <TabsList>
+                    <TabsTrigger value="expense">Uscite</TabsTrigger>
+                    <TabsTrigger value="income">Entrate</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </div>
             </CardHeader>
             <CardContent>
               <TopVendorsExpandable
@@ -650,7 +666,8 @@ export default function ReportsPage() {
                 period="monthly"
                 periodKey={month}
                 accountId={selectedAccountId}
-                emptyText="Nessun fornitore con spese in questo mese."
+                kind={topVendorsKind}
+                emptyText={`Nessun fornitore con ${topVendorsKind === "income" ? "entrate" : "spese"} in questo mese.`}
               />
             </CardContent>
           </Card>
@@ -807,10 +824,21 @@ export default function ReportsPage() {
           {/* Top fornitori annuale */}
           <Card className="mt-4">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <StoreIcon className="h-4 w-4" />
-                Top fornitori — {year}
-              </CardTitle>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <CardTitle className="flex items-center gap-2">
+                  <StoreIcon className="h-4 w-4" />
+                  Top fornitori — {year}
+                </CardTitle>
+                <Tabs
+                  value={topVendorsKind}
+                  onValueChange={(v) => setTopVendorsKind(v as TransactionKind)}
+                >
+                  <TabsList>
+                    <TabsTrigger value="expense">Uscite</TabsTrigger>
+                    <TabsTrigger value="income">Entrate</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </div>
             </CardHeader>
             <CardContent>
               <TopVendorsExpandable
@@ -818,7 +846,8 @@ export default function ReportsPage() {
                 period="yearly"
                 periodKey={yearKey}
                 accountId={selectedAccountId}
-                emptyText="Nessun fornitore con spese in questo anno."
+                kind={topVendorsKind}
+                emptyText={`Nessun fornitore con ${topVendorsKind === "income" ? "entrate" : "spese"} in questo anno.`}
               />
             </CardContent>
           </Card>

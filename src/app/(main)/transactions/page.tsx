@@ -153,6 +153,20 @@ function TransactionsPageInner() {
     setSelectionMode(false);
   };
 
+  // ESC esce dalla selezione. Attivo solo quando c'è una selezione e non c'è un
+  // dialog aperto (in tal caso ESC deve chiudere quello, non svuotare la lista).
+  React.useEffect(() => {
+    if (!selectionMode && selectedIds.size === 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (document.querySelector('[data-state="open"][role="dialog"]')) return;
+      setSelectedIds(new Set());
+      setSelectionMode(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selectionMode, selectedIds.size]);
+
   React.useEffect(() => {
     if (params.get("new") === "1") setOpen(true);
   }, [params]);

@@ -7,7 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { formatMoney, formatDate } from "@/lib/utils";
 import { useStore } from "@/lib/store";
 import { txInPeriod, getVendorBreakdownByPeriod } from "@/lib/analytics";
-import type { BudgetPeriod } from "@/lib/types";
+import type { BudgetPeriod, TransactionKind } from "@/lib/types";
 
 // =============================================================================
 // TopVendorsExpandable — lista fornitori con drill-down al click che mostra
@@ -19,12 +19,14 @@ export function TopVendorsExpandable({
   period,
   periodKey,
   accountId,
+  kind,
   emptyText,
 }: {
   vendors: ReturnType<typeof getVendorBreakdownByPeriod>;
   period: BudgetPeriod;
   periodKey: string;
   accountId: string | null;
+  kind: TransactionKind;
   emptyText: string;
 }) {
   const store = useStore();
@@ -54,7 +56,7 @@ export function TopVendorsExpandable({
           .filter(
             (t) =>
               t.vendorId === v.vendorId &&
-              t.kind === "expense" &&
+              t.kind === kind &&
               txInPeriod(t.date, period, periodKey) &&
               (!accountId || t.accountId === accountId)
           )
@@ -156,7 +158,9 @@ export function TopVendorsExpandable({
                         <span className="flex-1 truncate text-muted-foreground">
                           {t.notes ?? ""}
                         </span>
-                        <span className="font-numeric font-medium shrink-0 text-expense">
+                        <span
+                          className={`font-numeric font-medium shrink-0 ${kind === "income" ? "text-income" : "text-expense"}`}
+                        >
                           {formatMoney(t.amount)}
                         </span>
                       </div>
