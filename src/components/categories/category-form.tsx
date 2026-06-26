@@ -15,6 +15,8 @@ import {
 import type { Category, TransactionKind } from "@/lib/types";
 import { CATEGORY_PALETTE, pickColor } from "@/components/charts/colors";
 import { nextAvailableColor } from "@/lib/color-picker";
+import { IconPicker } from "@/components/ui/icon-picker";
+import { EntityIcon } from "@/components/ui/entity-icon";
 import {
   SearchPicker,
   type SearchPickerItemBase,
@@ -45,6 +47,7 @@ export function CategoryForm({
     name: string;
     kind: TransactionKind;
     color?: string;
+    icon?: string | null;
     parentId: string | null;
   }) => Promise<void>;
   /** Crea al volo una nuova categoria (usata dal bottone + accanto al Select
@@ -87,6 +90,7 @@ export function CategoryForm({
     parentColorOf(initialParentId) ??
     nextAvailableColor(usedColorsByKind, allCategories.length);
   const [color, setColor] = React.useState<string>(defaultColor);
+  const [icon, setIcon] = React.useState<string | null>(initial?.icon ?? null);
   // Tracciamo se l'utente ha esplicitamente toccato il colore: in tal caso
   // NON lo sovrascriviamo quando cambia il padre. Senza questa flag,
   // cambiando padre dopo aver scelto un colore custom, il colore tornerebbe
@@ -148,6 +152,7 @@ export function CategoryForm({
     name: string;
     kind: TransactionKind;
     color?: string;
+    icon?: string | null;
     parentId: string | null;
     /** Categorie esistenti che combaciano col nome (case-insensitive). */
     matches: Category[];
@@ -180,6 +185,7 @@ export function CategoryForm({
         name: name.trim(),
         kind,
         color,
+        icon,
         parentId: effectiveParentId,
         matches: duplicates,
       });
@@ -189,6 +195,7 @@ export function CategoryForm({
       name: name.trim(),
       kind,
       color,
+      icon,
       parentId: effectiveParentId,
     });
   };
@@ -197,6 +204,7 @@ export function CategoryForm({
     name: string;
     kind: TransactionKind;
     color?: string;
+    icon?: string | null;
     parentId: string | null;
   }) => {
     setSubmitting(true);
@@ -341,6 +349,21 @@ export function CategoryForm({
           ) : null}
         </div>
       </div>
+
+      <div className="space-y-1.5">
+        <Label>Icona</Label>
+        <div className="flex items-start gap-3">
+          <EntityIcon
+            id={initial?.id ?? "preview"}
+            name={name || "?"}
+            icon={icon}
+            color={color}
+            kind={kind}
+            size="lg"
+          />
+          <IconPicker value={icon} onChange={setIcon} />
+        </div>
+      </div>
       {pendingDup ? (
         <div className="rounded-xl border border-warn/40 bg-warn-soft px-3 py-3 space-y-2">
           <div className="flex items-start gap-2">
@@ -387,6 +410,7 @@ export function CategoryForm({
                   name: v.name,
                   kind: v.kind,
                   color: v.color,
+                  icon: v.icon,
                   parentId: v.parentId,
                 });
               }}

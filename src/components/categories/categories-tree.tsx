@@ -5,8 +5,6 @@ import {
   Plus,
   Trash2,
   Pencil,
-  ArrowDownRight,
-  ArrowUpRight,
   FolderKanban,
   CornerDownRight,
   ChevronDown,
@@ -17,7 +15,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import type { Category } from "@/lib/types";
-import { pickColor } from "@/components/charts/colors";
+import { EntityIcon } from "@/components/ui/entity-icon";
 
 // -----------------------------------------------------------------------------
 // Albero categorie: padre top-level + figlie indented sotto.
@@ -254,22 +252,14 @@ function CategoryRow({
       {isChild ? (
         <CornerDownRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 -ml-6" />
       ) : null}
-      <div
-        className={`flex items-center justify-center rounded-xl text-white ${isChild ? "h-8 w-8" : "h-10 w-10"}`}
-        style={{ background: c.color ?? pickColor(c.name) }}
-      >
-        {c.kind === "income" ? (
-          <ArrowUpRight
-            className={isChild ? "h-3.5 w-3.5" : "h-4 w-4"}
-            strokeWidth={2.5}
-          />
-        ) : (
-          <ArrowDownRight
-            className={isChild ? "h-3.5 w-3.5" : "h-4 w-4"}
-            strokeWidth={2.5}
-          />
-        )}
-      </div>
+      <EntityIcon
+        id={c.id}
+        name={c.name}
+        icon={c.icon}
+        color={c.color}
+        kind={c.kind}
+        size={isChild ? "md" : "lg"}
+      />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
           <p className="truncate text-sm font-medium">{c.name}</p>

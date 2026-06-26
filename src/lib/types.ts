@@ -24,6 +24,8 @@ export interface Vendor {
   id: string;
   name: string;
   color?: string | null;
+  /** Chiave icona Lucide (vedi src/lib/icons.ts). null = nessuna icona. */
+  icon?: string | null;
   notes?: string | null;
   /** True per il fornitore di sistema "Sconosciuto" (non eliminabile / non
    *  rinominabile). Tutti i movimenti senza fornitore esplicito vengono

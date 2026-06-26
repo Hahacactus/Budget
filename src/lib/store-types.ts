@@ -26,6 +26,7 @@ export interface StoreContextValue extends AppState {
     name: string;
     kind: TransactionKind;
     color?: string;
+    icon?: string | null;
     parentId?: string | null;
   }) => Promise<Category>;
   updateCategory: (c: Category) => Promise<void>;
@@ -44,6 +45,7 @@ export interface StoreContextValue extends AppState {
   addVendor: (input: {
     name: string;
     color?: string;
+    icon?: string | null;
     notes?: string;
   }) => Promise<Vendor>;
   updateVendor: (v: Vendor) => Promise<void>;

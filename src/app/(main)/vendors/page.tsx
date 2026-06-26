@@ -33,7 +33,7 @@ import { Badge } from "@/components/ui/badge";
 import { useStore } from "@/lib/store";
 import { useToast } from "@/components/ui/toaster";
 import type { Vendor } from "@/lib/types";
-import { pickColor } from "@/components/charts/colors";
+import { EntityIcon } from "@/components/ui/entity-icon";
 import { VendorForm } from "@/components/vendors/vendor-form";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 import { getSystemVendorId } from "@/lib/seed";
@@ -368,12 +368,13 @@ export default function VendorsPage() {
                   ) : (
                     <div className="w-4 shrink-0" />
                   )}
-                  <div
-                    className="flex h-10 w-10 items-center justify-center rounded-xl text-white shrink-0"
-                    style={{ background: v.color ?? pickColor(v.name) }}
-                  >
-                    <StoreIcon className="h-4 w-4" strokeWidth={2.5} />
-                  </div>
+                  <EntityIcon
+                    id={v.id}
+                    name={v.name}
+                    icon={v.icon}
+                    color={v.color}
+                    size="lg"
+                  />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="truncate text-sm font-medium">{v.name}</p>
@@ -565,6 +566,7 @@ export default function VendorsPage() {
                     ...editing,
                     name: editing.isSystem ? editing.name : vals.name,
                     color: vals.color,
+                    icon: vals.icon ?? null,
                     notes: vals.notes,
                   });
                   toast.success("Fornitore aggiornato");

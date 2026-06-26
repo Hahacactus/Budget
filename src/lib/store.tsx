@@ -150,7 +150,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       kind: input.kind,
       parentId: input.parentId ?? null,
       color: input.color ?? null,
-      icon: null,
+      icon: input.icon ?? null,
       createdAt: new Date().toISOString(),
     };
     await repo.upsertCategory(c);
@@ -300,6 +300,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       id: uuid(),
       name: trimmed,
       color: input.color ?? null,
+      icon: input.icon ?? null,
       notes: input.notes ?? null,
       isSystem: false,
       createdAt: new Date().toISOString(),

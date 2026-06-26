@@ -10,6 +10,8 @@ import type { Vendor } from "@/lib/types";
 import { CATEGORY_PALETTE } from "@/components/charts/colors";
 import { cn } from "@/lib/utils";
 import { nextAvailableColor } from "@/lib/color-picker";
+import { IconPicker } from "@/components/ui/icon-picker";
+import { EntityIcon } from "@/components/ui/entity-icon";
 
 export function VendorForm({
   initial,
@@ -22,6 +24,7 @@ export function VendorForm({
   onSubmit: (values: {
     name: string;
     color?: string;
+    icon?: string | null;
     notes?: string;
   }) => Promise<void>;
   onCancel: () => void;
@@ -36,6 +39,7 @@ export function VendorForm({
   const [color, setColor] = React.useState<string>(
     initial?.color ?? nextAvailableColor(usedColors, allVendors.length)
   );
+  const [icon, setIcon] = React.useState<string | null>(initial?.icon ?? null);
   const [notes, setNotes] = React.useState<string>(initial?.notes ?? "");
   const [submitting, setSubmitting] = React.useState(false);
   const isSystem = !!initial?.isSystem;
@@ -53,12 +57,13 @@ export function VendorForm({
   };
   const [pendingDup, setPendingDup] = React.useState<{
     matches: Vendor[];
-    values: { name: string; color?: string; notes?: string };
+    values: { name: string; color?: string; icon?: string | null; notes?: string };
   } | null>(null);
 
   const actuallySave = async (values: {
     name: string;
     color?: string;
+    icon?: string | null;
     notes?: string;
   }) => {
     setSubmitting(true);
@@ -75,6 +80,7 @@ export function VendorForm({
     const values = {
       name: name.trim(),
       color,
+      icon,
       notes: notes.trim() || undefined,
     };
     // Su modifica del proprio fornitore (rinomina): se il nuovo nome combacia
@@ -126,6 +132,20 @@ export function VendorForm({
               aria-label={`Colore ${c}`}
             />
           ))}
+        </div>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label>Icona</Label>
+        <div className="flex items-start gap-3">
+          <EntityIcon
+            id={initial?.id ?? "preview"}
+            name={name || "?"}
+            icon={icon}
+            color={color}
+            size="lg"
+          />
+          <IconPicker value={icon} onChange={setIcon} />
         </div>
       </div>
 
