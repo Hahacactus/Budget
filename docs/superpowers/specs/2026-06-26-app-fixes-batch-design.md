@@ -85,13 +85,14 @@ rimovibili** sotto la ricerca. La **lista movimenti è sempre visibile**. Deskto
 - **A — Quick wins** (#1 ESC, #3 top-fornitori toggle, #4 colore reattivo) — ✅ FATTO+DEPLOY (`83a3370`)
 - **B — Menu mobile drawer** (#7) — ✅ FATTO+DEPLOY (`a4d0e8d`)
 - **E — Impostazioni** (#5) — ✅ FATTO+DEPLOY (`87ebac7`)
-- **C — Sistema icone** (#6): migrazione DB `vendors.icon` + verifica `categories.icon`
-  persistita nel mapper + registry `src/lib/icons.ts` + IconPicker + EntityIcon +
-  wiring in `category-form`/`vendor-form` e liste — ⏳ DA FARE (il più grande)
-- **D — Bulk-edit** categorie/fornitori (#2): dialog bulk (colore, icona; categorie
-  anche tipo + sposta-padre) nelle barre selezione di categories/vendors — ⏳ DA FARE (dopo C)
+- **C — Sistema icone** (#6) — ✅ FATTO+DEPLOY (`4a32676`). Migrazione `vendors.icon`
+  applicata live (`add_vendor_icon`) + `supabase_icons.sql`. registry/EntityIcon/
+  IconPicker + wiring form e liste.
+- **D — Bulk-edit** categorie/fornitori (#2) — ✅ FATTO+DEPLOY (`13a8b8d`).
+  EntityBulkEditDialog (colore, icona; categorie anche tipo + sposta-padre).
 - **F — Movimenti mobile** (#8): lista visibile + barra ricerca + bottone Filtri
-  (pannello) + chip filtri attivi; desktop invariato — ⏳ DA FARE
+  (pannello/sheet) + chip filtri attivi; desktop invariato. RISCHIO ALTO (pagina
+  più usata, file ~1150 righe) → fare con sessione fresca/attenzione — ⏳ DA FARE (ultimo)
 
 ## Validazione
 Per fase: `node_modules/.bin/tsc --noEmit -p .` + `npm run build`; review
