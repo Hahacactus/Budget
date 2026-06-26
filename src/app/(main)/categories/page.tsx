@@ -5,6 +5,7 @@ import {
   Plus,
   Upload,
   Trash2,
+  Pencil,
   ArrowDownRight,
   ArrowUpRight,
   FileSpreadsheet,
@@ -38,6 +39,10 @@ import {
 } from "@/lib/schema-fix";
 import { CategoriesTree } from "@/components/categories/categories-tree";
 import { CategoryForm } from "@/components/categories/category-form";
+import {
+  EntityBulkEditDialog,
+  type BulkEntityChanges,
+} from "@/components/categories/entity-bulk-edit-dialog";
 
 export default function CategoriesPage() {
   const store = useStore();
@@ -95,6 +100,45 @@ export default function CategoriesPage() {
     }
     clearSelection();
     toast.success(`${okCount} categorie eliminate`);
+  };
+
+  const [bulkEditOpen, setBulkEditOpen] = React.useState(false);
+  const handleBulkEdit = async (changes: BulkEntityChanges) => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) return;
+    const byId = new Map(store.categories.map((c) => [c.id, c]));
+    const hasChildren = (id: string) =>
+      store.categories.some((c) => c.parentId === id);
+    try {
+      for (const id of ids) {
+        const cat = byId.get(id);
+        if (!cat) continue;
+        const next = { ...cat };
+        if (changes.color !== undefined) next.color = changes.color;
+        if (changes.icon !== undefined) next.icon = changes.icon;
+        if (changes.kind !== undefined) {
+          next.kind = changes.kind;
+          // se cambia il tipo e il padre è di tipo diverso, lo stacco
+          if (next.parentId) {
+            const p = byId.get(next.parentId);
+            if (p && p.kind !== next.kind) next.parentId = null;
+          }
+        }
+        // non spostare categorie che sono già padri (max 1 livello)
+        if (changes.parentId !== undefined && !hasChildren(id)) {
+          next.parentId = changes.parentId;
+        }
+        await store.updateCategory(next);
+      }
+      clearSelection();
+      setBulkEditOpen(false);
+      toast.success(`${ids.length} categorie aggiornate`);
+    } catch (e) {
+      toast.error(
+        "Modifica in blocco non riuscita",
+        String((e as Error)?.message ?? e)
+      );
+    }
   };
 
   const onPickFile = async (file: File) => {
@@ -227,6 +271,15 @@ export default function CategoriesPage() {
               <Button
                 variant="outline"
                 size="sm"
+                onClick={() => setBulkEditOpen(true)}
+                disabled={selectedIds.size === 0}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Modifica
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
                 className="text-expense border-expense/40 hover:bg-expense-soft"
                 onClick={handleBulkDelete}
                 disabled={selectedIds.size === 0}
@@ -238,6 +291,15 @@ export default function CategoriesPage() {
           </CardContent>
         </Card>
       ) : null}
+
+      <EntityBulkEditDialog
+        open={bulkEditOpen}
+        onOpenChange={setBulkEditOpen}
+        count={selectedIds.size}
+        mode="category"
+        categories={store.categories}
+        onApply={handleBulkEdit}
+      />
 
       <Tabs defaultValue="all">
         <TabsList>

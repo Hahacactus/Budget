@@ -35,6 +35,10 @@ import { useToast } from "@/components/ui/toaster";
 import type { Vendor } from "@/lib/types";
 import { EntityIcon } from "@/components/ui/entity-icon";
 import { VendorForm } from "@/components/vendors/vendor-form";
+import {
+  EntityBulkEditDialog,
+  type BulkEntityChanges,
+} from "@/components/categories/entity-bulk-edit-dialog";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 import { getSystemVendorId } from "@/lib/seed";
 import { parseVendorsFile, type VendorImportRow } from "@/lib/import";
@@ -73,6 +77,31 @@ export default function VendorsPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [selected.size]);
+
+  const [bulkEditOpen, setBulkEditOpen] = React.useState(false);
+  const handleBulkEdit = async (changes: BulkEntityChanges) => {
+    const ids = Array.from(selected);
+    if (ids.length === 0) return;
+    const byId = new Map(store.vendors.map((v) => [v.id, v]));
+    try {
+      for (const id of ids) {
+        const ven = byId.get(id);
+        if (!ven) continue;
+        const next = { ...ven };
+        if (changes.color !== undefined) next.color = changes.color;
+        if (changes.icon !== undefined) next.icon = changes.icon;
+        await store.updateVendor(next);
+      }
+      setSelected(new Set());
+      setBulkEditOpen(false);
+      toast.success(`${ids.length} fornitori aggiornati`);
+    } catch (e) {
+      toast.error(
+        "Modifica in blocco non riuscita",
+        String((e as Error)?.message ?? e)
+      );
+    }
+  };
 
   const systemVendorId = getSystemVendorId(store.vendors);
   const txCountByVendor = React.useMemo(() => {
@@ -281,6 +310,14 @@ export default function VendorsPage() {
               <Button
                 variant="outline"
                 size="sm"
+                onClick={() => setBulkEditOpen(true)}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Modifica
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
                 className="text-expense border-expense/40 hover:bg-expense-soft"
                 onClick={handleBulkDelete}
               >
@@ -291,6 +328,14 @@ export default function VendorsPage() {
           </CardContent>
         </Card>
       ) : null}
+
+      <EntityBulkEditDialog
+        open={bulkEditOpen}
+        onOpenChange={setBulkEditOpen}
+        count={selected.size}
+        mode="vendor"
+        onApply={handleBulkEdit}
+      />
 
       {filtered.length === 0 ? (
         <Card>
