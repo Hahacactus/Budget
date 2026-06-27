@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { cn, formatMoney } from "@/lib/utils";
-import { type LucideIcon } from "lucide-react";
+import { ChevronRight, type LucideIcon } from "lucide-react";
 
 interface StatCardProps {
   label: string;
@@ -8,6 +9,9 @@ interface StatCardProps {
   tone?: "default" | "income" | "expense" | "neutral";
   icon?: LucideIcon;
   trend?: { delta: number; suffix?: string };
+  /** Se presente, la card diventa un link cliccabile (es. al report giusto)
+   *  con affordance "Vedi report →". */
+  href?: string;
 }
 
 const TONE_BG: Record<NonNullable<StatCardProps["tone"]>, string> = {
@@ -38,14 +42,16 @@ export function StatCard({
   tone = "default",
   icon: Icon,
   trend,
+  href,
 }: StatCardProps) {
-  return (
-    <div
-      className={cn(
-        "rounded-2xl border border-border/60 p-5 shadow-soft transition-[transform,box-shadow] duration-200 ease-spring-soft hover:-translate-y-0.5 hover:shadow-soft-lg",
-        TONE_BG[tone]
-      )}
-    >
+  const className = cn(
+    "block rounded-2xl border border-border/60 p-5 shadow-soft transition-[transform,box-shadow,border-color] duration-200 ease-spring-soft hover:-translate-y-0.5 hover:shadow-soft-lg",
+    TONE_BG[tone],
+    href && "cursor-pointer hover:border-primary/50"
+  );
+
+  const inner = (
+    <>
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
@@ -92,6 +98,20 @@ export function StatCard({
           </span>
         </div>
       ) : null}
-    </div>
+      {href ? (
+        <div className="mt-3 flex items-center gap-1 text-xs font-medium text-primary">
+          Vedi report
+          <ChevronRight className="h-3.5 w-3.5" />
+        </div>
+      ) : null}
+    </>
+  );
+
+  return href ? (
+    <Link href={href} className={className} aria-label={`${label} — vedi report`}>
+      {inner}
+    </Link>
+  ) : (
+    <div className={className}>{inner}</div>
   );
 }

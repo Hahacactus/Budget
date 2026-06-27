@@ -82,6 +82,17 @@ export default function ReportsPage() {
   const budgetKey = reportsUI.budgetKey;
   const budgetKind = reportsUI.budgetKind;
   const topVendorsKind = reportsUI.topVendorsKind;
+
+  // Deep-link dalla dashboard: ?tab=month|year|compare|budget seleziona la tab
+  // all'arrivo. Client-only (window.location) → niente Suspense necessario.
+  React.useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("tab");
+    if (t === "month" || t === "year" || t === "compare" || t === "budget") {
+      setReportsUI((s) => (s.tab === t ? s : { ...s, tab: t }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const setYear = React.useCallback(
     (v: number) => setReportsUI((s) => ({ ...s, year: v })),
     [setReportsUI]

@@ -273,6 +273,7 @@ export default function DashboardPage() {
           tone="income"
           icon={ArrowUpRight}
           trend={previousMonth.income ? { delta: incomeTrend } : undefined}
+          href="/reports?tab=month"
         />
         <StatCard
           label={`Uscite ${MONTHS_IT[Number(selectedMonth.split("-")[1]) - 1]}`}
@@ -280,6 +281,7 @@ export default function DashboardPage() {
           tone="expense"
           icon={ArrowDownRight}
           trend={previousMonth.expense ? { delta: expenseTrend } : undefined}
+          href="/reports?tab=month"
         />
         <StatCard
           label="Saldo netto del mese"
@@ -300,6 +302,7 @@ export default function DashboardPage() {
           tone="income"
           icon={ArrowUpRight}
           hint="Totale annuo"
+          href="/reports?tab=year"
         />
         <StatCard
           label={`Uscite ${selectedYear}`}
@@ -307,6 +310,7 @@ export default function DashboardPage() {
           tone="expense"
           icon={ArrowDownRight}
           hint="Totale annuo"
+          href="/reports?tab=year"
         />
         <StatCard
           label={`Saldo ${selectedYear}`}
