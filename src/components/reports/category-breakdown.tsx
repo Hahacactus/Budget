@@ -25,6 +25,7 @@ export function CategoryHierarchyList({
   periodKey,
   scopeAccountId,
   kind,
+  focusId,
 }: {
   data: CategoryHierarchyNode[];
   uncategorized: number;
@@ -41,11 +42,20 @@ export function CategoryHierarchyList({
   periodKey: string;
   scopeAccountId: string | null;
   kind: "income" | "expense";
+  /** Categoria (padre) da espandere automaticamente quando cambia — usata dal
+   *  report mobile per "saltare" alla categoria toccata sulla torta. */
+  focusId?: string | null;
 }) {
   // expanded contiene un set di "id" (parent.id, child.id, oppure
   // "${parent.id}::direct" per la riga "direttamente sul padre"). Usiamo
   // Set generico per evitare di doppiare lo stato.
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
+
+  // Apertura guidata dalla torta (mobile): quando l'utente tocca una fetta,
+  // espandiamo quella categoria padre nel dettaglio.
+  React.useEffect(() => {
+    if (focusId) setExpanded((prev) => new Set(prev).add(focusId));
+  }, [focusId]);
 
   const toggle = (id: string) =>
     setExpanded((prev) => {
