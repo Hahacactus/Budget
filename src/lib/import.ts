@@ -115,6 +115,22 @@ export function downloadCategoriesTemplate(): void {
   XLSX.writeFile(wb, "iVault_template_categorie.xlsx");
 }
 
+/** Genera un template Excel di import fornitori pronto da scaricare. Colonne
+ *  allineate a `parseVendorsFile` (Fornitore, Colore, Note). */
+export function downloadVendorsTemplate(): void {
+  const aoa = [
+    ["Fornitore", "Colore", "Note"],
+    ["Esselunga", "#ef4444", "Supermercato"],
+    ["Enel", "#3b82f6", "Bolletta luce"],
+    ["Datore di lavoro", "#22c55e", "Stipendio mensile"],
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws["!cols"] = [{ wch: 24 }, { wch: 12 }, { wch: 28 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Fornitori");
+  XLSX.writeFile(wb, "iVault_template_fornitori.xlsx");
+}
+
 /**
  * Parse an Excel/CSV file containing vendors.
  * Expected columns (case-insensitive, any order):

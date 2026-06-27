@@ -225,3 +225,68 @@ function prettyMonth(key: string): string {
 function setColumnWidths(sheet: XLSX.WorkSheet, widths: number[]) {
   sheet["!cols"] = widths.map((w) => ({ wch: w }));
 }
+
+/** Export focalizzato delle SOLE categorie (xlsx single-sheet). Intestazioni
+ *  allineate al formato import (Categoria/Tipo/Colore/Padre) così il file è
+ *  ri-importabile; la colonna Icona è informativa (l'import la ignora). */
+export function exportCategories(categories: Category[]): void {
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  const rows = categories
+    .slice()
+    .sort((a, b) => {
+      const ap = a.parentId ?? a.id;
+      const bp = b.parentId ?? b.id;
+      if (ap !== bp) return ap.localeCompare(bp);
+      return (a.parentId ? 1 : -1) - (b.parentId ? 1 : -1);
+    })
+    .map((c) => ({
+      Categoria: c.name,
+      Tipo: c.kind === "income" ? "Entrata" : "Uscita",
+      Colore: c.color ?? "",
+      Padre: c.parentId ? (byId.get(c.parentId)?.name ?? "") : "",
+      Icona: c.icon ?? "",
+    }));
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rows);
+  setColumnWidths(ws, [24, 10, 10, 24, 12]);
+  XLSX.utils.book_append_sheet(wb, ws, "Categorie");
+  XLSX.writeFile(
+    wb,
+    `iVault_categorie_${new Date().toISOString().slice(0, 10)}.xlsx`
+  );
+}
+
+/** Export focalizzato dei SOLI fornitori (xlsx single-sheet). Intestazioni
+ *  allineate al formato import (Fornitore/Colore/Note); Icona e Movimenti
+ *  informativi (l'import li ignora). */
+export function exportVendors(
+  vendors: Vendor[],
+  transactions: Transaction[] = []
+): void {
+  const count = new Map<string, number>();
+  for (const t of transactions) {
+    if (t.vendorId) count.set(t.vendorId, (count.get(t.vendorId) ?? 0) + 1);
+  }
+  const rows = vendors
+    .slice()
+    .sort((a, b) => {
+      if (a.isSystem && !b.isSystem) return 1;
+      if (!a.isSystem && b.isSystem) return -1;
+      return a.name.localeCompare(b.name);
+    })
+    .map((v) => ({
+      Fornitore: v.name,
+      Colore: v.color ?? "",
+      Note: v.notes ?? "",
+      Icona: v.icon ?? "",
+      Movimenti: count.get(v.id) ?? 0,
+    }));
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rows);
+  setColumnWidths(ws, [24, 10, 28, 12, 10]);
+  XLSX.utils.book_append_sheet(wb, ws, "Fornitori");
+  XLSX.writeFile(
+    wb,
+    `iVault_fornitori_${new Date().toISOString().slice(0, 10)}.xlsx`
+  );
+}
