@@ -36,6 +36,7 @@ import {
   type ImportRow,
 } from "@/lib/import";
 import { exportCategories } from "@/lib/export";
+import { useT } from "@/lib/i18n/locale-context";
 import type { Category } from "@/lib/types";
 import {
   applySchemaFix,
@@ -51,6 +52,9 @@ import {
 export default function CategoriesPage() {
   const store = useStore();
   const toast = useToast();
+  const t = useT();
+  const plural = (n: number, base: string) =>
+    t(n === 1 ? `${base}_one` : `${base}_other`);
 
   const [open, setOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Category | null>(null);
@@ -89,9 +93,7 @@ export default function CategoriesPage() {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
     if (
-      !window.confirm(
-        `Eliminare ${ids.length} categorie? I movimenti collegati resteranno senza categoria, le sotto-categorie diventeranno top-level. Operazione irreversibile.`
-      )
+      !window.confirm(t("categories.confirmBulkDelete", { n: ids.length }))
     )
       return;
     let okCount = 0;
@@ -104,7 +106,7 @@ export default function CategoriesPage() {
       }
     }
     clearSelection();
-    toast.success(`${okCount} categorie eliminate`);
+    toast.success(t("categories.deletedN", { n: okCount }));
   };
 
   const [bulkEditOpen, setBulkEditOpen] = React.useState(false);
@@ -137,10 +139,10 @@ export default function CategoriesPage() {
       }
       clearSelection();
       setBulkEditOpen(false);
-      toast.success(`${ids.length} categorie aggiornate`);
+      toast.success(t("categories.bulkUpdated", { n: ids.length }));
     } catch (e) {
       toast.error(
-        "Modifica in blocco non riuscita",
+        t("common.bulkEditFailed"),
         String((e as Error)?.message ?? e)
       );
     }
@@ -163,14 +165,14 @@ export default function CategoriesPage() {
       const rows = await parseCategoriesFile(file);
       if (rows.length === 0) {
         toast.error(
-          "File vuoto",
-          "Non sono state trovate righe valide. Controlla le intestazioni del file."
+          t("categories.emptyFile"),
+          t("categories.emptyFileDesc")
         );
         return;
       }
       setPreview(rows);
     } catch (e) {
-      toast.error("Importazione non riuscita", String(e));
+      toast.error(t("common.importFailed"), String(e));
     }
   };
 
@@ -178,9 +180,9 @@ export default function CategoriesPage() {
     if (!preview) return;
     const inserted = await store.importCategories(preview);
     toast.success(
-      `${inserted} categorie importate`,
+      t("categories.imported", { n: inserted }),
       preview.length - inserted > 0
-        ? `${preview.length - inserted} duplicati ignorati`
+        ? t("categories.duplicatesIgnored", { n: preview.length - inserted })
         : undefined
     );
     setPreview(null);
@@ -235,8 +237,8 @@ export default function CategoriesPage() {
   return (
     <div>
       <PageHeader
-        title="Tipologie e categorie"
-        description="Le categorie alimentano i menu di movimenti e budget. Organizzale in padri e sotto-categorie per analisi più dettagliate."
+        title={t("categories.title")}
+        description={t("categories.description")}
         actions={
           <>
             <input
@@ -259,37 +261,35 @@ export default function CategoriesPage() {
               title={selectionMode ? "Esci dalla selezione" : "Seleziona più categorie per eliminarle in blocco"}
             >
               <CheckSquare className="h-4 w-4" />
-              {selectionMode ? "Esci" : "Seleziona"}
+              {selectionMode ? t("common.exit") : t("common.select")}
             </Button>
             <Button
               variant="outline"
               onClick={() => downloadCategoriesTemplate()}
-              title="Scarica un file Excel di esempio già con le colonne giuste"
             >
               <Download className="h-4 w-4" />
-              Scarica template
+              {t("common.downloadTemplate")}
             </Button>
             <Button
               variant="outline"
               onClick={() => {
                 if (store.categories.length === 0) {
-                  toast.info("Nessuna categoria da esportare");
+                  toast.info(t("categories.nothingToExport"));
                   return;
                 }
                 exportCategories(store.categories);
               }}
-              title="Esporta le categorie in un file Excel"
             >
               <FileDown className="h-4 w-4" />
-              Esporta
+              {t("common.export")}
             </Button>
             <Button variant="outline" onClick={() => fileRef.current?.click()}>
               <Upload className="h-4 w-4" />
-              Importa Excel/CSV
+              {t("common.importExcel")}
             </Button>
             <Button onClick={() => openNew()}>
               <Plus className="h-4 w-4" />
-              Nuova categoria
+              {t("categories.new")}
             </Button>
           </>
         }
@@ -303,7 +303,7 @@ export default function CategoriesPage() {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cerca categoria..."
+                placeholder={t("categories.searchPlaceholder")}
                 className="pl-9"
               />
             </div>
@@ -318,7 +318,9 @@ export default function CategoriesPage() {
                     allSearchedSelected ? "h-4 w-4 text-primary" : "h-4 w-4"
                   }
                 />
-                {allSearchedSelected ? "Deseleziona tutte" : "Seleziona tutte"}
+                {allSearchedSelected
+                  ? t("common.deselectAll")
+                  : t("common.selectAll")}
               </button>
             ) : null}
           </div>
@@ -334,10 +336,10 @@ export default function CategoriesPage() {
               <CheckSquare className="h-4 w-4 text-primary" />
               <span className="font-medium">
                 {selectedIds.size}{" "}
-                {selectedIds.size === 1 ? "selezionata" : "selezionate"}
+                {plural(selectedIds.size, "categories.selected")}
               </span>
               <span className="text-xs text-muted-foreground">
-                · clicca su qualunque punto della riga per (de)selezionare
+                {t("categories.clickRowHint")}
               </span>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -359,12 +361,12 @@ export default function CategoriesPage() {
               >
                 <CheckSquare className="h-3.5 w-3.5" />
                 {selectedIds.size === store.categories.length
-                  ? "Deseleziona tutto"
-                  : "Seleziona tutto"}
+                  ? t("categories.deselectAllVisible")
+                  : t("categories.selectAllVisible")}
               </Button>
               <Button variant="ghost" size="sm" onClick={clearSelection}>
                 <X className="h-3.5 w-3.5" />
-                Esci
+                {t("common.exit")}
               </Button>
               <Button
                 variant="outline"
@@ -373,7 +375,7 @@ export default function CategoriesPage() {
                 disabled={selectedIds.size === 0}
               >
                 <Pencil className="h-3.5 w-3.5" />
-                Modifica
+                {t("common.edit")}
               </Button>
               <Button
                 variant="outline"
@@ -383,7 +385,7 @@ export default function CategoriesPage() {
                 disabled={selectedIds.size === 0}
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Elimina selezionate
+                {t("categories.deleteSelected")}
               </Button>
             </div>
           </CardContent>
@@ -401,9 +403,15 @@ export default function CategoriesPage() {
 
       <Tabs defaultValue="all">
         <TabsList>
-          <TabsTrigger value="all">Tutte ({store.categories.length})</TabsTrigger>
-          <TabsTrigger value="expense">Uscite ({expenseCats.length})</TabsTrigger>
-          <TabsTrigger value="income">Entrate ({incomeCats.length})</TabsTrigger>
+          <TabsTrigger value="all">
+            {t("common.all")} ({store.categories.length})
+          </TabsTrigger>
+          <TabsTrigger value="expense">
+            {t("common.expenses")} ({expenseCats.length})
+          </TabsTrigger>
+          <TabsTrigger value="income">
+            {t("common.incomes")} ({incomeCats.length})
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="all">
@@ -416,12 +424,10 @@ export default function CategoriesPage() {
             onAddChild={(parent) => openNew(parent)}
             onDelete={async (c) => {
               if (
-                window.confirm(
-                  `Eliminare la categoria "${c.name}"? Eventuali sotto-categorie verranno promosse a top-level e i movimenti collegati restano senza categoria.`
-                )
+                window.confirm(t("categories.confirmDelete", { name: c.name }))
               ) {
                 await store.deleteCategory(c.id);
-                toast.success("Categoria eliminata");
+                toast.success(t("categories.deletedOne"));
               }
             }}
           />
@@ -435,9 +441,9 @@ export default function CategoriesPage() {
             onEdit={openEditCategory}
             onAddChild={(parent) => openNew(parent)}
             onDelete={async (c) => {
-              if (window.confirm(`Eliminare "${c.name}"?`)) {
+              if (window.confirm(t("categories.confirmDeleteShort", { name: c.name }))) {
                 await store.deleteCategory(c.id);
-                toast.success("Categoria eliminata");
+                toast.success(t("categories.deletedOne"));
               }
             }}
           />
@@ -451,9 +457,9 @@ export default function CategoriesPage() {
             onEdit={openEditCategory}
             onAddChild={(parent) => openNew(parent)}
             onDelete={async (c) => {
-              if (window.confirm(`Eliminare "${c.name}"?`)) {
+              if (window.confirm(t("categories.confirmDeleteShort", { name: c.name }))) {
                 await store.deleteCategory(c.id);
-                toast.success("Categoria eliminata");
+                toast.success(t("categories.deletedOne"));
               }
             }}
           />
@@ -464,23 +470,27 @@ export default function CategoriesPage() {
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-base">
             <FileSpreadsheet className="h-4 w-4 text-primary" />
-            Formato file accettato
+            {t("categories.formatTitle")}
           </CardTitle>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground space-y-3">
-          <p>
-            Carica un file Excel (.xlsx) o CSV con queste colonne (qualsiasi
-            ordine, nomi case-insensitive). Scarica il template col bottone in
-            alto per partire da uno schema corretto.
-          </p>
+          <p>{t("categories.formatIntro")}</p>
           <div className="overflow-x-auto rounded-xl border border-border/60">
             <table className="w-full text-xs min-w-[520px]">
               <thead className="bg-secondary/60 text-[11px] uppercase tracking-wider">
                 <tr>
-                  <th className="px-3 py-2 text-left">Categoria *</th>
-                  <th className="px-3 py-2 text-left">Tipo *</th>
-                  <th className="px-3 py-2 text-left">Colore</th>
-                  <th className="px-3 py-2 text-left">Padre</th>
+                  <th className="px-3 py-2 text-left">
+                    {t("categories.colCategory")} *
+                  </th>
+                  <th className="px-3 py-2 text-left">
+                    {t("categories.colType")} *
+                  </th>
+                  <th className="px-3 py-2 text-left">
+                    {t("categories.colColor")}
+                  </th>
+                  <th className="px-3 py-2 text-left">
+                    {t("categories.colParent")}
+                  </th>
                 </tr>
               </thead>
               <tbody className="font-mono">
@@ -506,28 +516,10 @@ export default function CategoriesPage() {
             </table>
           </div>
           <ul className="list-disc list-inside space-y-0.5 text-xs">
-            <li>
-              <code className="font-mono">Categoria</code> (o{" "}
-              <code className="font-mono">Nome</code>) — obbligatorio: il nome
-            </li>
-            <li>
-              <code className="font-mono">Tipo</code> (o{" "}
-              <code className="font-mono">Tipologia</code>) — obbligatorio:{" "}
-              {`"Entrata"`} o {`"Uscita"`}
-            </li>
-            <li>
-              <code className="font-mono">Colore</code> — opzionale, hex (es.
-              <code className="font-mono"> #ef4444</code>). Se vuoto su una
-              sotto-categoria, eredita il colore del padre.
-            </li>
-            <li>
-              <code className="font-mono">Padre</code> (o{" "}
-              <code className="font-mono">Parent</code>,{" "}
-              <code className="font-mono">Categoria padre</code>) — opzionale:
-              nome della categoria padre per creare una sotto-categoria. Deve
-              esistere già OPPURE essere stato creato da un&apos;altra riga
-              dello stesso file (top-level → sotto-cat in due passate).
-            </li>
+            <li>{t("categories.bulletName")}</li>
+            <li>{t("categories.bulletType")}</li>
+            <li>{t("categories.bulletColor")}</li>
+            <li>{t("categories.bulletParent")}</li>
           </ul>
         </CardContent>
       </Card>
@@ -547,15 +539,12 @@ export default function CategoriesPage() {
           <DialogHeader>
             <DialogTitle>
               {editing
-                ? "Modifica categoria"
+                ? t("categories.editTitle")
                 : presetParent
-                  ? `Nuova sotto-categoria di ${presetParent.name}`
-                  : "Nuova categoria"}
+                  ? t("categories.newChildOf", { name: presetParent.name })
+                  : t("categories.new")}
             </DialogTitle>
-            <DialogDescription>
-              Le categorie compaiono nei menu di movimenti e budget. Una
-              sotto-categoria eredita il tipo (entrata/uscita) dal padre.
-            </DialogDescription>
+            <DialogDescription>{t("categories.dialogDesc")}</DialogDescription>
           </DialogHeader>
           <CategoryForm
             initial={editing ?? undefined}
@@ -571,13 +560,13 @@ export default function CategoriesPage() {
               try {
                 if (editing) {
                   await store.updateCategory({ ...editing, ...vals });
-                  toast.success("Categoria aggiornata");
+                  toast.success(t("categories.updated"));
                 } else {
                   await store.addCategory(vals);
                   toast.success(
                     vals.parentId
-                      ? "Sotto-categoria creata"
-                      : "Categoria creata"
+                      ? t("categories.childCreated")
+                      : t("categories.created")
                   );
                 }
                 setOpen(false);
@@ -606,7 +595,7 @@ export default function CategoriesPage() {
                     }
                   );
                 } else {
-                  toast.error("Salvataggio non riuscito", msg);
+                  toast.error(t("common.saveFailed"), msg);
                 }
                 // Lasciamo il dialog aperto così l'utente può ritentare dopo
                 // aver risolto.
@@ -625,10 +614,9 @@ export default function CategoriesPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Anteprima importazione</DialogTitle>
+            <DialogTitle>{t("categories.previewTitle")}</DialogTitle>
             <DialogDescription>
-              {preview?.length ?? 0} categorie pronte all&apos;importazione. I
-              duplicati (stesso nome e tipologia) saranno ignorati.
+              {t("categories.previewDesc", { n: preview?.length ?? 0 })}
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-[40vh] overflow-y-auto rounded-xl border border-border/60 divide-y divide-border/60">
@@ -646,7 +634,7 @@ export default function CategoriesPage() {
                   ) : (
                     <ArrowDownRight className="h-3 w-3" />
                   )}
-                  {r.kind === "income" ? "Entrata" : "Uscita"}
+                  {r.kind === "income" ? t("common.typeIncome") : t("common.typeExpense")}
                 </Badge>
                 <div className="flex-1 min-w-0">
                   <span className="truncate block">
@@ -669,7 +657,7 @@ export default function CategoriesPage() {
                     className="text-[10px] text-muted-foreground"
                     title="Eredita colore dal padre"
                   >
-                    eredita
+                    {t("categories.inherits")}
                   </span>
                 ) : null}
               </div>
@@ -677,9 +665,9 @@ export default function CategoriesPage() {
           </div>
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
             <Button variant="outline" onClick={() => setPreview(null)}>
-              Annulla
+              {t("common.cancel")}
             </Button>
-            <Button onClick={confirmImport}>Importa</Button>
+            <Button onClick={confirmImport}>{t("common.import")}</Button>
           </div>
         </DialogContent>
       </Dialog>

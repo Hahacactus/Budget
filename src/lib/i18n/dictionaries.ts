@@ -116,6 +116,76 @@ const it: Dict = {
   "dashboard.emptyTitle": "Nessun movimento ancora",
   "dashboard.emptyDesc":
     "Aggiungi il tuo primo movimento o scansiona uno scontrino per iniziare.",
+
+  // --- comune (tab/azioni) -------------------------------------------------
+  "common.all": "Tutte",
+  "common.expenses": "Uscite",
+  "common.incomes": "Entrate",
+  "common.importExcel": "Importa Excel/CSV",
+  "common.select": "Seleziona",
+  "common.exit": "Esci",
+  "common.bulkEditFailed": "Modifica in blocco non riuscita",
+  "common.importFailed": "Importazione non riuscita",
+  "common.saveFailed": "Salvataggio non riuscito",
+  "common.deleteFailed": "Eliminazione non riuscita",
+  "common.category_one": "categoria",
+  "common.category_other": "categorie",
+  "common.vendor_one": "fornitore",
+  "common.vendor_other": "fornitori",
+
+  // --- categorie -----------------------------------------------------------
+  "categories.title": "Tipologie e categorie",
+  "categories.description":
+    "Le categorie alimentano i menu di movimenti e budget. Organizzale in padri e sotto-categorie per analisi più dettagliate.",
+  "categories.new": "Nuova categoria",
+  "categories.selected_one": "selezionata",
+  "categories.selected_other": "selezionate",
+  "categories.clickRowHint":
+    "· clicca su qualunque punto della riga per (de)selezionare",
+  "categories.selectAllVisible": "Seleziona tutto",
+  "categories.deselectAllVisible": "Deseleziona tutto",
+  "categories.deleteSelected": "Elimina selezionate",
+  "categories.searchPlaceholder": "Cerca categoria...",
+  "categories.editTitle": "Modifica categoria",
+  "categories.newChildOf": "Nuova sotto-categoria di {name}",
+  "categories.dialogDesc":
+    "Le categorie compaiono nei menu di movimenti e budget. Una sotto-categoria eredita il tipo (entrata/uscita) dal padre.",
+  "categories.formatTitle": "Formato file accettato",
+  "categories.formatIntro":
+    "Carica un file Excel (.xlsx) o CSV con queste colonne (qualsiasi ordine, nomi case-insensitive). Scarica il template col bottone in alto per partire da uno schema corretto.",
+  "categories.colCategory": "Categoria",
+  "categories.colType": "Tipo",
+  "categories.colColor": "Colore",
+  "categories.colParent": "Padre",
+  "categories.previewTitle": "Anteprima importazione",
+  "categories.previewDesc":
+    "{n} categorie pronte all'importazione. I duplicati (stesso nome e tipologia) saranno ignorati.",
+  "categories.imported": "{n} categorie importate",
+  "categories.duplicatesIgnored": "{n} duplicati ignorati",
+  "categories.deletedN": "{n} categorie eliminate",
+  "categories.deletedOne": "Categoria eliminata",
+  "categories.updated": "Categoria aggiornata",
+  "categories.created": "Categoria creata",
+  "categories.childCreated": "Sotto-categoria creata",
+  "categories.bulkUpdated": "{n} categorie aggiornate",
+  "categories.confirmBulkDelete":
+    "Eliminare {n} categorie? I movimenti collegati resteranno senza categoria, le sotto-categorie diventeranno top-level. Operazione irreversibile.",
+  "categories.confirmDelete":
+    "Eliminare la categoria “{name}”? Eventuali sotto-categorie verranno promosse a top-level e i movimenti collegati restano senza categoria.",
+  "categories.confirmDeleteShort": "Eliminare “{name}”?",
+  "categories.emptyFile": "File vuoto",
+  "categories.emptyFileDesc":
+    "Non sono state trovate righe valide. Controlla le intestazioni del file.",
+  "categories.nothingToExport": "Nessuna categoria da esportare",
+  "categories.bulletName": "Categoria (o Nome) — obbligatorio: il nome",
+  "categories.bulletType": "Tipo (o Tipologia) — obbligatorio: “Entrata” o “Uscita”",
+  "categories.bulletColor":
+    "Colore — opzionale, hex (es. #ef4444). Se vuoto su una sotto-categoria, eredita il colore del padre.",
+  "categories.bulletParent":
+    "Padre (o Parent) — opzionale: nome della categoria padre per creare una sotto-categoria. Deve già esistere o essere creato da un'altra riga dello stesso file.",
+  "common.typeIncome": "Entrata",
+  "common.typeExpense": "Uscita",
+  "categories.inherits": "eredita",
 };
 
 const en: Dict = {
@@ -219,6 +289,75 @@ const en: Dict = {
   "dashboard.emptyTitle": "No transactions yet",
   "dashboard.emptyDesc":
     "Add your first transaction or scan a receipt to get started.",
+
+  // --- common (tabs/actions) -----------------------------------------------
+  "common.all": "All",
+  "common.expenses": "Expenses",
+  "common.incomes": "Income",
+  "common.importExcel": "Import Excel/CSV",
+  "common.select": "Select",
+  "common.exit": "Exit",
+  "common.bulkEditFailed": "Bulk edit failed",
+  "common.importFailed": "Import failed",
+  "common.saveFailed": "Save failed",
+  "common.deleteFailed": "Delete failed",
+  "common.category_one": "category",
+  "common.category_other": "categories",
+  "common.vendor_one": "vendor",
+  "common.vendor_other": "vendors",
+
+  // --- categories ----------------------------------------------------------
+  "categories.title": "Types and categories",
+  "categories.description":
+    "Categories power the transaction and budget menus. Organize them into parents and sub-categories for more detailed analysis.",
+  "categories.new": "New category",
+  "categories.selected_one": "selected",
+  "categories.selected_other": "selected",
+  "categories.clickRowHint": "· click anywhere on the row to (de)select",
+  "categories.selectAllVisible": "Select all",
+  "categories.deselectAllVisible": "Deselect all",
+  "categories.deleteSelected": "Delete selected",
+  "categories.searchPlaceholder": "Search category...",
+  "categories.editTitle": "Edit category",
+  "categories.newChildOf": "New sub-category of {name}",
+  "categories.dialogDesc":
+    "Categories appear in the transaction and budget menus. A sub-category inherits its type (income/expense) from the parent.",
+  "categories.formatTitle": "Accepted file format",
+  "categories.formatIntro":
+    "Upload an Excel (.xlsx) or CSV file with these columns (any order, case-insensitive names). Download the template with the button above to start from a correct schema.",
+  "categories.colCategory": "Category",
+  "categories.colType": "Type",
+  "categories.colColor": "Color",
+  "categories.colParent": "Parent",
+  "categories.previewTitle": "Import preview",
+  "categories.previewDesc":
+    "{n} categories ready to import. Duplicates (same name and type) will be ignored.",
+  "categories.imported": "{n} categories imported",
+  "categories.duplicatesIgnored": "{n} duplicates ignored",
+  "categories.deletedN": "{n} categories deleted",
+  "categories.deletedOne": "Category deleted",
+  "categories.updated": "Category updated",
+  "categories.created": "Category created",
+  "categories.childCreated": "Sub-category created",
+  "categories.bulkUpdated": "{n} categories updated",
+  "categories.confirmBulkDelete":
+    "Delete {n} categories? Linked transactions will be left uncategorized, sub-categories will become top-level. This cannot be undone.",
+  "categories.confirmDelete":
+    "Delete the category “{name}”? Any sub-categories will be promoted to top-level and linked transactions left uncategorized.",
+  "categories.confirmDeleteShort": "Delete “{name}”?",
+  "categories.emptyFile": "Empty file",
+  "categories.emptyFileDesc":
+    "No valid rows found. Check the file headers.",
+  "categories.nothingToExport": "No categories to export",
+  "categories.bulletName": "Category (or Name) — required: the name",
+  "categories.bulletType": "Type — required: “Income” or “Expense”",
+  "categories.bulletColor":
+    "Color — optional, hex (e.g. #ef4444). If empty on a sub-category, it inherits the parent's color.",
+  "categories.bulletParent":
+    "Parent — optional: name of the parent category to create a sub-category. It must already exist or be created by another row in the same file.",
+  "common.typeIncome": "Income",
+  "common.typeExpense": "Expense",
+  "categories.inherits": "inherits",
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { it, en };
