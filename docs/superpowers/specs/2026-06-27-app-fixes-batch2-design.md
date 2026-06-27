@@ -100,7 +100,14 @@ matcha su key + label + keywords. File: `src/lib/icons.ts` (mappa + helper
 
 ---
 
-## FASE 2 — Pagine & liste (parità + scorciatoie)
+## FASE 2 — Pagine & liste (parità + scorciatoie) — ✅ FATTO+DEPLOY
+
+> Commit `47a4811`→`d6fa0b3`. #11 voce nav **Conti** (`/accounts` era già CRUD) ·
+> #9 `downloadVendorsTemplate` + bottone · #10 `exportCategories`/`exportVendors`
+> + bottoni Esporta · #8 barra ricerca categorie (filtro albero coerente) +
+> "Seleziona tutte" · #3 `StatCard` con `href` → le 4 card entrate/uscite
+> (mese/anno) linkano a `/reports?tab=month|year` (effetto mount legge `?tab=`).
+> Piano: `docs/superpowers/plans/2026-06-27-fase2-pagine.md`.
 
 ### #8 — Pagina Categorie: cerca + seleziona tutte (parità con Fornitori)
 La pagina Fornitori ha barra **cerca** e **seleziona tutte**; la pagina
