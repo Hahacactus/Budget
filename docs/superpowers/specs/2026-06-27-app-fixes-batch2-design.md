@@ -29,7 +29,13 @@
 
 ---
 
-## FASE 1 — Fix UI rapidi (basso rischio, alto valore)
+## FASE 1 — Fix UI rapidi (basso rischio, alto valore) — ✅ FATTO+DEPLOY
+
+> Commit `ef7f0f9`→`c1a2a39` (push `c1a2a39`). #1 dialog dvh · #7 hover-selezione ·
+> #6 ricerca icone IT · #2 torte (fetta al centro + no focus-outline, espone
+> `onSliceClick` per #14) · #4 icona nel "+" padre · #5 tutte le icone nel
+> quick-create + icona per il padre al volo. Piano:
+> `docs/superpowers/plans/2026-06-27-fase1-fix-ui.md`.
 
 ### #1 — Dialog "modifica fornitore" su telefono: non si scorre / tagliato
 Il `Dialog` del form fornitore su viewport basse non scrolla e taglia il
