@@ -27,6 +27,7 @@ import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
 import { formatMoney } from "@/lib/utils";
+import { getCurrency } from "@/lib/i18n/runtime";
 import type { Account } from "@/lib/types";
 import { getAccountBalance } from "@/lib/analytics";
 
@@ -362,7 +363,9 @@ export default function AccountsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="initialBalance">Saldo iniziale (EUR)</Label>
+              <Label htmlFor="initialBalance">
+                Saldo iniziale ({getCurrency()})
+              </Label>
               <Input
                 id="initialBalance"
                 type="number"

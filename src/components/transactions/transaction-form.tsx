@@ -31,6 +31,7 @@ import {
 import { cn } from "@/lib/utils";
 import { CATEGORY_PALETTE } from "@/components/charts/colors";
 import { getSystemVendorId } from "@/lib/seed";
+import { getCurrency } from "@/lib/i18n/runtime";
 import type {
   Account,
   Category,
@@ -327,7 +328,7 @@ export function TransactionForm({
 
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <Label htmlFor="amount">Importo (EUR)</Label>
+          <Label htmlFor="amount">Importo ({getCurrency()})</Label>
           <Input
             id="amount"
             type="number"

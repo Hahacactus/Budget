@@ -10,6 +10,7 @@ import {
   Wallet,
   Smartphone,
   Palette,
+  Coins,
   ShieldCheck,
   FileText,
   Mail,
@@ -17,16 +18,27 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { useStore } from "@/lib/store";
 import { useToast } from "@/components/ui/toaster";
 import { exportWorkbook } from "@/lib/export";
 import { createClient } from "@/lib/supabase/client";
+import { useLocale } from "@/lib/i18n/locale-context";
+import { CURRENCIES, type CurrencyCode } from "@/lib/i18n/config";
+import { formatMoney } from "@/lib/utils";
 
 export default function SettingsPage() {
   const store = useStore();
   const router = useRouter();
   const toast = useToast();
+  const { currency, setCurrency } = useLocale();
   const [email, setEmail] = React.useState<string | null>(null);
   const [signingOut, setSigningOut] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
@@ -123,6 +135,38 @@ export default function SettingsPage() {
               Tema chiaro, scuro o automatico (di sistema).
             </p>
             <ThemeToggle variant="menu" className="w-full sm:w-auto" />
+          </CardContent>
+        </Card>
+
+        {/* Valuta */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Coins className="h-4 w-4" /> Valuta
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <p className="text-sm text-muted-foreground">
+              La valuta usata per mostrare tutti gli importi nell&apos;app.
+            </p>
+            <Select
+              value={currency}
+              onValueChange={(v) => setCurrency(v as CurrencyCode)}
+            >
+              <SelectTrigger className="w-full sm:w-[280px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CURRENCIES.map((c) => (
+                  <SelectItem key={c.code} value={c.code}>
+                    {c.symbol} · {c.label} ({c.code})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Esempio: <span className="font-numeric">{formatMoney(1234.5)}</span>
+            </p>
           </CardContent>
         </Card>
 

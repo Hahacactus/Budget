@@ -4,6 +4,7 @@ import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { StoreProvider } from "@/lib/store";
 import { AccountProvider } from "@/lib/account-context";
 import { UIStateProvider } from "@/lib/ui-state-context";
+import { LocaleProvider } from "@/lib/i18n/locale-context";
 
 export default function MainLayout({
   children,
@@ -22,16 +23,18 @@ export default function MainLayout({
     <StoreProvider>
       <AccountProvider>
         <UIStateProvider>
-          <div className="min-h-dvh flex bg-background text-foreground">
-            <Sidebar />
-            <div className="flex-1 flex flex-col min-w-0">
-              <main className="flex-1 px-4 md:px-8 pt-6 pb-10 max-w-7xl w-full mx-auto">
-                <Topbar />
-                {children}
-              </main>
+          <LocaleProvider>
+            <div className="min-h-dvh flex bg-background text-foreground">
+              <Sidebar />
+              <div className="flex-1 flex flex-col min-w-0">
+                <main className="flex-1 px-4 md:px-8 pt-6 pb-10 max-w-7xl w-full mx-auto">
+                  <Topbar />
+                  {children}
+                </main>
+              </div>
+              <InstallPrompt />
             </div>
-            <InstallPrompt />
-          </div>
+          </LocaleProvider>
         </UIStateProvider>
       </AccountProvider>
     </StoreProvider>

@@ -1,28 +1,24 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { getCurrency, getIntlLocale } from "./i18n/runtime";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export const EUR = new Intl.NumberFormat("it-IT", {
-  style: "currency",
-  currency: "EUR",
-  maximumFractionDigits: 2,
-});
-
-export function formatMoney(value: number, currency = "EUR") {
-  if (currency === "EUR") return EUR.format(value);
-  return new Intl.NumberFormat("it-IT", {
+// Valuta e locale di formattazione vengono letti a runtime da i18n/runtime
+// (impostati dal LocaleProvider). `currency` esplicito ha la precedenza.
+export function formatMoney(value: number, currency?: string) {
+  return new Intl.NumberFormat(getIntlLocale(), {
     style: "currency",
-    currency,
+    currency: currency ?? getCurrency(),
     maximumFractionDigits: 2,
   }).format(value);
 }
 
 export function formatDate(value: string | Date, opts?: Intl.DateTimeFormatOptions) {
   const d = typeof value === "string" ? new Date(value) : value;
-  return new Intl.DateTimeFormat("it-IT", {
+  return new Intl.DateTimeFormat(getIntlLocale(), {
     day: "2-digit",
     month: "short",
     year: "numeric",
