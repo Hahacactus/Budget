@@ -288,3 +288,100 @@ export function getIcon(key?: string | null): LucideIcon | null {
   if (!key) return null;
   return ICONS[key] ?? null;
 }
+
+// =============================================================================
+// Ricerca: sinonimi/parole-chiave (IT + qualche EN) per ogni icona. Senza
+// questa mappa la ricerca matcherebbe solo la chiave inglese ("gift") e cercare
+// "regali" non troverebbe nulla.
+// =============================================================================
+export const ICON_KEYWORDS: Record<string, string[]> = {
+  home: ["casa", "abitazione", "affitto", "mutuo", "house"],
+  sofa: ["divano", "salotto", "mobili", "arredamento"],
+  bed: ["letto", "camera", "materasso"],
+  lightbulb: ["lampadina", "luce", "idea"],
+  wrench: ["chiave", "riparazione", "manutenzione", "idraulico"],
+  hammer: ["martello", "lavori", "fai da te", "ristrutturazione"],
+  paintbrush: ["pennello", "pittura", "imbianchino", "vernice"],
+  plug: ["presa", "spina", "elettricita", "corrente"],
+  wifi: ["internet", "rete", "connessione", "adsl", "fibra"],
+  flame: ["fiamma", "gas", "riscaldamento", "caldaia"],
+  droplet: ["acqua", "goccia", "idrico", "bolletta acqua"],
+  zap: ["energia", "elettricita", "luce", "corrente", "bolletta"],
+  trash: ["rifiuti", "spazzatura", "immondizia", "tari"],
+  "shopping-cart": ["spesa", "supermercato", "carrello", "acquisti"],
+  "shopping-bag": ["shopping", "borsa", "acquisti", "negozio"],
+  basket: ["cestino", "spesa", "carrello"],
+  utensils: ["ristorante", "cibo", "pranzo", "cena", "mangiare", "posate"],
+  coffee: ["caffe", "bar", "colazione", "te"],
+  pizza: ["pizza", "pizzeria", "cibo"],
+  beer: ["birra", "aperitivo", "pub"],
+  wine: ["vino", "cantina", "alcol"],
+  apple: ["mela", "frutta", "spesa"],
+  carrot: ["verdura", "ortaggi", "spesa"],
+  cookie: ["biscotto", "dolci", "snack"],
+  milk: ["latte", "latticini", "colazione"],
+  car: ["auto", "macchina", "automobile", "trasporto", "bollo", "assicurazione"],
+  bus: ["autobus", "pullman", "trasporto pubblico"],
+  train: ["treno", "ferrovia", "trasporto", "biglietto"],
+  plane: ["aereo", "volo", "viaggio", "vacanza", "ferie"],
+  bike: ["bici", "bicicletta", "ciclismo"],
+  fuel: ["benzina", "carburante", "gasolio", "diesel", "rifornimento"],
+  ship: ["nave", "traghetto", "crociera", "barca"],
+  wallet: ["portafoglio", "soldi", "contanti"],
+  "piggy-bank": ["salvadanaio", "risparmio", "risparmi"],
+  bank: ["banca", "conto", "bonifico"],
+  "credit-card": ["carta", "credito", "bancomat", "pagamento"],
+  banknote: ["banconota", "contanti", "soldi", "denaro"],
+  coins: ["monete", "spiccioli", "soldi"],
+  "trending-up": ["crescita", "guadagno", "investimento", "rialzo"],
+  "trending-down": ["perdita", "calo", "ribasso"],
+  receipt: ["scontrino", "ricevuta", "fattura"],
+  "hand-coins": ["stipendio", "salario", "entrata", "paga", "compenso"],
+  dollar: ["dollaro", "soldi", "valuta"],
+  "heart-pulse": ["salute", "medico", "sanita", "battito"],
+  stethoscope: ["dottore", "medico", "visita", "sanita"],
+  pill: ["medicina", "farmaco", "farmacia", "pillola"],
+  cross: ["ospedale", "pronto soccorso", "farmacia", "croce"],
+  dumbbell: ["palestra", "fitness", "allenamento", "sport"],
+  activity: ["attivita", "sport", "movimento", "salute"],
+  gamepad: ["videogiochi", "gaming", "giochi", "console"],
+  film: ["cinema", "film", "streaming"],
+  music: ["musica", "concerto", "spotify"],
+  ticket: ["biglietto", "evento", "concerto", "spettacolo"],
+  camera: ["foto", "fotografia", "macchina fotografica"],
+  book: ["libro", "lettura", "libri", "studio"],
+  tv: ["televisione", "tv", "abbonamento", "streaming"],
+  palette: ["arte", "hobby", "creativita", "disegno"],
+  briefcase: ["lavoro", "ufficio", "business", "valigetta"],
+  graduation: ["scuola", "universita", "laurea", "studio", "tasse"],
+  laptop: ["computer", "pc", "portatile", "tecnologia"],
+  building: ["azienda", "ufficio", "palazzo", "condominio"],
+  phone: ["telefono", "chiamata", "fisso"],
+  smartphone: ["cellulare", "telefono", "ricarica", "tim", "vodafone"],
+  file: ["documento", "file", "pratica"],
+  globe: ["mondo", "web", "internet", "viaggio"],
+  baby: ["bimbo", "neonato", "figli", "bambino"],
+  dog: ["cane", "animale", "veterinario", "pet"],
+  cat: ["gatto", "animale", "veterinario", "pet"],
+  users: ["persone", "famiglia", "gruppo", "amici"],
+  gift: ["regalo", "regali", "dono", "compleanno", "natale"],
+  heart: ["cuore", "amore", "preferiti", "donazione"],
+  shirt: ["vestiti", "abbigliamento", "maglietta", "moda"],
+  scissors: ["parrucchiere", "taglio", "barbiere", "estetista"],
+  tag: ["etichetta", "prezzo", "sconto", "offerta"],
+  star: ["stella", "preferito", "importante"],
+  package: ["pacco", "spedizione", "amazon", "consegna"],
+  sparkles: ["pulizie", "extra", "speciale", "magia"],
+  "map-pin": ["luogo", "posizione", "mappa", "viaggio"],
+  calendar: ["calendario", "data", "appuntamento", "scadenza"],
+};
+
+/** True se l'icona `key` matcha `needle` (chiave, label del gruppo o keyword IT). */
+export function iconMatches(key: string, groupLabel: string, needle: string) {
+  const n = needle.toLowerCase().trim();
+  if (!n) return true;
+  if (key.toLowerCase().includes(n)) return true;
+  if (groupLabel.toLowerCase().includes(n)) return true;
+  const kws = ICON_KEYWORDS[key];
+  return kws ? kws.some((w) => w.includes(n)) : false;
+}

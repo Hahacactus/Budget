@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Search, X, LayoutGrid } from "lucide-react";
-import { ICON_GROUPS, COMMON_ICON_KEYS, getIcon } from "@/lib/icons";
+import { ICON_GROUPS, COMMON_ICON_KEYS, getIcon, iconMatches } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { Input } from "./input";
 
@@ -68,9 +68,7 @@ export function IconPicker({
     if (!needle) return ICON_GROUPS;
     return ICON_GROUPS.map((g) => ({
       ...g,
-      keys: g.keys.filter(
-        (k) => k.includes(needle) || g.label.toLowerCase().includes(needle)
-      ),
+      keys: g.keys.filter((k) => iconMatches(k, g.label, needle)),
     })).filter((g) => g.keys.length > 0);
   }, [q]);
 
