@@ -14,20 +14,22 @@ import {
 
 export interface NavItem {
   href: string;
+  /** Chiave di traduzione (vedi i18n/dictionaries). `label` resta il fallback IT. */
+  key: string;
   label: string;
   icon: LucideIcon;
   short?: string;
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard, short: "Home" },
-  { href: "/transactions", label: "Movimenti", icon: ListChecks, short: "Movim." },
-  { href: "/scan", label: "Scansiona", icon: ScanLine, short: "Scan" },
-  { href: "/reports", label: "Report", icon: PieChart, short: "Report" },
-  { href: "/budget", label: "Budget", icon: Wallet, short: "Budget" },
-  { href: "/accounts", label: "Conti", icon: Landmark, short: "Conti" },
-  { href: "/categories", label: "Categorie", icon: FolderKanban, short: "Cat." },
-  { href: "/vendors", label: "Fornitori", icon: Store, short: "Forn." },
-  { href: "/import", label: "Importa", icon: Upload, short: "Imp." },
-  { href: "/settings", label: "Impostazioni", icon: Settings, short: "Impost." },
+  { href: "/", key: "nav.dashboard", label: "Dashboard", icon: LayoutDashboard, short: "Home" },
+  { href: "/transactions", key: "nav.transactions", label: "Movimenti", icon: ListChecks, short: "Movim." },
+  { href: "/scan", key: "nav.scan", label: "Scansiona", icon: ScanLine, short: "Scan" },
+  { href: "/reports", key: "nav.reports", label: "Report", icon: PieChart, short: "Report" },
+  { href: "/budget", key: "nav.budget", label: "Budget", icon: Wallet, short: "Budget" },
+  { href: "/accounts", key: "nav.accounts", label: "Conti", icon: Landmark, short: "Conti" },
+  { href: "/categories", key: "nav.categories", label: "Categorie", icon: FolderKanban, short: "Cat." },
+  { href: "/vendors", key: "nav.vendors", label: "Fornitori", icon: Store, short: "Forn." },
+  { href: "/import", key: "nav.import", label: "Importa", icon: Upload, short: "Imp." },
+  { href: "/settings", key: "nav.settings", label: "Impostazioni", icon: Settings, short: "Impost." },
 ];

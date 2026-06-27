@@ -6,6 +6,7 @@ import { LogOut } from "lucide-react";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "./nav-items";
+import { useT } from "@/lib/i18n/locale-context";
 import { useStore } from "@/lib/store";
 import { ThemeToggle } from "./theme-toggle";
 import { createClient } from "@/lib/supabase/client";
@@ -13,6 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
+  const t = useT();
   const { isRemote } = useStore();
   const [signingOut, setSigningOut] = React.useState(false);
   const [email, setEmail] = React.useState<string | null>(null);
@@ -50,7 +52,7 @@ export function Sidebar() {
         <div className="leading-tight flex-1 min-w-0">
           <p className="text-sm font-semibold truncate">iVault</p>
           <p className="text-[11px] text-muted-foreground">
-            Budget personale
+            {t("app.tagline")}
           </p>
         </div>
         {/* Quick theme toggle nella header della sidebar — sempre raggiungibile */}
@@ -82,7 +84,7 @@ export function Sidebar() {
                 )}
                 strokeWidth={2}
               />
-              {item.label}
+              {t(item.key)}
             </Link>
           );
         })}
@@ -108,7 +110,7 @@ export function Sidebar() {
               isRemote ? "bg-income" : "bg-muted-foreground"
             )}
           />
-          {isRemote ? "Sincronizzato (Supabase)" : "Locale (questo dispositivo)"}
+          {isRemote ? t("chrome.synced") : t("chrome.local")}
         </span>
         {/* Tema con menu esplicito (light/dark/system) per scelta consapevole */}
         <ThemeToggle variant="menu" className="w-full" />
@@ -123,7 +125,7 @@ export function Sidebar() {
           )}
         >
           <LogOut className="h-3.5 w-3.5" />
-          {signingOut ? "Esco…" : "Esci"}
+          {signingOut ? t("settings.signingOut") : t("settings.signOut")}
         </button>
       </div>
     </aside>

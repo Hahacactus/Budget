@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { LogOut, Menu } from "lucide-react";
 import * as React from "react";
 import { NAV_ITEMS } from "./nav-items";
+import { useT } from "@/lib/i18n/locale-context";
 import { AccountSwitcher } from "./account-switcher";
 import { ThemeToggle } from "./theme-toggle";
 import { MobileDrawer } from "./mobile-drawer";
@@ -16,6 +17,7 @@ const ACCOUNT_AWARE = ["/", "/transactions", "/budget", "/reports"];
 export function Topbar() {
   const pathname = usePathname();
   const router = useRouter();
+  const t = useT();
   const [signingOut, setSigningOut] = React.useState(false);
   const [navOpen, setNavOpen] = React.useState(false);
 
@@ -86,7 +88,7 @@ export function Topbar() {
           <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
             iVault
           </p>
-          <h1 className="text-base font-semibold truncate">{current.label}</h1>
+          <h1 className="text-base font-semibold truncate">{t(current.key)}</h1>
         </div>
         {showAccount ? <AccountSwitcher variant="compact" /> : null}
         {/* Toggle tema sempre visibile in alto a destra (mobile). */}

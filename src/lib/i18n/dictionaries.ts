@@ -1,0 +1,173 @@
+// =============================================================================
+// i18n — dizionari IT/EN + funzione t()
+// =============================================================================
+// Chiavi flat con namespace a punti. La lingua di default è l'italiano: ogni
+// chiave EN mancante fa fallback sull'italiano (mai sulla chiave grezza), quindi
+// la traduzione può essere completata in modo incrementale senza rompere nulla.
+//
+// Uso: `t("nav.dashboard")`. Con interpolazione: `t("x", { n: 3 })` sostituisce
+// i segnaposto `{n}`.
+// =============================================================================
+
+import { getLocale } from "./runtime";
+import type { Locale } from "./config";
+
+type Dict = Record<string, string>;
+
+const it: Dict = {
+  // --- comune --------------------------------------------------------------
+  "common.cancel": "Annulla",
+  "common.save": "Salva",
+  "common.delete": "Elimina",
+  "common.edit": "Modifica",
+  "common.close": "Chiudi",
+  "common.add": "Aggiungi",
+  "common.create": "Crea",
+  "common.export": "Esporta",
+  "common.import": "Importa",
+  "common.search": "Cerca",
+  "common.selectAll": "Seleziona tutte",
+  "common.deselectAll": "Deseleziona tutte",
+  "common.loading": "Caricamento…",
+  "common.downloadTemplate": "Scarica template",
+
+  // --- navigazione ---------------------------------------------------------
+  "nav.dashboard": "Dashboard",
+  "nav.transactions": "Movimenti",
+  "nav.scan": "Scansiona",
+  "nav.reports": "Report",
+  "nav.budget": "Budget",
+  "nav.accounts": "Conti",
+  "nav.categories": "Categorie",
+  "nav.vendors": "Fornitori",
+  "nav.import": "Importa",
+  "nav.settings": "Impostazioni",
+
+  // --- chrome (sidebar/topbar) ---------------------------------------------
+  "app.tagline": "Budget personale",
+  "chrome.synced": "Sincronizzato (Supabase)",
+  "chrome.local": "Locale (questo dispositivo)",
+
+  // --- impostazioni --------------------------------------------------------
+  "settings.title": "Impostazioni",
+  "settings.description": "Account, aspetto, dati e informazioni dell'app.",
+  "settings.account": "Account",
+  "settings.connectedAs": "Sei connesso come {email}.",
+  "settings.loadingAccount": "Caricamento account…",
+  "settings.signOut": "Esci",
+  "settings.signingOut": "Esco…",
+  "settings.appearance": "Aspetto",
+  "settings.appearanceDesc": "Tema chiaro, scuro o automatico (di sistema).",
+  "settings.language": "Lingua",
+  "settings.languageDesc": "La lingua dell'interfaccia dell'app.",
+  "settings.currency": "Valuta",
+  "settings.currencyDesc": "La valuta usata per mostrare tutti gli importi nell'app.",
+  "settings.example": "Esempio",
+  "settings.data": "Dati",
+  "settings.exportExcel": "Esporta Excel",
+  "settings.reloadData": "Ricarica dati",
+  "settings.reloading": "Ricarico…",
+  "settings.dataRemote": "I dati sono sincronizzati su Supabase (cloud).",
+  "settings.dataLocal": "I dati sono salvati solo su questo dispositivo.",
+  "settings.dataCounts":
+    "{tx} movimenti, {cat} categorie, {ven} fornitori.",
+  "settings.accounts": "Conti",
+  "settings.accountsDesc": "Gestisci i tuoi conti, i saldi iniziali e i colori.",
+  "settings.manageAccounts": "Gestisci conti",
+  "settings.app": "App",
+  "settings.appDesc":
+    "Installa iVault sul telefono o sul desktop per aprirla come un'app.",
+  "settings.howToInstall": "Come installare l'app",
+  "settings.infoLegal": "Info & Legale",
+  "settings.privacy": "Privacy",
+  "settings.cookie": "Cookie",
+  "settings.terms": "Termini",
+  "settings.personalProject":
+    "iVault — progetto personale, senza scopo di lucro. I tuoi dati restano tuoi.",
+};
+
+const en: Dict = {
+  // --- common --------------------------------------------------------------
+  "common.cancel": "Cancel",
+  "common.save": "Save",
+  "common.delete": "Delete",
+  "common.edit": "Edit",
+  "common.close": "Close",
+  "common.add": "Add",
+  "common.create": "Create",
+  "common.export": "Export",
+  "common.import": "Import",
+  "common.search": "Search",
+  "common.selectAll": "Select all",
+  "common.deselectAll": "Deselect all",
+  "common.loading": "Loading…",
+  "common.downloadTemplate": "Download template",
+
+  // --- navigation ----------------------------------------------------------
+  "nav.dashboard": "Dashboard",
+  "nav.transactions": "Transactions",
+  "nav.scan": "Scan",
+  "nav.reports": "Reports",
+  "nav.budget": "Budget",
+  "nav.accounts": "Accounts",
+  "nav.categories": "Categories",
+  "nav.vendors": "Vendors",
+  "nav.import": "Import",
+  "nav.settings": "Settings",
+
+  // --- chrome --------------------------------------------------------------
+  "app.tagline": "Personal budget",
+  "chrome.synced": "Synced (Supabase)",
+  "chrome.local": "Local (this device)",
+
+  // --- settings ------------------------------------------------------------
+  "settings.title": "Settings",
+  "settings.description": "Account, appearance, data and app information.",
+  "settings.account": "Account",
+  "settings.connectedAs": "Signed in as {email}.",
+  "settings.loadingAccount": "Loading account…",
+  "settings.signOut": "Sign out",
+  "settings.signingOut": "Signing out…",
+  "settings.appearance": "Appearance",
+  "settings.appearanceDesc": "Light, dark or automatic (system) theme.",
+  "settings.language": "Language",
+  "settings.languageDesc": "The language of the app interface.",
+  "settings.currency": "Currency",
+  "settings.currencyDesc": "The currency used to show all amounts in the app.",
+  "settings.example": "Example",
+  "settings.data": "Data",
+  "settings.exportExcel": "Export Excel",
+  "settings.reloadData": "Reload data",
+  "settings.reloading": "Reloading…",
+  "settings.dataRemote": "Your data is synced to Supabase (cloud).",
+  "settings.dataLocal": "Your data is stored only on this device.",
+  "settings.dataCounts": "{tx} transactions, {cat} categories, {ven} vendors.",
+  "settings.accounts": "Accounts",
+  "settings.accountsDesc": "Manage your accounts, starting balances and colors.",
+  "settings.manageAccounts": "Manage accounts",
+  "settings.app": "App",
+  "settings.appDesc":
+    "Install iVault on your phone or desktop to open it like an app.",
+  "settings.howToInstall": "How to install the app",
+  "settings.infoLegal": "Info & Legal",
+  "settings.privacy": "Privacy",
+  "settings.cookie": "Cookie",
+  "settings.terms": "Terms",
+  "settings.personalProject":
+    "iVault — a personal, non-profit project. Your data stays yours.",
+};
+
+const DICTIONARIES: Record<Locale, Dict> = { it, en };
+
+/** Traduce `key` nella lingua corrente. Fallback: EN mancante → IT → key.
+ *  `vars` interpola i segnaposto `{nome}`. */
+export function t(key: string, vars?: Record<string, string | number>): string {
+  const locale = getLocale();
+  let s = DICTIONARIES[locale]?.[key] ?? it[key] ?? key;
+  if (vars) {
+    for (const k of Object.keys(vars)) {
+      s = s.replace(new RegExp(`\\{${k}\\}`, "g"), String(vars[k]));
+    }
+  }
+  return s;
+}

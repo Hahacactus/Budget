@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { LogOut, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "./nav-items";
+import { useT } from "@/lib/i18n/locale-context";
 import { useStore } from "@/lib/store";
 import { ThemeToggle } from "./theme-toggle";
 import { createClient } from "@/lib/supabase/client";
@@ -27,6 +28,7 @@ export function MobileDrawer({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const t = useT();
   const { isRemote } = useStore();
   const [signingOut, setSigningOut] = React.useState(false);
   const [email, setEmail] = React.useState<string | null>(null);
@@ -118,7 +120,7 @@ export function MobileDrawer({
           />
           <div className="leading-tight flex-1 min-w-0">
             <p className="text-sm font-semibold truncate">iVault</p>
-            <p className="text-[11px] text-muted-foreground">Budget personale</p>
+            <p className="text-[11px] text-muted-foreground">{t("app.tagline")}</p>
           </div>
           <button
             type="button"
@@ -155,7 +157,7 @@ export function MobileDrawer({
                   )}
                   strokeWidth={2}
                 />
-                {item.label}
+                {t(item.key)}
               </Link>
             );
           })}
@@ -181,7 +183,7 @@ export function MobileDrawer({
                 isRemote ? "bg-income" : "bg-muted-foreground"
               )}
             />
-            {isRemote ? "Sincronizzato (Supabase)" : "Locale (questo dispositivo)"}
+            {isRemote ? t("chrome.synced") : t("chrome.local")}
           </span>
           <ThemeToggle variant="menu" className="w-full" />
           <button
@@ -195,7 +197,7 @@ export function MobileDrawer({
             )}
           >
             <LogOut className="h-3.5 w-3.5" />
-            {signingOut ? "Esco…" : "Esci"}
+            {signingOut ? t("settings.signingOut") : t("settings.signOut")}
           </button>
         </div>
       </aside>

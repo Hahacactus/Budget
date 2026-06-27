@@ -9,6 +9,7 @@ import {
   type Locale,
 } from "./config";
 import { setRuntime } from "./runtime";
+import { t as translate } from "./dictionaries";
 
 // =============================================================================
 // LocaleProvider — lingua + valuta (persistite su localStorage)
@@ -108,4 +109,11 @@ export function useLocale(): LocaleContextValue {
   if (!ctx)
     throw new Error("useLocale deve essere usato dentro <LocaleProvider>");
   return ctx;
+}
+
+/** Hook di traduzione: ritorna `t`. La lingua corrente fa parte della key di
+ *  remount del provider, quindi `t` legge sempre la lingua attiva. */
+export function useT() {
+  useLocale();
+  return translate;
 }
