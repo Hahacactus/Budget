@@ -626,6 +626,7 @@ function QuickCreateCategoryButton({
   const [newParentColor, setNewParentColor] = React.useState<string>(
     initialParentColor
   );
+  const [newParentIcon, setNewParentIcon] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
 
   const parentCandidates = categories.filter(
@@ -645,6 +646,7 @@ function QuickCreateCategoryButton({
     setNewParentColor(
       nextAvailableColor(usedColorsByKindParents, categories.length)
     );
+    setNewParentIcon(null);
     setSubmitting(false);
     setConfirmDup(null);
   };
@@ -677,6 +679,7 @@ function QuickCreateCategoryButton({
           name: newParentName.trim(),
           kind,
           color: newParentColor,
+          icon: newParentIcon,
           parentId: null,
         });
         resolvedParentId = parent.id;
@@ -742,7 +745,7 @@ function QuickCreateCategoryButton({
           align="end"
           sideOffset={8}
           className={cn(
-            "z-50 w-72 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg",
+            "z-50 w-80 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg",
             "data-[state=open]:animate-in data-[state=closed]:animate-out",
             "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
           )}
@@ -874,6 +877,10 @@ function QuickCreateCategoryButton({
                     />
                   ))}
                 </div>
+                <IconPicker
+                  value={newParentIcon}
+                  onChange={setNewParentIcon}
+                />
               </div>
             ) : null}
             <div className="space-y-1.5">
@@ -898,7 +905,7 @@ function QuickCreateCategoryButton({
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Icona</Label>
-              <IconPicker value={icon} onChange={setIcon} compact />
+              <IconPicker value={icon} onChange={setIcon} />
             </div>
             {confirmDup && confirmDup.length > 0 ? (
               <div className="rounded-lg border border-warn/40 bg-warn-soft/60 px-2 py-2 text-[11px] space-y-1.5">
@@ -1071,7 +1078,7 @@ function QuickCreateVendorButton({
           align="end"
           sideOffset={8}
           className={cn(
-            "z-50 w-72 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg"
+            "z-50 w-80 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg"
           )}
           onClick={(e) => e.stopPropagation()}
         >
@@ -1121,7 +1128,7 @@ function QuickCreateVendorButton({
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Icona</Label>
-              <IconPicker value={icon} onChange={setIcon} compact />
+              <IconPicker value={icon} onChange={setIcon} />
             </div>
             {confirmDup && confirmDup.length > 0 ? (
               <div className="rounded-lg border border-warn/40 bg-warn-soft/60 px-2 py-2 text-[11px] space-y-1.5">
