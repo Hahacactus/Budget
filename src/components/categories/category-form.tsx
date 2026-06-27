@@ -56,6 +56,7 @@ export function CategoryForm({
     name: string;
     kind: TransactionKind;
     color?: string;
+    icon?: string | null;
     parentId?: string | null;
   }) => Promise<Category>;
   onCancel: () => void;
@@ -451,6 +452,7 @@ function QuickCreateParentButton({
     name: string;
     kind: TransactionKind;
     color?: string;
+    icon?: string | null;
     parentId?: string | null;
   }) => Promise<Category>;
   onCreated: (c: Category) => void;
@@ -467,12 +469,14 @@ function QuickCreateParentButton({
   const [color, setColor] = React.useState<string>(() =>
     nextAvailableColor(usedColors, allCategories.length)
   );
+  const [icon, setIcon] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
   const [confirmDup, setConfirmDup] = React.useState<Category[] | null>(null);
 
   const reset = () => {
     setName("");
     setColor(nextAvailableColor(usedColors, allCategories.length));
+    setIcon(null);
     setSubmitting(false);
     setConfirmDup(null);
   };
@@ -496,6 +500,7 @@ function QuickCreateParentButton({
         name: trimmed,
         kind,
         color,
+        icon,
         parentId: null,
       });
       onCreated(created);
@@ -545,7 +550,7 @@ function QuickCreateParentButton({
           align="end"
           sideOffset={8}
           className={cn(
-            "z-50 w-72 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg"
+            "z-50 w-80 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg"
           )}
           onClick={(e) => e.stopPropagation()}
         >
@@ -594,6 +599,22 @@ function QuickCreateParentButton({
                     aria-label={`Colore ${c}`}
                   />
                 ))}
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs">Icona</Label>
+              <div className="flex items-start gap-2">
+                <EntityIcon
+                  id="quick-parent"
+                  name={name}
+                  icon={icon}
+                  color={color}
+                  kind={kind}
+                  size="md"
+                />
+                <div className="min-w-0 flex-1">
+                  <IconPicker value={icon} onChange={setIcon} />
+                </div>
               </div>
             </div>
             {confirmDup && confirmDup.length > 0 ? (
