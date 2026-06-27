@@ -50,7 +50,7 @@ export function YearMonthsExpandable({
               type="button"
               onClick={() => hasActivity && toggle(m.monthKey)}
               disabled={!hasActivity}
-              className={`w-full grid grid-cols-12 gap-3 items-center px-3 py-2.5 text-left ${hasActivity ? "hover:bg-secondary/50 cursor-pointer" : "cursor-default opacity-60"} transition-colors`}
+              className={`w-full grid grid-cols-12 gap-1.5 md:gap-3 items-center px-3 py-2.5 text-left ${hasActivity ? "hover:bg-secondary/50 cursor-pointer" : "cursor-default opacity-60"} transition-colors`}
               aria-expanded={hasActivity ? isOpen : undefined}
             >
               <span className="col-span-1 flex items-center justify-center">
@@ -62,15 +62,17 @@ export function YearMonthsExpandable({
                   )
                 ) : null}
               </span>
-              <span className="col-span-3 font-medium text-sm">{m.label}</span>
-              <span className="col-span-3 text-right font-numeric text-income text-sm">
+              <span className="col-span-3 min-w-0 truncate font-medium text-xs md:text-sm">
+                {m.label}
+              </span>
+              <span className="col-span-3 text-right font-numeric text-income text-[11px] md:text-sm">
                 {m.income ? formatMoney(m.income) : "—"}
               </span>
-              <span className="col-span-3 text-right font-numeric text-expense text-sm">
+              <span className="col-span-3 text-right font-numeric text-expense text-[11px] md:text-sm">
                 {m.expense ? formatMoney(m.expense) : "—"}
               </span>
               <span
-                className={`col-span-2 text-right font-numeric font-semibold text-sm ${m.balance >= 0 ? "text-income" : "text-expense"}`}
+                className={`col-span-2 text-right font-numeric font-semibold text-[11px] md:text-sm ${m.balance >= 0 ? "text-income" : "text-expense"}`}
               >
                 {hasActivity ? formatMoney(m.balance) : "—"}
               </span>
@@ -104,14 +106,14 @@ export function YearMonthsExpandable({
         );
       })}
       {/* Header tabella sopra la lista (sticky-style nella mente) */}
-      <div className="grid grid-cols-12 gap-3 px-3 py-1 text-[10px] uppercase tracking-wider text-muted-foreground border-t border-border/60 mt-2">
+      <div className="grid grid-cols-12 gap-1.5 md:gap-3 px-3 py-1 text-[10px] uppercase tracking-wider text-muted-foreground border-t border-border/60 mt-2">
         <span className="col-span-1" />
         <span className="col-span-3">Mese</span>
         <span className="col-span-3 text-right">Entrate</span>
         <span className="col-span-3 text-right">Uscite</span>
         <span className="col-span-2 text-right">Saldo</span>
       </div>
-      <div className="grid grid-cols-12 gap-3 px-3 py-2 text-sm border-t border-border/60 font-semibold">
+      <div className="grid grid-cols-12 gap-1.5 md:gap-3 px-3 py-2 text-xs md:text-sm border-t border-border/60 font-semibold">
         <span className="col-span-1" />
         <span className="col-span-3">Totale {year}</span>
         <span className="col-span-3 text-right font-numeric text-income">

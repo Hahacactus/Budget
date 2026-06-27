@@ -38,6 +38,7 @@ import {
 } from "@/components/reports/compare-views";
 import { CategoryHierarchyList } from "@/components/reports/category-breakdown";
 import { YearMonthsExpandable } from "@/components/reports/year-months";
+import { MobileCollapsibleCard } from "@/components/reports/mobile-collapsible-card";
 import { DeltaCard, Row } from "@/components/reports/summary-cards";
 import { TopVendorsExpandable } from "@/components/reports/top-vendors-expandable";
 import { useStore } from "@/lib/store";
@@ -82,6 +83,34 @@ export default function ReportsPage() {
   const budgetKey = reportsUI.budgetKey;
   const budgetKind = reportsUI.budgetKind;
   const topVendorsKind = reportsUI.topVendorsKind;
+
+  // --- Mobile report (Fase 3) -------------------------------------------------
+  // Su telefono le card "dettaglio" sono collassate: si aprono toccando la
+  // relativa torta (o l'header). `focusCat` ricorda la categoria toccata così
+  // il dettaglio la espande direttamente. `compareMode` mostra una sola
+  // modalità di confronto (trimestri o annuale) alla volta.
+  const [openDetail, setOpenDetail] = React.useState<Set<string>>(new Set());
+  const [focusCat, setFocusCat] = React.useState<
+    Record<string, string | null>
+  >({});
+  const [compareMode, setCompareMode] = React.useState<"quarter" | "year">(
+    "quarter"
+  );
+  const openDetailCard = React.useCallback(
+    (key: string, catId?: string | null) => {
+      setOpenDetail((s) => new Set(s).add(key));
+      if (catId !== undefined) setFocusCat((f) => ({ ...f, [key]: catId }));
+    },
+    []
+  );
+  const toggleDetailCard = React.useCallback((key: string) => {
+    setOpenDetail((s) => {
+      const n = new Set(s);
+      if (n.has(key)) n.delete(key);
+      else n.add(key);
+      return n;
+    });
+  }, []);
 
   // Deep-link dalla dashboard: ?tab=month|year|compare|budget seleziona la tab
   // all'arrivo. Client-only (window.location) → niente Suspense necessario.
@@ -589,7 +618,11 @@ export default function ReportsPage() {
                   data={expenseBreakdown}
                   centerLabel="Uscite"
                   centerValue={monthSummary.expense}
+                  onSliceClick={(id) => openDetailCard("m-exp", id)}
                 />
+                <p className="mt-2 text-center text-[11px] text-muted-foreground md:hidden">
+                  Tocca una fetta per il dettaglio
+                </p>
               </CardContent>
             </Card>
 
@@ -602,55 +635,59 @@ export default function ReportsPage() {
                   data={incomeBreakdown}
                   centerLabel="Entrate"
                   centerValue={monthSummary.income}
+                  onSliceClick={(id) => openDetailCard("m-inc", id)}
                 />
+                <p className="mt-2 text-center text-[11px] text-muted-foreground md:hidden">
+                  Tocca una fetta per il dettaglio
+                </p>
               </CardContent>
             </Card>
           </div>
 
           {/* Drill-down padre → figlie con menu a tendina */}
           <div className="grid gap-4 lg:grid-cols-2 mt-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Uscite per categoria — dettaglio</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CategoryHierarchyList
-                  data={monthlyHierarchyExpense.hierarchy}
-                  uncategorized={monthlyHierarchyExpense.uncategorizedAmount}
-                  total={monthlyHierarchyExpense.totalAmount}
-                  emptyText="Nessuna spesa per questo mese"
-                  tone="expense"
-                  transactions={store.transactions}
-                  accounts={store.accounts}
-                  vendors={store.vendors}
-                  period="monthly"
-                  periodKey={month}
-                  scopeAccountId={selectedAccountId}
-                  kind="expense"
-                />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Entrate per categoria — dettaglio</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CategoryHierarchyList
-                  data={monthlyHierarchyIncome.hierarchy}
-                  uncategorized={monthlyHierarchyIncome.uncategorizedAmount}
-                  total={monthlyHierarchyIncome.totalAmount}
-                  emptyText="Nessuna entrata per questo mese"
-                  tone="income"
-                  transactions={store.transactions}
-                  accounts={store.accounts}
-                  vendors={store.vendors}
-                  period="monthly"
-                  periodKey={month}
-                  scopeAccountId={selectedAccountId}
-                  kind="income"
-                />
-              </CardContent>
-            </Card>
+            <MobileCollapsibleCard
+              title="Uscite per categoria — dettaglio"
+              open={openDetail.has("m-exp")}
+              onToggle={() => toggleDetailCard("m-exp")}
+            >
+              <CategoryHierarchyList
+                data={monthlyHierarchyExpense.hierarchy}
+                uncategorized={monthlyHierarchyExpense.uncategorizedAmount}
+                total={monthlyHierarchyExpense.totalAmount}
+                emptyText="Nessuna spesa per questo mese"
+                tone="expense"
+                transactions={store.transactions}
+                accounts={store.accounts}
+                vendors={store.vendors}
+                period="monthly"
+                periodKey={month}
+                scopeAccountId={selectedAccountId}
+                kind="expense"
+                focusId={focusCat["m-exp"]}
+              />
+            </MobileCollapsibleCard>
+            <MobileCollapsibleCard
+              title="Entrate per categoria — dettaglio"
+              open={openDetail.has("m-inc")}
+              onToggle={() => toggleDetailCard("m-inc")}
+            >
+              <CategoryHierarchyList
+                data={monthlyHierarchyIncome.hierarchy}
+                uncategorized={monthlyHierarchyIncome.uncategorizedAmount}
+                total={monthlyHierarchyIncome.totalAmount}
+                emptyText="Nessuna entrata per questo mese"
+                tone="income"
+                transactions={store.transactions}
+                accounts={store.accounts}
+                vendors={store.vendors}
+                period="monthly"
+                periodKey={month}
+                scopeAccountId={selectedAccountId}
+                kind="income"
+                focusId={focusCat["m-inc"]}
+              />
+            </MobileCollapsibleCard>
           </div>
 
           <Card className="mt-4">
@@ -769,7 +806,11 @@ export default function ReportsPage() {
                   data={yearExpenseDonut}
                   centerLabel="Uscite"
                   centerValue={yearTotals.expense}
+                  onSliceClick={(id) => openDetailCard("y-exp", id)}
                 />
+                <p className="mt-2 text-center text-[11px] text-muted-foreground md:hidden">
+                  Tocca una fetta per il dettaglio
+                </p>
               </CardContent>
             </Card>
             <Card>
@@ -781,55 +822,59 @@ export default function ReportsPage() {
                   data={yearIncomeDonut}
                   centerLabel="Entrate"
                   centerValue={yearTotals.income}
+                  onSliceClick={(id) => openDetailCard("y-inc", id)}
                 />
+                <p className="mt-2 text-center text-[11px] text-muted-foreground md:hidden">
+                  Tocca una fetta per il dettaglio
+                </p>
               </CardContent>
             </Card>
           </div>
 
           {/* Drill-down padre → figlie ANNUALE */}
           <div className="grid gap-4 lg:grid-cols-2 mt-4">
-            <Card>
-              <CardHeader>
-                <CardTitle>Uscite per categoria — dettaglio {year}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CategoryHierarchyList
-                  data={yearHierarchyExpense.hierarchy}
-                  uncategorized={yearHierarchyExpense.uncategorizedAmount}
-                  total={yearHierarchyExpense.totalAmount}
-                  emptyText={`Nessuna spesa nel ${year}`}
-                  tone="expense"
-                  transactions={store.transactions}
-                  accounts={store.accounts}
-                  vendors={store.vendors}
-                  period="yearly"
-                  periodKey={yearKey}
-                  scopeAccountId={selectedAccountId}
-                  kind="expense"
-                />
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle>Entrate per categoria — dettaglio {year}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <CategoryHierarchyList
-                  data={yearHierarchyIncome.hierarchy}
-                  uncategorized={yearHierarchyIncome.uncategorizedAmount}
-                  total={yearHierarchyIncome.totalAmount}
-                  emptyText={`Nessuna entrata nel ${year}`}
-                  tone="income"
-                  transactions={store.transactions}
-                  accounts={store.accounts}
-                  vendors={store.vendors}
-                  period="yearly"
-                  periodKey={yearKey}
-                  scopeAccountId={selectedAccountId}
-                  kind="income"
-                />
-              </CardContent>
-            </Card>
+            <MobileCollapsibleCard
+              title={`Uscite per categoria — dettaglio ${year}`}
+              open={openDetail.has("y-exp")}
+              onToggle={() => toggleDetailCard("y-exp")}
+            >
+              <CategoryHierarchyList
+                data={yearHierarchyExpense.hierarchy}
+                uncategorized={yearHierarchyExpense.uncategorizedAmount}
+                total={yearHierarchyExpense.totalAmount}
+                emptyText={`Nessuna spesa nel ${year}`}
+                tone="expense"
+                transactions={store.transactions}
+                accounts={store.accounts}
+                vendors={store.vendors}
+                period="yearly"
+                periodKey={yearKey}
+                scopeAccountId={selectedAccountId}
+                kind="expense"
+                focusId={focusCat["y-exp"]}
+              />
+            </MobileCollapsibleCard>
+            <MobileCollapsibleCard
+              title={`Entrate per categoria — dettaglio ${year}`}
+              open={openDetail.has("y-inc")}
+              onToggle={() => toggleDetailCard("y-inc")}
+            >
+              <CategoryHierarchyList
+                data={yearHierarchyIncome.hierarchy}
+                uncategorized={yearHierarchyIncome.uncategorizedAmount}
+                total={yearHierarchyIncome.totalAmount}
+                emptyText={`Nessuna entrata nel ${year}`}
+                tone="income"
+                transactions={store.transactions}
+                accounts={store.accounts}
+                vendors={store.vendors}
+                period="yearly"
+                periodKey={yearKey}
+                scopeAccountId={selectedAccountId}
+                kind="income"
+                focusId={focusCat["y-inc"]}
+              />
+            </MobileCollapsibleCard>
           </div>
 
           {/* Top fornitori annuale */}
@@ -863,25 +908,37 @@ export default function ReportsPage() {
             </CardContent>
           </Card>
 
-          {/* Dettaglio mese-per-mese ESPANDIBILE */}
-          <Card className="mt-4">
-            <CardHeader>
-              <CardTitle>Dettaglio mese per mese</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <YearMonthsExpandable
-                year={year}
-                yearly={yearly}
-                accountId={selectedAccountId}
-              />
-            </CardContent>
-          </Card>
+          {/* Dettaglio mese-per-mese ESPANDIBILE — su mobile a tendina */}
+          <MobileCollapsibleCard
+            className="mt-4"
+            title="Dettaglio mese per mese"
+            open={openDetail.has("y-mbm")}
+            onToggle={() => toggleDetailCard("y-mbm")}
+          >
+            <YearMonthsExpandable
+              year={year}
+              yearly={yearly}
+              accountId={selectedAccountId}
+            />
+          </MobileCollapsibleCard>
         </TabsContent>
 
         {/* ============ CONFRONTO ============ */}
         <TabsContent value="compare">
           <div className="space-y-8">
+            {/* Toggle: una modalità di confronto alla volta (no entrambe impilate) */}
+            <Tabs
+              value={compareMode}
+              onValueChange={(v) => setCompareMode(v as "quarter" | "year")}
+            >
+              <TabsList>
+                <TabsTrigger value="quarter">Trimestri</TabsTrigger>
+                <TabsTrigger value="year">Annuale</TabsTrigger>
+              </TabsList>
+            </Tabs>
+
             {/* ----------- CONFRONTO TRIMESTRALE ----------- */}
+            {compareMode === "quarter" ? (
             <section className="space-y-4">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-sm text-muted-foreground">
@@ -1012,8 +1069,10 @@ export default function ReportsPage() {
                 </CardContent>
               </Card>
             </section>
+            ) : null}
 
             {/* ----------- CONFRONTO ANNUALE (fino a 3) ----------- */}
+            {compareMode === "year" ? (
             <section className="space-y-4">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-sm text-muted-foreground">
@@ -1259,6 +1318,7 @@ export default function ReportsPage() {
                 </CardContent>
               </Card>
             </section>
+            ) : null}
           </div>
         </TabsContent>
 
