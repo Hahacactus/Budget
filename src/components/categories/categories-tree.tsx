@@ -216,7 +216,7 @@ function CategoryRow({
   const rowIsClickable = !!rowClickHandler;
   return (
     <div
-      className={`group flex items-center gap-3 px-3 ${isChild ? "py-2 pl-10" : "py-3"} ${rowIsClickable ? "cursor-pointer hover:bg-secondary/40 transition-colors" : ""} ${selected ? "bg-accent/40 ring-1 ring-primary/30 rounded-lg" : ""}`}
+      className={`group flex items-center gap-3 px-3 ${isChild ? "py-2 pl-10" : "py-3"} ${rowIsClickable ? "cursor-pointer transition-colors" : ""} ${rowIsClickable && !selected ? "hover:bg-secondary/40" : ""} ${selected ? "bg-accent/40 ring-1 ring-primary/30 rounded-lg hover:bg-accent/55" : ""}`}
       onClick={rowClickHandler}
       role={rowIsClickable ? "button" : undefined}
       aria-pressed={selectable ? selected : undefined}

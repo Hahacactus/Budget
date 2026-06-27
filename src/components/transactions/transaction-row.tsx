@@ -63,9 +63,9 @@ function TransactionRowImpl({
     <div
       className={cn(
         "group relative flex items-start gap-3 rounded-2xl px-3 py-3 transition-colors duration-200",
-        "hover:bg-secondary/50",
+        !selected && "hover:bg-secondary/50",
         transaction.checked && "opacity-70",
-        selected && "bg-accent/40 ring-1 ring-primary/30",
+        selected && "bg-accent/40 ring-1 ring-primary/30 hover:bg-accent/55",
         rowClickHandler ? "cursor-pointer" : ""
       )}
       onClick={rowClickHandler}

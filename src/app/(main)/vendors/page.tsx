@@ -392,8 +392,10 @@ export default function VendorsPage() {
                 <div
                   className={cn(
                     "group flex items-center gap-3 px-3 py-3",
-                    inSelectionMode
-                      ? "cursor-pointer hover:bg-secondary/40 transition-colors"
+                    inSelectionMode ? "cursor-pointer transition-colors" : "",
+                    inSelectionMode && !isSelected ? "hover:bg-secondary/40" : "",
+                    inSelectionMode && isSelected
+                      ? "bg-accent/40 hover:bg-accent/55"
                       : ""
                   )}
                   onClick={
