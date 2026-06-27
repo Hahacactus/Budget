@@ -285,3 +285,12 @@
     color: #e6ebf4;
   }
 }
+
+/* Recharts: niente focus-outline SVG (i "quadratoni" che apparivano al click
+   su una fetta del grafico a torta). */
+.recharts-wrapper:focus,
+.recharts-wrapper *:focus,
+.recharts-surface:focus,
+.recharts-sector:focus {
+  outline: none !important;
+}
