@@ -11,11 +11,14 @@ import {
   FileSpreadsheet,
   CheckSquare,
   X,
+  Search,
   Download,
+  FileDown,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -32,6 +35,7 @@ import {
   downloadCategoriesTemplate,
   type ImportRow,
 } from "@/lib/import";
+import { exportCategories } from "@/lib/export";
 import type { Category } from "@/lib/types";
 import {
   applySchemaFix,
@@ -53,6 +57,7 @@ export default function CategoriesPage() {
   const [presetParent, setPresetParent] = React.useState<Category | null>(null);
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [preview, setPreview] = React.useState<ImportRow[] | null>(null);
+  const [search, setSearch] = React.useState("");
 
   // Multi-select per bulk delete
   const [selectionMode, setSelectionMode] = React.useState(false);
@@ -184,6 +189,43 @@ export default function CategoriesPage() {
   const incomeCats = store.categories.filter((c) => c.kind === "income");
   const expenseCats = store.categories.filter((c) => c.kind === "expense");
 
+  // Ricerca: filtro l'albero tenendolo coerente — includo i padri dei figli
+  // che matchano e i figli dei padri che matchano, così la struttura resta
+  // navigabile invece di mostrare nodi orfani.
+  const q = search.trim().toLowerCase();
+  const directMatch = React.useMemo(
+    () =>
+      new Set(
+        store.categories
+          .filter((c) => c.name.toLowerCase().includes(q))
+          .map((c) => c.id)
+      ),
+    [store.categories, q]
+  );
+  const bySearch = React.useCallback(
+    (cats: Category[]) =>
+      !q
+        ? cats
+        : cats.filter(
+            (c) =>
+              directMatch.has(c.id) ||
+              (c.parentId != null && directMatch.has(c.parentId)) ||
+              cats.some((ch) => ch.parentId === c.id && directMatch.has(ch.id))
+          ),
+    [q, directMatch]
+  );
+  const searched = bySearch(store.categories);
+  const allSearchedSelected =
+    searched.length > 0 && searched.every((c) => selectedIds.has(c.id));
+  const toggleSelectAllSearched = () => {
+    if (allSearchedSelected) {
+      clearSelection();
+    } else {
+      setSelectionMode(true);
+      setSelectedIds(new Set(searched.map((c) => c.id)));
+    }
+  };
+
   const openNew = (preset?: Category) => {
     setEditing(null);
     setPresetParent(preset ?? null);
@@ -227,6 +269,20 @@ export default function CategoriesPage() {
               <Download className="h-4 w-4" />
               Scarica template
             </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (store.categories.length === 0) {
+                  toast.info("Nessuna categoria da esportare");
+                  return;
+                }
+                exportCategories(store.categories);
+              }}
+              title="Esporta le categorie in un file Excel"
+            >
+              <FileDown className="h-4 w-4" />
+              Esporta
+            </Button>
             <Button variant="outline" onClick={() => fileRef.current?.click()}>
               <Upload className="h-4 w-4" />
               Importa Excel/CSV
@@ -238,6 +294,36 @@ export default function CategoriesPage() {
           </>
         }
       />
+
+      <Card className="mb-4">
+        <CardContent className="p-3 md:p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative flex-1 min-w-[200px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cerca categoria..."
+                className="pl-9"
+              />
+            </div>
+            {searched.length > 0 ? (
+              <button
+                type="button"
+                onClick={toggleSelectAllSearched}
+                className="inline-flex items-center gap-2 rounded-xl border border-input bg-card px-3 py-2 text-xs font-medium hover:bg-secondary transition-colors"
+              >
+                <CheckSquare
+                  className={
+                    allSearchedSelected ? "h-4 w-4 text-primary" : "h-4 w-4"
+                  }
+                />
+                {allSearchedSelected ? "Deseleziona tutte" : "Seleziona tutte"}
+              </button>
+            ) : null}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* BULK ACTION BAR — visibile in selectionMode anche con 0 selezionate
           (così il bottone "Seleziona tutto" è sempre raggiungibile). */}
@@ -322,7 +408,7 @@ export default function CategoriesPage() {
 
         <TabsContent value="all">
           <CategoriesTree
-            allCategories={store.categories}
+            allCategories={bySearch(store.categories)}
             selectionMode={selectionMode}
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
@@ -342,7 +428,7 @@ export default function CategoriesPage() {
         </TabsContent>
         <TabsContent value="expense">
           <CategoriesTree
-            allCategories={expenseCats}
+            allCategories={bySearch(expenseCats)}
             selectionMode={selectionMode}
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
@@ -358,7 +444,7 @@ export default function CategoriesPage() {
         </TabsContent>
         <TabsContent value="income">
           <CategoriesTree
-            allCategories={incomeCats}
+            allCategories={bySearch(incomeCats)}
             selectionMode={selectionMode}
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
