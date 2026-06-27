@@ -9,6 +9,8 @@ import {
   Search,
   ShieldCheck,
   Upload,
+  Download,
+  FileDown,
   FileSpreadsheet,
   CheckSquare,
   Square,
@@ -41,7 +43,12 @@ import {
 } from "@/components/categories/entity-bulk-edit-dialog";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 import { getSystemVendorId } from "@/lib/seed";
-import { parseVendorsFile, type VendorImportRow } from "@/lib/import";
+import {
+  parseVendorsFile,
+  downloadVendorsTemplate,
+  type VendorImportRow,
+} from "@/lib/import";
+import { exportVendors } from "@/lib/export";
 import { cn } from "@/lib/utils";
 
 export default function VendorsPage() {
@@ -235,6 +242,28 @@ export default function VendorsPage() {
                 e.target.value = "";
               }}
             />
+            <Button
+              variant="outline"
+              onClick={() => downloadVendorsTemplate()}
+              title="Scarica un file Excel di esempio già con le colonne giuste"
+            >
+              <Download className="h-4 w-4" />
+              Scarica template
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (store.vendors.length === 0) {
+                  toast.info("Nessun fornitore da esportare");
+                  return;
+                }
+                exportVendors(store.vendors, store.transactions);
+              }}
+              title="Esporta i fornitori in un file Excel"
+            >
+              <FileDown className="h-4 w-4" />
+              Esporta
+            </Button>
             <Button variant="outline" onClick={() => fileRef.current?.click()}>
               <Upload className="h-4 w-4" />
               Importa Excel/CSV
