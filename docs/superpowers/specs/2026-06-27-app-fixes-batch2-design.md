@@ -151,7 +151,17 @@ e lettura tab/param iniziale in `src/app/(main)/reports/page.tsx`.
 
 ---
 
-## FASE 3 — Report su telefono (mobile-only; desktop invariato)
+## FASE 3 — Report su telefono (mobile-only; desktop invariato) — ✅ FATTO+DEPLOY
+
+> Commit `548fee9`→`1bf5967`. Nuovo `MobileCollapsibleCard` (header tappabile +
+> chevron su mobile; corpo sempre visibile su desktop). #14 le 4 card "dettaglio"
+> (mese/anno × uscite/entrate) si aprono toccando la torta (`onSliceClick` →
+> `openDetailCard` + `focusId` che espande la categoria) o l'header; hint mobile
+> sotto i donut. #15 "Dettaglio mese per mese" come `MobileCollapsibleCard`
+> (chiuso di default su mobile) + griglie `year-months` con `gap`/testo ridotti e
+> label troncata (niente overflow). #16 toggle **Trimestri | Annuale** in cima al
+> Confronto (`compareMode`), una sezione alla volta.
+> Piano: `docs/superpowers/plans/2026-06-27-fase3-report-mobile.md`.
 
 Tutte e tre con breakpoint mobile (`<md`), lasciando il desktop com'è.
 
