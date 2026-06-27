@@ -202,10 +202,13 @@ per persistere tra navigazioni). File: `src/app/(main)/reports/page.tsx`,
 >   con fallback EN→IT→chiave + interpolazione), `useT()`, selettore **Lingua**
 >   in Impostazioni. Tradotti: **nav** (chiavi in `nav-items` + sidebar/topbar/
 >   drawer), **chrome** (tagline, stato sync, logout), **pagina Impostazioni**.
-> - **DA FARE (traduzione resto app)**: dashboard, movimenti, categorie, fornitori,
->   budget, report, importa, scan, empty-state, toast, label form, header pagine.
->   In EN questi fanno **fallback IT** (graceful, nessuna rottura): default IT 100%
->   invariato. Estensione incrementale schermata-per-schermata.
+> - **4b traduzione schermate — IN CORSO**:
+>   - ✅ **Dashboard** (`d08f01f`, + `monthName` locale-aware → mesi IT/EN ovunque),
+>     **Categorie** (`…`), **Fornitori** (`c6bb9ab`).
+>   - ⏳ DA FARE: **Movimenti** (lista + form, file grandi), **Report** (file grande),
+>     **Budget**, **Conti**, **Importa**, **Scansiona**, + componenti condivisi
+>     (riga movimento, empty-state, toast residui, schema-error). In EN fanno
+>     **fallback IT** (graceful). Default IT 100% invariato.
 
 i18n **in-casa leggero** (no next-intl/routing). Sub-divisa in due step
 validati separatamente.
