@@ -49,11 +49,15 @@ import {
   type VendorImportRow,
 } from "@/lib/import";
 import { exportVendors } from "@/lib/export";
+import { useT } from "@/lib/i18n/locale-context";
 import { cn } from "@/lib/utils";
 
 export default function VendorsPage() {
   const store = useStore();
   const toast = useToast();
+  const t = useT();
+  const plural = (n: number, base: string) =>
+    t(n === 1 ? `${base}_one` : `${base}_other`);
 
   const [open, setOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Vendor | null>(null);
@@ -101,10 +105,10 @@ export default function VendorsPage() {
       }
       setSelected(new Set());
       setBulkEditOpen(false);
-      toast.success(`${ids.length} fornitori aggiornati`);
+      toast.success(t("vendors.bulkUpdated", { n: ids.length }));
     } catch (e) {
       toast.error(
-        "Modifica in blocco non riuscita",
+        t("common.bulkEditFailed"),
         String((e as Error)?.message ?? e)
       );
     }
@@ -148,15 +152,12 @@ export default function VendorsPage() {
     try {
       const rows = await parseVendorsFile(file);
       if (rows.length === 0) {
-        toast.error(
-          "File vuoto",
-          "Non sono stati trovati fornitori validi. Controlla l'intestazione del file."
-        );
+        toast.error(t("vendors.emptyFile"), t("vendors.emptyFileDesc"));
         return;
       }
       setPreview(rows);
     } catch (e) {
-      toast.error("Importazione non riuscita", String(e));
+      toast.error(t("common.importFailed"), String(e));
     }
   };
 
@@ -166,8 +167,8 @@ export default function VendorsPage() {
       const inserted = await store.importVendors(preview);
       const skipped = preview.length - inserted;
       toast.success(
-        `${inserted} fornitori importati`,
-        skipped > 0 ? `${skipped} duplicati ignorati` : undefined
+        t("vendors.imported", { n: inserted }),
+        skipped > 0 ? t("categories.duplicatesIgnored", { n: skipped }) : undefined
       );
       setPreview(null);
     } catch (err) {
@@ -188,7 +189,7 @@ export default function VendorsPage() {
           }
         );
       } else {
-        toast.error("Import fornitori fallito", msg);
+        toast.error(t("common.importFailed"), msg);
       }
     }
   };
@@ -197,9 +198,7 @@ export default function VendorsPage() {
     const ids = Array.from(selected);
     if (ids.length === 0) return;
     if (
-      !window.confirm(
-        `Eliminare ${ids.length} fornitori? I movimenti collegati passeranno al fornitore "Sconosciuto". Operazione irreversibile.`
-      )
+      !window.confirm(t("vendors.confirmBulkDelete", { n: ids.length }))
     ) {
       return;
     }
@@ -216,19 +215,19 @@ export default function VendorsPage() {
     setSelected(new Set());
     if (failCount > 0) {
       toast.error(
-        `${okCount} eliminati, ${failCount} falliti`,
-        "Alcuni fornitori (sistema) non sono eliminabili."
+        t("vendors.deletedSome", { ok: okCount, fail: failCount }),
+        t("vendors.deletedSomeDesc")
       );
     } else {
-      toast.success(`${okCount} fornitori eliminati`);
+      toast.success(t("vendors.deletedN", { n: okCount }));
     }
   };
 
   return (
     <div>
       <PageHeader
-        title="Fornitori"
-        description="Esercizi e controparti dove fai i tuoi pagamenti o da cui ricevi entrate. Compaiono nei menu di nuovo movimento."
+        title={t("vendors.title")}
+        description={t("vendors.description")}
         actions={
           <>
             <input
@@ -245,28 +244,26 @@ export default function VendorsPage() {
             <Button
               variant="outline"
               onClick={() => downloadVendorsTemplate()}
-              title="Scarica un file Excel di esempio già con le colonne giuste"
             >
               <Download className="h-4 w-4" />
-              Scarica template
+              {t("common.downloadTemplate")}
             </Button>
             <Button
               variant="outline"
               onClick={() => {
                 if (store.vendors.length === 0) {
-                  toast.info("Nessun fornitore da esportare");
+                  toast.info(t("vendors.nothingToExport"));
                   return;
                 }
                 exportVendors(store.vendors, store.transactions);
               }}
-              title="Esporta i fornitori in un file Excel"
             >
               <FileDown className="h-4 w-4" />
-              Esporta
+              {t("common.export")}
             </Button>
             <Button variant="outline" onClick={() => fileRef.current?.click()}>
               <Upload className="h-4 w-4" />
-              Importa Excel/CSV
+              {t("common.importExcel")}
             </Button>
             <Button
               onClick={() => {
@@ -275,7 +272,7 @@ export default function VendorsPage() {
               }}
             >
               <Plus className="h-4 w-4" />
-              Nuovo fornitore
+              {t("vendors.new")}
             </Button>
           </>
         }
@@ -289,7 +286,7 @@ export default function VendorsPage() {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cerca fornitore..."
+                placeholder={t("vendors.searchPlaceholder")}
                 className="pl-9"
               />
             </div>
@@ -310,7 +307,7 @@ export default function VendorsPage() {
                 ) : (
                   <Square className="h-4 w-4" />
                 )}
-                {allSelected ? "Deseleziona tutti" : "Seleziona tutti"}
+                {allSelected ? t("vendors.deselectAll") : t("vendors.selectAll")}
               </button>
             ) : null}
           </div>
@@ -324,7 +321,7 @@ export default function VendorsPage() {
             <div className="flex items-center gap-2 text-sm">
               <CheckSquare className="h-4 w-4 text-primary" />
               <span className="font-medium">
-                {selected.size} {selected.size === 1 ? "selezionato" : "selezionati"}
+                {selected.size} {plural(selected.size, "vendors.selected")}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -334,7 +331,7 @@ export default function VendorsPage() {
                 onClick={() => setSelected(new Set())}
               >
                 <X className="h-3.5 w-3.5" />
-                Deseleziona
+                {t("vendors.deselect")}
               </Button>
               <Button
                 variant="outline"
@@ -342,7 +339,7 @@ export default function VendorsPage() {
                 onClick={() => setBulkEditOpen(true)}
               >
                 <Pencil className="h-3.5 w-3.5" />
-                Modifica
+                {t("common.edit")}
               </Button>
               <Button
                 variant="outline"
@@ -351,7 +348,7 @@ export default function VendorsPage() {
                 onClick={handleBulkDelete}
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Elimina selezionati
+                {t("vendors.deleteSelected")}
               </Button>
             </div>
           </CardContent>
@@ -373,19 +370,19 @@ export default function VendorsPage() {
               icon={StoreIcon}
               title={
                 search
-                  ? "Nessun fornitore corrispondente"
-                  : "Nessun fornitore registrato"
+                  ? t("vendors.emptyMatchTitle")
+                  : t("vendors.emptyTitle")
               }
               description={
                 search
-                  ? "Prova a cambiare i criteri di ricerca."
-                  : "Aggiungi il primo fornitore o importa un Excel."
+                  ? t("vendors.emptyMatchDesc")
+                  : t("vendors.emptyDesc")
               }
               action={
                 search
                   ? undefined
                   : {
-                      label: "Nuovo fornitore",
+                      label: t("vendors.new"),
                       onClick: () => {
                         setEditing(null);
                         setOpen(true);
@@ -457,20 +454,20 @@ export default function VendorsPage() {
                       {v.isSystem ? (
                         <Badge variant="outline" className="gap-1 text-[10px]">
                           <ShieldCheck className="h-3 w-3" />
-                          sistema
+                          {t("vendors.system")}
                         </Badge>
                       ) : null}
                       <Badge
                         variant={hasOrphans ? "warn" : "outline"}
                         className="text-[10px]"
                       >
-                        {count} {count === 1 ? "movimento" : "movimenti"}
+                        {count} {plural(count, "common.transaction")}
                       </Badge>
                     </div>
                     {hasOrphans ? (
                       <p className="mt-0.5 text-[11px] text-warn flex items-center gap-1">
                         <Eraser className="h-3 w-3" />
-                        Movimenti orfani da pulire — usa il pulsante a destra.
+                        {t("vendors.orphanHint")}
                       </p>
                     ) : v.notes ? (
                       <p className="mt-0.5 text-[11px] text-muted-foreground line-clamp-1">
@@ -504,7 +501,10 @@ export default function VendorsPage() {
                         onClick={async () => {
                           if (
                             !window.confirm(
-                              `Eliminare TUTTI i ${count} movimenti collegati a "${v.name}"? Il fornitore resta. Operazione irreversibile.`
+                              t("vendors.confirmDeleteTx", {
+                                count,
+                                name: v.name,
+                              })
                             )
                           )
                             return;
@@ -512,12 +512,12 @@ export default function VendorsPage() {
                             const deleted =
                               await store.deleteTransactionsByVendor(v.id);
                             toast.success(
-                              `${deleted} movimenti eliminati`,
-                              `Tutti i movimenti di "${v.name}" sono stati rimossi.`
+                              t("vendors.txDeleted", { n: deleted }),
+                              t("vendors.txDeletedDesc", { name: v.name })
                             );
                           } catch (err) {
                             toast.error(
-                              "Eliminazione movimenti non riuscita",
+                              t("vendors.txDeleteFailed"),
                               String((err as Error).message ?? err)
                             );
                           }
@@ -552,15 +552,18 @@ export default function VendorsPage() {
                         onClick={async () => {
                           if (
                             window.confirm(
-                              `Eliminare il fornitore "${v.name}"? I ${count} movimenti collegati passeranno al fornitore "Sconosciuto".`
+                              t("vendors.confirmDelete", {
+                                name: v.name,
+                                count,
+                              })
                             )
                           ) {
                             try {
                               await store.deleteVendor(v.id);
-                              toast.success("Fornitore eliminato");
+                              toast.success(t("vendors.deletedOne"));
                             } catch (err) {
                               toast.error(
-                                "Eliminazione non riuscita",
+                                t("common.deleteFailed"),
                                 String((err as Error).message ?? err)
                               );
                             }
@@ -584,33 +587,17 @@ export default function VendorsPage() {
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-base">
             <FileSpreadsheet className="h-4 w-4 text-primary" />
-            Formato file accettato per import
+            {t("vendors.formatTitle")}
           </CardTitle>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground space-y-2">
-          <p>
-            Carica un file Excel (.xlsx) o CSV con queste colonne (in qualsiasi
-            ordine, nomi case-insensitive):
-          </p>
+          <p>{t("vendors.formatIntro")}</p>
           <ul className="list-disc list-inside space-y-0.5 text-xs">
-            <li>
-              <code className="font-mono">Fornitore</code> (o{" "}
-              <code className="font-mono">Nome</code>) — il nome del fornitore
-            </li>
-            <li>
-              <code className="font-mono">Colore</code> — opzionale, codice
-              esadecimale (#RRGGBB)
-            </li>
-            <li>
-              <code className="font-mono">Note</code> (o{" "}
-              <code className="font-mono">Descrizione</code>) — opzionale, testo
-              libero
-            </li>
+            <li>{t("vendors.bulletName")}</li>
+            <li>{t("vendors.bulletColor")}</li>
+            <li>{t("vendors.bulletNotes")}</li>
           </ul>
-          <p className="text-[11px] mt-2">
-            I fornitori già esistenti (stesso nome case-insensitive) vengono
-            ignorati: nessun rischio di duplicati.
-          </p>
+          <p className="text-[11px] mt-2">{t("vendors.formatNote")}</p>
         </CardContent>
       </Card>
 
@@ -625,13 +612,9 @@ export default function VendorsPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {editing ? "Modifica fornitore" : "Nuovo fornitore"}
+              {editing ? t("vendors.editTitle") : t("vendors.new")}
             </DialogTitle>
-            <DialogDescription>
-              I fornitori sono le entità da cui spendi (es. Esselunga, Enel) o
-              da cui ricevi entrate (es. Datore di lavoro). Ogni movimento ne
-              richiede uno.
-            </DialogDescription>
+            <DialogDescription>{t("vendors.dialogDesc")}</DialogDescription>
           </DialogHeader>
           <VendorForm
             initial={editing ?? undefined}
@@ -650,10 +633,10 @@ export default function VendorsPage() {
                     icon: vals.icon ?? null,
                     notes: vals.notes,
                   });
-                  toast.success("Fornitore aggiornato");
+                  toast.success(t("vendors.updated"));
                 } else {
                   await store.addVendor(vals);
-                  toast.success(`"${vals.name}" creato`);
+                  toast.success(t("vendors.created", { name: vals.name }));
                 }
                 setOpen(false);
                 setEditing(null);
@@ -680,7 +663,7 @@ export default function VendorsPage() {
                     }
                   );
                 } else {
-                  toast.error("Salvataggio non riuscito", msg);
+                  toast.error(t("common.saveFailed"), msg);
                 }
               }
             }}
@@ -697,10 +680,9 @@ export default function VendorsPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Anteprima importazione fornitori</DialogTitle>
+            <DialogTitle>{t("vendors.previewTitle")}</DialogTitle>
             <DialogDescription>
-              {preview?.length ?? 0} fornitori pronti all&apos;importazione. I
-              duplicati (stesso nome case-insensitive) saranno ignorati.
+              {t("vendors.previewDesc", { n: preview?.length ?? 0 })}
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-[40vh] overflow-y-auto rounded-xl border border-border/60 divide-y divide-border/60">
@@ -727,9 +709,9 @@ export default function VendorsPage() {
           </div>
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
             <Button variant="outline" onClick={() => setPreview(null)}>
-              Annulla
+              {t("common.cancel")}
             </Button>
-            <Button onClick={confirmImport}>Importa</Button>
+            <Button onClick={confirmImport}>{t("common.import")}</Button>
           </div>
         </DialogContent>
       </Dialog>

@@ -186,6 +186,60 @@ const it: Dict = {
   "common.typeIncome": "Entrata",
   "common.typeExpense": "Uscita",
   "categories.inherits": "eredita",
+
+  // --- fornitori -----------------------------------------------------------
+  "vendors.title": "Fornitori",
+  "vendors.description":
+    "Esercizi e controparti dove fai i tuoi pagamenti o da cui ricevi entrate. Compaiono nei menu di nuovo movimento.",
+  "vendors.new": "Nuovo fornitore",
+  "vendors.searchPlaceholder": "Cerca fornitore...",
+  "vendors.selectAll": "Seleziona tutti",
+  "vendors.deselectAll": "Deseleziona tutti",
+  "vendors.selected_one": "selezionato",
+  "vendors.selected_other": "selezionati",
+  "vendors.deselect": "Deseleziona",
+  "vendors.deleteSelected": "Elimina selezionati",
+  "vendors.system": "sistema",
+  "vendors.orphanHint": "Movimenti orfani da pulire — usa il pulsante a destra.",
+  "vendors.formatTitle": "Formato file accettato per import",
+  "vendors.formatIntro":
+    "Carica un file Excel (.xlsx) o CSV con queste colonne (in qualsiasi ordine, nomi case-insensitive):",
+  "vendors.bulletName": "Fornitore (o Nome) — il nome del fornitore",
+  "vendors.bulletColor": "Colore — opzionale, codice esadecimale (#RRGGBB)",
+  "vendors.bulletNotes": "Note (o Descrizione) — opzionale, testo libero",
+  "vendors.formatNote":
+    "I fornitori già esistenti (stesso nome case-insensitive) vengono ignorati: nessun rischio di duplicati.",
+  "vendors.editTitle": "Modifica fornitore",
+  "vendors.dialogDesc":
+    "I fornitori sono le entità da cui spendi (es. Esselunga, Enel) o da cui ricevi entrate (es. Datore di lavoro). Ogni movimento ne richiede uno.",
+  "vendors.previewTitle": "Anteprima importazione fornitori",
+  "vendors.previewDesc":
+    "{n} fornitori pronti all'importazione. I duplicati (stesso nome case-insensitive) saranno ignorati.",
+  "vendors.imported": "{n} fornitori importati",
+  "vendors.bulkUpdated": "{n} fornitori aggiornati",
+  "vendors.deletedN": "{n} fornitori eliminati",
+  "vendors.deletedSome": "{ok} eliminati, {fail} falliti",
+  "vendors.deletedSomeDesc": "Alcuni fornitori (sistema) non sono eliminabili.",
+  "vendors.updated": "Fornitore aggiornato",
+  "vendors.created": "“{name}” creato",
+  "vendors.deletedOne": "Fornitore eliminato",
+  "vendors.txDeleted": "{n} movimenti eliminati",
+  "vendors.txDeletedDesc": "Tutti i movimenti di “{name}” sono stati rimossi.",
+  "vendors.confirmBulkDelete":
+    "Eliminare {n} fornitori? I movimenti collegati passeranno al fornitore “Sconosciuto”. Operazione irreversibile.",
+  "vendors.confirmDelete":
+    "Eliminare il fornitore “{name}”? I {count} movimenti collegati passeranno al fornitore “Sconosciuto”.",
+  "vendors.confirmDeleteTx":
+    "Eliminare TUTTI i {count} movimenti collegati a “{name}”? Il fornitore resta. Operazione irreversibile.",
+  "vendors.txDeleteFailed": "Eliminazione movimenti non riuscita",
+  "vendors.emptyFile": "File vuoto",
+  "vendors.emptyFileDesc":
+    "Non sono stati trovati fornitori validi. Controlla l'intestazione del file.",
+  "vendors.nothingToExport": "Nessun fornitore da esportare",
+  "vendors.emptyMatchTitle": "Nessun fornitore corrispondente",
+  "vendors.emptyTitle": "Nessun fornitore registrato",
+  "vendors.emptyMatchDesc": "Prova a cambiare i criteri di ricerca.",
+  "vendors.emptyDesc": "Aggiungi il primo fornitore o importa un Excel.",
 };
 
 const en: Dict = {
@@ -358,6 +412,60 @@ const en: Dict = {
   "common.typeIncome": "Income",
   "common.typeExpense": "Expense",
   "categories.inherits": "inherits",
+
+  // --- vendors -------------------------------------------------------------
+  "vendors.title": "Vendors",
+  "vendors.description":
+    "Businesses and counterparties where you make payments or receive income. They appear in the new transaction menus.",
+  "vendors.new": "New vendor",
+  "vendors.searchPlaceholder": "Search vendor...",
+  "vendors.selectAll": "Select all",
+  "vendors.deselectAll": "Deselect all",
+  "vendors.selected_one": "selected",
+  "vendors.selected_other": "selected",
+  "vendors.deselect": "Deselect",
+  "vendors.deleteSelected": "Delete selected",
+  "vendors.system": "system",
+  "vendors.orphanHint": "Orphan transactions to clean up — use the button on the right.",
+  "vendors.formatTitle": "Accepted file format for import",
+  "vendors.formatIntro":
+    "Upload an Excel (.xlsx) or CSV file with these columns (any order, case-insensitive names):",
+  "vendors.bulletName": "Vendor (or Name) — the vendor name",
+  "vendors.bulletColor": "Color — optional, hex code (#RRGGBB)",
+  "vendors.bulletNotes": "Notes (or Description) — optional, free text",
+  "vendors.formatNote":
+    "Existing vendors (same name, case-insensitive) are ignored: no risk of duplicates.",
+  "vendors.editTitle": "Edit vendor",
+  "vendors.dialogDesc":
+    "Vendors are the entities you spend with (e.g. a supermarket, a utility) or receive income from (e.g. an employer). Every transaction requires one.",
+  "vendors.previewTitle": "Vendors import preview",
+  "vendors.previewDesc":
+    "{n} vendors ready to import. Duplicates (same name, case-insensitive) will be ignored.",
+  "vendors.imported": "{n} vendors imported",
+  "vendors.bulkUpdated": "{n} vendors updated",
+  "vendors.deletedN": "{n} vendors deleted",
+  "vendors.deletedSome": "{ok} deleted, {fail} failed",
+  "vendors.deletedSomeDesc": "Some (system) vendors cannot be deleted.",
+  "vendors.updated": "Vendor updated",
+  "vendors.created": "“{name}” created",
+  "vendors.deletedOne": "Vendor deleted",
+  "vendors.txDeleted": "{n} transactions deleted",
+  "vendors.txDeletedDesc": "All transactions of “{name}” have been removed.",
+  "vendors.confirmBulkDelete":
+    "Delete {n} vendors? Linked transactions will move to the “Unknown” vendor. This cannot be undone.",
+  "vendors.confirmDelete":
+    "Delete the vendor “{name}”? The {count} linked transactions will move to the “Unknown” vendor.",
+  "vendors.confirmDeleteTx":
+    "Delete ALL {count} transactions linked to “{name}”? The vendor stays. This cannot be undone.",
+  "vendors.txDeleteFailed": "Failed to delete transactions",
+  "vendors.emptyFile": "Empty file",
+  "vendors.emptyFileDesc":
+    "No valid vendors found. Check the file header.",
+  "vendors.nothingToExport": "No vendors to export",
+  "vendors.emptyMatchTitle": "No matching vendor",
+  "vendors.emptyTitle": "No vendors yet",
+  "vendors.emptyMatchDesc": "Try changing your search criteria.",
+  "vendors.emptyDesc": "Add your first vendor or import an Excel file.",
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { it, en };
