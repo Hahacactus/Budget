@@ -84,6 +84,38 @@ const it: Dict = {
   "settings.terms": "Termini",
   "settings.personalProject":
     "iVault — progetto personale, senza scopo di lucro. I tuoi dati restano tuoi.",
+
+  // --- plurali comuni ------------------------------------------------------
+  "common.account_one": "conto",
+  "common.account_other": "conti",
+  "common.transaction_one": "movimento",
+  "common.transaction_other": "movimenti",
+  "common.seeAll": "Vedi tutti →",
+
+  // --- dashboard -----------------------------------------------------------
+  "dashboard.overviewFor": "Panoramica del budget personale per “{label}”.",
+  "dashboard.scanReceipt": "Scansiona scontrino",
+  "dashboard.newTransaction": "Nuovo movimento",
+  "dashboard.balanceYear": "Saldo {year} — {label}",
+  "dashboard.balanceHintAccount": "Saldo iniziale {bal} + flussi del {year}",
+  "dashboard.balanceHintAll": "Somma dei saldi iniziali + flussi del {year}",
+  "dashboard.incomeOf": "Entrate {p}",
+  "dashboard.expensesOf": "Uscite {p}",
+  "dashboard.balanceOf": "Saldo {p}",
+  "dashboard.netMonth": "Saldo netto del mese",
+  "dashboard.yearTotal": "Totale annuo",
+  "dashboard.savings": "Risparmio {pct}%",
+  "dashboard.trend": "Andamento {year}",
+  "dashboard.trendSub": "Entrate e uscite mese per mese — {label}",
+  "dashboard.activeMonths": "{n} mesi attivi",
+  "dashboard.expensesByCategory": "Spese per categoria",
+  "dashboard.totalExpenses": "Totale uscite",
+  "dashboard.balanceByAccount": "Saldo per conto",
+  "dashboard.forYear": "Per il {year}",
+  "dashboard.recentTransactions": "Movimenti recenti",
+  "dashboard.emptyTitle": "Nessun movimento ancora",
+  "dashboard.emptyDesc":
+    "Aggiungi il tuo primo movimento o scansiona uno scontrino per iniziare.",
 };
 
 const en: Dict = {
@@ -155,6 +187,38 @@ const en: Dict = {
   "settings.terms": "Terms",
   "settings.personalProject":
     "iVault — a personal, non-profit project. Your data stays yours.",
+
+  // --- common plurals ------------------------------------------------------
+  "common.account_one": "account",
+  "common.account_other": "accounts",
+  "common.transaction_one": "transaction",
+  "common.transaction_other": "transactions",
+  "common.seeAll": "See all →",
+
+  // --- dashboard -----------------------------------------------------------
+  "dashboard.overviewFor": "Personal budget overview for “{label}”.",
+  "dashboard.scanReceipt": "Scan receipt",
+  "dashboard.newTransaction": "New transaction",
+  "dashboard.balanceYear": "Balance {year} — {label}",
+  "dashboard.balanceHintAccount": "Starting balance {bal} + {year} flows",
+  "dashboard.balanceHintAll": "Sum of starting balances + {year} flows",
+  "dashboard.incomeOf": "Income {p}",
+  "dashboard.expensesOf": "Expenses {p}",
+  "dashboard.balanceOf": "Balance {p}",
+  "dashboard.netMonth": "Net balance for the month",
+  "dashboard.yearTotal": "Annual total",
+  "dashboard.savings": "Savings {pct}%",
+  "dashboard.trend": "Trends {year}",
+  "dashboard.trendSub": "Income and expenses month by month — {label}",
+  "dashboard.activeMonths": "{n} active months",
+  "dashboard.expensesByCategory": "Expenses by category",
+  "dashboard.totalExpenses": "Total expenses",
+  "dashboard.balanceByAccount": "Balance by account",
+  "dashboard.forYear": "For {year}",
+  "dashboard.recentTransactions": "Recent transactions",
+  "dashboard.emptyTitle": "No transactions yet",
+  "dashboard.emptyDesc":
+    "Add your first transaction or scan a receipt to get started.",
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { it, en };

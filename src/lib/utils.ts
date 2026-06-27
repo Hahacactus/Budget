@@ -62,3 +62,12 @@ export const MONTHS_IT = [
   "Novembre",
   "Dicembre",
 ];
+
+/** Nome del mese (0-based) nella lingua corrente, con iniziale maiuscola.
+ *  Sostituisce MONTHS_IT[index] dove il valore finisce nell'interfaccia. */
+export function monthName(index: number, style: "long" | "short" = "long"): string {
+  const s = new Intl.DateTimeFormat(getIntlLocale(), { month: style }).format(
+    new Date(2021, ((index % 12) + 12) % 12, 1)
+  );
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}

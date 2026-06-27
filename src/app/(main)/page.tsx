@@ -38,13 +38,17 @@ import {
   getYearSummary,
   getCategoryBreakdown,
 } from "@/lib/analytics";
-import { monthKey, MONTHS_IT, formatMoney } from "@/lib/utils";
+import { monthKey, monthName, formatMoney } from "@/lib/utils";
 import { useDashboardUIState } from "@/lib/ui-state-context";
+import { useT } from "@/lib/i18n/locale-context";
 
 export default function DashboardPage() {
   const store = useStore();
+  const t = useT();
   const { selectedAccountId, selectedAccount, selectedLabel } = useAccount();
   const today = React.useMemo(() => new Date(), []);
+  const plural = (n: number, base: string) =>
+    t(n === 1 ? `${base}_one` : `${base}_other`);
 
   // Selettori "locali" della Dashboard: mese e anno scelti per l'analisi.
   // Persistiti via UIStateContext così naviga via → torna mantiene la scelta.
@@ -180,20 +184,20 @@ export default function DashboardPage() {
     <div>
       <PageHeader
         title={monthLabel}
-        description={`Panoramica del budget personale per "${selectedLabel}".`}
+        description={t("dashboard.overviewFor", { label: selectedLabel })}
         accountSwitcher={<AccountSwitcher />}
         actions={
           <>
             <Link href="/scan">
               <Button variant="outline" size="default">
                 <ScanLine className="h-4 w-4" />
-                Scansiona scontrino
+                {t("dashboard.scanReceipt")}
               </Button>
             </Link>
             <Link href="/transactions?new=1">
               <Button size="default">
                 <Plus className="h-4 w-4" />
-                Nuovo movimento
+                {t("dashboard.newTransaction")}
               </Button>
             </Link>
           </>
@@ -210,7 +214,10 @@ export default function DashboardPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Saldo {selectedYear} — {selectedLabel}
+                {t("dashboard.balanceYear", {
+                  year: selectedYear,
+                  label: selectedLabel,
+                })}
               </p>
               <p
                 className={`mt-2 font-numeric text-3xl md:text-4xl font-semibold tracking-tight ${currentBalance >= 0 ? "text-foreground" : "text-expense"}`}
@@ -219,8 +226,11 @@ export default function DashboardPage() {
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {selectedAccount
-                  ? `Saldo iniziale ${formatMoney(selectedAccount.initialBalance)} + flussi del ${selectedYear}`
-                  : `Somma saldi iniziali di ${store.accounts.length} ${store.accounts.length === 1 ? "conto" : "conti"} + flussi del ${selectedYear}`}
+                  ? t("dashboard.balanceHintAccount", {
+                      bal: formatMoney(selectedAccount.initialBalance),
+                      year: selectedYear,
+                    })
+                  : t("dashboard.balanceHintAll", { year: selectedYear })}
               </p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -236,7 +246,7 @@ export default function DashboardPage() {
                     const [y, mm] = m.split("-");
                     return (
                       <SelectItem key={m} value={m}>
-                        {MONTHS_IT[Number(mm) - 1]} {y}
+                        {monthName(Number(mm) - 1)} {y}
                       </SelectItem>
                     );
                   })}
@@ -268,7 +278,9 @@ export default function DashboardPage() {
       {/* Riepilogo MESE selezionato */}
       <section className="grid gap-4 md:grid-cols-3">
         <StatCard
-          label={`Entrate ${MONTHS_IT[Number(selectedMonth.split("-")[1]) - 1]}`}
+          label={t("dashboard.incomeOf", {
+            p: monthName(Number(selectedMonth.split("-")[1]) - 1),
+          })}
           value={currentMonth.income}
           tone="income"
           icon={ArrowUpRight}
@@ -276,7 +288,9 @@ export default function DashboardPage() {
           href="/reports?tab=month"
         />
         <StatCard
-          label={`Uscite ${MONTHS_IT[Number(selectedMonth.split("-")[1]) - 1]}`}
+          label={t("dashboard.expensesOf", {
+            p: monthName(Number(selectedMonth.split("-")[1]) - 1),
+          })}
           value={currentMonth.expense}
           tone="expense"
           icon={ArrowDownRight}
@@ -284,7 +298,7 @@ export default function DashboardPage() {
           href="/reports?tab=month"
         />
         <StatCard
-          label="Saldo netto del mese"
+          label={t("dashboard.netMonth")}
           value={currentMonth.balance}
           tone={currentMonth.balance >= 0 ? "income" : "expense"}
           icon={Wallet}
@@ -297,29 +311,33 @@ export default function DashboardPage() {
       {/* Riepilogo ANNO selezionato */}
       <section className="grid gap-4 md:grid-cols-3 mt-4">
         <StatCard
-          label={`Entrate ${selectedYear}`}
+          label={t("dashboard.incomeOf", { p: selectedYear })}
           value={yearSummary.income}
           tone="income"
           icon={ArrowUpRight}
-          hint="Totale annuo"
+          hint={t("dashboard.yearTotal")}
           href="/reports?tab=year"
         />
         <StatCard
-          label={`Uscite ${selectedYear}`}
+          label={t("dashboard.expensesOf", { p: selectedYear })}
           value={yearSummary.expense}
           tone="expense"
           icon={ArrowDownRight}
-          hint="Totale annuo"
+          hint={t("dashboard.yearTotal")}
           href="/reports?tab=year"
         />
         <StatCard
-          label={`Saldo ${selectedYear}`}
+          label={t("dashboard.balanceOf", { p: selectedYear })}
           value={yearSummary.balance}
           tone={yearSummary.balance >= 0 ? "income" : "expense"}
           icon={Wallet}
           hint={
             yearSummary.income > 0
-              ? `Risparmio ${((yearSummary.balance / yearSummary.income) * 100).toFixed(1)}%`
+              ? t("dashboard.savings", {
+                  pct: ((yearSummary.balance / yearSummary.income) * 100).toFixed(
+                    1
+                  ),
+                })
               : "—"
           }
         />
@@ -329,15 +347,18 @@ export default function DashboardPage() {
         <Card className="lg:col-span-2">
           <CardHeader className="flex flex-row items-center justify-between gap-3 pb-2">
             <div>
-              <CardTitle>Andamento {selectedYear}</CardTitle>
+              <CardTitle>
+                {t("dashboard.trend", { year: selectedYear })}
+              </CardTitle>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Entrate e uscite mese per mese — {selectedLabel}
+                {t("dashboard.trendSub", { label: selectedLabel })}
               </p>
             </div>
             <Badge variant="primary" className="gap-1.5">
               <TrendingUp className="h-3 w-3" />
-              {yearMonthly.filter((m) => m.income + m.expense > 0).length} mesi
-              attivi
+              {t("dashboard.activeMonths", {
+                n: yearMonthly.filter((m) => m.income + m.expense > 0).length,
+              })}
             </Badge>
           </CardHeader>
           <CardContent className="pt-2">
@@ -347,13 +368,13 @@ export default function DashboardPage() {
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle>Spese per categoria</CardTitle>
+            <CardTitle>{t("dashboard.expensesByCategory")}</CardTitle>
             <p className="text-sm text-muted-foreground mt-0.5">{monthLabel}</p>
           </CardHeader>
           <CardContent className="pt-2">
             <CategoryDonut
               data={breakdown}
-              centerLabel="Totale uscite"
+              centerLabel={t("dashboard.totalExpenses")}
               centerValue={currentMonth.expense}
             />
             {breakdown.length > 0 ? (
@@ -389,9 +410,9 @@ export default function DashboardPage() {
         <section className="mt-6">
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle>Saldo per conto</CardTitle>
+              <CardTitle>{t("dashboard.balanceByAccount")}</CardTitle>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Per il {selectedYear}
+                {t("dashboard.forYear", { year: selectedYear })}
               </p>
             </CardHeader>
             <CardContent>
@@ -425,7 +446,7 @@ export default function DashboardPage() {
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{a.name}</p>
                         <p className="text-[11px] text-muted-foreground">
-                          {txCount} movimenti
+                          {txCount} {plural(txCount, "common.transaction")}
                         </p>
                       </div>
                       <p
@@ -447,21 +468,21 @@ export default function DashboardPage() {
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="flex items-center gap-2">
               <ListChecks className="h-4 w-4" />
-              Movimenti recenti
+              {t("dashboard.recentTransactions")}
             </CardTitle>
             <Link
               href="/transactions"
               className="text-xs font-medium text-primary hover:underline"
             >
-              Vedi tutti →
+              {t("common.seeAll")}
             </Link>
           </CardHeader>
           <CardContent className="pt-2">
             {recent.length === 0 ? (
               <EmptyState
                 icon={ListChecks}
-                title="Nessun movimento ancora"
-                description="Aggiungi il tuo primo movimento o scansiona uno scontrino per iniziare."
+                title={t("dashboard.emptyTitle")}
+                description={t("dashboard.emptyDesc")}
               />
             ) : (
               <div className="-mx-2">

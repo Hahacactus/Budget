@@ -1,5 +1,5 @@
 import type { BudgetPeriod } from "../types";
-import { MONTHS_IT, monthKey } from "../utils";
+import { monthName, monthKey } from "../utils";
 
 // -----------------------------------------------------------------------------
 // Helpers periodo (mensile / trimestrale / annuale)
@@ -45,7 +45,7 @@ export function prettyPeriodLabel(
 ): string {
   if (period === "monthly") {
     const [y, m] = key.split("-");
-    return `${MONTHS_IT[Number(m) - 1]} ${y}`;
+    return `${monthName(Number(m) - 1)} ${y}`;
   }
   if (period === "quarterly") {
     const [y, q] = key.split("-Q");

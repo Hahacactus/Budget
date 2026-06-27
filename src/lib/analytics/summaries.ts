@@ -1,5 +1,5 @@
 import type { BudgetPeriod, Transaction } from "../types";
-import { MONTHS_IT, monthKey } from "../utils";
+import { monthName, monthKey } from "../utils";
 import { inScope, prettyPeriodLabel, txInPeriod } from "./periods";
 
 // -----------------------------------------------------------------------------
@@ -31,7 +31,7 @@ export function getMonthSummary(
   const [y, m] = key.split("-");
   return {
     monthKey: key,
-    label: `${MONTHS_IT[Number(m) - 1]} ${y}`,
+    label: `${monthName(Number(m) - 1)} ${y}`,
     income,
     expense,
     balance: income - expense,
