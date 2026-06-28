@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { CATEGORY_PALETTE } from "@/components/charts/colors";
 import { getSystemVendorId } from "@/lib/seed";
 import { getCurrency } from "@/lib/i18n/runtime";
+import { useT } from "@/lib/i18n/locale-context";
 import type {
   Account,
   Category,
@@ -119,8 +120,9 @@ export function TransactionForm({
   onCreateCategory,
   onCreateVendor,
   onCancel,
-  submitLabel = "Salva movimento",
+  submitLabel,
 }: TransactionFormProps) {
+  const t = useT();
   // Sistema-vendor dell'utente corrente: usato come fallback quando il
   // movimento non ha un fornitore esplicito. È specifico per utente (in
   // multi-tenant ognuno ha il suo "Sconosciuto" con uuid diverso).
@@ -247,7 +249,7 @@ export function TransactionForm({
         id: v.id,
         name: v.name,
         color: v.color ?? undefined,
-        sublabel: v.isSystem ? "(sistema)" : undefined,
+        sublabel: v.isSystem ? `(${t("vendors.system")})` : undefined,
       })),
     [sortedVendors]
   );
@@ -267,7 +269,7 @@ export function TransactionForm({
           )}
         >
           <ArrowDownRight className="h-4 w-4" />
-          Uscita
+          {t("common.typeExpense")}
         </button>
         <button
           type="button"
@@ -280,14 +282,14 @@ export function TransactionForm({
           )}
         >
           <ArrowUpRight className="h-4 w-4" />
-          Entrata
+          {t("common.typeIncome")}
         </button>
       </div>
 
       {/* Conto */}
       {accounts.length > 1 ? (
         <div className="space-y-1.5">
-          <Label>Conto</Label>
+          <Label>{t("txform.account")}</Label>
           <Select
             value={values.accountId}
             onValueChange={(val) =>
@@ -305,7 +307,7 @@ export function TransactionForm({
                     {selectedAccount.name}
                   </span>
                 ) : (
-                  "Seleziona conto"
+                  t("txform.selectAccount")
                 )}
               </SelectValue>
             </SelectTrigger>
@@ -328,7 +330,9 @@ export function TransactionForm({
 
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <Label htmlFor="amount">Importo ({getCurrency()})</Label>
+          <Label htmlFor="amount">
+            {t("txform.amount")} ({getCurrency()})
+          </Label>
           <Input
             id="amount"
             type="number"
@@ -348,7 +352,7 @@ export function TransactionForm({
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="date">Data</Label>
+          <Label htmlFor="date">{t("txform.date")}</Label>
           <Input
             id="date"
             type="date"
@@ -363,7 +367,7 @@ export function TransactionForm({
 
       <div className="space-y-1.5">
         <Label>
-          Categoria <span className="text-expense">*</span>
+          {t("txform.category")} <span className="text-expense">*</span>
         </Label>
         <div className="flex items-center gap-2">
           <Select
@@ -373,7 +377,7 @@ export function TransactionForm({
             }
           >
             <SelectTrigger className="flex-1">
-              <SelectValue placeholder="Seleziona categoria">
+              <SelectValue placeholder={t("txform.selectCategory")}>
                 {selectedCategory ? (
                   <span className="flex items-center gap-2">
                     <span
@@ -395,7 +399,7 @@ export function TransactionForm({
             <SelectContent>
               {groupedCategories.length === 0 ? (
                 <div className="px-3 py-2 text-sm text-muted-foreground">
-                  Nessuna categoria disponibile
+                  {t("txform.noCategories")}
                 </div>
               ) : (
                 groupedCategories.map(({ category: c, depth }) => (
@@ -421,10 +425,10 @@ export function TransactionForm({
           <SearchPicker
             items={categorySearchItems}
             currentId={values.categoryId ?? ""}
-            placeholder="Cerca categoria…"
-            title="Cerca tra le categorie"
-            ariaLabel="Cerca categoria"
-            emptyText="Nessuna categoria corrisponde"
+            placeholder={t("txform.searchCategoryPlaceholder")}
+            title={t("txform.searchCategoryTitle")}
+            ariaLabel={t("txform.searchCategoryAria")}
+            emptyText={t("txform.noCategoryMatch")}
             onSelect={(id) =>
               setValues((v) => ({ ...v, categoryId: id }))
             }
@@ -442,8 +446,11 @@ export function TransactionForm({
         </div>
         {!values.categoryId ? (
           <p className="text-[11px] text-muted-foreground">
-            Obbligatoria. Usa la <strong>lente</strong> per cercare scrivendo,
-            oppure <strong>+</strong> per crearne una nuova.
+            {t("txform.catHintA")}
+            <strong>{t("txform.lens")}</strong>
+            {t("txform.catHintB")}
+            <strong>+</strong>
+            {t("txform.catHintC")}
           </p>
         ) : null}
       </div>
@@ -451,7 +458,7 @@ export function TransactionForm({
       {/* Fornitore — Select obbligatorio */}
       <div className="space-y-1.5">
         <Label>
-          Fornitore <span className="text-expense">*</span>
+          {t("txform.vendor")} <span className="text-expense">*</span>
         </Label>
         <div className="flex items-center gap-2">
           <Select
@@ -461,7 +468,7 @@ export function TransactionForm({
             }
           >
             <SelectTrigger className="flex-1">
-              <SelectValue placeholder="Seleziona fornitore">
+              <SelectValue placeholder={t("txform.selectVendor")}>
                 {selectedVendor ? (
                   <span className="flex items-center gap-2">
                     <span
@@ -478,7 +485,7 @@ export function TransactionForm({
             <SelectContent>
               {sortedVendors.length === 0 ? (
                 <div className="px-3 py-2 text-sm text-muted-foreground">
-                  Nessun fornitore disponibile
+                  {t("txform.noVendors")}
                 </div>
               ) : (
                 sortedVendors.map((v) => (
@@ -491,7 +498,7 @@ export function TransactionForm({
                       {v.name}
                       {v.isSystem ? (
                         <span className="ml-1 text-[10px] text-muted-foreground">
-                          (sistema)
+                          ({t("vendors.system")})
                         </span>
                       ) : null}
                     </span>
@@ -503,10 +510,10 @@ export function TransactionForm({
           <SearchPicker
             items={vendorSearchItems}
             currentId={values.vendorId}
-            placeholder="Cerca fornitore…"
-            title="Cerca tra i fornitori"
-            ariaLabel="Cerca fornitore"
-            emptyText="Nessun fornitore corrisponde"
+            placeholder={t("txform.searchVendorPlaceholder")}
+            title={t("txform.searchVendorTitle")}
+            ariaLabel={t("txform.searchVendorAria")}
+            emptyText={t("txform.noVendorMatch")}
             onSelect={(id) =>
               setValues((vals) => ({ ...vals, vendorId: id }))
             }
@@ -523,22 +530,26 @@ export function TransactionForm({
         </div>
         {onCreateVendor ? (
           <p className="text-[11px] text-muted-foreground">
-            Usa la <strong>lente</strong> per cercare scrivendo,{" "}
-            <strong>+</strong> per crearne uno nuovo. Lascia{" "}
-            <strong>Sconosciuto</strong> se non hai un fornitore preciso.
+            {t("txform.venHintA")}
+            <strong>{t("txform.lens")}</strong>
+            {t("txform.venHintB")}
+            <strong>+</strong>
+            {t("txform.venHintC")}
+            <strong>{t("txform.unknownName")}</strong>
+            {t("txform.venHintD")}
           </p>
         ) : null}
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="notes">Note</Label>
+        <Label htmlFor="notes">{t("common.notes")}</Label>
         <Textarea
           id="notes"
           value={values.notes}
           onChange={(e) =>
             setValues((v) => ({ ...v, notes: e.target.value }))
           }
-          placeholder="Aggiungi un dettaglio per ricordarti il contesto"
+          placeholder={t("txform.notesPlaceholder")}
         />
       </div>
 
@@ -549,15 +560,13 @@ export function TransactionForm({
             setValues((v) => ({ ...v, checked: Boolean(c) }))
           }
         />
-        <span className="text-sm">
-          Verifica/Contabilizza questo movimento
-        </span>
+        <span className="text-sm">{t("txform.verify")}</span>
       </label>
 
       <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
         {onCancel ? (
           <Button type="button" variant="outline" onClick={onCancel}>
-            Annulla
+            {t("common.cancel")}
           </Button>
         ) : null}
         <Button
@@ -566,7 +575,7 @@ export function TransactionForm({
           variant="default"
           size="lg"
         >
-          {submitting ? "Salvataggio..." : submitLabel}
+          {submitting ? t("txform.saving") : submitLabel ?? t("txform.save")}
         </Button>
       </div>
     </form>
@@ -599,6 +608,7 @@ function QuickCreateCategoryButton({
   }) => Promise<Category>;
   onSelected: (c: Category) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = React.useState(false);
   // Colori già usati dalle categorie esistenti dello stesso kind → preset
   // automatico su un colore libero invece del solito CATEGORY_PALETTE[0] (blu).
@@ -735,8 +745,8 @@ function QuickCreateCategoryButton({
             "hover:bg-secondary transition-colors",
             "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
           )}
-          aria-label="Crea nuova categoria al volo"
-          title="Crea nuova categoria al volo"
+          aria-label={t("txform.qcCreateCategory")}
+          title={t("txform.qcCreateCategory")}
         >
           <Plus className="h-4 w-4 text-muted-foreground" />
         </button>
@@ -755,20 +765,22 @@ function QuickCreateCategoryButton({
           <form onSubmit={handleSubmit} className="space-y-3">
             <div className="flex items-center gap-2 text-sm font-medium">
               <Sparkles className="h-3.5 w-3.5 text-primary" />
-              Nuova categoria
+              {t("txform.qcNewCategory")}
               <span className="ml-auto text-[11px] font-normal text-muted-foreground">
-                {kind === "income" ? "Entrata" : "Uscita"}
+                {kind === "income"
+                  ? t("common.typeIncome")
+                  : t("common.typeExpense")}
               </span>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="quick-cat-name" className="text-xs">
-                Nome
+                {t("common.name")}
               </Label>
               <Input
                 id="quick-cat-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="es. Carburante"
+                placeholder={t("txform.qcCatNamePlaceholder")}
                 autoFocus
                 required
                 onKeyDown={(e) => {
@@ -778,8 +790,10 @@ function QuickCreateCategoryButton({
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">
-                Categoria padre{" "}
-                <span className="text-muted-foreground">(opzionale)</span>
+                {t("txform.parentCategory")}{" "}
+                <span className="text-muted-foreground">
+                  {t("txform.optional")}
+                </span>
               </Label>
               <div className="flex items-center gap-1.5">
                 <Select
@@ -803,7 +817,7 @@ function QuickCreateCategoryButton({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value={QUICK_NO_PARENT}>
-                      Nessuna (top-level)
+                      {t("txform.noneTopLevel")}
                     </SelectItem>
                     {parentCandidates.map((p) => (
                       <SelectItem key={p.id} value={p.id}>
@@ -819,7 +833,7 @@ function QuickCreateCategoryButton({
                     <SelectItem value={QUICK_NEW_PARENT}>
                       <span className="flex items-center gap-2 text-primary">
                         <Plus className="h-3 w-3" />
-                        Crea nuovo padre…
+                        {t("txform.createNewParent")}
                       </span>
                     </SelectItem>
                   </SelectContent>
@@ -834,10 +848,10 @@ function QuickCreateCategoryButton({
                       })
                     )}
                     currentId={parentId ?? ""}
-                    placeholder="Cerca padre…"
-                    title="Cerca tra le categorie padre"
-                    ariaLabel="Cerca categoria padre"
-                    emptyText="Nessun padre corrisponde"
+                    placeholder={t("txform.searchParentPlaceholder")}
+                    title={t("txform.searchParentTitle")}
+                    ariaLabel={t("txform.searchParentAria")}
+                    emptyText={t("txform.noParentMatch")}
                     triggerSize="compact"
                     onSelect={(id) => {
                       setNewParentMode(false);
@@ -850,12 +864,12 @@ function QuickCreateCategoryButton({
             {newParentMode ? (
               <div className="space-y-2 rounded-lg border border-primary/30 bg-accent/40 p-2.5">
                 <p className="text-[11px] font-medium uppercase tracking-wider text-primary">
-                  Nuovo padre
+                  {t("txform.newParent")}
                 </p>
                 <Input
                   value={newParentName}
                   onChange={(e) => setNewParentName(e.target.value)}
-                  placeholder="Nome del nuovo padre, es. Casa"
+                  placeholder={t("txform.newParentPlaceholder")}
                   required
                   onKeyDown={(e) => {
                     if (e.key === "Enter") e.stopPropagation();
@@ -874,7 +888,7 @@ function QuickCreateCategoryButton({
                           : "border-transparent hover:scale-105"
                       )}
                       style={{ background: c }}
-                      aria-label={`Colore ${c}`}
+                      aria-label={t("txform.colorAria", { c })}
                     />
                   ))}
                 </div>
@@ -885,7 +899,7 @@ function QuickCreateCategoryButton({
               </div>
             ) : null}
             <div className="space-y-1.5">
-              <Label className="text-xs">Colore</Label>
+              <Label className="text-xs">{t("common.color")}</Label>
               <div className="flex flex-wrap gap-1.5">
                 {CATEGORY_PALETTE.slice(0, 8).map((c) => (
                   <button
@@ -899,23 +913,23 @@ function QuickCreateCategoryButton({
                         : "border-transparent hover:scale-105"
                     )}
                     style={{ background: c }}
-                    aria-label={`Colore ${c}`}
+                    aria-label={t("txform.colorAria", { c })}
                   />
                 ))}
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Icona</Label>
+              <Label className="text-xs">{t("common.icon")}</Label>
               <IconPicker value={icon} onChange={setIcon} />
             </div>
             {confirmDup && confirmDup.length > 0 ? (
               <div className="rounded-lg border border-warn/40 bg-warn-soft/60 px-2 py-2 text-[11px] space-y-1.5">
                 <p className="flex items-center gap-1 font-medium">
                   <AlertTriangle className="h-3 w-3 text-warn" />
-                  Esiste già una categoria con questo nome
+                  {t("txform.dupCatTitle")}
                 </p>
                 <p className="text-muted-foreground">
-                  Crearla comunque (avrai due categorie con lo stesso nome)?
+                  {t("txform.dupCatBody")}
                 </p>
                 <div className="flex justify-end gap-1.5 pt-1">
                   <Button
@@ -924,7 +938,7 @@ function QuickCreateCategoryButton({
                     variant="ghost"
                     onClick={() => setConfirmDup(null)}
                   >
-                    Annulla
+                    {t("common.cancel")}
                   </Button>
                   <Button
                     type="button"
@@ -935,7 +949,7 @@ function QuickCreateCategoryButton({
                     }}
                     disabled={submitting}
                   >
-                    Crea comunque
+                    {t("txform.createAnyway")}
                   </Button>
                 </div>
               </div>
@@ -943,7 +957,7 @@ function QuickCreateCategoryButton({
             <div className="flex justify-end gap-2 pt-1">
               <Popover.Close asChild>
                 <Button type="button" size="sm" variant="ghost">
-                  Annulla
+                  {t("common.cancel")}
                 </Button>
               </Popover.Close>
               <Button
@@ -957,12 +971,12 @@ function QuickCreateCategoryButton({
                 }
               >
                 {submitting
-                  ? "Creo..."
+                  ? t("txform.creating")
                   : newParentMode
-                    ? "Crea padre + figlia"
+                    ? t("txform.createParentChild")
                     : parentId
-                      ? "Crea sotto-cat. e usa"
-                      : "Crea e usa"}
+                      ? t("txform.createSubAndUse")
+                      : t("txform.createAndUse")}
               </Button>
             </div>
           </form>
@@ -991,6 +1005,7 @@ function QuickCreateVendorButton({
   }) => Promise<Vendor>;
   onSelected: (v: Vendor) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = React.useState(false);
   // Auto-color: primo colore palette non usato tra i fornitori esistenti.
   // Evita il "tutto blu" su creazioni successive.
@@ -1068,8 +1083,8 @@ function QuickCreateVendorButton({
             "hover:bg-secondary transition-colors",
             "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
           )}
-          aria-label="Crea nuovo fornitore al volo"
-          title="Crea nuovo fornitore al volo"
+          aria-label={t("txform.qcCreateVendor")}
+          title={t("txform.qcCreateVendor")}
         >
           <Plus className="h-4 w-4 text-muted-foreground" />
         </button>
@@ -1086,17 +1101,17 @@ function QuickCreateVendorButton({
           <form onSubmit={handleSubmit} className="space-y-3">
             <div className="flex items-center gap-2 text-sm font-medium">
               <StoreIcon className="h-3.5 w-3.5 text-primary" />
-              Nuovo fornitore
+              {t("vendors.new")}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="quick-vendor-name" className="text-xs">
-                Nome
+                {t("common.name")}
               </Label>
               <Input
                 id="quick-vendor-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="es. Esselunga"
+                placeholder={t("txform.qcVendorNamePlaceholder")}
                 autoFocus
                 required
                 onKeyDown={(e) => {
@@ -1108,7 +1123,7 @@ function QuickCreateVendorButton({
               ) : null}
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Colore</Label>
+              <Label className="text-xs">{t("common.color")}</Label>
               <div className="flex flex-wrap gap-1.5">
                 {CATEGORY_PALETTE.slice(0, 8).map((c) => (
                   <button
@@ -1122,26 +1137,23 @@ function QuickCreateVendorButton({
                         : "border-transparent hover:scale-105"
                     )}
                     style={{ background: c }}
-                    aria-label={`Colore ${c}`}
+                    aria-label={t("txform.colorAria", { c })}
                   />
                 ))}
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Icona</Label>
+              <Label className="text-xs">{t("common.icon")}</Label>
               <IconPicker value={icon} onChange={setIcon} />
             </div>
             {confirmDup && confirmDup.length > 0 ? (
               <div className="rounded-lg border border-warn/40 bg-warn-soft/60 px-2 py-2 text-[11px] space-y-1.5">
                 <p className="flex items-center gap-1 font-medium">
                   <AlertTriangle className="h-3 w-3 text-warn" />
-                  Esiste già &quot;{confirmDup[0].name}&quot;
-                  {confirmDup[0].isSystem ? " (sistema)" : ""}
+                  {t("txform.dupVenExists", { name: confirmDup[0].name })}
+                  {confirmDup[0].isSystem ? ` (${t("vendors.system")})` : ""}
                 </p>
-                <p className="text-muted-foreground">
-                  Vuoi crearlo comunque (avrai due fornitori con lo stesso
-                  nome)?
-                </p>
+                <p className="text-muted-foreground">{t("txform.dupVenBody")}</p>
                 <div className="flex justify-end gap-1.5 pt-1">
                   <Button
                     type="button"
@@ -1149,7 +1161,7 @@ function QuickCreateVendorButton({
                     variant="ghost"
                     onClick={() => setConfirmDup(null)}
                   >
-                    Annulla
+                    {t("common.cancel")}
                   </Button>
                   <Button
                     type="button"
@@ -1160,7 +1172,7 @@ function QuickCreateVendorButton({
                     }}
                     disabled={submitting}
                   >
-                    Crea comunque
+                    {t("txform.createAnyway")}
                   </Button>
                 </div>
               </div>
@@ -1168,7 +1180,7 @@ function QuickCreateVendorButton({
             <div className="flex justify-end gap-2 pt-1">
               <Popover.Close asChild>
                 <Button type="button" size="sm" variant="ghost">
-                  Annulla
+                  {t("common.cancel")}
                 </Button>
               </Popover.Close>
               <Button
@@ -1178,7 +1190,7 @@ function QuickCreateVendorButton({
                   submitting || !name.trim() || !!error || !!confirmDup
                 }
               >
-                {submitting ? "Creo..." : "Crea e usa"}
+                {submitting ? t("txform.creating") : t("txform.createAndUse")}
               </Button>
             </div>
           </form>
