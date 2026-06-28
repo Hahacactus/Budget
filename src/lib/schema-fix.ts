@@ -80,27 +80,17 @@ alter table public.transactions add constraint transactions_vendor_id_fkey
 -- 6) budgets.account_id NULLABLE (budget complessivo)
 alter table public.budgets alter column account_id drop not null;
 
--- 7) RLS authenticated-only (idempotente)
+-- 7) Abilita RLS (idempotente). NON creare policy qui: le policy strict
+--    per-utente ("fv user select/insert/update/delete", user_id = auth.uid())
+--    sono di esclusiva competenza di supabase_multi_tenant.sql. Una policy
+--    open "fv auth all" using(true) scavalcherebbe le strict (in Postgres le
+--    policy si combinano in OR) ed esporrebbe i dati di TUTTI gli utenti a
+--    qualunque utente autenticato (breach cross-tenant). Vedi audit §17/§5.
 alter table public.accounts     enable row level security;
 alter table public.categories   enable row level security;
 alter table public.vendors      enable row level security;
 alter table public.transactions enable row level security;
 alter table public.budgets      enable row level security;
-drop policy if exists "fv anon all" on public.accounts;
-drop policy if exists "fv anon all" on public.categories;
-drop policy if exists "fv anon all" on public.vendors;
-drop policy if exists "fv anon all" on public.transactions;
-drop policy if exists "fv anon all" on public.budgets;
-drop policy if exists "fv auth all" on public.accounts;
-drop policy if exists "fv auth all" on public.categories;
-drop policy if exists "fv auth all" on public.vendors;
-drop policy if exists "fv auth all" on public.transactions;
-drop policy if exists "fv auth all" on public.budgets;
-create policy "fv auth all" on public.accounts     for all to authenticated using (true) with check (true);
-create policy "fv auth all" on public.categories   for all to authenticated using (true) with check (true);
-create policy "fv auth all" on public.vendors      for all to authenticated using (true) with check (true);
-create policy "fv auth all" on public.transactions for all to authenticated using (true) with check (true);
-create policy "fv auth all" on public.budgets      for all to authenticated using (true) with check (true);
 
 -- 8) Reload schema cache PostgREST (senza questo l'app continua a vedere il vecchio schema)
 notify pgrst, 'reload schema';`;
