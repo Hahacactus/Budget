@@ -141,24 +141,16 @@ export default function ScanPage() {
               console.error("Creazione categoria fallita:", err);
               const msg = (err as Error)?.message ?? String(err);
               if (isSchemaMissingError(err)) {
-                toast.error(
-                  "Schema Supabase da aggiornare",
-                  "Copio lo SQL fix e apro la SQL Editor: tu fai Cmd+V → Run.",
-                  {
-                    label: "Copia SQL e apri Supabase",
-                    onClick: async () => {
-                      const { copied } = await applySchemaFix();
-                      toast.info(
-                        copied
-                          ? "SQL copiato negli appunti"
-                          : "SQL Editor aperta",
-                        copied
-                          ? "Sulla tab di Supabase: Cmd+V e Run."
-                          : "Copia manualmente lo SQL se serve."
-                      );
-                    },
-                  }
-                );
+                toast.error(t("tx.schemaTitle"), t("tx.schemaCatDesc"), {
+                  label: t("tx.copySqlOpen"),
+                  onClick: async () => {
+                    const { copied } = await applySchemaFix();
+                    toast.info(
+                      copied ? t("tx.sqlCopied") : t("tx.sqlEditorOpen"),
+                      copied ? t("tx.sqlPaste") : t("tx.sqlManual")
+                    );
+                  },
+                });
               } else {
                 toast.error(t("scan.catFailed"), msg);
               }
@@ -177,24 +169,16 @@ export default function ScanPage() {
               console.error("Creazione fornitore fallita:", err);
               const msg = (err as Error)?.message ?? String(err);
               if (isSchemaMissingError(err)) {
-                toast.error(
-                  "Schema Supabase da aggiornare",
-                  "Manca la tabella vendors. Copio lo SQL e apro la SQL Editor.",
-                  {
-                    label: "Copia SQL e apri Supabase",
-                    onClick: async () => {
-                      const { copied } = await applySchemaFix();
-                      toast.info(
-                        copied
-                          ? "SQL copiato negli appunti"
-                          : "SQL Editor aperta",
-                        copied
-                          ? "Sulla tab di Supabase: Cmd+V e Run."
-                          : "Copia manualmente lo SQL se serve."
-                      );
-                    },
-                  }
-                );
+                toast.error(t("tx.schemaTitle"), t("tx.schemaVenDesc"), {
+                  label: t("tx.copySqlOpen"),
+                  onClick: async () => {
+                    const { copied } = await applySchemaFix();
+                    toast.info(
+                      copied ? t("tx.sqlCopied") : t("tx.sqlEditorOpen"),
+                      copied ? t("tx.sqlPaste") : t("tx.sqlManual")
+                    );
+                  },
+                });
               } else {
                 toast.error(t("scan.venFailed"), msg);
               }

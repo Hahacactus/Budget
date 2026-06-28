@@ -174,20 +174,16 @@ export default function VendorsPage() {
     } catch (err) {
       const msg = (err as Error)?.message ?? String(err);
       if (isSchemaMissingError(err)) {
-        toast.error(
-          "Schema Supabase da aggiornare",
-          "Manca la tabella vendors. Click sul bottone per applicare il fix.",
-          {
-            label: "Copia SQL e apri Supabase",
-            onClick: async () => {
-              const { copied } = await applySchemaFix();
-              toast.info(
-                copied ? "SQL copiato" : "SQL Editor aperta",
-                copied ? "Su Supabase: Cmd+V e Run." : "Copia manualmente lo SQL."
-              );
-            },
-          }
-        );
+        toast.error(t("tx.schemaTitle"), t("tx.schemaVenDesc"), {
+          label: t("tx.copySqlOpen"),
+          onClick: async () => {
+            const { copied } = await applySchemaFix();
+            toast.info(
+              copied ? t("tx.sqlCopied") : t("tx.sqlEditorOpen"),
+              copied ? t("tx.sqlPaste") : t("tx.sqlManual")
+            );
+          },
+        });
       } else {
         toast.error(t("common.importFailed"), msg);
       }
@@ -647,24 +643,16 @@ export default function VendorsPage() {
                 console.error("Salvataggio fornitore fallito:", err);
                 const msg = (err as Error)?.message ?? String(err);
                 if (isSchemaMissingError(err)) {
-                  toast.error(
-                    "Schema Supabase da aggiornare",
-                    "Click sul bottone: copio lo SQL fix e apro la SQL Editor.",
-                    {
-                      label: "Copia SQL e apri Supabase",
-                      onClick: async () => {
-                        const { copied } = await applySchemaFix();
-                        toast.info(
-                          copied
-                            ? "SQL copiato negli appunti"
-                            : "SQL Editor aperta",
-                          copied
-                            ? "Vai sulla tab di Supabase, fai Cmd+V e Run."
-                            : "Copia manualmente lo SQL se serve."
-                        );
-                      },
-                    }
-                  );
+                  toast.error(t("tx.schemaTitle"), t("tx.schemaVenDesc"), {
+                    label: t("tx.copySqlOpen"),
+                    onClick: async () => {
+                      const { copied } = await applySchemaFix();
+                      toast.info(
+                        copied ? t("tx.sqlCopied") : t("tx.sqlEditorOpen"),
+                        copied ? t("tx.sqlPaste") : t("tx.sqlManual")
+                      );
+                    },
+                  });
                 } else {
                   toast.error(t("common.saveFailed"), msg);
                 }

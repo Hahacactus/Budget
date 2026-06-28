@@ -613,6 +613,8 @@ const it: Dict = {
     "Copio lo SQL fix e apro la SQL Editor: tu fai Cmd+V → Run.",
   "tx.schemaVenDesc":
     "Manca la tabella vendors. Copio lo SQL e apro la SQL Editor.",
+  "tx.schemaBudgetDesc":
+    "Probabilmente manca la colonna period o vendors. Clicca sul bottone: copio lo SQL fix e apro la SQL Editor.",
   "tx.copySqlOpen": "Copia SQL e apri Supabase",
   "tx.sqlCopied": "SQL copiato negli appunti",
   "tx.sqlEditorOpen": "SQL Editor aperta",
@@ -763,6 +765,32 @@ const it: Dict = {
   "theme.dark": "Scuro",
   "theme.light": "Chiaro",
   "theme.systemAuto": "Auto (sistema)",
+  "chrome.openMenu": "Apri menu",
+
+  // --- form fornitore ------------------------------------------------------
+  "vendorform.namePlaceholder": "es. Esselunga, Enel, Datore di lavoro...",
+  "vendorform.systemHint":
+    "Il fornitore di sistema non può essere rinominato. Puoi però cambiare colore e note.",
+  "vendorform.notesLabel": "Note (opzionale)",
+  "vendorform.notesPlaceholder":
+    "Es. supermercato di fiducia, partita IVA, IBAN...",
+  "vendorform.dupTitle": "Esiste già un fornitore con questo nome",
+  "vendorform.dupBody":
+    "Vuoi crearlo comunque (avrai due fornitori con lo stesso nome) o annullare?",
+
+  // --- modifica blocco entità (categorie/fornitori) ------------------------
+  "ebulk.title": "Modifica {count} {entity} in blocco",
+  "ebulk.entityCategories": "categorie",
+  "ebulk.entityVendors": "fornitori",
+  "ebulk.desc":
+    "Spunta solo i campi da cambiare: verranno applicati a TUTTI i selezionati.",
+  "ebulk.kindLabel": "Tipo (entrata/uscita)",
+  "ebulk.moveUnder": "Sposta sotto…",
+  "ebulk.makeTopLevel": "Nessuna (rendi principale)",
+  "ebulk.moveHint":
+    "Le categorie che hanno già sotto-categorie non vengono spostate (max 1 livello).",
+  "ebulk.applying": "Applico…",
+  "ebulk.applyN": "Applica a {count}",
 };
 
 const en: Dict = {
@@ -1353,6 +1381,8 @@ const en: Dict = {
     "I'll copy the SQL fix and open the SQL Editor: you do Cmd+V → Run.",
   "tx.schemaVenDesc":
     "The vendors table is missing. I'll copy the SQL and open the SQL Editor.",
+  "tx.schemaBudgetDesc":
+    "The period or vendors column is probably missing. Click the button: I'll copy the SQL fix and open the SQL Editor.",
   "tx.copySqlOpen": "Copy SQL and open Supabase",
   "tx.sqlCopied": "SQL copied to clipboard",
   "tx.sqlEditorOpen": "SQL Editor opened",
@@ -1499,6 +1529,32 @@ const en: Dict = {
   "theme.dark": "Dark",
   "theme.light": "Light",
   "theme.systemAuto": "Auto (system)",
+  "chrome.openMenu": "Open menu",
+
+  // --- vendor form ---------------------------------------------------------
+  "vendorform.namePlaceholder": "e.g. Amazon, electric company, employer...",
+  "vendorform.systemHint":
+    "The system vendor can't be renamed. You can still change its color and notes.",
+  "vendorform.notesLabel": "Notes (optional)",
+  "vendorform.notesPlaceholder":
+    "E.g. trusted supermarket, VAT number, IBAN...",
+  "vendorform.dupTitle": "A vendor with this name already exists",
+  "vendorform.dupBody":
+    "Create it anyway (you'll have two vendors with the same name) or cancel?",
+
+  // --- entity bulk edit (categories/vendors) -------------------------------
+  "ebulk.title": "Bulk edit {count} {entity}",
+  "ebulk.entityCategories": "categories",
+  "ebulk.entityVendors": "vendors",
+  "ebulk.desc":
+    "Check only the fields to change: they'll be applied to ALL selected.",
+  "ebulk.kindLabel": "Type (income/expense)",
+  "ebulk.moveUnder": "Move under…",
+  "ebulk.makeTopLevel": "None (make top-level)",
+  "ebulk.moveHint":
+    "Categories that already have sub-categories are not moved (max 1 level).",
+  "ebulk.applying": "Applying…",
+  "ebulk.applyN": "Apply to {count}",
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { it, en };

@@ -19,6 +19,7 @@ import {
 import { CATEGORY_PALETTE } from "@/components/charts/colors";
 import { IconPicker } from "@/components/ui/icon-picker";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/locale-context";
 import type { Category, TransactionKind } from "@/lib/types";
 
 // =============================================================================
@@ -52,6 +53,7 @@ export function EntityBulkEditDialog({
   categories?: Category[];
   onApply: (changes: BulkEntityChanges) => Promise<void>;
 }) {
+  const t = useT();
   const isCategory = mode === "category";
   const [changeColor, setChangeColor] = React.useState(false);
   const [color, setColor] = React.useState<string>(CATEGORY_PALETTE[0]);
@@ -125,17 +127,19 @@ export function EntityBulkEditDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            Modifica {count} {isCategory ? "categorie" : "fornitori"} in blocco
+            {t("ebulk.title", {
+              count,
+              entity: isCategory
+                ? t("ebulk.entityCategories")
+                : t("ebulk.entityVendors"),
+            })}
           </DialogTitle>
-          <DialogDescription>
-            Spunta solo i campi da cambiare: verranno applicati a TUTTI i
-            selezionati.
-          </DialogDescription>
+          <DialogDescription>{t("ebulk.desc")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           {/* Colore */}
           <div className="space-y-2">
-            {checkbox(changeColor, setChangeColor, "Colore")}
+            {checkbox(changeColor, setChangeColor, t("common.color"))}
             {changeColor ? (
               <div className="flex flex-wrap gap-2 pl-6">
                 {CATEGORY_PALETTE.map((c) => (
@@ -150,7 +154,7 @@ export function EntityBulkEditDialog({
                         : "border-transparent"
                     )}
                     style={{ background: c }}
-                    aria-label={`Colore ${c}`}
+                    aria-label={t("txform.colorAria", { c })}
                   />
                 ))}
               </div>
@@ -159,7 +163,7 @@ export function EntityBulkEditDialog({
 
           {/* Icona */}
           <div className="space-y-2">
-            {checkbox(changeIcon, setChangeIcon, "Icona")}
+            {checkbox(changeIcon, setChangeIcon, t("common.icon"))}
             {changeIcon ? (
               <div className="pl-6">
                 <IconPicker value={icon} onChange={setIcon} />
@@ -171,7 +175,7 @@ export function EntityBulkEditDialog({
             <>
               {/* Tipo */}
               <div className="space-y-2">
-                {checkbox(changeKind, setChangeKind, "Tipo (entrata/uscita)")}
+                {checkbox(changeKind, setChangeKind, t("ebulk.kindLabel"))}
                 {changeKind ? (
                   <div className="pl-6">
                     <Select
@@ -182,8 +186,12 @@ export function EntityBulkEditDialog({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="expense">Uscita</SelectItem>
-                        <SelectItem value="income">Entrata</SelectItem>
+                        <SelectItem value="expense">
+                          {t("common.typeExpense")}
+                        </SelectItem>
+                        <SelectItem value="income">
+                          {t("common.typeIncome")}
+                        </SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -192,7 +200,7 @@ export function EntityBulkEditDialog({
 
               {/* Sposta sotto un padre */}
               <div className="space-y-2">
-                {checkbox(changeParent, setChangeParent, "Sposta sotto…")}
+                {checkbox(changeParent, setChangeParent, t("ebulk.moveUnder"))}
                 {changeParent ? (
                   <div className="pl-6 space-y-1.5">
                     <Select value={parentId} onValueChange={setParentId}>
@@ -201,7 +209,7 @@ export function EntityBulkEditDialog({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value={NO_PARENT}>
-                          Nessuna (rendi principale)
+                          {t("ebulk.makeTopLevel")}
                         </SelectItem>
                         {parents.map((p) => (
                           <SelectItem key={p.id} value={p.id}>
@@ -211,8 +219,7 @@ export function EntityBulkEditDialog({
                       </SelectContent>
                     </Select>
                     <p className="text-[11px] text-muted-foreground">
-                      Le categorie che hanno già sotto-categorie non vengono
-                      spostate (max 1 livello).
+                      {t("ebulk.moveHint")}
                     </p>
                   </div>
                 ) : null}
@@ -222,10 +229,10 @@ export function EntityBulkEditDialog({
         </div>
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Annulla
+            {t("common.cancel")}
           </Button>
           <Button onClick={apply} disabled={!hasChanges || submitting}>
-            {submitting ? "Applico…" : `Applica a ${count}`}
+            {submitting ? t("ebulk.applying") : t("ebulk.applyN", { count })}
           </Button>
         </div>
       </DialogContent>

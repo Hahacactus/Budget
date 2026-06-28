@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { nextAvailableColor } from "@/lib/color-picker";
 import { IconPicker } from "@/components/ui/icon-picker";
 import { EntityIcon } from "@/components/ui/entity-icon";
+import { useT } from "@/lib/i18n/locale-context";
 
 export function VendorForm({
   initial,
@@ -29,6 +30,7 @@ export function VendorForm({
   }) => Promise<void>;
   onCancel: () => void;
 }) {
+  const t = useT();
   const [name, setName] = React.useState(initial?.name ?? "");
   // Auto-color: primo colore palette non usato tra i fornitori esistenti.
   // Evita il "tutto blu" quando se ne creano molti senza scegliere il colore.
@@ -96,26 +98,25 @@ export function VendorForm({
   return (
     <form onSubmit={handle} className="space-y-4">
       <div className="space-y-1.5">
-        <Label htmlFor="vendor-name">Nome</Label>
+        <Label htmlFor="vendor-name">{t("common.name")}</Label>
         <Input
           id="vendor-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="es. Esselunga, Enel, Datore di lavoro..."
+          placeholder={t("vendorform.namePlaceholder")}
           required
           autoFocus={!isSystem}
           disabled={isSystem}
         />
         {isSystem ? (
           <p className="text-xs text-muted-foreground">
-            Il fornitore di sistema non può essere rinominato. Puoi però cambiare
-            colore e note.
+            {t("vendorform.systemHint")}
           </p>
         ) : null}
       </div>
 
       <div className="space-y-1.5">
-        <Label>Colore</Label>
+        <Label>{t("common.color")}</Label>
         <div className="flex flex-wrap gap-2">
           {CATEGORY_PALETTE.map((c) => (
             <button
@@ -129,14 +130,14 @@ export function VendorForm({
                   : "border-transparent"
               )}
               style={{ background: c }}
-              aria-label={`Colore ${c}`}
+              aria-label={t("txform.colorAria", { c })}
             />
           ))}
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <Label>Icona</Label>
+        <Label>{t("common.icon")}</Label>
         <div className="flex items-start gap-3">
           <EntityIcon
             id={initial?.id ?? "preview"}
@@ -150,12 +151,12 @@ export function VendorForm({
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="vendor-notes">Note (opzionale)</Label>
+        <Label htmlFor="vendor-notes">{t("vendorform.notesLabel")}</Label>
         <Textarea
           id="vendor-notes"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Es. supermercato di fiducia, partita IVA, IBAN..."
+          placeholder={t("vendorform.notesPlaceholder")}
           rows={2}
         />
       </div>
@@ -166,20 +167,17 @@ export function VendorForm({
             <AlertTriangle className="h-4 w-4 text-warn shrink-0 mt-0.5" />
             <div className="flex-1 text-xs space-y-1">
               <p className="font-medium text-foreground">
-                Esiste già un fornitore con questo nome
+                {t("vendorform.dupTitle")}
               </p>
               <ul className="list-disc pl-4 text-muted-foreground space-y-0.5">
                 {pendingDup.matches.map((m) => (
                   <li key={m.id}>
                     {m.name}
-                    {m.isSystem ? " (sistema)" : ""}
+                    {m.isSystem ? ` (${t("vendors.system")})` : ""}
                   </li>
                 ))}
               </ul>
-              <p className="text-muted-foreground">
-                Vuoi crearlo comunque (avrai due fornitori con lo stesso nome)
-                o annullare?
-              </p>
+              <p className="text-muted-foreground">{t("vendorform.dupBody")}</p>
             </div>
           </div>
           <div className="flex justify-end gap-2">
@@ -189,7 +187,7 @@ export function VendorForm({
               variant="ghost"
               onClick={() => setPendingDup(null)}
             >
-              Annulla
+              {t("common.cancel")}
             </Button>
             <Button
               type="button"
@@ -200,7 +198,7 @@ export function VendorForm({
                 await actuallySave(vals);
               }}
             >
-              Crea comunque
+              {t("txform.createAnyway")}
             </Button>
           </div>
         </div>
@@ -208,10 +206,10 @@ export function VendorForm({
 
       <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel}>
-          Annulla
+          {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={submitting || !name.trim()}>
-          {submitting ? "Salvataggio..." : "Salva"}
+          {submitting ? t("txform.saving") : t("common.save")}
         </Button>
       </div>
     </form>

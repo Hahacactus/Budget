@@ -79,7 +79,7 @@ export function Topbar() {
         <button
           type="button"
           onClick={() => setNavOpen(true)}
-          aria-label="Apri menu"
+          aria-label={t("chrome.openMenu")}
           className="flex h-9 w-9 items-center justify-center rounded-xl text-foreground hover:bg-secondary shrink-0 -ml-1"
         >
           <Menu className="h-6 w-6" />
