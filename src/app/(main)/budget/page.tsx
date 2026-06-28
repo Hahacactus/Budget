@@ -31,17 +31,19 @@ import {
   buildYearOptions,
   previousPeriodKey,
   computeTint,
-  PERIOD_LABEL,
-  PERIOD_COPY_LABEL,
-  PERIOD_DERIVE_LABEL,
 } from "./budget-helpers";
 import { useBudgetData } from "./use-budget-data";
 import { CategoryBudgetRow } from "@/components/budget/category-budget-row";
+import { useT } from "@/lib/i18n/locale-context";
 
 export default function BudgetPage() {
   const store = useStore();
   const { selectedAccountId, selectedLabel } = useAccount();
   const toast = useToast();
+  const t = useT();
+  const periodLabelT = (p: BudgetPeriod) => t(`budget.period_${p}`);
+  const deriveLabelT = (p: BudgetPeriod) => t(`budget.derive_${p}`);
+  const prevLabelT = (p: BudgetPeriod) => t(`budget.prev_${p}`);
   const today = React.useMemo(() => new Date(), []);
 
   // Periodo + chiave persistiti via UIStateContext (memoria di sessione).
@@ -125,7 +127,7 @@ export default function BudgetPage() {
         );
         if (existing) {
           await store.deleteBudget(existing.id);
-          toast.success("Budget rimosso");
+          toast.success(t("budget.removed"));
         }
         return;
       }
@@ -137,10 +139,12 @@ export default function BudgetPage() {
         period
       );
       toast.success(
-        "Budget salvato",
-        `${formatMoney(amount)} ${PERIOD_DERIVE_LABEL[period]} per "${
-          editAccount?.name ?? "Complessivo"
-        }"`
+        t("budget.saved"),
+        t("budget.savedDetail", {
+          amount: formatMoney(amount),
+          derive: deriveLabelT(period),
+          account: editAccount?.name ?? t("budget.overallShort"),
+        })
       );
     } catch (err) {
       console.error("Salvataggio budget fallito:", err);
@@ -163,7 +167,7 @@ export default function BudgetPage() {
           }
         );
       } else {
-        toast.error("Salvataggio non riuscito", msg);
+        toast.error(t("common.saveFailed"), msg);
       }
     }
   };
@@ -181,13 +185,10 @@ export default function BudgetPage() {
     );
     if (prevBudgets.length === 0) {
       toast.info(
-        `Nessun budget nel ${
-          period === "monthly"
-            ? "mese"
-            : period === "quarterly"
-              ? "trimestre"
-              : "anno"
-        } precedente per "${editAccount?.name ?? "Complessivo"}"`
+        t("budget.copyNone", {
+          period: prevLabelT(period),
+          account: editAccount?.name ?? t("budget.overallShort"),
+        })
       );
       return;
     }
@@ -201,9 +202,9 @@ export default function BudgetPage() {
           period
         );
       }
-      toast.success(`${prevBudgets.length} voci copiate dal periodo precedente`);
+      toast.success(t("budget.copied", { n: prevBudgets.length }));
     } catch (err) {
-      toast.error("Copia non riuscita", String((err as Error).message ?? err));
+      toast.error(t("budget.copyFailed"), String((err as Error).message ?? err));
     }
   };
 
@@ -212,8 +213,14 @@ export default function BudgetPage() {
   return (
     <div>
       <PageHeader
-        title="Budget"
-        description={`Pianificato vs reale (${isIncome ? "entrate" : "uscite"}) per "${selectedLabel}" — periodo ${PERIOD_LABEL[period].toLowerCase()}.`}
+        title={t("budget.title")}
+        description={t("budget.description", {
+          kind: isIncome
+            ? t("common.incomes").toLowerCase()
+            : t("common.expenses").toLowerCase(),
+          label: selectedLabel,
+          period: periodLabelT(period).toLowerCase(),
+        })}
         accountSwitcher={<AccountSwitcher />}
         actions={
           <>
@@ -231,7 +238,7 @@ export default function BudgetPage() {
             </Select>
             <Button variant="outline" onClick={copyFromPrevious}>
               <Copy className="h-4 w-4" />
-              {PERIOD_COPY_LABEL[period]}
+              {t(`budget.copy_${period}`)}
             </Button>
           </>
         }
@@ -243,8 +250,8 @@ export default function BudgetPage() {
         className="mb-3"
       >
         <TabsList>
-          <TabsTrigger value="expense">Uscite</TabsTrigger>
-          <TabsTrigger value="income">Entrate</TabsTrigger>
+          <TabsTrigger value="expense">{t("common.expenses")}</TabsTrigger>
+          <TabsTrigger value="income">{t("common.incomes")}</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -254,18 +261,18 @@ export default function BudgetPage() {
         className="mb-4"
       >
         <TabsList>
-          <TabsTrigger value="monthly">Mensile</TabsTrigger>
-          <TabsTrigger value="quarterly">Trimestrale</TabsTrigger>
-          <TabsTrigger value="yearly">Annuale</TabsTrigger>
+          <TabsTrigger value="monthly">{t("budget.period_monthly")}</TabsTrigger>
+          <TabsTrigger value="quarterly">
+            {t("budget.period_quarterly")}
+          </TabsTrigger>
+          <TabsTrigger value="yearly">{t("budget.period_yearly")}</TabsTrigger>
         </TabsList>
       </Tabs>
 
       <Card className="mb-4">
         <CardContent className="flex flex-wrap items-center gap-3 p-4 text-sm">
           <Layers className="h-4 w-4 text-muted-foreground shrink-0" />
-          <span className="text-muted-foreground">
-            Stai scrivendo i budget su:
-          </span>
+          <span className="text-muted-foreground">{t("budget.writingOn")}</span>
           <Select
             value={editAccountId ?? ACCOUNT_OVERALL}
             onValueChange={(v) =>
@@ -277,7 +284,7 @@ export default function BudgetPage() {
                 {editAccountId === null ? (
                   <span className="flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-foreground/40" />
-                    Complessivo (tutti i conti)
+                    {t("budget.overall")}
                   </span>
                 ) : editAccount ? (
                   <span className="flex items-center gap-2">
@@ -294,7 +301,7 @@ export default function BudgetPage() {
               <SelectItem value={ACCOUNT_OVERALL}>
                 <span className="flex items-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-full bg-foreground/40" />
-                  Complessivo (tutti i conti)
+                  {t("budget.overall")}
                 </span>
               </SelectItem>
               {store.accounts.map((a) => (
@@ -312,8 +319,8 @@ export default function BudgetPage() {
           </Select>
           <span className="text-xs text-muted-foreground ml-auto">
             {editAccountId === null
-              ? "Vale come tetto cross-conto, indipendente dal conto."
-              : "Vale solo per questo conto."}
+              ? t("budget.overallNote")
+              : t("budget.accountNote")}
           </span>
         </CardContent>
       </Card>
@@ -322,7 +329,7 @@ export default function BudgetPage() {
         <Card>
           <CardContent className="p-5">
             <p className="text-xs uppercase tracking-wider text-muted-foreground">
-              {isIncome ? "Obiettivo entrate" : "Budget totale"}
+              {isIncome ? t("budget.targetIncome") : t("budget.totalBudget")}
             </p>
             <p className="mt-2 font-numeric text-2xl font-semibold">
               {formatMoney(totalBudget)}
@@ -333,7 +340,7 @@ export default function BudgetPage() {
         <Card>
           <CardContent className="p-5">
             <p className="text-xs uppercase tracking-wider text-muted-foreground">
-              {isIncome ? "Incassato" : "Speso"}
+              {isIncome ? t("budget.received") : t("budget.spent")}
             </p>
             <p
               className={`mt-2 font-numeric text-2xl font-semibold ${isIncome ? "text-income" : "text-expense"}`}
@@ -356,7 +363,7 @@ export default function BudgetPage() {
         <Card>
           <CardContent className="p-5">
             <p className="text-xs uppercase tracking-wider text-muted-foreground">
-              {isIncome ? "Ancora da incassare" : "Disponibile"}
+              {isIncome ? t("budget.toReceive") : t("budget.available")}
             </p>
             {isIncome ? (
               <>
@@ -368,9 +375,13 @@ export default function BudgetPage() {
                 <p className="text-xs text-muted-foreground mt-1">
                   {totalBudget > 0
                     ? remaining <= 0
-                      ? `Obiettivo superato (+${formatMoney(-remaining)})`
-                      : `${Math.round(overallRatio * 100)}% dell'obiettivo`
-                    : "Nessun obiettivo impostato"}
+                      ? t("budget.targetExceeded", {
+                          x: formatMoney(-remaining),
+                        })
+                      : t("budget.pctOfTarget", {
+                          pct: Math.round(overallRatio * 100),
+                        })
+                    : t("budget.noTarget")}
                 </p>
               </>
             ) : (
@@ -382,8 +393,10 @@ export default function BudgetPage() {
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
                   {totalBudget > 0
-                    ? `${Math.max(0, Math.round((1 - overallRatio) * 100))}% rimanente`
-                    : "Nessun budget impostato"}
+                    ? t("budget.pctRemaining", {
+                        pct: Math.max(0, Math.round((1 - overallRatio) * 100)),
+                      })
+                    : t("budget.noBudget")}
                 </p>
               </>
             )}
@@ -395,15 +408,19 @@ export default function BudgetPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Wallet className="h-4 w-4" />
-            Budget per categoria — {periodLabel}
+            {t("budget.byCategory", { period: periodLabel })}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {categories.length === 0 ? (
             <EmptyState
               icon={Wallet}
-              title="Crea prima le categorie"
-              description={`Per impostare un budget servono categorie di ${isIncome ? "entrata" : "uscita"}. Vai alla sezione Categorie.`}
+              title={t("budget.emptyTitle")}
+              description={t("budget.emptyDesc", {
+                kind: isIncome
+                  ? t("common.typeIncome").toLowerCase()
+                  : t("common.typeExpense").toLowerCase(),
+              })}
             />
           ) : (
             <div className="space-y-3">

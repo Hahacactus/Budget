@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "@/lib/utils";
 import { pickColor } from "@/components/charts/colors";
+import { useT } from "@/lib/i18n/locale-context";
 import { computeTint, budgetBadgeVariant } from "@/app/(main)/budget/budget-helpers";
 import type { BudgetPeriod, Category, TransactionKind } from "@/lib/types";
 
@@ -35,6 +36,7 @@ export function CategoryBudgetRow(props: {
   editAccountId: string | null;
   kind: TransactionKind;
 }) {
+  const t = useT();
   const parent = props.parent;
   const agg = props.agg;
   const kids = props.kids;
@@ -98,23 +100,23 @@ export function CategoryBudgetRow(props: {
               </p>
               {hasChildren ? (
                 <Badge variant="outline" className="text-[10px]">
-                  {kids.length} sotto-cat.
+                  {t("budget.subcatsBadge", { n: kids.length })}
                 </Badge>
               ) : null}
             </div>
             <p className="text-xs text-muted-foreground">
-              Speso{" "}
+              {t("budget.spentWord")}{" "}
               <span className="font-numeric font-medium text-foreground">
                 {formatMoney(agg.totalSpent)}
               </span>
               {totalEffective > 0
-                ? ` di ${formatMoney(totalEffective)}`
+                ? ` ${t("budget.ofWord")} ${formatMoney(totalEffective)}`
                 : ""}
             </p>
             {(agg.derivedDirect || agg.derivedAnyChild) ? (
               <p className="text-[11px] text-primary flex items-center gap-1 mt-0.5">
                 <Sparkles className="h-3 w-3" />
-                Alcuni valori derivano da budget periodo più ampio
+                {t("budget.derivedNote")}
               </p>
             ) : null}
           </div>
@@ -171,17 +173,17 @@ export function CategoryBudgetRow(props: {
           <div className="col-span-12 md:col-span-7 flex items-center gap-2.5 flex-wrap">
             <Badge variant="primary" className="gap-1.5 text-[10px]">
               <Wallet className="h-3 w-3" />
-              Budget effettivo
+              {t("budget.effective")}
             </Badge>
             <span className="text-xs text-muted-foreground">
-              Diretto:{" "}
+              {t("budget.directLabel")}{" "}
               <span className="font-numeric font-semibold text-foreground">
                 {formatMoney(agg.directBudget)}
               </span>
             </span>
             <span className="text-muted-foreground">+</span>
             <span className="text-xs text-muted-foreground">
-              Sotto-cat:{" "}
+              {t("budget.subcatLabel")}{" "}
               <span className="font-numeric font-semibold text-foreground">
                 {formatMoney(childrenDirectSum)}
               </span>
@@ -189,7 +191,7 @@ export function CategoryBudgetRow(props: {
           </div>
           <div className="col-span-12 md:col-span-5 flex items-center justify-end gap-2">
             <span className="text-xs text-muted-foreground">
-              Totale:
+              {t("budget.totalLabel")}
             </span>
             <span className="font-numeric text-base font-bold text-primary">
               {formatMoney(totalEffective)}
@@ -238,15 +240,15 @@ export function CategoryBudgetRow(props: {
                       {child.name}
                     </p>
                     <p className="text-[11px] text-muted-foreground">
-                      Speso {formatMoney(cSpent)}
+                      {t("budget.spentWord")} {formatMoney(cSpent)}
                       {cBudget > 0
-                        ? ` di ${formatMoney(cBudget)}`
+                        ? ` ${t("budget.ofWord")} ${formatMoney(cBudget)}`
                         : ""}
                     </p>
                     {cBudgetInfo?.derived ? (
                       <p className="text-[10px] text-primary flex items-center gap-1">
                         <Sparkles className="h-2.5 w-2.5" />
-                        Deriva da budget periodo più ampio
+                        {t("budget.derivedSmall")}
                       </p>
                     ) : null}
                   </div>
