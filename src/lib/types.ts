@@ -53,6 +53,15 @@ export interface Transaction {
   notes?: string | null;
   checked: boolean;
   receiptImage?: string | null; // dataURL or storage URL
+  /** True = movimento PIANIFICATO (data futura). Un pianificato con `date`
+   *  <= oggi conta AUTOMATICAMENTE come reale (vedi isPending/isRealized in
+   *  src/lib/analytics/pending.ts): niente cron, la realizzazione è
+   *  data-driven. Default/undefined = false (movimento reale). */
+  planned?: boolean;
+  /** Raggruppa le occorrenze di una ricorrenza: le occorrenze generate da una
+   *  stessa serie condividono questo id. null/undefined = movimento singolo
+   *  (non ricorrente). */
+  seriesId?: string | null;
   createdAt: string;
   updatedAt: string;
 }

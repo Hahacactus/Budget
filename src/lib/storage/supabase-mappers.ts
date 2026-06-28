@@ -79,6 +79,10 @@ export const fromTxRow = (r: any): Transaction => ({
   notes: r.notes,
   checked: r.checked,
   receiptImage: r.receipt_image,
+  // Colonne pianificati (additive, vedi supabase_planned.sql). Defensive:
+  // su DB non ancora migrato `r.planned` è undefined → false.
+  planned: r.planned ?? false,
+  seriesId: r.series_id ?? null,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -101,6 +105,8 @@ export const toTxRow = (t: Transaction) => ({
   notes: t.notes ?? null,
   checked: t.checked,
   receipt_image: t.receiptImage ?? null,
+  planned: t.planned ?? false,
+  series_id: t.seriesId ?? null,
   created_at: t.createdAt,
   updated_at: t.updatedAt,
 });
