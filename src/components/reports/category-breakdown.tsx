@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { formatMoney, formatDate } from "@/lib/utils";
+import { useT } from "@/lib/i18n/locale-context";
 import { txInPeriod, type CategoryHierarchyNode } from "@/lib/analytics";
 import type { Account, BudgetPeriod, Transaction, Vendor } from "@/lib/types";
 
@@ -49,6 +50,7 @@ export function CategoryHierarchyList({
   // expanded contiene un set di "id" (parent.id, child.id, oppure
   // "${parent.id}::direct" per la riga "direttamente sul padre"). Usiamo
   // Set generico per evitare di doppiare lo stato.
+  const t = useT();
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
 
   // Apertura guidata dalla torta (mobile): quando l'utente tocca una fetta,
@@ -104,7 +106,7 @@ export function CategoryHierarchyList({
                   </span>
                   {hasChildren ? (
                     <Badge variant="outline" className="text-[10px]">
-                      {node.children.length} sotto-cat.
+                      {t("budget.subcatsBadge", { n: node.children.length })}
                     </Badge>
                   ) : null}
                 </div>
@@ -121,7 +123,9 @@ export function CategoryHierarchyList({
                   {formatMoney(node.totalAmount)}
                 </p>
                 <p className="text-[11px] text-muted-foreground">
-                  {(node.share * 100).toFixed(1)}% del totale
+                  {t("reports.pctOfTotal", {
+                    pct: (node.share * 100).toFixed(1),
+                  })}
                 </p>
               </div>
             </button>
@@ -161,7 +165,7 @@ export function CategoryHierarchyList({
                           )}
                           <span className="h-1.5 w-1.5 rounded-full bg-foreground/40 shrink-0" />
                           <span className="text-xs flex-1 italic text-muted-foreground">
-                            Direttamente sul padre
+                            {t("reports.directlyOnParent")}
                           </span>
                           <span className="text-xs font-numeric">
                             {formatMoney(node.directAmount)}
@@ -260,7 +264,7 @@ export function CategoryHierarchyList({
             <span className="w-4 shrink-0" />
             <span className="h-2.5 w-2.5 rounded-full bg-foreground/30 shrink-0" />
             <span className="font-medium text-sm flex-1 italic text-muted-foreground">
-              Senza categoria
+              {t("txrow.noCategory")}
             </span>
             <span
               className={`font-numeric font-semibold text-sm ${tone === "income" ? "text-income" : "text-expense"}`}
@@ -302,6 +306,7 @@ function CategoryMovementsList({
   /** Indentazione extra a sinistra (px) per allinearsi al livello padre. */
   indent?: number;
 }) {
+  const t = useT();
   const accountById = React.useMemo(
     () => new Map(accounts.map((a) => [a.id, a])),
     [accounts]
@@ -324,35 +329,37 @@ function CategoryMovementsList({
         className="text-[11px] text-muted-foreground italic px-3 py-2"
         style={{ paddingLeft: 12 + indent }}
       >
-        Nessun movimento dettagliato per questa voce nel periodo.
+        {t("reports.noDetailedTx")}
       </p>
     );
   }
 
   return (
     <ul className="divide-y divide-border/30">
-      {items.map((t) => {
-        const acc = accountById.get(t.accountId);
+      {items.map((tx) => {
+        const acc = accountById.get(tx.accountId);
         return (
           <li
-            key={t.id}
+            key={tx.id}
             className="flex items-center gap-2 px-3 py-1.5 text-[11px]"
             style={{ paddingLeft: 12 + indent }}
           >
             <span className="font-numeric text-muted-foreground w-16 shrink-0">
-              {formatDate(t.date)}
+              {formatDate(tx.date)}
             </span>
             <span className="flex-1 min-w-0 truncate font-medium">
-              {t.vendor || "Senza fornitore"}
+              {tx.vendor || t("txrow.noVendor")}
             </span>
             {/* Conto: visibile come chip distinto, stile diverso dalla categoria */}
             {acc ? (
               <span
                 className="inline-flex items-center gap-1 rounded-md bg-secondary/40 pl-1.5 pr-1.5 py-0.5 text-[10px] border-l-[3px] shrink-0"
                 style={{ borderLeftColor: acc.color, color: acc.color }}
-                title={`Conto: ${acc.name}`}
+                title={t("txrow.accountTitle", { name: acc.name })}
               >
-                <span className="text-muted-foreground/80">Conto:</span>
+                <span className="text-muted-foreground/80">
+                  {t("txrow.accountLabel")}
+                </span>
                 <span className="font-semibold">{acc.name}</span>
               </span>
             ) : null}
@@ -360,7 +367,7 @@ function CategoryMovementsList({
               className={`font-numeric font-semibold w-20 text-right shrink-0 ${tone === "income" ? "text-income" : "text-expense"}`}
             >
               {tone === "income" ? "+" : "−"}
-              {formatMoney(t.amount)}
+              {formatMoney(tx.amount)}
             </span>
           </li>
         );

@@ -21,6 +21,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "@/lib/utils";
+import { useT } from "@/lib/i18n/locale-context";
 import { pickColor } from "@/components/charts/colors";
 import {
   computeTint,
@@ -36,6 +37,7 @@ export function BudgetVsActualList({
   data: BudgetVsActualParent[];
   kind: TransactionKind;
 }) {
+  const t = useT();
   // Stato di espansione locale per id-categoria (stesso pattern della pagina
   // budget): un Set con toggle che aggiunge/rimuove l'id del padre.
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
@@ -74,7 +76,7 @@ export function BudgetVsActualList({
                     onClick={() => toggle(parent.categoryId)}
                     className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary shrink-0 -ml-1"
                     aria-expanded={isOpen}
-                    aria-label={isOpen ? "Comprimi" : "Espandi"}
+                    aria-label={isOpen ? t("common.collapse") : t("common.expand")}
                   >
                     {isOpen ? (
                       <ChevronDown className="h-4 w-4" />
@@ -96,16 +98,18 @@ export function BudgetVsActualList({
                     </p>
                     {hasChildren ? (
                       <Badge variant="outline" className="text-[10px]">
-                        {parent.children.length} sotto-cat.
+                        {t("budget.subcatsBadge", {
+                          n: parent.children.length,
+                        })}
                       </Badge>
                     ) : null}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Speso{" "}
+                    {t("budget.spentWord")}{" "}
                     <span className="font-numeric font-medium text-foreground">
                       {formatMoney(parent.totalActual)}
                     </span>{" "}
-                    di {formatMoney(parent.effectiveBudget)}
+                    {t("budget.ofWord")} {formatMoney(parent.effectiveBudget)}
                   </p>
                 </div>
               </div>
@@ -156,19 +160,21 @@ export function BudgetVsActualList({
                           {child.hasOwnBudget ? (
                             // CASO A — il figlio ha un budget proprio: confronto pieno.
                             <p className="text-[11px] text-muted-foreground">
-                              Speso {formatMoney(child.actual)} di{" "}
-                              {formatMoney(child.budget)}
+                              {t("budget.spentWord")} {formatMoney(child.actual)}{" "}
+                              {t("budget.ofWord")} {formatMoney(child.budget)}
                             </p>
                           ) : (
                             // CASO B — nessun budget proprio: mostriamo la quota
                             // del budget del padre consumata da questo figlio.
                             <>
                               <p className="text-[11px] text-muted-foreground">
-                                Speso {formatMoney(child.actual)}
+                                {t("budget.spentWord")} {formatMoney(child.actual)}
                               </p>
                               <p className="text-[11px] text-muted-foreground">
-                                = {Math.round(share * 100)}% del budget di{" "}
-                                {parent.name}
+                                {t("reports.pctOfBudgetOf", {
+                                  pct: Math.round(share * 100),
+                                  name: parent.name,
+                                })}
                               </p>
                             </>
                           )}

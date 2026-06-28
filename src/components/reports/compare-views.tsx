@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { formatMoney } from "@/lib/utils";
+import { useT } from "@/lib/i18n/locale-context";
 import type {
   CategoryHierarchyCompareNode,
   VendorCompareEntry,
@@ -124,6 +125,7 @@ export function CategoryHierarchyCompare({
   emptyText,
   tone,
 }: CategoryHierarchyCompareProps) {
+  const t = useT();
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
   const toggle = (id: string) =>
     setExpanded((prev) => {
@@ -187,11 +189,15 @@ export function CategoryHierarchyCompare({
                       </span>
                       {hasChildren ? (
                         <Badge variant="outline" className="text-[10px]">
-                          {node.children.length} sotto-cat.
+                          {t("budget.subcatsBadge", {
+                            n: node.children.length,
+                          })}
                         </Badge>
                       ) : null}
                       <span className="ml-auto text-[11px] text-muted-foreground">
-                        {(parentShare * 100).toFixed(1)}% del totale
+                        {t("reports.pctOfTotal", {
+                          pct: (parentShare * 100).toFixed(1),
+                        })}
                       </span>
                     </div>
                     <Progress
@@ -216,7 +222,7 @@ export function CategoryHierarchyCompare({
                   {keys.some((k) => (node.directByKey[k] ?? 0) > 0) ? (
                     <div className="px-3 py-2 pl-10">
                       <p className="text-[11px] italic text-muted-foreground mb-1">
-                        Direttamente sul padre
+                        {t("reports.directlyOnParent")}
                       </p>
                       <CompareAmountsRow
                         keys={keys}
@@ -262,7 +268,7 @@ export function CategoryHierarchyCompare({
               <span className="h-2.5 w-2.5 rounded-full shrink-0 bg-muted-foreground/50 mt-1.5" />
               <div className="flex-1 min-w-0 space-y-1.5">
                 <span className="text-xs italic text-muted-foreground">
-                  Senza categoria
+                  {t("txrow.noCategory")}
                 </span>
                 <CompareAmountsRow
                   keys={keys}
@@ -301,6 +307,7 @@ export function VendorCompareList({
   emptyText,
   limit = 10,
 }: VendorCompareListProps) {
+  const t = useT();
   const [showAll, setShowAll] = React.useState(false);
   if (vendors.length === 0) {
     return <p className="text-sm text-muted-foreground">{emptyText}</p>;
@@ -370,8 +377,8 @@ export function VendorCompareList({
           className="text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
           {showAll
-            ? "Mostra solo i primi " + limit
-            : `Mostra tutti i ${vendors.length} fornitori`}
+            ? t("reports.showFewer", { n: limit })
+            : t("reports.showAllVendors", { n: vendors.length })}
         </button>
       ) : null}
     </div>
@@ -468,12 +475,13 @@ function ComparePeriodLegend({
   totalByKey: Record<string, number>;
   tone: "income" | "expense";
 }) {
+  const t = useT();
   const betterIfHigher = tone === "income";
   const baseline = totalByKey[keys[0]!] ?? 0;
   return (
     <div className="flex items-baseline gap-3 flex-wrap text-xs px-1 pt-1 pb-2 border-b border-border/40">
       <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-        Totale
+        {t("common.total")}
       </span>
       <span className="font-numeric font-semibold">
         {formatMoney(baseline)}

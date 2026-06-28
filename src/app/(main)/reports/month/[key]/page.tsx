@@ -23,7 +23,8 @@ import {
   getMonthSummary,
   getVendorBreakdownByPeriod,
 } from "@/lib/analytics";
-import { MONTHS_IT, formatMoney, monthKey } from "@/lib/utils";
+import { monthName, formatMoney, formatDate, monthKey } from "@/lib/utils";
+import { useT } from "@/lib/i18n/locale-context";
 import type { Transaction } from "@/lib/types";
 
 // =============================================================================
@@ -42,6 +43,7 @@ export default function MonthDetailPage() {
   const params = useParams();
   const searchParams = useSearchParams();
   const store = useStore();
+  const t = useT();
 
   // params.key è del tipo "2026-04" (URL-safe). Validiamo e parsi-amo.
   const key = String(params?.key ?? "");
@@ -52,7 +54,7 @@ export default function MonthDetailPage() {
   const valid = !!m;
   const year = m ? Number(m[1]) : 0;
   const monthNum = m ? Number(m[2]) : 0;
-  const monthLabel = valid ? `${MONTHS_IT[monthNum - 1]} ${year}` : key;
+  const monthLabel = valid ? `${monthName(monthNum - 1)} ${year}` : key;
 
   const account = accountId
     ? store.accounts.find((a) => a.id === accountId)
@@ -122,8 +124,8 @@ export default function MonthDetailPage() {
     return (
       <div>
         <PageHeader
-          title="Mese non valido"
-          description={`Chiave "${key}" non corrisponde a un mese.`}
+          title={t("reports.monthInvalid")}
+          description={t("reports.monthInvalidDesc", { key })}
         />
         <Card>
           <CardContent className="p-6">
@@ -132,7 +134,7 @@ export default function MonthDetailPage() {
               className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
             >
               <ArrowLeft className="h-4 w-4" />
-              Torna ai Report
+              {t("reports.backToReports")}
             </Link>
           </CardContent>
         </Card>
@@ -143,11 +145,11 @@ export default function MonthDetailPage() {
   return (
     <div>
       <PageHeader
-        title={`Dettaglio ${monthLabel}`}
+        title={t("reports.detailOf", { label: monthLabel })}
         description={
           account
-            ? `Tutti i movimenti del mese sul conto "${account.name}".`
-            : "Tutti i movimenti del mese su tutti i conti (Complessivo)."
+            ? t("reports.monthDetailAccount", { name: account.name })
+            : t("reports.monthDetailAll")
         }
         actions={
           <Link
@@ -155,7 +157,7 @@ export default function MonthDetailPage() {
             className="inline-flex items-center gap-2 rounded-xl border border-input bg-card px-3 py-2 text-sm font-medium hover:bg-secondary transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
-            Torna ai Report
+            {t("reports.backToReports")}
           </Link>
         }
       />
@@ -166,7 +168,7 @@ export default function MonthDetailPage() {
           <Card>
             <CardContent className="p-4">
               <p className="text-xs uppercase tracking-wider text-muted-foreground">
-                Entrate
+                {t("common.incomes")}
               </p>
               <p className="mt-1 font-numeric text-xl font-semibold text-income flex items-center gap-1">
                 <TrendingUp className="h-4 w-4" />
@@ -177,7 +179,7 @@ export default function MonthDetailPage() {
           <Card>
             <CardContent className="p-4">
               <p className="text-xs uppercase tracking-wider text-muted-foreground">
-                Uscite
+                {t("common.expenses")}
               </p>
               <p className="mt-1 font-numeric text-xl font-semibold text-expense flex items-center gap-1">
                 <TrendingDown className="h-4 w-4" />
@@ -188,7 +190,7 @@ export default function MonthDetailPage() {
           <Card>
             <CardContent className="p-4">
               <p className="text-xs uppercase tracking-wider text-muted-foreground">
-                Saldo
+                {t("tx.balance")}
               </p>
               <p
                 className={`mt-1 font-numeric text-xl font-semibold ${summary.balance >= 0 ? "text-income" : "text-expense"}`}
@@ -200,7 +202,7 @@ export default function MonthDetailPage() {
           <Card>
             <CardContent className="p-4">
               <p className="text-xs uppercase tracking-wider text-muted-foreground">
-                Movimenti
+                {t("nav.transactions")}
               </p>
               <p className="mt-1 font-numeric text-xl font-semibold flex items-center gap-1">
                 <Wallet className="h-4 w-4 text-muted-foreground" />
@@ -215,24 +217,24 @@ export default function MonthDetailPage() {
       <div className="grid gap-4 lg:grid-cols-2 mb-4">
         <Card>
           <CardHeader>
-            <CardTitle>Uscite per categoria</CardTitle>
+            <CardTitle>{t("reports.expensesByCategory")}</CardTitle>
           </CardHeader>
           <CardContent>
             <CategoryDonut
               data={expenseBreakdown}
-              centerLabel="Uscite"
+              centerLabel={t("common.expenses")}
               centerValue={summary?.expense ?? 0}
             />
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
-            <CardTitle>Entrate per categoria</CardTitle>
+            <CardTitle>{t("reports.incomeByCategory")}</CardTitle>
           </CardHeader>
           <CardContent>
             <CategoryDonut
               data={incomeBreakdown}
-              centerLabel="Entrate"
+              centerLabel={t("common.incomes")}
               centerValue={summary?.income ?? 0}
             />
           </CardContent>
@@ -245,7 +247,7 @@ export default function MonthDetailPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <StoreIcon className="h-4 w-4" />
-              Top fornitori — {monthLabel}
+              {t("reports.topVendorsLabel", { label: monthLabel })}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -260,7 +262,7 @@ export default function MonthDetailPage() {
                       />
                       <span className="font-medium">{v.name}</span>
                       <Badge variant="outline" className="text-[10px]">
-                        {v.count} mov.
+                        {t("reports.movCount", { n: v.count })}
                       </Badge>
                     </span>
                     <span className="font-numeric font-medium">
@@ -280,13 +282,13 @@ export default function MonthDetailPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <ListChecks className="h-4 w-4" />
-            Tutti i movimenti — {monthLabel}
+            {t("reports.allTransactionsOf", { label: monthLabel })}
           </CardTitle>
         </CardHeader>
         <CardContent className="p-2 md:p-3">
           {grouped.length === 0 ? (
             <p className="px-3 py-6 text-sm text-muted-foreground text-center">
-              Nessun movimento in questo mese.
+              {t("reports.noTxMonth")}
             </p>
           ) : (
             <div className="divide-y divide-border/60">
@@ -294,7 +296,7 @@ export default function MonthDetailPage() {
                 <div key={date} className="py-2">
                   <div className="flex items-center justify-between px-3 py-1.5">
                     <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                      {new Date(date).toLocaleDateString("it-IT", {
+                      {formatDate(date, {
                         weekday: "short",
                         day: "2-digit",
                         month: "short",

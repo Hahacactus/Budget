@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 import { formatMoney } from "@/lib/utils";
+import { useT } from "@/lib/i18n/locale-context";
 import type { CategoryBreakdown } from "@/lib/analytics";
 
 interface CategoryDonutProps {
@@ -20,6 +21,7 @@ export function CategoryDonut({
   centerValue,
   onSliceClick,
 }: CategoryDonutProps) {
+  const t = useT();
   // Indice della fetta sotto il cursore/dito: al hover il centro mostra quella
   // fetta (nome+importo) invece del totale → niente più tooltip flottante che
   // copriva la scritta centrale rendendola illeggibile.
@@ -28,7 +30,7 @@ export function CategoryDonut({
   if (!data.length) {
     return (
       <div className="flex h-[220px] items-center justify-center text-sm text-muted-foreground">
-        Nessun dato disponibile
+        {t("reports.noData")}
       </div>
     );
   }
@@ -87,7 +89,7 @@ export function CategoryDonut({
         ) : (
           <>
             <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-              {centerLabel ?? "Totale"}
+              {centerLabel ?? t("common.total")}
             </p>
             <p className="font-numeric text-xl font-semibold mt-0.5">
               {formatMoney(total)}

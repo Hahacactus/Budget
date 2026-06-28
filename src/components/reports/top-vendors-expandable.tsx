@@ -5,6 +5,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { formatMoney, formatDate } from "@/lib/utils";
+import { useT } from "@/lib/i18n/locale-context";
 import { useStore } from "@/lib/store";
 import { txInPeriod, getVendorBreakdownByPeriod } from "@/lib/analytics";
 import type { BudgetPeriod, TransactionKind } from "@/lib/types";
@@ -30,6 +31,7 @@ export function TopVendorsExpandable({
   emptyText: string;
 }) {
   const store = useStore();
+  const t = useT();
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
 
   const toggle = (id: string) =>
@@ -87,7 +89,7 @@ export function TopVendorsExpandable({
                       />
                       <span className="font-medium truncate">{v.name}</span>
                       <Badge variant="outline" className="text-[10px] shrink-0">
-                        {v.count} mov.
+                        {t("reports.movCount", { n: v.count })}
                       </Badge>
                     </span>
                     <span className="font-numeric font-semibold shrink-0">
@@ -102,21 +104,21 @@ export function TopVendorsExpandable({
               <div className="border-t border-border/60 bg-secondary/30 divide-y divide-border/40">
                 {txs.length === 0 ? (
                   <p className="px-3 py-2 text-xs text-muted-foreground italic">
-                    Nessun movimento nel periodo.
+                    {t("reports.noTxPeriod")}
                   </p>
                 ) : (
-                  txs.map((t) => {
-                    const acc = accountById.get(t.accountId);
-                    const cat = t.categoryId
-                      ? categoryById.get(t.categoryId)
+                  txs.map((tx) => {
+                    const acc = accountById.get(tx.accountId);
+                    const cat = tx.categoryId
+                      ? categoryById.get(tx.categoryId)
                       : null;
                     return (
                       <div
-                        key={t.id}
+                        key={tx.id}
                         className="flex items-center gap-3 px-3 py-2 text-xs"
                       >
                         <span className="font-numeric text-muted-foreground w-20 shrink-0">
-                          {formatDate(t.date)}
+                          {formatDate(tx.date)}
                         </span>
                         {cat ? (
                           <Badge
@@ -140,7 +142,7 @@ export function TopVendorsExpandable({
                           </Badge>
                         ) : (
                           <span className="text-muted-foreground italic shrink-0">
-                            (no cat.)
+                            {t("reports.noCatShort")}
                           </span>
                         )}
                         {acc ? (
@@ -150,18 +152,18 @@ export function TopVendorsExpandable({
                               borderLeftColor: acc.color,
                               color: acc.color,
                             }}
-                            title={`Conto: ${acc.name}`}
+                            title={t("txrow.accountTitle", { name: acc.name })}
                           >
                             {acc.name}
                           </span>
                         ) : null}
                         <span className="flex-1 truncate text-muted-foreground">
-                          {t.notes ?? ""}
+                          {tx.notes ?? ""}
                         </span>
                         <span
                           className={`font-numeric font-medium shrink-0 ${kind === "income" ? "text-income" : "text-expense"}`}
                         >
-                          {formatMoney(t.amount)}
+                          {formatMoney(tx.amount)}
                         </span>
                       </div>
                     );

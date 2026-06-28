@@ -57,14 +57,16 @@ import {
   getYearSummary,
   prettyPeriodLabel,
 } from "@/lib/analytics";
-import { MONTHS_IT, formatMoney, monthKey } from "@/lib/utils";
+import { monthName, formatMoney, monthKey } from "@/lib/utils";
 import { useReportsUIState } from "@/lib/ui-state-context";
+import { useT } from "@/lib/i18n/locale-context";
 import type { BudgetPeriod, TransactionKind } from "@/lib/types";
 
 export default function ReportsPage() {
   const store = useStore();
   const { selectedAccountId, selectedLabel } = useAccount();
   const toast = useToast();
+  const t = useT();
   const today = React.useMemo(() => new Date(), []);
 
   // Tutti i selettori (mese, anno, confronti, budget) sono persistiti via
@@ -115,9 +117,14 @@ export default function ReportsPage() {
   // Deep-link dalla dashboard: ?tab=month|year|compare|budget seleziona la tab
   // all'arrivo. Client-only (window.location) → niente Suspense necessario.
   React.useEffect(() => {
-    const t = new URLSearchParams(window.location.search).get("tab");
-    if (t === "month" || t === "year" || t === "compare" || t === "budget") {
-      setReportsUI((s) => (s.tab === t ? s : { ...s, tab: t }));
+    const tabParam = new URLSearchParams(window.location.search).get("tab");
+    if (
+      tabParam === "month" ||
+      tabParam === "year" ||
+      tabParam === "compare" ||
+      tabParam === "budget"
+    ) {
+      setReportsUI((s) => (s.tab === tabParam ? s : { ...s, tab: tabParam }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -196,9 +203,9 @@ export default function ReportsPage() {
         },
         { year }
       );
-      toast.success("Export completato", "File .xlsx scaricato.");
+      toast.success(t("reports.exportDone"), t("reports.exportDoneDesc"));
     } catch (e) {
-      toast.error("Export non riuscito", String(e));
+      toast.error(t("reports.exportFailed"), String(e));
     }
   };
 
@@ -313,17 +320,17 @@ export default function ReportsPage() {
   );
   const quartersBars = [
     {
-      metric: "Entrate",
+      metric: t("common.incomes"),
       A: cmpQuarterAData.income,
       B: cmpQuarterBData.income,
     },
     {
-      metric: "Uscite",
+      metric: t("common.expenses"),
       A: cmpQuarterAData.expense,
       B: cmpQuarterBData.expense,
     },
     {
-      metric: "Saldo",
+      metric: t("tx.balance"),
       A: cmpQuarterAData.balance,
       B: cmpQuarterBData.balance,
     },
@@ -392,19 +399,19 @@ export default function ReportsPage() {
       : null;
   const yearsBars = [
     {
-      metric: "Entrate",
+      metric: t("common.incomes"),
       A: cmpYearASummary.income,
       B: cmpYearBSummary.income,
       ...(cmpYearCSummary ? { C: cmpYearCSummary.income } : {}),
     },
     {
-      metric: "Uscite",
+      metric: t("common.expenses"),
       A: cmpYearASummary.expense,
       B: cmpYearBSummary.expense,
       ...(cmpYearCSummary ? { C: cmpYearCSummary.expense } : {}),
     },
     {
-      metric: "Saldo",
+      metric: t("tx.balance"),
       A: cmpYearASummary.balance,
       B: cmpYearBSummary.balance,
       ...(cmpYearCSummary ? { C: cmpYearCSummary.balance } : {}),
@@ -524,13 +531,13 @@ export default function ReportsPage() {
   return (
     <div>
       <PageHeader
-        title="Report e analisi"
-        description={`Analisi dettagliata di entrate, uscite e budget per ${selectedLabel}.`}
+        title={t("reports.title")}
+        description={t("reports.description", { label: selectedLabel })}
         accountSwitcher={<AccountSwitcher />}
         actions={
           <Button variant="outline" onClick={handleExport}>
             <Download className="h-4 w-4" />
-            Esporta Excel
+            {t("settings.exportExcel")}
           </Button>
         }
       />
@@ -545,16 +552,18 @@ export default function ReportsPage() {
         }
       >
         <TabsList>
-          <TabsTrigger value="month">Mensile</TabsTrigger>
-          <TabsTrigger value="year">Annuale</TabsTrigger>
-          <TabsTrigger value="compare">Confronto</TabsTrigger>
-          <TabsTrigger value="budget">Budget vs Reale</TabsTrigger>
+          <TabsTrigger value="month">{t("reports.tabMonth")}</TabsTrigger>
+          <TabsTrigger value="year">{t("reports.tabYear")}</TabsTrigger>
+          <TabsTrigger value="compare">{t("reports.tabCompare")}</TabsTrigger>
+          <TabsTrigger value="budget">{t("reports.tabBudget")}</TabsTrigger>
         </TabsList>
 
         {/* ============ MENSILE ============ */}
         <TabsContent value="month">
           <div className="mb-4 flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">Mese:</span>
+            <span className="text-sm text-muted-foreground">
+              {t("reports.monthLabel")}
+            </span>
             <Select value={month} onValueChange={setMonth}>
               <SelectTrigger className="max-w-[200px]">
                 <SelectValue />
@@ -564,7 +573,7 @@ export default function ReportsPage() {
                   const [y, mm] = m.split("-");
                   return (
                     <SelectItem key={m} value={m}>
-                      {MONTHS_IT[Number(mm) - 1]} {y}
+                      {monthName(Number(mm) - 1)} {y}
                     </SelectItem>
                   );
                 })}
@@ -575,23 +584,27 @@ export default function ReportsPage() {
           <div className="grid gap-4 lg:grid-cols-3">
             <Card>
               <CardHeader>
-                <CardTitle>Riepilogo {monthSummary.label}</CardTitle>
+                <CardTitle>
+                  {t("reports.summaryOf", { label: monthSummary.label })}
+                </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <Row
-                  label="Entrate"
+                  label={t("common.incomes")}
                   amount={monthSummary.income}
                   tone="income"
                   icon={<TrendingUp className="h-4 w-4" />}
                 />
                 <Row
-                  label="Uscite"
+                  label={t("common.expenses")}
                   amount={monthSummary.expense}
                   tone="expense"
                   icon={<TrendingDown className="h-4 w-4" />}
                 />
                 <div className="rounded-xl bg-secondary/60 px-3 py-2">
-                  <p className="text-xs text-muted-foreground">Saldo</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t("tx.balance")}
+                  </p>
                   <p
                     className={`mt-0.5 font-numeric text-2xl font-semibold ${monthSummary.balance >= 0 ? "text-income" : "text-expense"}`}
                   >
@@ -599,7 +612,7 @@ export default function ReportsPage() {
                   </p>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Tasso di risparmio:{" "}
+                  {t("reports.savingsRate")}{" "}
                   <span className="font-medium text-foreground">
                     {monthSummary.income > 0
                       ? `${((monthSummary.balance / monthSummary.income) * 100).toFixed(1)}%`
@@ -611,34 +624,34 @@ export default function ReportsPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Uscite per categoria</CardTitle>
+                <CardTitle>{t("reports.expensesByCategory")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <CategoryDonut
                   data={expenseBreakdown}
-                  centerLabel="Uscite"
+                  centerLabel={t("common.expenses")}
                   centerValue={monthSummary.expense}
                   onSliceClick={(id) => openDetailCard("m-exp", id)}
                 />
                 <p className="mt-2 text-center text-[11px] text-muted-foreground md:hidden">
-                  Tocca una fetta per il dettaglio
+                  {t("reports.tapSlice")}
                 </p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>Entrate per categoria</CardTitle>
+                <CardTitle>{t("reports.incomeByCategory")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <CategoryDonut
                   data={incomeBreakdown}
-                  centerLabel="Entrate"
+                  centerLabel={t("common.incomes")}
                   centerValue={monthSummary.income}
                   onSliceClick={(id) => openDetailCard("m-inc", id)}
                 />
                 <p className="mt-2 text-center text-[11px] text-muted-foreground md:hidden">
-                  Tocca una fetta per il dettaglio
+                  {t("reports.tapSlice")}
                 </p>
               </CardContent>
             </Card>
@@ -647,7 +660,7 @@ export default function ReportsPage() {
           {/* Drill-down padre → figlie con menu a tendina */}
           <div className="grid gap-4 lg:grid-cols-2 mt-4">
             <MobileCollapsibleCard
-              title="Uscite per categoria — dettaglio"
+              title={t("reports.expensesByCategoryDetail")}
               open={openDetail.has("m-exp")}
               onToggle={() => toggleDetailCard("m-exp")}
             >
@@ -655,7 +668,7 @@ export default function ReportsPage() {
                 data={monthlyHierarchyExpense.hierarchy}
                 uncategorized={monthlyHierarchyExpense.uncategorizedAmount}
                 total={monthlyHierarchyExpense.totalAmount}
-                emptyText="Nessuna spesa per questo mese"
+                emptyText={t("reports.noExpenseMonth")}
                 tone="expense"
                 transactions={store.transactions}
                 accounts={store.accounts}
@@ -668,7 +681,7 @@ export default function ReportsPage() {
               />
             </MobileCollapsibleCard>
             <MobileCollapsibleCard
-              title="Entrate per categoria — dettaglio"
+              title={t("reports.incomeByCategoryDetail")}
               open={openDetail.has("m-inc")}
               onToggle={() => toggleDetailCard("m-inc")}
             >
@@ -676,7 +689,7 @@ export default function ReportsPage() {
                 data={monthlyHierarchyIncome.hierarchy}
                 uncategorized={monthlyHierarchyIncome.uncategorizedAmount}
                 total={monthlyHierarchyIncome.totalAmount}
-                emptyText="Nessuna entrata per questo mese"
+                emptyText={t("reports.noIncomeMonth")}
                 tone="income"
                 transactions={store.transactions}
                 accounts={store.accounts}
@@ -695,15 +708,19 @@ export default function ReportsPage() {
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <CardTitle className="flex items-center gap-2">
                   <StoreIcon className="h-4 w-4" />
-                  Top fornitori del mese
+                  {t("reports.topVendorsMonth")}
                 </CardTitle>
                 <Tabs
                   value={topVendorsKind}
                   onValueChange={(v) => setTopVendorsKind(v as TransactionKind)}
                 >
                   <TabsList>
-                    <TabsTrigger value="expense">Uscite</TabsTrigger>
-                    <TabsTrigger value="income">Entrate</TabsTrigger>
+                    <TabsTrigger value="expense">
+                      {t("common.expenses")}
+                    </TabsTrigger>
+                    <TabsTrigger value="income">
+                      {t("common.incomes")}
+                    </TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -715,7 +732,11 @@ export default function ReportsPage() {
                 periodKey={month}
                 accountId={selectedAccountId}
                 kind={topVendorsKind}
-                emptyText={`Nessun fornitore con ${topVendorsKind === "income" ? "entrate" : "spese"} in questo mese.`}
+                emptyText={
+                  topVendorsKind === "income"
+                    ? t("reports.noVendorMonthIncome")
+                    : t("reports.noVendorMonthExpense")
+                }
               />
             </CardContent>
           </Card>
@@ -724,7 +745,9 @@ export default function ReportsPage() {
         {/* ============ ANNUALE ============ */}
         <TabsContent value="year">
           <div className="mb-4 flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">Anno:</span>
+            <span className="text-sm text-muted-foreground">
+              {t("reports.yearLabel")}
+            </span>
             <Select
               value={String(year)}
               onValueChange={(v) => setYear(Number(v))}
@@ -746,7 +769,7 @@ export default function ReportsPage() {
           <div className="grid gap-4 lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <CardHeader>
-                <CardTitle>Andamento {year}</CardTitle>
+                <CardTitle>{t("dashboard.trend", { year })}</CardTitle>
               </CardHeader>
               <CardContent>
                 <CashflowChart data={yearly} />
@@ -754,23 +777,25 @@ export default function ReportsPage() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Totali {year}</CardTitle>
+                <CardTitle>{t("reports.totalsYear", { year })}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <Row
-                  label="Entrate annue"
+                  label={t("reports.annualIncome")}
                   amount={yearTotals.income}
                   tone="income"
                   icon={<TrendingUp className="h-4 w-4" />}
                 />
                 <Row
-                  label="Uscite annue"
+                  label={t("reports.annualExpense")}
                   amount={yearTotals.expense}
                   tone="expense"
                   icon={<TrendingDown className="h-4 w-4" />}
                 />
                 <div className="rounded-xl bg-secondary/60 px-3 py-2">
-                  <p className="text-xs text-muted-foreground">Saldo annuo</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t("reports.annualBalance")}
+                  </p>
                   <p
                     className={`mt-0.5 font-numeric text-2xl font-semibold ${yearTotals.income - yearTotals.expense >= 0 ? "text-income" : "text-expense"}`}
                   >
@@ -778,7 +803,7 @@ export default function ReportsPage() {
                   </p>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Tasso di risparmio annuo:{" "}
+                  {t("reports.annualSavingsRate")}{" "}
                   <span className="font-medium text-foreground">
                     {yearTotals.income > 0
                       ? `${(((yearTotals.income - yearTotals.expense) / yearTotals.income) * 100).toFixed(1)}%`
@@ -786,7 +811,7 @@ export default function ReportsPage() {
                   </span>
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Spesa media mensile:{" "}
+                  {t("reports.avgMonthlyExpense")}{" "}
                   <span className="font-medium text-foreground">
                     {formatMoney(yearTotals.expense / 12)}
                   </span>
@@ -799,33 +824,37 @@ export default function ReportsPage() {
           <div className="grid gap-4 lg:grid-cols-2 mt-4">
             <Card>
               <CardHeader>
-                <CardTitle>Uscite per categoria — {year}</CardTitle>
+                <CardTitle>
+                  {t("reports.expensesByCategoryYear", { year })}
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <CategoryDonut
                   data={yearExpenseDonut}
-                  centerLabel="Uscite"
+                  centerLabel={t("common.expenses")}
                   centerValue={yearTotals.expense}
                   onSliceClick={(id) => openDetailCard("y-exp", id)}
                 />
                 <p className="mt-2 text-center text-[11px] text-muted-foreground md:hidden">
-                  Tocca una fetta per il dettaglio
+                  {t("reports.tapSlice")}
                 </p>
               </CardContent>
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Entrate per categoria — {year}</CardTitle>
+                <CardTitle>
+                  {t("reports.incomeByCategoryYear", { year })}
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <CategoryDonut
                   data={yearIncomeDonut}
-                  centerLabel="Entrate"
+                  centerLabel={t("common.incomes")}
                   centerValue={yearTotals.income}
                   onSliceClick={(id) => openDetailCard("y-inc", id)}
                 />
                 <p className="mt-2 text-center text-[11px] text-muted-foreground md:hidden">
-                  Tocca una fetta per il dettaglio
+                  {t("reports.tapSlice")}
                 </p>
               </CardContent>
             </Card>
@@ -834,7 +863,7 @@ export default function ReportsPage() {
           {/* Drill-down padre → figlie ANNUALE */}
           <div className="grid gap-4 lg:grid-cols-2 mt-4">
             <MobileCollapsibleCard
-              title={`Uscite per categoria — dettaglio ${year}`}
+              title={t("reports.expensesByCategoryDetailYear", { year })}
               open={openDetail.has("y-exp")}
               onToggle={() => toggleDetailCard("y-exp")}
             >
@@ -842,7 +871,7 @@ export default function ReportsPage() {
                 data={yearHierarchyExpense.hierarchy}
                 uncategorized={yearHierarchyExpense.uncategorizedAmount}
                 total={yearHierarchyExpense.totalAmount}
-                emptyText={`Nessuna spesa nel ${year}`}
+                emptyText={t("reports.noExpenseYear", { year })}
                 tone="expense"
                 transactions={store.transactions}
                 accounts={store.accounts}
@@ -855,7 +884,7 @@ export default function ReportsPage() {
               />
             </MobileCollapsibleCard>
             <MobileCollapsibleCard
-              title={`Entrate per categoria — dettaglio ${year}`}
+              title={t("reports.incomeByCategoryDetailYear", { year })}
               open={openDetail.has("y-inc")}
               onToggle={() => toggleDetailCard("y-inc")}
             >
@@ -863,7 +892,7 @@ export default function ReportsPage() {
                 data={yearHierarchyIncome.hierarchy}
                 uncategorized={yearHierarchyIncome.uncategorizedAmount}
                 total={yearHierarchyIncome.totalAmount}
-                emptyText={`Nessuna entrata nel ${year}`}
+                emptyText={t("reports.noIncomeYear", { year })}
                 tone="income"
                 transactions={store.transactions}
                 accounts={store.accounts}
@@ -883,15 +912,19 @@ export default function ReportsPage() {
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <CardTitle className="flex items-center gap-2">
                   <StoreIcon className="h-4 w-4" />
-                  Top fornitori — {year}
+                  {t("reports.topVendorsYear", { year })}
                 </CardTitle>
                 <Tabs
                   value={topVendorsKind}
                   onValueChange={(v) => setTopVendorsKind(v as TransactionKind)}
                 >
                   <TabsList>
-                    <TabsTrigger value="expense">Uscite</TabsTrigger>
-                    <TabsTrigger value="income">Entrate</TabsTrigger>
+                    <TabsTrigger value="expense">
+                      {t("common.expenses")}
+                    </TabsTrigger>
+                    <TabsTrigger value="income">
+                      {t("common.incomes")}
+                    </TabsTrigger>
                   </TabsList>
                 </Tabs>
               </div>
@@ -903,7 +936,11 @@ export default function ReportsPage() {
                 periodKey={yearKey}
                 accountId={selectedAccountId}
                 kind={topVendorsKind}
-                emptyText={`Nessun fornitore con ${topVendorsKind === "income" ? "entrate" : "spese"} in questo anno.`}
+                emptyText={
+                  topVendorsKind === "income"
+                    ? t("reports.noVendorYearIncome")
+                    : t("reports.noVendorYearExpense")
+                }
               />
             </CardContent>
           </Card>
@@ -911,7 +948,7 @@ export default function ReportsPage() {
           {/* Dettaglio mese-per-mese ESPANDIBILE — su mobile a tendina */}
           <MobileCollapsibleCard
             className="mt-4"
-            title="Dettaglio mese per mese"
+            title={t("reports.monthByMonthDetail")}
             open={openDetail.has("y-mbm")}
             onToggle={() => toggleDetailCard("y-mbm")}
           >
@@ -932,8 +969,8 @@ export default function ReportsPage() {
               onValueChange={(v) => setCompareMode(v as "quarter" | "year")}
             >
               <TabsList>
-                <TabsTrigger value="quarter">Trimestri</TabsTrigger>
-                <TabsTrigger value="year">Annuale</TabsTrigger>
+                <TabsTrigger value="quarter">{t("reports.quarters")}</TabsTrigger>
+                <TabsTrigger value="year">{t("reports.tabYear")}</TabsTrigger>
               </TabsList>
             </Tabs>
 
@@ -942,7 +979,7 @@ export default function ReportsPage() {
             <section className="space-y-4">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-sm text-muted-foreground">
-                  Confronta trimestre:
+                  {t("reports.compareQuarter")}
                 </span>
                 <Select value={cmpQuarterA} onValueChange={setCmpQuarterA}>
                   <SelectTrigger className="max-w-[180px]">
@@ -973,7 +1010,7 @@ export default function ReportsPage() {
 
               <div className="grid gap-3 md:grid-cols-3">
                 <DeltaCard
-                  label="Entrate"
+                  label={t("common.incomes")}
                   a={cmpQuarterAData.income}
                   b={cmpQuarterBData.income}
                   labelA={cmpQuarterAData.label}
@@ -981,7 +1018,7 @@ export default function ReportsPage() {
                   betterIfHigher
                 />
                 <DeltaCard
-                  label="Uscite"
+                  label={t("common.expenses")}
                   a={cmpQuarterAData.expense}
                   b={cmpQuarterBData.expense}
                   labelA={cmpQuarterAData.label}
@@ -989,7 +1026,7 @@ export default function ReportsPage() {
                   betterIfHigher={false}
                 />
                 <DeltaCard
-                  label="Saldo"
+                  label={t("tx.balance")}
                   a={cmpQuarterAData.balance}
                   b={cmpQuarterBData.balance}
                   labelA={cmpQuarterAData.label}
@@ -1001,7 +1038,7 @@ export default function ReportsPage() {
               <Card>
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base">
-                    Confronto trimestrale
+                    {t("reports.quarterlyComparison")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -1016,7 +1053,9 @@ export default function ReportsPage() {
               <div className="grid gap-4 lg:grid-cols-2">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Uscite per categoria — dettaglio</CardTitle>
+                    <CardTitle>
+                      {t("reports.expensesByCategoryDetail")}
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <CategoryHierarchyCompare
@@ -1027,14 +1066,16 @@ export default function ReportsPage() {
                       totalByKey={quarterCompareExpense.totalByKey}
                       keys={quarterKeys}
                       keyLabels={quarterKeyLabels}
-                      emptyText="Nessuna spesa nei trimestri confrontati"
+                      emptyText={t("reports.noExpenseQuarters")}
                       tone="expense"
                     />
                   </CardContent>
                 </Card>
                 <Card>
                   <CardHeader>
-                    <CardTitle>Entrate per categoria — dettaglio</CardTitle>
+                    <CardTitle>
+                      {t("reports.incomeByCategoryDetail")}
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <CategoryHierarchyCompare
@@ -1045,7 +1086,7 @@ export default function ReportsPage() {
                       totalByKey={quarterCompareIncome.totalByKey}
                       keys={quarterKeys}
                       keyLabels={quarterKeyLabels}
-                      emptyText="Nessuna entrata nei trimestri confrontati"
+                      emptyText={t("reports.noIncomeQuarters")}
                       tone="income"
                     />
                   </CardContent>
@@ -1056,7 +1097,7 @@ export default function ReportsPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <StoreIcon className="h-4 w-4" />
-                    Fornitori a confronto
+                    {t("reports.vendorsCompared")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -1064,7 +1105,7 @@ export default function ReportsPage() {
                     vendors={quarterVendorsCompare}
                     keys={quarterKeys}
                     keyLabels={quarterKeyLabels}
-                    emptyText="Nessun fornitore con spese nei trimestri confrontati."
+                    emptyText={t("reports.noVendorQuarters")}
                   />
                 </CardContent>
               </Card>
@@ -1076,7 +1117,7 @@ export default function ReportsPage() {
             <section className="space-y-4">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-sm text-muted-foreground">
-                  Confronta anni (A è la baseline):
+                  {t("reports.compareYears")}
                 </span>
                 <Select
                   value={String(cmpYearA)}
@@ -1117,10 +1158,10 @@ export default function ReportsPage() {
                   }
                 >
                   <SelectTrigger className="max-w-[140px]">
-                    <SelectValue placeholder="C (opz.)" />
+                    <SelectValue placeholder={t("reports.cOptional")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="__none__">C · nessuno</SelectItem>
+                    <SelectItem value="__none__">{t("reports.cNone")}</SelectItem>
                     {years.map((y) => (
                       <SelectItem key={`yc-${y}`} value={String(y)}>
                         C · {y}
@@ -1129,7 +1170,7 @@ export default function ReportsPage() {
                   </SelectContent>
                 </Select>
                 <span className="text-sm text-muted-foreground ml-2">
-                  Metrica nel grafico:
+                  {t("reports.chartMetric")}
                 </span>
                 <Select
                   value={cmpYearMetric}
@@ -1141,16 +1182,18 @@ export default function ReportsPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="income">Entrate</SelectItem>
-                    <SelectItem value="expense">Uscite</SelectItem>
-                    <SelectItem value="balance">Saldo</SelectItem>
+                    <SelectItem value="income">{t("common.incomes")}</SelectItem>
+                    <SelectItem value="expense">
+                      {t("common.expenses")}
+                    </SelectItem>
+                    <SelectItem value="balance">{t("tx.balance")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="grid gap-3 md:grid-cols-3">
                 <MultiDeltaCard
-                  label="Entrate annue"
+                  label={t("reports.annualIncome")}
                   baseline={{
                     amount: cmpYearASummary.income,
                     label: String(cmpYearA),
@@ -1172,7 +1215,7 @@ export default function ReportsPage() {
                   betterIfHigher
                 />
                 <MultiDeltaCard
-                  label="Uscite annue"
+                  label={t("reports.annualExpense")}
                   baseline={{
                     amount: cmpYearASummary.expense,
                     label: String(cmpYearA),
@@ -1194,7 +1237,7 @@ export default function ReportsPage() {
                   betterIfHigher={false}
                 />
                 <MultiDeltaCard
-                  label="Saldo annuo"
+                  label={t("reports.annualBalance")}
                   baseline={{
                     amount: cmpYearASummary.balance,
                     label: String(cmpYearA),
@@ -1221,7 +1264,7 @@ export default function ReportsPage() {
                 <Card>
                   <CardHeader className="pb-2">
                     <CardTitle className="text-base">
-                      Totali a confronto
+                      {t("reports.totalsCompared")}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -1239,11 +1282,11 @@ export default function ReportsPage() {
                   <CardHeader className="pb-2">
                     <CardTitle className="text-base">
                       {cmpYearMetric === "income"
-                        ? "Entrate"
+                        ? t("common.incomes")
                         : cmpYearMetric === "expense"
-                          ? "Uscite"
-                          : "Saldo"}{" "}
-                      mese per mese
+                          ? t("common.expenses")
+                          : t("tx.balance")}{" "}
+                      {t("reports.monthByMonthSuffix")}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -1265,7 +1308,9 @@ export default function ReportsPage() {
               <div className="grid gap-4 lg:grid-cols-2">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Uscite per categoria — dettaglio</CardTitle>
+                    <CardTitle>
+                      {t("reports.expensesByCategoryDetail")}
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <CategoryHierarchyCompare
@@ -1276,14 +1321,16 @@ export default function ReportsPage() {
                       totalByKey={yearCompareExpense.totalByKey}
                       keys={yearKeysCompare}
                       keyLabels={yearKeyLabels}
-                      emptyText="Nessuna spesa negli anni confrontati"
+                      emptyText={t("reports.noExpenseYears")}
                       tone="expense"
                     />
                   </CardContent>
                 </Card>
                 <Card>
                   <CardHeader>
-                    <CardTitle>Entrate per categoria — dettaglio</CardTitle>
+                    <CardTitle>
+                      {t("reports.incomeByCategoryDetail")}
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <CategoryHierarchyCompare
@@ -1294,7 +1341,7 @@ export default function ReportsPage() {
                       totalByKey={yearCompareIncome.totalByKey}
                       keys={yearKeysCompare}
                       keyLabels={yearKeyLabels}
-                      emptyText="Nessuna entrata negli anni confrontati"
+                      emptyText={t("reports.noIncomeYears")}
                       tone="income"
                     />
                   </CardContent>
@@ -1305,7 +1352,7 @@ export default function ReportsPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <StoreIcon className="h-4 w-4" />
-                    Fornitori a confronto
+                    {t("reports.vendorsCompared")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -1313,7 +1360,7 @@ export default function ReportsPage() {
                     vendors={yearVendorsCompare}
                     keys={yearKeysCompare}
                     keyLabels={yearKeyLabels}
-                    emptyText="Nessun fornitore con spese negli anni confrontati."
+                    emptyText={t("reports.noVendorYears")}
                   />
                 </CardContent>
               </Card>
@@ -1330,8 +1377,8 @@ export default function ReportsPage() {
               onValueChange={(v) => setBudgetKind(v as TransactionKind)}
             >
               <TabsList>
-                <TabsTrigger value="expense">Uscite</TabsTrigger>
-                <TabsTrigger value="income">Entrate</TabsTrigger>
+                <TabsTrigger value="expense">{t("common.expenses")}</TabsTrigger>
+                <TabsTrigger value="income">{t("common.incomes")}</TabsTrigger>
               </TabsList>
             </Tabs>
             <Tabs
@@ -1341,12 +1388,20 @@ export default function ReportsPage() {
               }
             >
               <TabsList>
-                <TabsTrigger value="monthly">Mensile</TabsTrigger>
-                <TabsTrigger value="quarterly">Trimestrale</TabsTrigger>
-                <TabsTrigger value="yearly">Annuale</TabsTrigger>
+                <TabsTrigger value="monthly">
+                  {t("budget.period_monthly")}
+                </TabsTrigger>
+                <TabsTrigger value="quarterly">
+                  {t("budget.period_quarterly")}
+                </TabsTrigger>
+                <TabsTrigger value="yearly">
+                  {t("budget.period_yearly")}
+                </TabsTrigger>
               </TabsList>
             </Tabs>
-            <span className="text-sm text-muted-foreground">Periodo:</span>
+            <span className="text-sm text-muted-foreground">
+              {t("reports.periodLabel")}
+            </span>
             <Select value={budgetKey} onValueChange={setBudgetKey}>
               <SelectTrigger className="max-w-[200px]">
                 <SelectValue />
@@ -1366,9 +1421,11 @@ export default function ReportsPage() {
               <CardContent className="p-8 text-center">
                 <AlertTriangle className="mx-auto h-8 w-8 text-warn" />
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Nessun budget impostato per questo periodo. Vai nella sezione
-                  Budget per pianificare le{" "}
-                  {isIncomeBudget ? "entrate" : "spese"} per categoria.
+                  {t("reports.noBudgetSet", {
+                    what: isIncomeBudget
+                      ? t("reports.incomesLower")
+                      : t("reports.expensesLower"),
+                  })}
                 </p>
               </CardContent>
             </Card>
@@ -1382,7 +1439,9 @@ export default function ReportsPage() {
                         <AlertTriangle
                           className={`h-4 w-4 ${isIncomeBudget ? "text-warn" : "text-expense"}`}
                         />
-                        {isIncomeBudget ? "Sotto il previsto" : "In sforamento"}
+                        {isIncomeBudget
+                          ? t("reports.belowExpected")
+                          : t("reports.overspending")}
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -1406,7 +1465,7 @@ export default function ReportsPage() {
                               {b.derived ? (
                                 <Sparkles
                                   className="h-3 w-3 text-primary"
-                                  aria-label="Deriva da budget periodo più ampio"
+                                  aria-label={t("budget.derivedSmall")}
                                 />
                               ) : null}
                             </span>
@@ -1431,8 +1490,8 @@ export default function ReportsPage() {
                           <AlertTriangle className="h-4 w-4 text-warn" />
                         )}
                         {isIncomeBudget
-                          ? "Obiettivo raggiunto"
-                          : "Vicine al limite"}
+                          ? t("reports.targetReached")
+                          : t("reports.nearLimit")}
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
@@ -1456,7 +1515,7 @@ export default function ReportsPage() {
                               {b.derived ? (
                                 <Sparkles
                                   className="h-3 w-3 text-primary"
-                                  aria-label="Deriva da budget periodo più ampio"
+                                  aria-label={t("budget.derivedSmall")}
                                 />
                               ) : null}
                             </span>
@@ -1473,10 +1532,10 @@ export default function ReportsPage() {
 
               <div>
                 <h3 className="text-sm font-medium text-foreground mb-3">
-                  Dettaglio per categoria
+                  {t("reports.detailByCategory")}
                   <span className="text-muted-foreground font-normal">
                     {" "}
-                    — espandi per le sotto-categorie
+                    {t("reports.expandForSubcats")}
                   </span>
                 </h3>
                 <BudgetVsActualList data={budgetTree} kind={budgetKind} />
