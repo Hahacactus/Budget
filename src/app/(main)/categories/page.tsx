@@ -651,7 +651,7 @@ export default function CategoriesPage() {
                 ) : r.parent ? (
                   <span
                     className="text-[10px] text-muted-foreground"
-                    title="Eredita colore dal padre"
+                    title={t("categories.inheritColorTitle")}
                   >
                     {t("categories.inherits")}
                   </span>

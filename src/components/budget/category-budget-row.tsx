@@ -143,8 +143,8 @@ export function CategoryBudgetRow(props: {
             className="font-numeric text-right"
             title={
               hasChildren
-                ? "Budget diretto sul padre (extra rispetto alle sotto-categorie)"
-                : "Budget per questa categoria"
+                ? t("budget.directBudgetTitle")
+                : t("budget.categoryBudgetTitle")
             }
           />
         </div>

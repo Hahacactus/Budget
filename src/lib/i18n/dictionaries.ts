@@ -822,6 +822,10 @@ const it: Dict = {
   "categories.emptyTreeDesc":
     "Aggiungi una categoria manualmente oppure importa un file Excel/CSV.",
   "categories.addSubcat": "Aggiungi sotto-categoria",
+  "categories.inheritColorTitle": "Eredita colore dal padre",
+  "budget.directBudgetTitle":
+    "Budget diretto sul padre (extra rispetto alle sotto-categorie)",
+  "budget.categoryBudgetTitle": "Budget per questa categoria",
 };
 
 const en: Dict = {
@@ -1615,6 +1619,10 @@ const en: Dict = {
   "categories.emptyTreeDesc":
     "Add a category manually or import an Excel/CSV file.",
   "categories.addSubcat": "Add sub-category",
+  "categories.inheritColorTitle": "Inherits color from the parent",
+  "budget.directBudgetTitle":
+    "Direct budget on the parent (extra on top of sub-categories)",
+  "budget.categoryBudgetTitle": "Budget for this category",
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { it, en };
