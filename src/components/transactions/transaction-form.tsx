@@ -28,11 +28,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { CATEGORY_PALETTE } from "@/components/charts/colors";
 import { getSystemVendorId } from "@/lib/seed";
 import { getCurrency } from "@/lib/i18n/runtime";
 import { useT } from "@/lib/i18n/locale-context";
+import {
+  generateOccurrenceDates,
+  countOccurrencesUntil,
+  MAX_OCCURRENCES,
+  type RecurrenceFrequency,
+} from "@/lib/recurrence";
 import type {
   Account,
   Category,
@@ -55,6 +61,8 @@ export interface TransactionFormValues {
   amount: number;
   notes: string;
   checked: boolean;
+  /** True = movimento pianificato (futuro). Vedi `onSubmitPlanned`. */
+  planned: boolean;
   receiptImage?: string | null;
 }
 
@@ -65,6 +73,14 @@ interface TransactionFormProps {
   vendors: Vendor[];
   defaultAccountId: string;
   onSubmit: (values: TransactionFormValues) => Promise<void> | void;
+  /** Se presente, abilita la sezione **Pianificato + Ricorrenza** (solo in
+   *  creazione, non in modifica). Riceve i valori base + l'elenco delle date
+   *  delle occorrenze da generare (length 1 = singolo pianificato). Il
+   *  chiamante crea le N righe (planned=true, seriesId condiviso) in bulk. */
+  onSubmitPlanned?: (
+    values: TransactionFormValues,
+    occurrenceDates: string[]
+  ) => Promise<void> | void;
   onCreateCategory?: (input: {
     name: string;
     kind: TransactionKind;
@@ -106,6 +122,7 @@ function defaults(
     amount: typeof initial?.amount === "number" ? initial.amount : 0,
     notes: initial?.notes ?? "",
     checked: initial?.checked ?? false,
+    planned: (initial as Transaction)?.planned ?? false,
     receiptImage: initial?.receiptImage ?? null,
   };
 }
@@ -117,12 +134,16 @@ export function TransactionForm({
   vendors,
   defaultAccountId,
   onSubmit,
+  onSubmitPlanned,
   onCreateCategory,
   onCreateVendor,
   onCancel,
   submitLabel,
 }: TransactionFormProps) {
   const t = useT();
+  // È modifica (non creazione) quando `initial` è una Transaction completa
+  // (ha un id). La ricorrenza è disponibile SOLO in creazione.
+  const isEditing = !!(initial as Transaction)?.id;
   // Sistema-vendor dell'utente corrente: usato come fallback quando il
   // movimento non ha un fornitore esplicito. È specifico per utente (in
   // multi-tenant ognuno ha il suo "Sconosciuto" con uuid diverso).
@@ -134,6 +155,29 @@ export function TransactionForm({
     defaults(initial, defaultAccountId, systemVendorId)
   );
   const [submitting, setSubmitting] = React.useState(false);
+
+  // Ricorrenza — stato locale (non in TransactionFormValues: serve solo a
+  // generare le date alla creazione). Visibile solo in creazione e quando il
+  // chiamante fornisce `onSubmitPlanned`.
+  const showPlanned = !!onSubmitPlanned && !isEditing;
+  const [recurFreq, setRecurFreq] = React.useState<"none" | RecurrenceFrequency>(
+    "none"
+  );
+  const [endMode, setEndMode] = React.useState<"count" | "until">("count");
+  const [recurCount, setRecurCount] = React.useState(12);
+  const [recurUntil, setRecurUntil] = React.useState("");
+
+  // Date delle occorrenze da generare: [data] se singolo, N date se ricorrente.
+  const occurrenceDates = React.useMemo(() => {
+    if (!values.planned || recurFreq === "none") return [values.date];
+    const count =
+      endMode === "count"
+        ? recurCount
+        : recurUntil
+          ? countOccurrencesUntil(values.date, recurFreq, recurUntil)
+          : 1;
+    return generateOccurrenceDates(values.date, recurFreq, count);
+  }, [values.planned, values.date, recurFreq, endMode, recurCount, recurUntil]);
 
   const visibleCategories = categories.filter((c) => c.kind === values.kind);
   const selectedAccount = accounts.find((a) => a.id === values.accountId);
@@ -211,7 +255,13 @@ export function TransactionForm({
       // deve preoccuparsi di mantenerli sincronizzati.
       const vendorName =
         vendors.find((v) => v.id === values.vendorId)?.name ?? "";
-      await onSubmit({ ...values, vendor: vendorName });
+      const finalValues = { ...values, vendor: vendorName };
+      // Path pianificato (solo creazione): il chiamante genera le N occorrenze.
+      if (showPlanned && values.planned && onSubmitPlanned) {
+        await onSubmitPlanned(finalValues, occurrenceDates);
+      } else {
+        await onSubmit(finalValues);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -562,6 +612,125 @@ export function TransactionForm({
         />
         <span className="text-sm">{t("txform.verify")}</span>
       </label>
+
+      {/* Pianificato + ricorrenza — solo in creazione (onSubmitPlanned) */}
+      {showPlanned ? (
+        <div className="space-y-3 rounded-xl border border-border/60 bg-secondary/30 p-3">
+          <label className="flex items-center gap-3 cursor-pointer">
+            <Checkbox
+              checked={values.planned}
+              onCheckedChange={(c) =>
+                setValues((v) => ({ ...v, planned: Boolean(c) }))
+              }
+            />
+            <span className="text-sm font-medium">{t("txform.planned")}</span>
+          </label>
+          {values.planned ? (
+            <div className="space-y-3 pl-1">
+              <p className="text-[11px] text-muted-foreground">
+                {t("txform.plannedHint")}
+              </p>
+              <div className="space-y-1.5">
+                <Label className="text-xs">{t("txform.repeat")}</Label>
+                <Select
+                  value={recurFreq}
+                  onValueChange={(v) =>
+                    setRecurFreq(v as "none" | RecurrenceFrequency)
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">
+                      {t("txform.repeatNone")}
+                    </SelectItem>
+                    <SelectItem value="weekly">
+                      {t("txform.freqWeekly")}
+                    </SelectItem>
+                    <SelectItem value="monthly">
+                      {t("txform.freqMonthly")}
+                    </SelectItem>
+                    <SelectItem value="quarterly">
+                      {t("txform.freqQuarterly")}
+                    </SelectItem>
+                    <SelectItem value="yearly">
+                      {t("txform.freqYearly")}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {recurFreq !== "none" ? (
+                <div className="space-y-1.5">
+                  <Label className="text-xs">{t("txform.endMode")}</Label>
+                  <div className="flex items-center gap-2">
+                    <Select
+                      value={endMode}
+                      onValueChange={(v) =>
+                        setEndMode(v as "count" | "until")
+                      }
+                    >
+                      <SelectTrigger className="w-48">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="count">
+                          {t("txform.endCount")}
+                        </SelectItem>
+                        <SelectItem value="until">
+                          {t("txform.endUntil")}
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {endMode === "count" ? (
+                      <Input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={MAX_OCCURRENCES}
+                        value={recurCount}
+                        onChange={(e) =>
+                          setRecurCount(
+                            Math.max(
+                              1,
+                              Math.min(
+                                MAX_OCCURRENCES,
+                                parseInt(e.target.value, 10) || 1
+                              )
+                            )
+                          )
+                        }
+                        className="w-24 font-numeric"
+                      />
+                    ) : (
+                      <Input
+                        type="date"
+                        value={recurUntil}
+                        min={values.date}
+                        onChange={(e) => setRecurUntil(e.target.value)}
+                        className="flex-1"
+                      />
+                    )}
+                  </div>
+                </div>
+              ) : null}
+              <p className="text-[11px] text-primary">
+                {occurrenceDates.length > 1
+                  ? t("txform.occurrencesPreview", {
+                      n: occurrenceDates.length,
+                      first: formatDate(occurrenceDates[0]!),
+                      last: formatDate(
+                        occurrenceDates[occurrenceDates.length - 1]!
+                      ),
+                    })
+                  : t("txform.occurrencesPreviewOne", {
+                      first: formatDate(occurrenceDates[0]!),
+                    })}
+              </p>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
         {onCancel ? (

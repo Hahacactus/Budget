@@ -45,6 +45,7 @@ import {
   describeTransaction,
 } from "@/lib/duplicates";
 import type { TransactionFormValues } from "@/components/transactions/transaction-form";
+import { v4 as uuid } from "uuid";
 import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
@@ -494,6 +495,40 @@ function TransactionsPageInner() {
       return;
     }
     return doSaveTransaction(values);
+  };
+
+  // Creazione movimenti PIANIFICATI (singolo o serie ricorrente). Le occorrenze
+  // arrivano già calcolate dal form; qui costruisco le N righe (planned=true,
+  // seriesId condiviso per le serie) e le inserisco con la bulk atomica. Niente
+  // controllo duplicati: una serie pianificata combacerebbe con sé stessa.
+  const handleSubmitPlanned = async (
+    values: TransactionFormValues,
+    occurrenceDates: string[]
+  ) => {
+    const seriesId = occurrenceDates.length > 1 ? uuid() : null;
+    const inputs = occurrenceDates.map((date) => ({
+      date,
+      kind: values.kind,
+      accountId: values.accountId,
+      categoryId: values.categoryId,
+      vendorId: values.vendorId,
+      vendor: values.vendor,
+      amount: values.amount,
+      notes: values.notes,
+      checked: values.checked,
+      planned: true,
+      seriesId,
+    }));
+    try {
+      const n = await store.bulkAddTransactions(inputs);
+      toast.success(
+        t(n === 1 ? "tx.plannedCreated_one" : "tx.plannedCreated_other", { n })
+      );
+      setOpen(false);
+      setEditing(null);
+    } catch (e) {
+      toast.error(t("common.saveFailed"), String(e));
+    }
   };
 
   const handleConfirmDuplicate = async () => {
@@ -1141,6 +1176,7 @@ function TransactionsPageInner() {
               selectedAccountId ?? accounts[0]?.id ?? store.defaultAccountId()
             }
             onSubmit={handleSubmit}
+            onSubmitPlanned={handleSubmitPlanned}
             onCreateCategory={async (input) => {
               try {
                 const created = await store.addCategory(input);

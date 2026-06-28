@@ -536,6 +536,22 @@ const it: Dict = {
   "txform.dupVenExists": "Esiste già “{name}”",
   "txform.dupVenBody":
     "Vuoi crearlo comunque (avrai due fornitori con lo stesso nome)?",
+  // pianificato / ricorrenza
+  "txform.planned": "Movimento pianificato (futuro)",
+  "txform.plannedHint":
+    "Verrà conteggiato come reale automaticamente quando arriva la sua data.",
+  "txform.repeat": "Ripeti",
+  "txform.repeatNone": "Nessuna ripetizione",
+  "txform.freqWeekly": "Ogni settimana",
+  "txform.freqMonthly": "Ogni mese",
+  "txform.freqQuarterly": "Ogni trimestre",
+  "txform.freqYearly": "Ogni anno",
+  "txform.endMode": "Fine ricorrenza",
+  "txform.endCount": "Numero di ripetizioni",
+  "txform.endUntil": "Entro la data",
+  "txform.occurrencesPreview":
+    "Genererà {n} movimenti pianificati, dal {first} al {last}.",
+  "txform.occurrencesPreviewOne": "Genererà 1 movimento pianificato il {first}.",
 
   // --- riga movimento ------------------------------------------------------
   "txrow.selectAria": "Seleziona movimento {vendor}",
@@ -552,6 +568,8 @@ const it: Dict = {
   "tx.added": "Movimento aggiunto",
   "tx.updated": "Movimento aggiornato",
   "tx.deleted": "Movimento eliminato",
+  "tx.plannedCreated_one": "Movimento pianificato creato",
+  "tx.plannedCreated_other": "{n} movimenti pianificati creati",
   "tx.confirmBulkDelete": "Eliminare {n} movimenti? Operazione irreversibile.",
   "tx.bulkDeleted": "{n} movimenti eliminati",
   "tx.bulkDeleteFailed": "Eliminazione bulk fallita",
@@ -1343,6 +1361,23 @@ const en: Dict = {
   "txform.dupVenExists": "“{name}” already exists",
   "txform.dupVenBody":
     "Do you want to create it anyway (you'll have two vendors with the same name)?",
+  // planned / recurrence
+  "txform.planned": "Planned transaction (future)",
+  "txform.plannedHint":
+    "It will count as real automatically when its date arrives.",
+  "txform.repeat": "Repeat",
+  "txform.repeatNone": "No repeat",
+  "txform.freqWeekly": "Every week",
+  "txform.freqMonthly": "Every month",
+  "txform.freqQuarterly": "Every quarter",
+  "txform.freqYearly": "Every year",
+  "txform.endMode": "End of recurrence",
+  "txform.endCount": "Number of repetitions",
+  "txform.endUntil": "By date",
+  "txform.occurrencesPreview":
+    "Will generate {n} planned transactions, from {first} to {last}.",
+  "txform.occurrencesPreviewOne":
+    "Will generate 1 planned transaction on {first}.",
 
   // --- transaction row -----------------------------------------------------
   "txrow.selectAria": "Select transaction {vendor}",
@@ -1359,6 +1394,8 @@ const en: Dict = {
   "tx.added": "Transaction added",
   "tx.updated": "Transaction updated",
   "tx.deleted": "Transaction deleted",
+  "tx.plannedCreated_one": "Planned transaction created",
+  "tx.plannedCreated_other": "{n} planned transactions created",
   "tx.confirmBulkDelete": "Delete {n} transactions? This cannot be undone.",
   "tx.bulkDeleted": "{n} transactions deleted",
   "tx.bulkDeleteFailed": "Bulk delete failed",
