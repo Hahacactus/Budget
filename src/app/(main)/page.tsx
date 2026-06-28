@@ -12,6 +12,7 @@ import {
   ListChecks,
   Calendar,
   CalendarRange,
+  CalendarClock,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccountSwitcher } from "@/components/layout/account-switcher";
@@ -37,6 +38,8 @@ import {
   getYearMonthly,
   getYearSummary,
   getCategoryBreakdown,
+  isPending,
+  isRealized,
 } from "@/lib/analytics";
 import { monthKey, monthName, formatMoney } from "@/lib/utils";
 import { useDashboardUIState } from "@/lib/ui-state-context";
@@ -144,6 +147,7 @@ export default function DashboardPage() {
       });
     }
     const movement = store.transactions
+      .filter((t) => isRealized(t))
       .filter((t) => !selectedAccountId || t.accountId === selectedAccountId)
       .filter((t) => new Date(t.date).getFullYear() === selectedYear)
       .reduce(
@@ -152,6 +156,24 @@ export default function DashboardPage() {
       );
     return initial + movement;
   }, [store.transactions, initialBalances, selectedAccountId, selectedYear]);
+
+  // Previsto: movimenti pianificati ancora in attesa (futuri) nel mese scelto,
+  // nello scope conto. Mostrato come card "In arrivo" separata dal reale.
+  const pendingMonth = React.useMemo(() => {
+    const txs = store.transactions.filter(
+      (tx) =>
+        isPending(tx) &&
+        monthKey(tx.date) === selectedMonth &&
+        (!selectedAccountId || tx.accountId === selectedAccountId)
+    );
+    const income = txs
+      .filter((tx) => tx.kind === "income")
+      .reduce((s, tx) => s + tx.amount, 0);
+    const expense = txs
+      .filter((tx) => tx.kind === "expense")
+      .reduce((s, tx) => s + tx.amount, 0);
+    return { income, expense, net: income - expense, count: txs.length };
+  }, [store.transactions, selectedMonth, selectedAccountId]);
 
   // Movimenti recenti del conto attivo
   const recent = React.useMemo(() => {
@@ -308,6 +330,35 @@ export default function DashboardPage() {
         />
       </section>
 
+      {/* In arrivo (previsto): movimenti pianificati futuri del mese scelto.
+          Visibile solo se ce ne sono → niente rumore quando non usi i piani. */}
+      {pendingMonth.count > 0 ? (
+        <Card className="mt-4 border-dashed border-warn/50 bg-warn-soft/30">
+          <CardContent className="p-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <div className="flex items-center gap-2">
+              <CalendarClock className="h-4 w-4 text-warn" />
+              <span className="text-sm font-medium">
+                {t("dashboard.upcoming")}
+              </span>
+              <Badge variant="outline">{pendingMonth.count}</Badge>
+            </div>
+            <div className="flex items-center gap-4 text-sm ml-auto font-numeric">
+              <span className="text-income">
+                +{formatMoney(pendingMonth.income)}
+              </span>
+              <span className="text-expense">
+                −{formatMoney(pendingMonth.expense)}
+              </span>
+              <span
+                className={`font-semibold ${pendingMonth.net >= 0 ? "text-income" : "text-expense"}`}
+              >
+                {t("dashboard.plannedNet")}: {formatMoney(pendingMonth.net)}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
       {/* Riepilogo ANNO selezionato */}
       <section className="grid gap-4 md:grid-cols-3 mt-4">
         <StatCard
@@ -421,6 +472,7 @@ export default function DashboardPage() {
                   // Stesso calcolo del bandone: iniziale + flussi anno
                   const initial = a.initialBalance;
                   const movement = store.transactions
+                    .filter((t) => isRealized(t))
                     .filter((t) => t.accountId === a.id)
                     .filter(
                       (t) => new Date(t.date).getFullYear() === selectedYear

@@ -6,6 +6,7 @@ import type {
   TransactionKind,
 } from "../types";
 import { getParentPeriodKeys, inScope, txInPeriod } from "./periods";
+import { isRealized } from "./pending";
 
 // -----------------------------------------------------------------------------
 // Budget vs Reale (con cascading: yearly → quarterly → monthly)
@@ -143,6 +144,7 @@ export function getBudgetVsActualTree(
   // --- Speso per categoria nel periodo/scope ---
   const actualByCategory = new Map<string, number>();
   for (const t of transactions) {
+    if (!isRealized(t)) continue;
     if (t.kind !== kind) continue;
     if (!t.categoryId) continue;
     if (!kindedIds.has(t.categoryId)) continue;

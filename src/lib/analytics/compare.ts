@@ -1,5 +1,6 @@
 import type { BudgetPeriod, Category, Transaction, Vendor } from "../types";
 import { inScope, txInPeriod } from "./periods";
+import { isRealized } from "./pending";
 
 // -----------------------------------------------------------------------------
 // Confronto multi-periodo (per la tab "Confronto" del report)
@@ -50,6 +51,7 @@ export function getCategoryHierarchyCompare(
   for (const k of keys) totalByKey[k] = 0;
 
   for (const t of transactions) {
+    if (!isRealized(t)) continue;
     if (t.kind !== kind) continue;
     if (!inScope(t, accountId)) continue;
     for (const k of keys) {
@@ -165,6 +167,7 @@ export function getVendorCompare(
   >();
 
   for (const t of transactions) {
+    if (!isRealized(t)) continue;
     if (t.kind !== kind) continue;
     if (!t.vendorId) continue;
     if (!inScope(t, accountId)) continue;

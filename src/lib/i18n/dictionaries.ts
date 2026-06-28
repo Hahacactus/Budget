@@ -114,6 +114,8 @@ const it: Dict = {
   "dashboard.totalExpenses": "Totale uscite",
   "dashboard.balanceByAccount": "Saldo per conto",
   "dashboard.forYear": "Per il {year}",
+  "dashboard.upcoming": "In arrivo questo mese (previsto)",
+  "dashboard.plannedNet": "Netto previsto",
   "dashboard.recentTransactions": "Movimenti recenti",
   "dashboard.emptyTitle": "Nessun movimento ancora",
   "dashboard.emptyDesc":
@@ -955,6 +957,8 @@ const en: Dict = {
   "dashboard.totalExpenses": "Total expenses",
   "dashboard.balanceByAccount": "Balance by account",
   "dashboard.forYear": "For {year}",
+  "dashboard.upcoming": "Upcoming this month (planned)",
+  "dashboard.plannedNet": "Planned net",
   "dashboard.recentTransactions": "Recent transactions",
   "dashboard.emptyTitle": "No transactions yet",
   "dashboard.emptyDesc":

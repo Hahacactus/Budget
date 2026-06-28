@@ -1,6 +1,7 @@
 import type { BudgetPeriod, Transaction } from "../types";
 import { monthName, monthKey } from "../utils";
 import { inScope, prettyPeriodLabel, txInPeriod } from "./periods";
+import { isRealized } from "./pending";
 
 // -----------------------------------------------------------------------------
 // Sommari mensili / annuali
@@ -20,7 +21,7 @@ export function getMonthSummary(
   accountId?: string | null
 ): MonthSummary {
   const txs = transactions.filter(
-    (t) => monthKey(t.date) === key && inScope(t, accountId)
+    (t) => isRealized(t) && monthKey(t.date) === key && inScope(t, accountId)
   );
   const income = txs
     .filter((t) => t.kind === "income")
@@ -87,7 +88,8 @@ export function getPeriodSummary(
   accountId?: string | null
 ): PeriodSummary {
   const txs = transactions.filter(
-    (t) => txInPeriod(t.date, period, key) && inScope(t, accountId)
+    (t) =>
+      isRealized(t) && txInPeriod(t.date, period, key) && inScope(t, accountId)
   );
   const income = txs
     .filter((t) => t.kind === "income")
@@ -110,7 +112,7 @@ export function getAccountBalance(
   initialBalances: Map<string, number>,
   accountId?: string | null
 ): number {
-  const txs = transactions.filter((t) => inScope(t, accountId));
+  const txs = transactions.filter((t) => isRealized(t) && inScope(t, accountId));
   const movement = txs.reduce(
     (s, t) => s + (t.kind === "income" ? t.amount : -t.amount),
     0
