@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cn, formatMoney } from "@/lib/utils";
 import { ChevronRight, type LucideIcon } from "lucide-react";
+import { useT } from "@/lib/i18n/locale-context";
 
 interface StatCardProps {
   label: string;
@@ -44,6 +45,7 @@ export function StatCard({
   trend,
   href,
 }: StatCardProps) {
+  const t = useT();
   const className = cn(
     "block rounded-2xl border border-border/60 p-5 shadow-soft transition-[transform,box-shadow,border-color] duration-200 ease-spring-soft hover:-translate-y-0.5 hover:shadow-soft-lg",
     TONE_BG[tone],
@@ -94,13 +96,13 @@ export function StatCard({
             {trend.delta.toFixed(1)}%
           </span>
           <span className="text-muted-foreground">
-            {trend.suffix ?? "vs mese scorso"}
+            {trend.suffix ?? t("common.vsLastMonth")}
           </span>
         </div>
       ) : null}
       {href ? (
         <div className="mt-3 flex items-center gap-1 text-xs font-medium text-primary">
-          Vedi report
+          {t("common.seeReport")}
           <ChevronRight className="h-3.5 w-3.5" />
         </div>
       ) : null}

@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { CHART_COLORS_THEMED } from "./colors";
 import { formatMoney } from "@/lib/utils";
+import { useT } from "@/lib/i18n/locale-context";
 import type { MonthSummary } from "@/lib/analytics";
 
 interface CashflowChartProps {
@@ -18,13 +19,14 @@ interface CashflowChartProps {
 }
 
 export function CashflowChart({ data }: CashflowChartProps) {
+  const t = useT();
   return (
     <ResponsiveContainer width="100%" height={260}>
       <AreaChart
         data={data.map((d) => ({
           name: d.label.slice(0, 3),
-          Entrate: d.income,
-          Uscite: d.expense,
+          income: d.income,
+          expense: d.expense,
         }))}
         margin={{ top: 10, right: 8, bottom: 0, left: 0 }}
       >
@@ -70,14 +72,16 @@ export function CashflowChart({ data }: CashflowChartProps) {
         />
         <Area
           type="monotone"
-          dataKey="Entrate"
+          dataKey="income"
+          name={t("common.incomes")}
           stroke={CHART_COLORS_THEMED.income}
           fill="url(#incomeGrad)"
           strokeWidth={2.2}
         />
         <Area
           type="monotone"
-          dataKey="Uscite"
+          dataKey="expense"
+          name={t("common.expenses")}
           stroke={CHART_COLORS_THEMED.expense}
           fill="url(#expenseGrad)"
           strokeWidth={2.2}

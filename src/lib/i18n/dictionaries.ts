@@ -91,6 +91,8 @@ const it: Dict = {
   "common.transaction_one": "movimento",
   "common.transaction_other": "movimenti",
   "common.seeAll": "Vedi tutti →",
+  "common.vsLastMonth": "vs mese scorso",
+  "common.seeReport": "Vedi report",
 
   // --- dashboard -----------------------------------------------------------
   "dashboard.overviewFor": "Panoramica del budget personale per “{label}”.",
@@ -318,6 +320,8 @@ const en: Dict = {
   "common.transaction_one": "transaction",
   "common.transaction_other": "transactions",
   "common.seeAll": "See all →",
+  "common.vsLastMonth": "vs last month",
+  "common.seeReport": "See report",
 
   // --- dashboard -----------------------------------------------------------
   "dashboard.overviewFor": "Personal budget overview for “{label}”.",
