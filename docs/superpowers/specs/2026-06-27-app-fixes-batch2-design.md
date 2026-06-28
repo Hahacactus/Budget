@@ -250,6 +250,24 @@ validati separatamente.
 
 ## FASE 5 — Movimenti pianificati/ricorrenti + previsto (#13) — GRANDE
 
+> **STATO: COMPLETATA ✅** (commit `bfacb4b` → `48da0a7`). Suddivisa in:
+> - **schema** (`bfacb4b`): migrazione `supabase_planned.sql` applicata LIVE
+>   (colonne `planned`/`series_id` + indice `idx_tx_user_planned_date`), tipi,
+>   mapper, helper `isPending`/`isRealized`/`todayISO` in `analytics/pending.ts`.
+> - **creazione** (`6e231ef`): toggle Pianificato + Ricorrenza (frequenza
+>   settimanale/mensile/trimestrale/annuale, fine = N ripetizioni OPPURE entro
+>   data, preview occorrenze) nel transaction-form; generazione serie via
+>   `src/lib/recurrence.ts` + `store.bulkAddTransactions` (seriesId condiviso).
+> - **lista** (`d995bc0`): badge "Pianificato" sui pending (transaction-row),
+>   filtro mostra/nascondi pianificati (`plannedFilter` in ui-state), dialog
+>   elimina serie ("solo questo" / "tutta la serie — occorrenze future").
+> - **previsto** (`6154b40` + `48da0a7`): tutte le funzioni `analytics/*`
+>   escludono i pending (figure reali corrette ovunque: dashboard, report,
+>   budget, conti); card **"In arrivo"** in dashboard + riga **"Previsto in
+>   arrivo"** nel report Mensile. Saldi inline dashboard corretti con `isRealized`.
+> - Modifica = singola occorrenza (ricorrenza nascosta in edit); "modifica
+>   serie" resta fuori scope v1 (YAGNI), come da design.
+
 ### Modello dati
 - `Transaction` (`src/lib/types.ts`) += `planned: boolean` (default `false`) +
   `seriesId: string | null` (raggruppa le occorrenze di una ricorrenza).
