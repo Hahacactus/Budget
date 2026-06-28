@@ -14,6 +14,7 @@ import {
   Pencil,
   SlidersHorizontal,
   AlertTriangle,
+  CalendarClock,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccountSwitcher } from "@/components/layout/account-switcher";
@@ -49,6 +50,7 @@ import { v4 as uuid } from "uuid";
 import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
+import { isPending } from "@/lib/analytics";
 import { formatDate, formatMoney, monthKey, monthName } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
 import type { Category, Transaction, TransactionKind } from "@/lib/types";
@@ -126,6 +128,11 @@ function TransactionsPageInner() {
   const setStatusFilter = React.useCallback(
     (v: "all" | "checked" | "pending") =>
       setTxUI((s) => ({ ...s, statusFilter: v })),
+    [setTxUI]
+  );
+  const plannedFilter = txUI.plannedFilter;
+  const setPlannedFilter = React.useCallback(
+    (v: "all" | "hide") => setTxUI((s) => ({ ...s, plannedFilter: v })),
     [setTxUI]
   );
 
@@ -292,6 +299,7 @@ function TransactionsPageInner() {
       if (monthFilter !== "all" && monthKey(t.date) !== monthFilter) continue;
       if (statusFilter === "checked" && !t.checked) continue;
       if (statusFilter === "pending" && t.checked) continue;
+      if (plannedFilter === "hide" && isPending(t)) continue;
 
       // Search "soft": se non c'è query, score 0 e tutti passano. Se c'è,
       // applichiamo scoreItem (>0 → matcha, 0 → escluso).
@@ -319,6 +327,7 @@ function TransactionsPageInner() {
     monthFilter,
     debouncedSearch,
     statusFilter,
+    plannedFilter,
     buildFields,
   ]);
 
@@ -455,6 +464,14 @@ function TransactionsPageInner() {
     matches: Transaction[];
   } | null>(null);
 
+  // Dialog "elimina movimento ricorrente": offre "solo questo" vs "tutta la
+  // serie (occorrenze future)". `futureIds` = id dei membri della serie ancora
+  // pianificati (pending), calcolato all'apertura.
+  const [seriesDelete, setSeriesDelete] = React.useState<{
+    tx: Transaction;
+    futureIds: string[];
+  } | null>(null);
+
   // Salvataggio effettivo — separato da handleSubmit così possiamo riusarlo
   // sia per il path "nessun duplicato" sia per "utente conferma duplicato".
   const doSaveTransaction = async (values: TransactionFormValues) => {
@@ -586,9 +603,16 @@ function TransactionsPageInner() {
     setYearFilter("all");
     setMonthFilter("all");
     setStatusFilter("all");
+    setPlannedFilter("all");
   };
   // Chip dei filtri attivi (mobile): etichetta + azzera quel singolo filtro.
   const activeChips: { key: string; label: string; clear: () => void }[] = [];
+  if (plannedFilter !== "all")
+    activeChips.push({
+      key: "planned",
+      label: t("tx.plannedHidden"),
+      clear: () => setPlannedFilter("all"),
+    });
   if (kindFilter !== "all")
     activeChips.push({
       key: "kind",
@@ -969,6 +993,23 @@ function TransactionsPageInner() {
                 </SelectContent>
               </Select>
             </div>
+            <div className="md:col-span-4">
+              <button
+                type="button"
+                onClick={() =>
+                  setPlannedFilter(plannedFilter === "all" ? "hide" : "all")
+                }
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-input bg-card px-3 py-2 text-sm font-medium hover:bg-secondary transition-colors"
+                title={t("tx.plannedToggleTitle")}
+              >
+                <CalendarClock
+                  className={`h-4 w-4 ${plannedFilter === "hide" ? "text-muted-foreground" : "text-warn"}`}
+                />
+                {plannedFilter === "all"
+                  ? t("tx.plannedShown")
+                  : t("tx.plannedHidden")}
+              </button>
+            </div>
           </div>
           </div>
 
@@ -1008,16 +1049,7 @@ function TransactionsPageInner() {
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  setSearch("");
-                  setKindFilter("all");
-                  setCategoryParentFilter("all");
-                  setCategoryChildFilter("all");
-                  setVendorFilter("all");
-                  setYearFilter("all");
-                  setMonthFilter("all");
-                  setStatusFilter("all");
-                }}
+                onClick={resetFilters}
                 className="rounded-lg border border-warn/40 bg-card px-2 py-1 text-xs font-medium hover:bg-warn-soft transition-colors shrink-0"
               >
                 {t("tx.resetFilters")}
@@ -1121,6 +1153,17 @@ function TransactionsPageInner() {
                           setOpen(true);
                         }}
                         onDelete={async () => {
+                          // Se fa parte di una serie ricorrente → dialog 3 scelte.
+                          if (tx.seriesId) {
+                            const futureIds = store.transactions
+                              .filter(
+                                (o) =>
+                                  o.seriesId === tx.seriesId && isPending(o)
+                              )
+                              .map((o) => o.id);
+                            setSeriesDelete({ tx, futureIds });
+                            return;
+                          }
                           if (
                             window.confirm(
                               t("tx.confirmDeleteRow", {
@@ -1300,6 +1343,55 @@ function TransactionsPageInner() {
               {t("tx.dupCancel")}
             </Button>
             <Button onClick={handleConfirmDuplicate}>{t("tx.dupConfirm")}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog elimina movimento ricorrente (serie) */}
+      <Dialog
+        open={!!seriesDelete}
+        onOpenChange={(o) => {
+          if (!o) setSeriesDelete(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("tx.deleteSeriesTitle")}</DialogTitle>
+            <DialogDescription>{t("tx.deleteSeriesDesc")}</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2 pt-2">
+            <Button
+              variant="outline"
+              onClick={async () => {
+                const target = seriesDelete;
+                setSeriesDelete(null);
+                if (!target) return;
+                await store.deleteTransaction(target.tx.id);
+                toast.success(t("tx.deleted"));
+              }}
+            >
+              {t("tx.deleteThisOnly")}
+            </Button>
+            <Button
+              className="text-expense border-expense/40 hover:bg-expense-soft"
+              variant="outline"
+              onClick={async () => {
+                const target = seriesDelete;
+                setSeriesDelete(null);
+                if (!target || target.futureIds.length === 0) return;
+                const removed = await store.bulkDeleteTransactions(
+                  target.futureIds
+                );
+                toast.success(t("tx.seriesDeleted", { n: removed }));
+              }}
+            >
+              {t("tx.deleteSeriesFuture", {
+                n: seriesDelete?.futureIds.length ?? 0,
+              })}
+            </Button>
+            <Button variant="ghost" onClick={() => setSeriesDelete(null)}>
+              {t("common.cancel")}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   ArrowDownRight,
   ArrowUpRight,
+  CalendarClock,
   CalendarDays,
   ChevronRight,
   MessageSquareText,
@@ -14,6 +15,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { cn, formatDate, formatMoney } from "@/lib/utils";
+import { isPending } from "@/lib/analytics";
 import { useT } from "@/lib/i18n/locale-context";
 import type { Account, Category, Transaction } from "@/lib/types";
 
@@ -55,6 +57,9 @@ function TransactionRowImpl({
 }: TransactionRowProps) {
   const t = useT();
   const isIncome = transaction.kind === "income";
+  // Pianificato "in attesa" = pianificato con data ancora futura. Solo questi
+  // mostrano il badge: un pianificato la cui data è arrivata conta come reale.
+  const pending = isPending(transaction);
   // In modalità selezione, click in qualunque punto della riga toggla la
   // selezione — molto più veloce di mirare al checkbox a sinistra. I bottoni
   // edit/delete e il checkbox stesso usano stopPropagation per non triggerare.
@@ -136,6 +141,12 @@ function TransactionRowImpl({
 
         {/* RIGA 2: categoria (con path padre→figlia) + conto + data */}
         <div className="flex items-center gap-2 flex-wrap">
+          {pending ? (
+            <span className="inline-flex items-center gap-1 rounded-md border border-dashed border-warn/60 bg-warn-soft/60 px-1.5 py-0.5 text-[11px] font-medium text-warn">
+              <CalendarClock className="h-3 w-3" strokeWidth={2.5} />
+              {t("txrow.plannedBadge")}
+            </span>
+          ) : null}
           {category ? (
             <CategoryChip
               category={category}

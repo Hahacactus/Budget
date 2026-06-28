@@ -561,6 +561,7 @@ const it: Dict = {
   "txrow.noCategory": "Senza categoria",
   "txrow.accountTitle": "Conto: {name}",
   "txrow.accountLabel": "Conto:",
+  "txrow.plannedBadge": "Pianificato",
 
   // --- movimenti (lista) ---------------------------------------------------
   "tx.description":
@@ -570,6 +571,15 @@ const it: Dict = {
   "tx.deleted": "Movimento eliminato",
   "tx.plannedCreated_one": "Movimento pianificato creato",
   "tx.plannedCreated_other": "{n} movimenti pianificati creati",
+  "tx.plannedShown": "Pianificati inclusi",
+  "tx.plannedHidden": "Pianificati nascosti",
+  "tx.plannedToggleTitle": "Mostra/nascondi i movimenti pianificati futuri",
+  "tx.deleteSeriesTitle": "Movimento ricorrente",
+  "tx.deleteSeriesDesc":
+    "Questo movimento fa parte di una serie pianificata. Cosa vuoi eliminare?",
+  "tx.deleteThisOnly": "Solo questo",
+  "tx.deleteSeriesFuture": "Tutta la serie ({n} future)",
+  "tx.seriesDeleted": "{n} occorrenze della serie eliminate",
   "tx.confirmBulkDelete": "Eliminare {n} movimenti? Operazione irreversibile.",
   "tx.bulkDeleted": "{n} movimenti eliminati",
   "tx.bulkDeleteFailed": "Eliminazione bulk fallita",
@@ -1387,6 +1397,7 @@ const en: Dict = {
   "txrow.noCategory": "No category",
   "txrow.accountTitle": "Account: {name}",
   "txrow.accountLabel": "Account:",
+  "txrow.plannedBadge": "Planned",
 
   // --- transactions (list) -------------------------------------------------
   "tx.description":
@@ -1396,6 +1407,15 @@ const en: Dict = {
   "tx.deleted": "Transaction deleted",
   "tx.plannedCreated_one": "Planned transaction created",
   "tx.plannedCreated_other": "{n} planned transactions created",
+  "tx.plannedShown": "Planned included",
+  "tx.plannedHidden": "Planned hidden",
+  "tx.plannedToggleTitle": "Show/hide future planned transactions",
+  "tx.deleteSeriesTitle": "Recurring transaction",
+  "tx.deleteSeriesDesc":
+    "This transaction is part of a planned series. What do you want to delete?",
+  "tx.deleteThisOnly": "Only this one",
+  "tx.deleteSeriesFuture": "Whole series ({n} future)",
+  "tx.seriesDeleted": "{n} series occurrences deleted",
   "tx.confirmBulkDelete": "Delete {n} transactions? This cannot be undone.",
   "tx.bulkDeleted": "{n} transactions deleted",
   "tx.bulkDeleteFailed": "Bulk delete failed",

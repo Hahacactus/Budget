@@ -36,6 +36,8 @@ export interface TransactionsState {
   yearFilter: string;
   monthFilter: string;
   statusFilter: StatusFilter;
+  /** "all" = mostra anche i pianificati futuri (default); "hide" = nascondili. */
+  plannedFilter: "all" | "hide";
 }
 
 export interface ReportsState {
@@ -96,6 +98,7 @@ const transactionsDefault: TransactionsState = {
   yearFilter: "all",
   monthFilter: "all",
   statusFilter: "all",
+  plannedFilter: "all",
 };
 
 function makeReportsDefault(today: Date): ReportsState {
