@@ -43,6 +43,7 @@ import {
   type StrictRow,
 } from "@/lib/import-strict";
 import { formatMoney, formatDate } from "@/lib/utils";
+import { useT } from "@/lib/i18n/locale-context";
 import {
   analyzeBatchForDuplicates,
   duplicateKeyOf,
@@ -65,6 +66,7 @@ interface PendingCorrection {
 export default function ImportPage() {
   const store = useStore();
   const toast = useToast();
+  const t = useT();
 
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [validatedRows, setValidatedRows] = React.useState<StrictRow[] | null>(
@@ -162,16 +164,15 @@ export default function ImportPage() {
         setMissingHeaders(parsed.missingHeaders);
         setValidatedRows(null);
         toast.error(
-          "Header mancanti nel file",
-          `Mancano: ${parsed.missingHeaders.join(", ")}`
+          t("import.missingHeaders"),
+          t("import.missingHeadersList", {
+            list: parsed.missingHeaders.join(", "),
+          })
         );
         return;
       }
       if (parsed.rows.length === 0) {
-        toast.error(
-          "File vuoto",
-          "Nessuna riga di dati trovata sotto l'intestazione."
-        );
+        toast.error(t("import.emptyFile"), t("import.emptyFileDesc"));
         setValidatedRows(null);
         return;
       }
@@ -185,17 +186,17 @@ export default function ImportPage() {
       const ko = validated.length - ok;
       if (ko > 0) {
         toast.info(
-          `${ok} righe valide, ${ko} con errori`,
-          "Puoi importare solo le valide oppure correggere quelle con errori (suggerimenti su ogni riga)."
+          t("import.someValid", { ok, ko }),
+          t("import.someValidDesc")
         );
       } else {
         toast.success(
-          "File valido",
-          `${validated.length} righe pronte all'import.`
+          t("import.fileValid"),
+          t("import.fileValidDesc", { n: validated.length })
         );
       }
     } catch (e) {
-      toast.error("Lettura file non riuscita", String(e));
+      toast.error(t("import.readFailed"), String(e));
     }
   };
 
@@ -253,7 +254,7 @@ export default function ImportPage() {
       }
     }
     if (proposals.length === 0) {
-      toast.info("Nessuna correzione disponibile");
+      toast.info(t("import.noCorrections"));
       return;
     }
     setPendingCorrections(proposals);
@@ -295,7 +296,7 @@ export default function ImportPage() {
     if (!pendingCorrections || !validatedRows) return;
     if (pendingCorrections.length === 0) {
       setPendingCorrections(null);
-      toast.info("Nessuna correzione da applicare");
+      toast.info(t("import.noCorrectionsApply"));
       return;
     }
     const next = validatedRows.slice();
@@ -327,8 +328,8 @@ export default function ImportPage() {
     setValidatedRows(next);
     setPendingCorrections(null);
     toast.success(
-      `${applied} correzioni applicate`,
-      "Le righe corrispondenti dovrebbero essere ora valide."
+      t("import.correctionsApplied", { n: applied }),
+      t("import.correctionsAppliedDesc")
     );
   };
 
@@ -378,8 +379,8 @@ export default function ImportPage() {
         );
         if (extraSkipped > 0) {
           toast.success(
-            `Import parziale completato`,
-            `${created} importate, ${extraSkipped} saltate.`
+            t("import.partialDone"),
+            t("import.partialDoneDesc", { created, skipped: extraSkipped })
           );
           // Manteniamo le righe con errori in vista, così l'utente le può
           // sistemare e re-importare. Rimuoviamo le valide già importate.
@@ -388,13 +389,13 @@ export default function ImportPage() {
           setValidatedRows(remaining.length > 0 ? remaining : null);
         } else {
           toast.success(
-            "Import completato",
-            `${created} movimenti aggiunti correttamente.`
+            t("import.done"),
+            t("import.doneDesc", { created })
           );
           setValidatedRows(null);
         }
       } catch (e) {
-        toast.error("Import fallito", String(e));
+        toast.error(t("import.failed"), String(e));
       } finally {
         setImporting(false);
         setPendingImport(null);
@@ -409,7 +410,7 @@ export default function ImportPage() {
       ? validatedRows.filter((r) => r.errors.length === 0)
       : validatedRows;
     if (toImport.length === 0) {
-      toast.info("Nessuna riga da importare");
+      toast.info(t("import.noRows"));
       return;
     }
     // Doppio-check: anche con onlyValid=false, importiamo solo le valide
@@ -433,7 +434,7 @@ export default function ImportPage() {
       }));
 
     if (payload.length === 0) {
-      toast.info("Nessuna riga importabile");
+      toast.info(t("import.noImportable"));
       return;
     }
 
@@ -492,8 +493,8 @@ export default function ImportPage() {
   return (
     <div>
       <PageHeader
-        title="Importa movimenti"
-        description="Carica un file Excel/CSV con il formato esatto qui sotto. L'import è rigoroso: solo dati esistenti vengono accettati. Errori di battitura sono correggibili con un click."
+        title={t("import.title")}
+        description={t("import.description")}
         actions={
           <>
             <input
@@ -522,11 +523,11 @@ export default function ImportPage() {
               }
             >
               <Download className="h-4 w-4" />
-              Scarica template
+              {t("common.downloadTemplate")}
             </Button>
             <Button onClick={() => fileRef.current?.click()}>
               <Upload className="h-4 w-4" />
-              Carica file
+              {t("import.loadFile")}
             </Button>
           </>
         }
@@ -537,13 +538,9 @@ export default function ImportPage() {
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-base">
             <FileSpreadsheet className="h-4 w-4 text-primary" />
-            Formato richiesto
+            {t("import.formatTitle")}
           </CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Il file deve avere ESATTAMENTE queste colonne (l&apos;header è
-            case-insensitive). Le righe con errori non bloccano: puoi importare
-            solo quelle valide o correggere errori di battitura.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("import.formatIntro")}</p>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto rounded-xl border border-border/60">
@@ -586,39 +583,14 @@ export default function ImportPage() {
             </table>
           </div>
           <ul className="mt-4 space-y-1.5 text-xs text-muted-foreground">
-            <li>
-              <strong className="text-foreground">Data</strong>: gg/mm/aaaa o
-              aaaa-mm-gg (anche cella formattata come data Excel).
-            </li>
-            <li>
-              <strong className="text-foreground">Tipo</strong>:{" "}
-              <code>Entrata</code> o <code>Uscita</code>.
-            </li>
-            <li>
-              <strong className="text-foreground">Conto</strong> /{" "}
-              <strong className="text-foreground">Categoria</strong> /{" "}
-              <strong className="text-foreground">Fornitore</strong>: devono
-              corrispondere a uno già esistente. Se sbagli capitalizzazione o
-              hai un typo (es. <code>Esslunga</code> invece di{" "}
-              <code>Esselunga</code>), ti propongo la correzione.
-            </li>
-            <li>
-              <strong className="text-foreground">Importo</strong>: numero
-              positivo. La natura entrata/uscita è data dalla colonna Tipo.
-            </li>
-            <li>
-              <strong className="text-foreground">Categoria padre</strong>{" "}
-              <em>(opzionale)</em>: serve solo se hai una categoria top-level e
-              una sotto-categoria con lo <strong>stesso nome</strong> (es.{" "}
-              <code>Vario</code> top-level + <code>Vario</code> sotto{" "}
-              <code>Animali</code>). Senza questa colonna, l&apos;import preferisce
-              la top-level. Puoi anche scrivere{" "}
-              <code>Animali &gt; Vario</code> direttamente nella colonna
-              Categoria.
-            </li>
+            <li>{t("import.bulletDate")}</li>
+            <li>{t("import.bulletType")}</li>
+            <li>{t("import.bulletEntities")}</li>
+            <li>{t("import.bulletAmount")}</li>
+            <li>{t("import.bulletParent")}</li>
             <li className="flex items-center gap-1.5 text-foreground/70 pt-1">
               <ShieldCheck className="h-3.5 w-3.5" />
-              Niente viene creato in automatico: zero rischio di duplicati.
+              {t("import.bulletSafe")}
             </li>
           </ul>
         </CardContent>
@@ -630,11 +602,11 @@ export default function ImportPage() {
           <CardContent className="flex items-start gap-3 p-4">
             <AlertCircle className="h-5 w-5 text-expense shrink-0 mt-0.5" />
             <div className="text-sm">
-              <p className="font-semibold">Header mancanti nel file</p>
+              <p className="font-semibold">{t("import.missingHeaders")}</p>
               <p className="text-muted-foreground mt-0.5">
-                Aggiungi queste colonne all&apos;intestazione:{" "}
-                <strong>{missingHeaders.join(", ")}</strong>. Scarica il
-                template per partire da uno schema corretto.
+                {t("import.missingHeadersHint", {
+                  list: missingHeaders.join(", "),
+                })}
               </p>
             </div>
           </CardContent>
@@ -646,10 +618,10 @@ export default function ImportPage() {
           <CardContent className="p-6">
             <EmptyState
               icon={FileSpreadsheet}
-              title="Carica un file con il formato corretto"
-              description="Suggerimento: scarica prima il template, riempilo e ricarica. Così le intestazioni sono garantite corrette."
+              title={t("import.emptyTitle")}
+              description={t("import.emptyDesc")}
               action={{
-                label: "Scegli file",
+                label: t("import.chooseFile"),
                 onClick: () => fileRef.current?.click(),
               }}
             />
@@ -663,7 +635,7 @@ export default function ImportPage() {
               <div className="flex items-center gap-3 flex-wrap">
                 <Badge variant="income" className="gap-1.5">
                   <CheckCircle2 className="h-3 w-3" />
-                  {validCount} valide
+                  {t("import.validBadge", { n: validCount })}
                 </Badge>
                 {errorCount > 0 ? (
                   <div className="flex items-center gap-1">
@@ -683,7 +655,7 @@ export default function ImportPage() {
                         className="gap-1.5 cursor-pointer hover:opacity-90"
                       >
                         <AlertCircle className="h-3 w-3" />
-                        {errorCount} con errori
+                        {t("import.errorBadge", { n: errorCount })}
                       </Badge>
                     </button>
                     {/* Freccia su: errore precedente. */}
@@ -724,25 +696,25 @@ export default function ImportPage() {
                 {correctableCount > 0 ? (
                   <Badge variant="warn" className="gap-1.5">
                     <Wand2 className="h-3 w-3" />
-                    {correctableCount} correggibili
+                    {t("import.correctableBadge", { n: correctableCount })}
                   </Badge>
                 ) : null}
                 <span className="text-xs text-muted-foreground">
-                  {validatedRows.length} righe totali
+                  {t("import.totalRows", { n: validatedRows.length })}
                 </span>
               </div>
               <div className="flex gap-2 flex-wrap">
                 {correctableCount > 0 ? (
                   <Button variant="outline" onClick={handleReviewAll}>
                     <Wand2 className="h-4 w-4" />
-                    Rivedi e correggi tutto
+                    {t("import.reviewAll")}
                   </Button>
                 ) : null}
                 <Button
                   variant="outline"
                   onClick={() => setValidatedRows(null)}
                 >
-                  Annulla
+                  {t("common.cancel")}
                 </Button>
                 <Button
                   size="lg"
@@ -751,10 +723,10 @@ export default function ImportPage() {
                 >
                   <CheckCircle2 className="h-4 w-4" />
                   {importing
-                    ? "Importazione..."
+                    ? t("import.importing")
                     : errorCount > 0
-                      ? `Importa solo ${validCount} valide`
-                      : `Importa ${validCount} movimenti`}
+                      ? t("import.importOnlyValid", { n: validCount })
+                      : t("import.importN", { n: validCount })}
                 </Button>
               </div>
             </CardContent>
@@ -768,13 +740,13 @@ export default function ImportPage() {
                   <thead className="bg-secondary/60 text-xs uppercase tracking-wider text-muted-foreground sticky top-0 z-10">
                     <tr>
                       <th className="px-3 py-2 text-right w-12">#</th>
-                      <th className="px-3 py-2 text-left">Data</th>
-                      <th className="px-3 py-2 text-left">Tipo</th>
-                      <th className="px-3 py-2 text-left">Conto</th>
-                      <th className="px-3 py-2 text-left">Categoria</th>
-                      <th className="px-3 py-2 text-left">Fornitore</th>
-                      <th className="px-3 py-2 text-right">Importo</th>
-                      <th className="px-3 py-2 text-left">Stato / Errori</th>
+                      <th className="px-3 py-2 text-left">{t("import.colDate")}</th>
+                      <th className="px-3 py-2 text-left">{t("import.colType")}</th>
+                      <th className="px-3 py-2 text-left">{t("import.colAccount")}</th>
+                      <th className="px-3 py-2 text-left">{t("import.colCategory")}</th>
+                      <th className="px-3 py-2 text-left">{t("import.colVendor")}</th>
+                      <th className="px-3 py-2 text-right">{t("import.colAmount")}</th>
+                      <th className="px-3 py-2 text-left">{t("import.colStatus")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -824,7 +796,9 @@ export default function ImportPage() {
                                 ) : (
                                   <ArrowDownRight className="h-3 w-3" />
                                 )}
-                                {r.kind === "income" ? "Entr." : "Usc."}
+                                {r.kind === "income"
+                                  ? t("import.kindIncomeShort")
+                                  : t("import.kindExpenseShort")}
                               </Badge>
                             ) : (
                               <span className="text-xs text-expense">
@@ -889,7 +863,7 @@ export default function ImportPage() {
                             {ok ? (
                               <Badge variant="income" className="gap-1">
                                 <CheckCircle2 className="h-3 w-3" />
-                                ok
+                                {t("import.statusOk")}
                               </Badge>
                             ) : (
                               <ul className="text-[11px] text-expense space-y-0.5 max-w-[260px]">
@@ -916,45 +890,25 @@ export default function ImportPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Apple className="h-5 w-5" />
-              File Apple Numbers
+              {t("import.numbersTitle")}
             </DialogTitle>
-            <DialogDescription>
-              I file{" "}
-              <code className="rounded bg-secondary px-1 py-0.5 text-xs">
-                .numbers
-              </code>{" "}
-              sono in formato proprietario Apple e non possono essere letti
-              direttamente da un browser. In due passaggi puoi convertirlo in un
-              formato compatibile (Excel o CSV) senza perdere nulla.
-            </DialogDescription>
+            <DialogDescription>{t("import.numbersDesc")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3 text-sm">
             <ol className="list-decimal pl-5 space-y-1.5">
-              <li>
-                Apri il file in <strong>Numbers</strong> sul Mac o su iCloud.
-              </li>
-              <li>
-                Vai su <strong>File → Esporta in → Excel…</strong> (oppure{" "}
-                <strong>CSV…</strong> per la massima compatibilità).
-              </li>
-              <li>
-                Salva il file convertito sul desktop (<code>.xlsx</code> o{" "}
-                <code>.csv</code>).
-              </li>
-              <li>
-                Torna qui, click su <strong>Carica file</strong> e seleziona il
-                file appena esportato.
-              </li>
+              <li>{t("import.numbersStep1")}</li>
+              <li>{t("import.numbersStep2")}</li>
+              <li>{t("import.numbersStep3")}</li>
+              <li>{t("import.numbersStep4")}</li>
             </ol>
             <div className="rounded-lg bg-secondary/60 p-3 text-xs text-muted-foreground">
-              <p className="font-medium text-foreground mb-0.5">Tip:</p>
-              Il template scaricabile (bottone &quot;Scarica template&quot;) è
-              già un <code>.xlsx</code> pronto. Se Numbers ti chiede il formato,
-              tieni quello di default.
+              {t("import.numbersTip")}
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button onClick={() => setNumbersDialogOpen(false)}>OK ho capito</Button>
+            <Button onClick={() => setNumbersDialogOpen(false)}>
+              {t("import.gotIt")}
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
@@ -970,19 +924,14 @@ export default function ImportPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Wand2 className="h-5 w-5 text-primary" />
-              Conferma correzioni
+              {t("import.correctionsTitle")}
             </DialogTitle>
-            <DialogDescription>
-              Stai per applicare le seguenti modifiche al file caricato. Niente
-              viene salvato finché non clicchi <strong>Conferma</strong>.
-              Ricontrolla la lista qui sotto.
-            </DialogDescription>
+            <DialogDescription>{t("import.correctionsDesc")}</DialogDescription>
           </DialogHeader>
           <div className="max-h-[50vh] overflow-y-auto rounded-xl border border-border/60 divide-y divide-border/40">
             {pendingCorrections?.length === 0 ? (
               <div className="px-4 py-6 text-center text-sm text-muted-foreground">
-                Hai rimosso tutte le correzioni. Clicca Annulla per tornare
-                indietro o lascia vuoto e Conferma per non applicare nulla.
+                {t("import.correctionsEmpty")}
               </div>
             ) : null}
             {pendingCorrections?.map((p, i) => {
@@ -1003,7 +952,7 @@ export default function ImportPage() {
                   className="grid grid-cols-12 gap-2 items-center px-3 py-2 text-sm"
                 >
                   <span className="col-span-2 text-xs text-muted-foreground font-numeric">
-                    riga {p.rowIndex + 1}
+                    {t("import.rowN", { n: p.rowIndex + 1 })}
                   </span>
                   <span className="col-span-2 text-xs text-muted-foreground">
                     {p.field}
@@ -1062,14 +1011,14 @@ export default function ImportPage() {
               variant="outline"
               onClick={() => setPendingCorrections(null)}
             >
-              Annulla
+              {t("common.cancel")}
             </Button>
             <Button
               onClick={handleConfirmAll}
               disabled={(pendingCorrections?.length ?? 0) === 0}
             >
               <CheckCircle2 className="h-4 w-4" />
-              Conferma {pendingCorrections?.length ?? 0} correzioni
+              {t("import.confirmN", { n: pendingCorrections?.length ?? 0 })}
             </Button>
           </div>
         </DialogContent>
@@ -1086,19 +1035,16 @@ export default function ImportPage() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <AlertCircle className="h-5 w-5 text-warn" />
-              Trovati movimenti duplicati
+              {t("import.dupTitle")}
             </DialogTitle>
-            <DialogDescription>
-              Alcuni movimenti del file combaciano con altri (stessa data,
-              importo, conto, categoria e fornitore). Scegli come procedere.
-            </DialogDescription>
+            <DialogDescription>{t("import.dupDesc")}</DialogDescription>
           </DialogHeader>
           {pendingImport ? (
             <div className="space-y-3 text-sm">
               <ul className="rounded-lg border border-border/60 divide-y divide-border/40 text-xs">
                 {pendingImport.existingDupCount > 0 ? (
                   <li className="px-3 py-2 flex items-center justify-between">
-                    <span>Già presenti nel DB</span>
+                    <span>{t("import.dupExisting")}</span>
                     <strong className="font-numeric text-expense">
                       {pendingImport.existingDupCount}
                     </strong>
@@ -1106,14 +1052,14 @@ export default function ImportPage() {
                 ) : null}
                 {pendingImport.batchDupCount > 0 ? (
                   <li className="px-3 py-2 flex items-center justify-between">
-                    <span>Duplicati interni al file (dopo il primo)</span>
+                    <span>{t("import.dupBatch")}</span>
                     <strong className="font-numeric text-expense">
                       {pendingImport.batchDupCount}
                     </strong>
                   </li>
                 ) : null}
                 <li className="px-3 py-2 flex items-center justify-between bg-secondary/40">
-                  <span>Movimenti unici da importare</span>
+                  <span>{t("import.dupUnique")}</span>
                   <strong className="font-numeric text-income">
                     {pendingImport.payload.length -
                       pendingImport.skippableIndices.size}
@@ -1121,7 +1067,7 @@ export default function ImportPage() {
                 </li>
                 {pendingImport.errorSkipped > 0 ? (
                   <li className="px-3 py-2 flex items-center justify-between text-muted-foreground">
-                    <span>Righe scartate per errori</span>
+                    <span>{t("import.dupErrorSkipped")}</span>
                     <strong className="font-numeric">
                       {pendingImport.errorSkipped}
                     </strong>
@@ -1129,15 +1075,12 @@ export default function ImportPage() {
                 ) : null}
               </ul>
               <p className="text-xs text-muted-foreground">
-                <strong className="text-foreground">Salta duplicati</strong>:
-                aggiunge solo i {pendingImport.payload.length -
-                  pendingImport.skippableIndices.size}{" "}
-                movimenti unici (consigliato).{" "}
-                <strong className="text-foreground">
-                  Importa tutto comunque
-                </strong>
-                : aggiunge tutti i {pendingImport.payload.length} movimenti,
-                anche se duplicati di esistenti.
+                {t("import.dupExplain", {
+                  unique:
+                    pendingImport.payload.length -
+                    pendingImport.skippableIndices.size,
+                  total: pendingImport.payload.length,
+                })}
               </p>
             </div>
           ) : null}
@@ -1147,7 +1090,7 @@ export default function ImportPage() {
               onClick={() => setPendingImport(null)}
               disabled={importing}
             >
-              Annulla
+              {t("common.cancel")}
             </Button>
             <Button
               variant="outline"
@@ -1161,7 +1104,9 @@ export default function ImportPage() {
               }}
               disabled={importing}
             >
-              Importa tutto comunque ({pendingImport?.payload.length ?? 0})
+              {t("import.importAllAnyway", {
+                n: pendingImport?.payload.length ?? 0,
+              })}
             </Button>
             <Button
               onClick={() => {
@@ -1171,9 +1116,7 @@ export default function ImportPage() {
                   (_, i) => !pendingImport.skippableIndices.has(i)
                 );
                 if (filtered.length === 0) {
-                  toast.info(
-                    "Tutti i movimenti erano duplicati: niente da importare."
-                  );
+                  toast.info(t("import.allDuplicates"));
                   setPendingImport(null);
                   return;
                 }
@@ -1186,11 +1129,12 @@ export default function ImportPage() {
               disabled={importing}
             >
               <CheckCircle2 className="h-4 w-4" />
-              Salta duplicati e importa{" "}
-              {pendingImport
-                ? pendingImport.payload.length -
-                  pendingImport.skippableIndices.size
-                : 0}
+              {t("import.skipDupImport", {
+                n: pendingImport
+                  ? pendingImport.payload.length -
+                    pendingImport.skippableIndices.size
+                  : 0,
+              })}
             </Button>
           </div>
         </DialogContent>

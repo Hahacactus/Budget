@@ -327,6 +327,107 @@ const it: Dict = {
   "accounts.confirmDelete":
     "Eliminare il conto «{name}»? I movimenti e budget verranno spostati sul primo conto rimanente.",
   "accounts.deleted": "Conto eliminato",
+
+  // --- importa -------------------------------------------------------------
+  "import.title": "Importa movimenti",
+  "import.description":
+    "Carica un file Excel/CSV con il formato esatto qui sotto. L'import è rigoroso: solo dati esistenti vengono accettati. Errori di battitura sono correggibili con un click.",
+  "import.loadFile": "Carica file",
+  "import.formatTitle": "Formato richiesto",
+  "import.formatIntro":
+    "Il file deve avere ESATTAMENTE queste colonne (l'header è case-insensitive). Le righe con errori non bloccano: puoi importare solo quelle valide o correggere errori di battitura.",
+  "import.bulletDate":
+    "Data: gg/mm/aaaa o aaaa-mm-gg (anche cella formattata come data Excel).",
+  "import.bulletType": "Tipo: «Entrata» o «Uscita».",
+  "import.bulletEntities":
+    "Conto / Categoria / Fornitore: devono corrispondere a uno già esistente. Se sbagli capitalizzazione o hai un typo (es. «Esslunga» invece di «Esselunga»), ti propongo la correzione.",
+  "import.bulletAmount":
+    "Importo: numero positivo. La natura entrata/uscita è data dalla colonna Tipo.",
+  "import.bulletParent":
+    "Categoria padre (opzionale): serve solo se hai una categoria top-level e una sotto-categoria con lo stesso nome. Puoi anche scrivere «Animali > Vario» nella colonna Categoria.",
+  "import.bulletSafe":
+    "Niente viene creato in automatico: zero rischio di duplicati.",
+  "import.missingHeaders": "Header mancanti nel file",
+  "import.missingHeadersList": "Mancano: {list}",
+  "import.missingHeadersHint":
+    "Aggiungi queste colonne all'intestazione: {list}. Scarica il template per partire da uno schema corretto.",
+  "import.emptyTitle": "Carica un file con il formato corretto",
+  "import.emptyDesc":
+    "Suggerimento: scarica prima il template, riempilo e ricarica. Così le intestazioni sono garantite corrette.",
+  "import.chooseFile": "Scegli file",
+  "import.validBadge": "{n} valide",
+  "import.errorBadge": "{n} con errori",
+  "import.correctableBadge": "{n} correggibili",
+  "import.totalRows": "{n} righe totali",
+  "import.reviewAll": "Rivedi e correggi tutto",
+  "import.importing": "Importazione...",
+  "import.importOnlyValid": "Importa solo {n} valide",
+  "import.importN": "Importa {n} movimenti",
+  "import.colDate": "Data",
+  "import.colType": "Tipo",
+  "import.colAccount": "Conto",
+  "import.colCategory": "Categoria",
+  "import.colVendor": "Fornitore",
+  "import.colAmount": "Importo",
+  "import.colStatus": "Stato / Errori",
+  "import.kindIncomeShort": "Entr.",
+  "import.kindExpenseShort": "Usc.",
+  "import.statusOk": "ok",
+  // toast
+  "import.emptyFile": "File vuoto",
+  "import.emptyFileDesc": "Nessuna riga di dati trovata sotto l'intestazione.",
+  "import.someValid": "{ok} righe valide, {ko} con errori",
+  "import.someValidDesc":
+    "Puoi importare solo le valide oppure correggere quelle con errori (suggerimenti su ogni riga).",
+  "import.fileValid": "File valido",
+  "import.fileValidDesc": "{n} righe pronte all'import.",
+  "import.readFailed": "Lettura file non riuscita",
+  "import.noCorrections": "Nessuna correzione disponibile",
+  "import.noCorrectionsApply": "Nessuna correzione da applicare",
+  "import.correctionsApplied": "{n} correzioni applicate",
+  "import.correctionsAppliedDesc":
+    "Le righe corrispondenti dovrebbero essere ora valide.",
+  "import.partialDone": "Import parziale completato",
+  "import.partialDoneDesc": "{created} importate, {skipped} saltate.",
+  "import.done": "Import completato",
+  "import.doneDesc": "{created} movimenti aggiunti correttamente.",
+  "import.failed": "Import fallito",
+  "import.noRows": "Nessuna riga da importare",
+  "import.noImportable": "Nessuna riga importabile",
+  "import.allDuplicates": "Tutti i movimenti erano duplicati: niente da importare.",
+  // numbers dialog
+  "import.numbersTitle": "File Apple Numbers",
+  "import.numbersDesc":
+    "I file .numbers sono in formato proprietario Apple e non possono essere letti direttamente da un browser. In due passaggi puoi convertirlo in un formato compatibile (Excel o CSV) senza perdere nulla.",
+  "import.numbersStep1": "Apri il file in Numbers sul Mac o su iCloud.",
+  "import.numbersStep2":
+    "Vai su File → Esporta in → Excel… (oppure CSV… per la massima compatibilità).",
+  "import.numbersStep3": "Salva il file convertito sul desktop (.xlsx o .csv).",
+  "import.numbersStep4":
+    "Torna qui, click su «Carica file» e seleziona il file appena esportato.",
+  "import.numbersTip":
+    "Tip: il template scaricabile è già un .xlsx pronto. Se Numbers ti chiede il formato, tieni quello di default.",
+  "import.gotIt": "OK ho capito",
+  // corrections dialog
+  "import.correctionsTitle": "Conferma correzioni",
+  "import.correctionsDesc":
+    "Stai per applicare le seguenti modifiche al file caricato. Niente viene salvato finché non clicchi «Conferma». Ricontrolla la lista qui sotto.",
+  "import.correctionsEmpty":
+    "Hai rimosso tutte le correzioni. Clicca Annulla per tornare indietro o lascia vuoto e Conferma per non applicare nulla.",
+  "import.rowN": "riga {n}",
+  "import.confirmN": "Conferma {n} correzioni",
+  // duplicates dialog
+  "import.dupTitle": "Trovati movimenti duplicati",
+  "import.dupDesc":
+    "Alcuni movimenti del file combaciano con altri (stessa data, importo, conto, categoria e fornitore). Scegli come procedere.",
+  "import.dupExisting": "Già presenti nel DB",
+  "import.dupBatch": "Duplicati interni al file (dopo il primo)",
+  "import.dupUnique": "Movimenti unici da importare",
+  "import.dupErrorSkipped": "Righe scartate per errori",
+  "import.dupExplain":
+    "«Salta duplicati» aggiunge solo i {unique} movimenti unici (consigliato). «Importa tutto comunque» aggiunge tutti i {total} movimenti, anche se duplicati di esistenti.",
+  "import.importAllAnyway": "Importa tutto comunque ({n})",
+  "import.skipDupImport": "Salta duplicati e importa {n}",
 };
 
 const en: Dict = {
@@ -640,6 +741,101 @@ const en: Dict = {
   "accounts.confirmDelete":
     "Delete the account «{name}»? Transactions and budgets will be moved to the first remaining account.",
   "accounts.deleted": "Account deleted",
+
+  // --- import --------------------------------------------------------------
+  "import.title": "Import transactions",
+  "import.description":
+    "Upload an Excel/CSV file with the exact format below. The import is strict: only existing data is accepted. Typos are fixable with one click.",
+  "import.loadFile": "Load file",
+  "import.formatTitle": "Required format",
+  "import.formatIntro":
+    "The file must have EXACTLY these columns (the header is case-insensitive). Rows with errors don't block: you can import only the valid ones or fix typos.",
+  "import.bulletDate":
+    "Data: dd/mm/yyyy or yyyy-mm-dd (also a cell formatted as an Excel date).",
+  "import.bulletType": "Tipo: “Entrata” (income) or “Uscita” (expense).",
+  "import.bulletEntities":
+    "Conto / Categoria / Fornitore: must match an existing one. If you mistype capitalization or have a typo, I'll suggest the fix.",
+  "import.bulletAmount":
+    "Importo: positive number. Income/expense nature comes from the Tipo column.",
+  "import.bulletParent":
+    "Categoria padre (optional): only needed if you have a top-level category and a sub-category with the same name. You can also write “Animali > Vario” in the Categoria column.",
+  "import.bulletSafe": "Nothing is created automatically: zero risk of duplicates.",
+  "import.missingHeaders": "Missing headers in the file",
+  "import.missingHeadersList": "Missing: {list}",
+  "import.missingHeadersHint":
+    "Add these columns to the header: {list}. Download the template to start from a correct schema.",
+  "import.emptyTitle": "Upload a file with the correct format",
+  "import.emptyDesc":
+    "Tip: download the template first, fill it in and re-upload. That way the headers are guaranteed correct.",
+  "import.chooseFile": "Choose file",
+  "import.validBadge": "{n} valid",
+  "import.errorBadge": "{n} with errors",
+  "import.correctableBadge": "{n} fixable",
+  "import.totalRows": "{n} total rows",
+  "import.reviewAll": "Review and fix all",
+  "import.importing": "Importing...",
+  "import.importOnlyValid": "Import only {n} valid",
+  "import.importN": "Import {n} transactions",
+  "import.colDate": "Date",
+  "import.colType": "Type",
+  "import.colAccount": "Account",
+  "import.colCategory": "Category",
+  "import.colVendor": "Vendor",
+  "import.colAmount": "Amount",
+  "import.colStatus": "Status / Errors",
+  "import.kindIncomeShort": "Inc.",
+  "import.kindExpenseShort": "Exp.",
+  "import.statusOk": "ok",
+  "import.emptyFile": "Empty file",
+  "import.emptyFileDesc": "No data rows found below the header.",
+  "import.someValid": "{ok} valid rows, {ko} with errors",
+  "import.someValidDesc":
+    "You can import only the valid ones or fix those with errors (suggestions on each row).",
+  "import.fileValid": "Valid file",
+  "import.fileValidDesc": "{n} rows ready to import.",
+  "import.readFailed": "Failed to read file",
+  "import.noCorrections": "No corrections available",
+  "import.noCorrectionsApply": "No corrections to apply",
+  "import.correctionsApplied": "{n} corrections applied",
+  "import.correctionsAppliedDesc": "The matching rows should now be valid.",
+  "import.partialDone": "Partial import completed",
+  "import.partialDoneDesc": "{created} imported, {skipped} skipped.",
+  "import.done": "Import completed",
+  "import.doneDesc": "{created} transactions added successfully.",
+  "import.failed": "Import failed",
+  "import.noRows": "No rows to import",
+  "import.noImportable": "No importable rows",
+  "import.allDuplicates": "All transactions were duplicates: nothing to import.",
+  "import.numbersTitle": "Apple Numbers file",
+  "import.numbersDesc":
+    ".numbers files are in Apple's proprietary format and can't be read directly by a browser. In two steps you can convert it to a compatible format (Excel or CSV) without losing anything.",
+  "import.numbersStep1": "Open the file in Numbers on your Mac or on iCloud.",
+  "import.numbersStep2":
+    "Go to File → Export to → Excel… (or CSV… for maximum compatibility).",
+  "import.numbersStep3": "Save the converted file to your desktop (.xlsx or .csv).",
+  "import.numbersStep4":
+    "Come back here, click “Load file” and select the file you just exported.",
+  "import.numbersTip":
+    "Tip: the downloadable template is already a ready .xlsx. If Numbers asks for a format, keep the default.",
+  "import.gotIt": "OK got it",
+  "import.correctionsTitle": "Confirm corrections",
+  "import.correctionsDesc":
+    "You're about to apply the following changes to the uploaded file. Nothing is saved until you click “Confirm”. Review the list below.",
+  "import.correctionsEmpty":
+    "You removed all corrections. Click Cancel to go back, or leave empty and Confirm to apply nothing.",
+  "import.rowN": "row {n}",
+  "import.confirmN": "Confirm {n} corrections",
+  "import.dupTitle": "Duplicate transactions found",
+  "import.dupDesc":
+    "Some transactions in the file match others (same date, amount, account, category and vendor). Choose how to proceed.",
+  "import.dupExisting": "Already in the DB",
+  "import.dupBatch": "Duplicates within the file (after the first)",
+  "import.dupUnique": "Unique transactions to import",
+  "import.dupErrorSkipped": "Rows discarded for errors",
+  "import.dupExplain":
+    "“Skip duplicates” adds only the {unique} unique transactions (recommended). “Import all anyway” adds all {total} transactions, even duplicates of existing ones.",
+  "import.importAllAnyway": "Import all anyway ({n})",
+  "import.skipDupImport": "Skip duplicates and import {n}",
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { it, en };
