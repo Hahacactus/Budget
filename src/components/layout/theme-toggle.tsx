@@ -5,6 +5,7 @@ import * as Popover from "@radix-ui/react-popover";
 import { Sun, Moon, Monitor } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme, type ThemeMode } from "@/lib/theme-context";
+import { t } from "@/lib/i18n/dictionaries";
 
 interface ThemeToggleProps {
   /** "icon" = solo icona (per topbar mobile), "menu" = icona con popover di
@@ -34,16 +35,8 @@ export function ThemeToggle({ variant = "icon", className }: ThemeToggleProps) {
           "flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors",
           className
         )}
-        aria-label={
-          resolved === "dark"
-            ? "Attiva modalità chiara"
-            : "Attiva modalità scura"
-        }
-        title={
-          resolved === "dark"
-            ? "Attiva modalità chiara"
-            : "Attiva modalità scura"
-        }
+        aria-label={resolved === "dark" ? t("theme.toLight") : t("theme.toDark")}
+        title={resolved === "dark" ? t("theme.toLight") : t("theme.toDark")}
       >
         <Icon className="h-4 w-4" />
       </button>
@@ -69,18 +62,18 @@ export function ThemeToggle({ variant = "icon", className }: ThemeToggleProps) {
             "text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors",
             className
           )}
-          aria-label="Cambia tema"
+          aria-label={t("theme.change")}
         >
           <ActiveIcon className="h-3.5 w-3.5" />
           <span>
-            Tema:{" "}
+            {t("theme.label")}{" "}
             {!mounted
               ? "—"
               : mode === "system"
-                ? "Auto"
+                ? t("theme.auto")
                 : mode === "dark"
-                  ? "Scuro"
-                  : "Chiaro"}
+                  ? t("theme.dark")
+                  : t("theme.light")}
           </span>
         </button>
       </Popover.Trigger>
@@ -92,9 +85,9 @@ export function ThemeToggle({ variant = "icon", className }: ThemeToggleProps) {
         >
           {(
             [
-              { v: "light", label: "Chiaro", Icon: Sun },
-              { v: "dark", label: "Scuro", Icon: Moon },
-              { v: "system", label: "Auto (sistema)", Icon: Monitor },
+              { v: "light", label: t("theme.light"), Icon: Sun },
+              { v: "dark", label: t("theme.dark"), Icon: Moon },
+              { v: "system", label: t("theme.systemAuto"), Icon: Monitor },
             ] as Array<{
               v: ThemeMode;
               label: string;

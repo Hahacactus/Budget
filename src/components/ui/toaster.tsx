@@ -3,6 +3,7 @@
 import * as React from "react";
 import { CheckCircle2, AlertCircle, Info, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { t as translate } from "@/lib/i18n/dictionaries";
 
 type ToastKind = "success" | "error" | "info";
 export interface ToastAction {
@@ -112,7 +113,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <button
                 onClick={() => remove(t.id)}
                 className="rounded-md p-0.5 opacity-60 hover:opacity-100"
-                aria-label="Chiudi"
+                aria-label={translate("common.close")}
               >
                 <X className="h-4 w-4" />
               </button>

@@ -4,8 +4,9 @@ import * as React from "react";
 import * as Popover from "@radix-ui/react-popover";
 import Link from "next/link";
 import { Check, ChevronDown, Layers, Settings } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatMoney } from "@/lib/utils";
 import { useAccount } from "@/lib/account-context";
+import { useT } from "@/lib/i18n/locale-context";
 
 interface AccountSwitcherProps {
   /** Compact = pill che si adatta a topbar mobile. Default = trigger rettangolare. */
@@ -19,6 +20,7 @@ export function AccountSwitcher({
 }: AccountSwitcherProps) {
   const { selectedAccount, accounts, setSelectedAccountId, selectedLabel } =
     useAccount();
+  const t = useT();
 
   const dotColor = selectedAccount?.color ?? "hsl(var(--muted-foreground))";
 
@@ -36,7 +38,7 @@ export function AccountSwitcher({
               : "rounded-xl px-3 py-2 text-sm",
             className
           )}
-          aria-label={`Conto attivo: ${selectedLabel}`}
+          aria-label={t("accsw.activeAria", { label: selectedLabel })}
         >
           {selectedAccount ? (
             <span
@@ -64,7 +66,7 @@ export function AccountSwitcher({
         >
           <div className="px-2 pt-2 pb-1">
             <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-              Stai guardando
+              {t("accsw.viewing")}
             </p>
           </div>
 
@@ -82,9 +84,11 @@ export function AccountSwitcher({
                 <Layers className="h-3.5 w-3.5" />
               </span>
               <span className="flex-1">
-                <span className="block font-medium">Complessivo</span>
+                <span className="block font-medium">
+                  {t("accounts.overall")}
+                </span>
                 <span className="block text-xs text-muted-foreground">
-                  Tutti i conti aggregati
+                  {t("accsw.allAggregated")}
                 </span>
               </span>
               {selectedAccount === null ? (
@@ -117,7 +121,9 @@ export function AccountSwitcher({
                   <span className="flex-1 min-w-0">
                     <span className="block font-medium truncate">{a.name}</span>
                     <span className="block text-xs text-muted-foreground">
-                      Saldo iniziale {a.initialBalance.toLocaleString("it-IT")}€
+                      {t("accounts.startingBalanceShort", {
+                        x: formatMoney(a.initialBalance),
+                      })}
                     </span>
                   </span>
                   {active ? <Check className="h-4 w-4 text-primary" /> : null}
@@ -138,7 +144,7 @@ export function AccountSwitcher({
               <span className="flex h-7 w-7 items-center justify-center rounded-md bg-secondary">
                 <Settings className="h-3.5 w-3.5" />
               </span>
-              <span>Gestisci conti</span>
+              <span>{t("settings.manageAccounts")}</span>
             </Link>
           </Popover.Close>
         </Popover.Content>

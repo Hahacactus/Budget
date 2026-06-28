@@ -497,7 +497,10 @@ export default function VendorsPage() {
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 text-warn"
-                        title={`Elimina i ${count} movimenti collegati a "${v.name}" (mantiene il fornitore)`}
+                        title={t("vendors.deleteLinkedTitle", {
+                          count,
+                          name: v.name,
+                        })}
                         onClick={async () => {
                           if (
                             !window.confirm(
@@ -522,7 +525,7 @@ export default function VendorsPage() {
                             );
                           }
                         }}
-                        aria-label="Elimina movimenti collegati"
+                        aria-label={t("vendors.deleteLinkedAria")}
                       >
                         <Eraser className="h-3.5 w-3.5" />
                       </Button>
@@ -540,7 +543,7 @@ export default function VendorsPage() {
                         setEditing(v);
                         setOpen(true);
                       }}
-                      aria-label="Modifica"
+                      aria-label={t("common.edit")}
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
@@ -569,7 +572,7 @@ export default function VendorsPage() {
                             }
                           }
                         }}
-                        aria-label="Elimina"
+                        aria-label={t("common.delete")}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>

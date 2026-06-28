@@ -258,7 +258,11 @@ export default function CategoriesPage() {
                 setSelectionMode((s) => !s);
                 if (selectionMode) setSelectedIds(new Set());
               }}
-              title={selectionMode ? "Esci dalla selezione" : "Seleziona più categorie per eliminarle in blocco"}
+              title={
+                selectionMode
+                  ? t("categories.selectExitTitle")
+                  : t("categories.selectModeTitle")
+              }
             >
               <CheckSquare className="h-4 w-4" />
               {selectionMode ? t("common.exit") : t("common.select")}
@@ -355,8 +359,8 @@ export default function CategoriesPage() {
                 }}
                 title={
                   selectedIds.size === store.categories.length
-                    ? "Deseleziona tutto"
-                    : "Seleziona tutte le categorie visibili"
+                    ? t("categories.deselectAllVisible")
+                    : t("categories.selectAllVisibleAria")
                 }
               >
                 <CheckSquare className="h-3.5 w-3.5" />

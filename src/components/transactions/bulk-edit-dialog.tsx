@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useStore } from "@/lib/store";
+import { useT } from "@/lib/i18n/locale-context";
 import type { Category } from "@/lib/types";
 
 const NO_CHANGE = "__nochange__";
@@ -44,6 +45,7 @@ export function BulkEditDialog({
     checked?: boolean;
   }) => Promise<void>;
 }) {
+  const t = useT();
   const [categoryId, setCategoryId] = React.useState<string>(NO_CHANGE);
   const [vendorId, setVendorId] = React.useState<string>(NO_CHANGE);
   const [accountId, setAccountId] = React.useState<string>(NO_CHANGE);
@@ -101,23 +103,20 @@ export function BulkEditDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Modifica {count} movimenti in blocco</DialogTitle>
-          <DialogDescription>
-            Lascia &quot;Non modificare&quot; per non toccare un campo. I campi
-            selezionati verranno applicati a TUTTI i movimenti scelti.
-          </DialogDescription>
+          <DialogTitle>{t("bulk.title", { count })}</DialogTitle>
+          <DialogDescription>{t("bulk.desc")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div>
-            <p className="text-xs font-medium mb-1.5">Categoria</p>
+            <p className="text-xs font-medium mb-1.5">{t("txform.category")}</p>
             <Select value={categoryId} onValueChange={setCategoryId}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_CHANGE}>— Non modificare —</SelectItem>
+                <SelectItem value={NO_CHANGE}>{t("bulk.noChange")}</SelectItem>
                 <SelectItem value={SET_NO_CATEGORY}>
-                  (Senza categoria)
+                  {t("bulk.setNoCategory")}
                 </SelectItem>
                 {groupedCategories.map(({ category: c, depth }) => (
                   <SelectItem key={c.id} value={c.id}>
@@ -140,13 +139,13 @@ export function BulkEditDialog({
             </Select>
           </div>
           <div>
-            <p className="text-xs font-medium mb-1.5">Fornitore</p>
+            <p className="text-xs font-medium mb-1.5">{t("txform.vendor")}</p>
             <Select value={vendorId} onValueChange={setVendorId}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_CHANGE}>— Non modificare —</SelectItem>
+                <SelectItem value={NO_CHANGE}>{t("bulk.noChange")}</SelectItem>
                 {sortedVendors.map((v) => (
                   <SelectItem key={v.id} value={v.id}>
                     <span className="flex items-center gap-2">
@@ -162,13 +161,13 @@ export function BulkEditDialog({
             </Select>
           </div>
           <div>
-            <p className="text-xs font-medium mb-1.5">Conto</p>
+            <p className="text-xs font-medium mb-1.5">{t("txform.account")}</p>
             <Select value={accountId} onValueChange={setAccountId}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_CHANGE}>— Non modificare —</SelectItem>
+                <SelectItem value={NO_CHANGE}>{t("bulk.noChange")}</SelectItem>
                 {accounts.map((a) => (
                   <SelectItem key={a.id} value={a.id}>
                     <span className="flex items-center gap-2">
@@ -184,25 +183,27 @@ export function BulkEditDialog({
             </Select>
           </div>
           <div>
-            <p className="text-xs font-medium mb-1.5">Stato verificato</p>
+            <p className="text-xs font-medium mb-1.5">
+              {t("bulk.verifiedStatus")}
+            </p>
             <Select value={checked} onValueChange={setChecked}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_CHANGE}>— Non modificare —</SelectItem>
-                <SelectItem value="true">Marca come verificato</SelectItem>
-                <SelectItem value="false">Marca come da verificare</SelectItem>
+                <SelectItem value={NO_CHANGE}>{t("bulk.noChange")}</SelectItem>
+                <SelectItem value="true">{t("bulk.markVerified")}</SelectItem>
+                <SelectItem value="false">{t("bulk.markPending")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
         </div>
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Annulla
+            {t("common.cancel")}
           </Button>
           <Button onClick={handleApply} disabled={!hasChanges}>
-            Applica a {count} movimenti
+            {t("bulk.apply", { count })}
           </Button>
         </div>
       </DialogContent>

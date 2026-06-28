@@ -125,7 +125,7 @@ export function MobileDrawer({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Chiudi menu"
+            aria-label={t("chrome.closeMenu")}
             className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary"
           >
             <X className="h-5 w-5" />

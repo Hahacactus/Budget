@@ -722,6 +722,47 @@ const it: Dict = {
   "reports.topVendorsLabel": "Top fornitori — {label}",
   "reports.allTransactionsOf": "Tutti i movimenti — {label}",
   "reports.noTxMonth": "Nessun movimento in questo mese.",
+
+  // --- modifica in blocco --------------------------------------------------
+  "bulk.title": "Modifica {count} movimenti in blocco",
+  "bulk.desc":
+    "Lascia “Non modificare” per non toccare un campo. I campi selezionati verranno applicati a TUTTI i movimenti scelti.",
+  "bulk.noChange": "— Non modificare —",
+  "bulk.setNoCategory": "(Senza categoria)",
+  "bulk.verifiedStatus": "Stato verificato",
+  "bulk.markVerified": "Marca come verificato",
+  "bulk.markPending": "Marca come da verificare",
+  "bulk.apply": "Applica a {count} movimenti",
+
+  // --- selettore conto -----------------------------------------------------
+  "accsw.activeAria": "Conto attivo: {label}",
+  "accsw.viewing": "Stai guardando",
+  "accsw.allAggregated": "Tutti i conti aggregati",
+
+  // --- selettore icona -----------------------------------------------------
+  "iconpicker.none": "Nessuna icona",
+  "iconpicker.search": "Cerca icona…",
+  "iconpicker.notFound": "Nessuna icona trovata",
+
+  // --- aria/title vari -----------------------------------------------------
+  "vendors.deleteLinkedTitle":
+    "Elimina i {count} movimenti collegati a “{name}” (mantiene il fornitore)",
+  "vendors.deleteLinkedAria": "Elimina movimenti collegati",
+  "categories.selectExitTitle": "Esci dalla selezione",
+  "categories.selectModeTitle":
+    "Seleziona più categorie per eliminarle in blocco",
+  "categories.selectAllVisibleAria": "Seleziona tutte le categorie visibili",
+  "chrome.closeMenu": "Chiudi menu",
+
+  // --- tema ----------------------------------------------------------------
+  "theme.toLight": "Attiva modalità chiara",
+  "theme.toDark": "Attiva modalità scura",
+  "theme.change": "Cambia tema",
+  "theme.label": "Tema:",
+  "theme.auto": "Auto",
+  "theme.dark": "Scuro",
+  "theme.light": "Chiaro",
+  "theme.systemAuto": "Auto (sistema)",
 };
 
 const en: Dict = {
@@ -1418,6 +1459,46 @@ const en: Dict = {
   "reports.topVendorsLabel": "Top vendors — {label}",
   "reports.allTransactionsOf": "All transactions — {label}",
   "reports.noTxMonth": "No transactions this month.",
+
+  // --- bulk edit -----------------------------------------------------------
+  "bulk.title": "Bulk edit {count} transactions",
+  "bulk.desc":
+    "Leave “Don't change” to keep a field untouched. The selected fields will be applied to ALL chosen transactions.",
+  "bulk.noChange": "— Don't change —",
+  "bulk.setNoCategory": "(No category)",
+  "bulk.verifiedStatus": "Verified status",
+  "bulk.markVerified": "Mark as verified",
+  "bulk.markPending": "Mark as to verify",
+  "bulk.apply": "Apply to {count} transactions",
+
+  // --- account switcher ----------------------------------------------------
+  "accsw.activeAria": "Active account: {label}",
+  "accsw.viewing": "You're viewing",
+  "accsw.allAggregated": "All accounts aggregated",
+
+  // --- icon picker ---------------------------------------------------------
+  "iconpicker.none": "No icon",
+  "iconpicker.search": "Search icon…",
+  "iconpicker.notFound": "No icon found",
+
+  // --- misc aria/title -----------------------------------------------------
+  "vendors.deleteLinkedTitle":
+    "Delete the {count} transactions linked to “{name}” (keeps the vendor)",
+  "vendors.deleteLinkedAria": "Delete linked transactions",
+  "categories.selectExitTitle": "Exit selection",
+  "categories.selectModeTitle": "Select multiple categories to bulk delete them",
+  "categories.selectAllVisibleAria": "Select all visible categories",
+  "chrome.closeMenu": "Close menu",
+
+  // --- theme ---------------------------------------------------------------
+  "theme.toLight": "Switch to light mode",
+  "theme.toDark": "Switch to dark mode",
+  "theme.change": "Change theme",
+  "theme.label": "Theme:",
+  "theme.auto": "Auto",
+  "theme.dark": "Dark",
+  "theme.light": "Light",
+  "theme.systemAuto": "Auto (system)",
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { it, en };

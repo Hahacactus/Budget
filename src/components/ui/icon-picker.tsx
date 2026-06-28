@@ -4,6 +4,7 @@ import * as React from "react";
 import { Search, X, LayoutGrid } from "lucide-react";
 import { ICON_GROUPS, COMMON_ICON_KEYS, getIcon, iconMatches } from "@/lib/icons";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/locale-context";
 import { Input } from "./input";
 
 // =============================================================================
@@ -53,6 +54,7 @@ export function IconPicker({
   /** Solo icone comuni, senza pannello "Tutte" (per i form di creazione rapida). */
   compact?: boolean;
 }) {
+  const t = useT();
   const [expanded, setExpanded] = React.useState(false);
   const [q, setQ] = React.useState("");
 
@@ -78,8 +80,8 @@ export function IconPicker({
         <button
           type="button"
           onClick={() => onChange(null)}
-          title="Nessuna icona"
-          aria-label="Nessuna icona"
+          title={t("iconpicker.none")}
+          aria-label={t("iconpicker.none")}
           className={cn(
             "flex h-9 w-9 items-center justify-center rounded-lg border transition-colors",
             !value
@@ -108,7 +110,8 @@ export function IconPicker({
                 : "border-border bg-card text-muted-foreground hover:bg-secondary hover:text-foreground"
             )}
           >
-            <LayoutGrid className="h-4 w-4" /> {expanded ? "Chiudi" : "Tutte"}
+            <LayoutGrid className="h-4 w-4" />{" "}
+            {expanded ? t("common.close") : t("common.all")}
           </button>
         ) : null}
       </div>
@@ -120,14 +123,14 @@ export function IconPicker({
             <Input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Cerca icona…"
+              placeholder={t("iconpicker.search")}
               className="pl-8 h-9"
             />
           </div>
           <div className="max-h-[240px] overflow-y-auto space-y-3 pr-1">
             {filteredGroups.length === 0 ? (
               <p className="text-xs text-muted-foreground py-4 text-center">
-                Nessuna icona trovata
+                {t("iconpicker.notFound")}
               </p>
             ) : (
               filteredGroups.map((g) => (
