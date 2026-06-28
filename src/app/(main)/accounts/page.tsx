@@ -28,6 +28,7 @@ import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
 import { formatMoney } from "@/lib/utils";
 import { getCurrency } from "@/lib/i18n/runtime";
+import { useT } from "@/lib/i18n/locale-context";
 import type { Account } from "@/lib/types";
 import { getAccountBalance } from "@/lib/analytics";
 
@@ -56,6 +57,7 @@ export default function AccountsPage() {
   const store = useStore();
   const { selectedAccountId, setSelectedAccountId } = useAccount();
   const toast = useToast();
+  const t = useT();
 
   const [open, setOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Account | null>(null);
@@ -107,53 +109,48 @@ export default function AccountsPage() {
           color: form.color,
           initialBalance: form.initialBalance,
         });
-        toast.success("Conto aggiornato");
+        toast.success(t("accounts.updated"));
       } else {
         const created = await store.addAccount({
           name,
           color: form.color,
           initialBalance: form.initialBalance,
         });
-        toast.success(`Conto «${created.name}» creato`);
+        toast.success(t("accounts.created", { name: created.name }));
         // selezionalo come attivo, così l'utente vede subito il theming
         setSelectedAccountId(created.id);
       }
       setOpen(false);
     } catch (err: any) {
-      toast.error("Salvataggio non riuscito", String(err?.message ?? err));
+      toast.error(t("common.saveFailed"), String(err?.message ?? err));
     }
   };
 
   const handleDelete = async (a: Account) => {
     if (store.accounts.length <= 1) {
-      toast.error("Devi avere almeno un conto");
+      toast.error(t("accounts.minOne"));
       return;
     }
-    if (
-      !window.confirm(
-        `Eliminare il conto «${a.name}»? I movimenti e budget verranno spostati sul primo conto rimanente.`
-      )
-    )
-      return;
+    if (!window.confirm(t("accounts.confirmDelete", { name: a.name }))) return;
     try {
       await store.deleteAccount(a.id);
       // Se stavamo guardando il conto eliminato, torna a complessivo
       if (selectedAccountId === a.id) setSelectedAccountId(null);
-      toast.success("Conto eliminato");
+      toast.success(t("accounts.deleted"));
     } catch (err: any) {
-      toast.error("Eliminazione non riuscita", String(err?.message ?? err));
+      toast.error(t("common.deleteFailed"), String(err?.message ?? err));
     }
   };
 
   return (
     <div>
       <PageHeader
-        title="Gestisci conti"
-        description="Crea i tuoi conti, dai a ognuno un colore identificativo e un saldo iniziale. Il colore tinge l'interfaccia quando il conto è selezionato."
+        title={t("accounts.title")}
+        description={t("accounts.description")}
         actions={
           <Button onClick={openNew}>
             <Plus className="h-4 w-4" />
-            Nuovo conto
+            {t("accounts.new")}
           </Button>
         }
       />
@@ -192,14 +189,14 @@ export default function AccountsPage() {
                   </div>
                   {isActive ? (
                     <Badge variant="primary" className="gap-1">
-                      <CheckCircle2 className="h-3 w-3" /> Attivo
+                      <CheckCircle2 className="h-3 w-3" /> {t("accounts.active")}
                     </Badge>
                   ) : null}
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-3">
                   <div>
                     <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                      Saldo
+                      {t("accounts.balance")}
                     </p>
                     <p
                       className={`mt-0.5 font-numeric text-lg font-semibold ${balance >= 0 ? "text-income" : "text-expense"}`}
@@ -209,7 +206,7 @@ export default function AccountsPage() {
                   </div>
                   <div>
                     <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                      Movimenti
+                      {t("accounts.transactions")}
                     </p>
                     <p className="mt-0.5 font-numeric text-lg font-semibold">
                       {txCount}
@@ -217,7 +214,9 @@ export default function AccountsPage() {
                   </div>
                 </div>
                 <div className="mt-3 text-xs text-muted-foreground">
-                  Saldo iniziale {formatMoney(a.initialBalance)}
+                  {t("accounts.startingBalanceShort", {
+                    x: formatMoney(a.initialBalance),
+                  })}
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {!isActive ? (
@@ -226,7 +225,7 @@ export default function AccountsPage() {
                       variant="outline"
                       onClick={() => setSelectedAccountId(a.id)}
                     >
-                      Visualizza
+                      {t("accounts.view")}
                     </Button>
                   ) : null}
                   <Button
@@ -235,7 +234,7 @@ export default function AccountsPage() {
                     onClick={() => openEdit(a)}
                   >
                     <Pencil className="h-3.5 w-3.5" />
-                    Modifica
+                    {t("common.edit")}
                   </Button>
                   <Button
                     size="sm"
@@ -245,7 +244,7 @@ export default function AccountsPage() {
                     className="text-expense hover:bg-expense-soft hover:text-expense-foreground"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    Elimina
+                    {t("common.delete")}
                   </Button>
                 </div>
               </CardContent>
@@ -260,18 +259,17 @@ export default function AccountsPage() {
               <div className="flex items-center gap-2 min-w-0">
                 <Layers className="h-4 w-4 text-muted-foreground" />
                 <h3 className="text-base font-semibold truncate">
-                  Complessivo
+                  {t("accounts.overall")}
                 </h3>
               </div>
               {selectedAccountId === null ? (
                 <Badge variant="primary" className="gap-1">
-                  <CheckCircle2 className="h-3 w-3" /> Attivo
+                  <CheckCircle2 className="h-3 w-3" /> {t("accounts.active")}
                 </Badge>
               ) : null}
             </div>
             <p className="mt-4 text-xs text-muted-foreground leading-relaxed">
-              Vista aggregata di tutti i conti. Si attiva automaticamente
-              quando vuoi vedere il quadro generale.
+              {t("accounts.overallDesc")}
             </p>
             <div className="mt-3">
               <p className="font-numeric text-lg font-semibold">
@@ -287,7 +285,7 @@ export default function AccountsPage() {
                   variant="outline"
                   onClick={() => setSelectedAccountId(null)}
                 >
-                  Visualizza
+                  {t("accounts.view")}
                 </Button>
               </div>
             ) : null}
@@ -299,9 +297,7 @@ export default function AccountsPage() {
         <div className="mt-6 flex items-start gap-3 rounded-xl border border-border/60 bg-card p-4 text-sm">
           <AlertCircle className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
           <div className="text-muted-foreground">
-            Hai un solo conto. Crea un secondo conto (es. Risparmio,
-            Spese comuni, Lavoro…) per vedere il theming dinamico in azione
-            e separare i flussi.
+            {t("accounts.singleHint")}
           </div>
         </div>
       ) : null}
@@ -311,30 +307,27 @@ export default function AccountsPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {editing ? "Modifica conto" : "Nuovo conto"}
+              {editing ? t("accounts.editTitle") : t("accounts.new")}
             </DialogTitle>
-            <DialogDescription>
-              Nome, colore identificativo e saldo iniziale. Il colore tinge
-              l&apos;interfaccia quando il conto è selezionato.
-            </DialogDescription>
+            <DialogDescription>{t("accounts.dialogDesc")}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="name">Nome</Label>
+              <Label htmlFor="name">{t("accounts.name")}</Label>
               <Input
                 id="name"
                 value={form.name}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, name: e.target.value }))
                 }
-                placeholder="es. Risparmio, Conto comune, Lavoro…"
+                placeholder={t("accounts.namePlaceholder")}
                 autoFocus
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label>Colore</Label>
+              <Label>{t("accounts.color")}</Label>
               <div className="flex flex-wrap gap-2">
                 {PALETTE.map((c) => (
                   <button
@@ -364,7 +357,7 @@ export default function AccountsPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="initialBalance">
-                Saldo iniziale ({getCurrency()})
+                {t("accounts.startingBalanceLabel")} ({getCurrency()})
               </Label>
               <Input
                 id="initialBalance"
@@ -382,8 +375,7 @@ export default function AccountsPage() {
                 className="font-numeric"
               />
               <p className="text-xs text-muted-foreground">
-                Il saldo a oggi è calcolato come: saldo iniziale +
-                (entrate − uscite).
+                {t("accounts.startingHint")}
               </p>
             </div>
 
@@ -393,11 +385,11 @@ export default function AccountsPage() {
                 variant="outline"
                 onClick={() => setOpen(false)}
               >
-                Annulla
+                {t("common.cancel")}
               </Button>
               <Button type="submit" size="lg">
                 <Wallet className="h-4 w-4" />
-                {editing ? "Aggiorna conto" : "Crea conto"}
+                {editing ? t("accounts.update") : t("accounts.create")}
               </Button>
             </div>
           </form>

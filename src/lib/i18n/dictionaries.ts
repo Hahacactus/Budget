@@ -294,6 +294,39 @@ const it: Dict = {
   "budget.directLabel": "Diretto:",
   "budget.subcatLabel": "Sotto-cat:",
   "budget.totalLabel": "Totale:",
+
+  // --- conti ---------------------------------------------------------------
+  "accounts.title": "Gestisci conti",
+  "accounts.description":
+    "Crea i tuoi conti, dai a ognuno un colore identificativo e un saldo iniziale. Il colore tinge l'interfaccia quando il conto è selezionato.",
+  "accounts.new": "Nuovo conto",
+  "accounts.active": "Attivo",
+  "accounts.balance": "Saldo",
+  "accounts.transactions": "Movimenti",
+  "accounts.startingBalanceShort": "Saldo iniziale {x}",
+  "accounts.view": "Visualizza",
+  "accounts.overall": "Complessivo",
+  "accounts.overallDesc":
+    "Vista aggregata di tutti i conti. Si attiva automaticamente quando vuoi vedere il quadro generale.",
+  "accounts.singleHint":
+    "Hai un solo conto. Crea un secondo conto (es. Risparmio, Spese comuni, Lavoro…) per vedere il theming dinamico in azione e separare i flussi.",
+  "accounts.editTitle": "Modifica conto",
+  "accounts.dialogDesc":
+    "Nome, colore identificativo e saldo iniziale. Il colore tinge l'interfaccia quando il conto è selezionato.",
+  "accounts.name": "Nome",
+  "accounts.namePlaceholder": "es. Risparmio, Conto comune, Lavoro…",
+  "accounts.color": "Colore",
+  "accounts.startingBalanceLabel": "Saldo iniziale",
+  "accounts.startingHint":
+    "Il saldo a oggi è calcolato come: saldo iniziale + (entrate − uscite).",
+  "accounts.create": "Crea conto",
+  "accounts.update": "Aggiorna conto",
+  "accounts.updated": "Conto aggiornato",
+  "accounts.created": "Conto «{name}» creato",
+  "accounts.minOne": "Devi avere almeno un conto",
+  "accounts.confirmDelete":
+    "Eliminare il conto «{name}»? I movimenti e budget verranno spostati sul primo conto rimanente.",
+  "accounts.deleted": "Conto eliminato",
 };
 
 const en: Dict = {
@@ -574,6 +607,39 @@ const en: Dict = {
   "budget.directLabel": "Direct:",
   "budget.subcatLabel": "Sub-cat:",
   "budget.totalLabel": "Total:",
+
+  // --- accounts ------------------------------------------------------------
+  "accounts.title": "Manage accounts",
+  "accounts.description":
+    "Create your accounts, give each one an identifying color and a starting balance. The color tints the interface when the account is selected.",
+  "accounts.new": "New account",
+  "accounts.active": "Active",
+  "accounts.balance": "Balance",
+  "accounts.transactions": "Transactions",
+  "accounts.startingBalanceShort": "Starting balance {x}",
+  "accounts.view": "View",
+  "accounts.overall": "Overall",
+  "accounts.overallDesc":
+    "Aggregated view of all accounts. It activates automatically when you want the big picture.",
+  "accounts.singleHint":
+    "You have a single account. Create a second account (e.g. Savings, Shared expenses, Work…) to see the dynamic theming in action and separate your flows.",
+  "accounts.editTitle": "Edit account",
+  "accounts.dialogDesc":
+    "Name, identifying color and starting balance. The color tints the interface when the account is selected.",
+  "accounts.name": "Name",
+  "accounts.namePlaceholder": "e.g. Savings, Shared account, Work…",
+  "accounts.color": "Color",
+  "accounts.startingBalanceLabel": "Starting balance",
+  "accounts.startingHint":
+    "Today's balance is computed as: starting balance + (income − expenses).",
+  "accounts.create": "Create account",
+  "accounts.update": "Update account",
+  "accounts.updated": "Account updated",
+  "accounts.created": "Account «{name}» created",
+  "accounts.minOne": "You must have at least one account",
+  "accounts.confirmDelete":
+    "Delete the account «{name}»? Transactions and budgets will be moved to the first remaining account.",
+  "accounts.deleted": "Account deleted",
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { it, en };
