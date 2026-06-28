@@ -48,7 +48,8 @@ import type { TransactionFormValues } from "@/components/transactions/transactio
 import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
-import { formatDate, formatMoney, monthKey, MONTHS_IT } from "@/lib/utils";
+import { formatDate, formatMoney, monthKey, monthName } from "@/lib/utils";
+import { useT } from "@/lib/i18n/locale-context";
 import type { Category, Transaction, TransactionKind } from "@/lib/types";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 import { tokenizeQuery, scoreItem, type FieldEntry } from "@/lib/search";
@@ -72,6 +73,7 @@ function TransactionsPageInner() {
   const { selectedAccountId, selectedLabel, accounts } = useAccount();
   const toast = useToast();
   const params = useSearchParams();
+  const t = useT();
 
   const [open, setOpen] = React.useState(params.get("new") === "1");
   const [editing, setEditing] = React.useState<Transaction | null>(null);
@@ -257,7 +259,10 @@ function TransactionsPageInner() {
         { text: formatDate(t.date), weight: 0.6 },
         { text: String(t.amount), weight: 0.5 },
         { text: formatMoney(t.amount), weight: 0.5 },
-        { text: t.kind === "income" ? "entrata" : "uscita", weight: 0.7 },
+        {
+          text: t.kind === "income" ? "entrata income" : "uscita expense",
+          weight: 0.7,
+        },
       ];
     },
     [accountById, categoryById]
@@ -455,15 +460,15 @@ function TransactionsPageInner() {
     try {
       if (editing) {
         await store.updateTransaction({ ...editing, ...values });
-        toast.success("Movimento aggiornato");
+        toast.success(t("tx.updated"));
       } else {
         await store.addTransaction(values);
-        toast.success("Movimento aggiunto");
+        toast.success(t("tx.added"));
       }
       setOpen(false);
       setEditing(null);
     } catch (e) {
-      toast.error("Salvataggio non riuscito", String(e));
+      toast.error(t("common.saveFailed"), String(e));
     }
   };
 
@@ -501,23 +506,15 @@ function TransactionsPageInner() {
   const handleBulkDelete = async () => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
-    if (
-      !window.confirm(
-        `Eliminare ${ids.length} movimenti? Operazione irreversibile.`
-      )
-    )
-      return;
+    if (!window.confirm(t("tx.confirmBulkDelete", { n: ids.length }))) return;
     try {
       // Una sola query (chunked a 500 internamente) invece di N round-trip.
       // Su 1000+ movimenti la differenza è ~30s vs ~1s.
       const removed = await store.bulkDeleteTransactions(ids);
       clearSelection();
-      toast.success(`${removed} movimenti eliminati`);
+      toast.success(t("tx.bulkDeleted", { n: removed }));
     } catch (e) {
-      toast.error(
-        "Eliminazione bulk fallita",
-        String((e as Error)?.message ?? e)
-      );
+      toast.error(t("tx.bulkDeleteFailed"), String((e as Error)?.message ?? e));
     }
   };
 
@@ -535,10 +532,10 @@ function TransactionsPageInner() {
       const count = await store.bulkUpdateTransactions(ids, changes);
       clearSelection();
       setBulkEditOpen(false);
-      toast.success(`${count} movimenti aggiornati`);
+      toast.success(t("tx.bulkUpdated", { n: count }));
     } catch (e) {
       toast.error(
-        "Modifica bulk fallita",
+        t("common.bulkEditFailed"),
         String((e as Error)?.message ?? e)
       );
     }
@@ -560,7 +557,7 @@ function TransactionsPageInner() {
   if (kindFilter !== "all")
     activeChips.push({
       key: "kind",
-      label: kindFilter === "income" ? "Entrate" : "Uscite",
+      label: kindFilter === "income" ? t("common.incomes") : t("common.expenses"),
       clear: () => setKindFilter("all"),
     });
   if (categoryParentFilter !== "all")
@@ -568,7 +565,7 @@ function TransactionsPageInner() {
       key: "catp",
       label:
         store.categories.find((c) => c.id === categoryParentFilter)?.name ??
-        "Categoria",
+        t("nav.categories"),
       clear: () => setCategoryParentFilter("all"),
     });
   if (categoryChildFilter !== "all")
@@ -576,14 +573,15 @@ function TransactionsPageInner() {
       key: "catc",
       label:
         store.categories.find((c) => c.id === categoryChildFilter)?.name ??
-        "Sotto-cat.",
+        t("tx.subcatChip"),
       clear: () => setCategoryChildFilter("all"),
     });
   if (vendorFilter !== "all")
     activeChips.push({
       key: "ven",
       label:
-        store.vendors.find((v) => v.id === vendorFilter)?.name ?? "Fornitore",
+        store.vendors.find((v) => v.id === vendorFilter)?.name ??
+        t("txform.vendor"),
       clear: () => setVendorFilter("all"),
     });
   if (yearFilter !== "all")
@@ -596,22 +594,22 @@ function TransactionsPageInner() {
     const [my, mm] = monthFilter.split("-");
     activeChips.push({
       key: "month",
-      label: `${MONTHS_IT[Number(mm) - 1]} ${my}`,
+      label: `${monthName(Number(mm) - 1)} ${my}`,
       clear: () => setMonthFilter("all"),
     });
   }
   if (statusFilter !== "all")
     activeChips.push({
       key: "status",
-      label: statusFilter === "checked" ? "Verificati" : "Da verificare",
+      label: statusFilter === "checked" ? t("tx.checkedChip") : t("tx.pendingChip"),
       clear: () => setStatusFilter("all"),
     });
 
   return (
     <div>
       <PageHeader
-        title="Movimenti"
-        description={`Entrate e uscite di "${selectedLabel}", filtrabili per fornitore, categoria, anno, mese e stato.`}
+        title={t("nav.transactions")}
+        description={t("tx.description", { label: selectedLabel })}
         accountSwitcher={<AccountSwitcher />}
         actions={
           <>
@@ -623,13 +621,11 @@ function TransactionsPageInner() {
                 if (selectionMode) setSelectedIds(new Set());
               }}
               title={
-                selectionMode
-                  ? "Esci dalla modalità selezione"
-                  : "Seleziona più movimenti per modifica/eliminazione bulk"
+                selectionMode ? t("tx.selectExitTitle") : t("tx.selectTitle")
               }
             >
               <CheckSquare className="h-4 w-4" />
-              {selectionMode ? "Esci da selezione" : "Seleziona"}
+              {selectionMode ? t("tx.selectExit") : t("common.select")}
             </Button>
             <Button
               size="default"
@@ -639,7 +635,7 @@ function TransactionsPageInner() {
               }}
             >
               <Plus className="h-4 w-4" />
-              Nuovo movimento
+              {t("dashboard.newTransaction")}
             </Button>
           </>
         }
@@ -653,17 +649,19 @@ function TransactionsPageInner() {
               <CheckSquare className="h-4 w-4 text-primary" />
               <span className="font-medium">
                 {selectedIds.size}{" "}
-                {selectedIds.size === 1 ? "selezionato" : "selezionati"}
+                {selectedIds.size === 1
+                  ? t("tx.selected_one")
+                  : t("tx.selected_other")}
               </span>
               <button
                 type="button"
                 onClick={() => {
                   // Seleziona tutti i movimenti correntemente filtrati
-                  setSelectedIds(new Set(filtered.map((t) => t.id)));
+                  setSelectedIds(new Set(filtered.map((tx) => tx.id)));
                 }}
                 className="ml-2 text-xs text-primary hover:underline"
               >
-                Seleziona tutti i {filtered.length} filtrati
+                {t("tx.selectAllFiltered", { n: filtered.length })}
               </button>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -673,7 +671,7 @@ function TransactionsPageInner() {
                 onClick={clearSelection}
               >
                 <X className="h-3.5 w-3.5" />
-                Annulla
+                {t("common.cancel")}
               </Button>
               <Button
                 variant="outline"
@@ -681,7 +679,7 @@ function TransactionsPageInner() {
                 onClick={() => setBulkEditOpen(true)}
               >
                 <Pencil className="h-3.5 w-3.5" />
-                Modifica in blocco
+                {t("tx.bulkEdit")}
               </Button>
               <Button
                 variant="outline"
@@ -690,7 +688,7 @@ function TransactionsPageInner() {
                 onClick={handleBulkDelete}
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Elimina selezionati
+                {t("tx.deleteSelected")}
               </Button>
             </div>
           </CardContent>
@@ -707,7 +705,7 @@ function TransactionsPageInner() {
                 <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Cerca movimenti…"
+                  placeholder={t("tx.searchMobilePlaceholder")}
                   className="pl-9"
                 />
               </div>
@@ -718,7 +716,7 @@ function TransactionsPageInner() {
                 className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-input bg-card px-3 text-sm font-medium hover:bg-secondary transition-colors"
               >
                 <SlidersHorizontal className="h-4 w-4" />
-                Filtri
+                {t("tx.filters")}
                 {activeChips.length > 0 ? (
                   <span className="ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-semibold text-primary-foreground">
                     {activeChips.length}
@@ -744,7 +742,7 @@ function TransactionsPageInner() {
                   onClick={resetFilters}
                   className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
                 >
-                  Azzera
+                  {t("tx.clearChips")}
                 </button>
               </div>
             ) : null}
@@ -759,7 +757,7 @@ function TransactionsPageInner() {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cerca: più parole insieme (anche con virgole). Es. 'ale, esselunga aprile'"
+                placeholder={t("tx.searchDesktopPlaceholder")}
                 className="pl-9"
               />
             </div>
@@ -772,9 +770,9 @@ function TransactionsPageInner() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tutti i tipi</SelectItem>
-                  <SelectItem value="income">Solo entrate</SelectItem>
-                  <SelectItem value="expense">Solo uscite</SelectItem>
+                  <SelectItem value="all">{t("tx.allKinds")}</SelectItem>
+                  <SelectItem value="income">{t("tx.onlyIncome")}</SelectItem>
+                  <SelectItem value="expense">{t("tx.onlyExpense")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -793,7 +791,7 @@ function TransactionsPageInner() {
                   setStatusFilter(next);
                 }}
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-input bg-card px-3 py-2 text-sm font-medium hover:bg-secondary transition-colors"
-                title="Click per ciclare: Tutti / Solo verificati / Solo da verificare"
+                title={t("tx.statusCycleTitle")}
               >
                 {statusFilter === "checked" ? (
                   <CheckSquare className="h-4 w-4 text-income" />
@@ -803,10 +801,10 @@ function TransactionsPageInner() {
                   <ListChecks className="h-4 w-4 text-muted-foreground" />
                 )}
                 {statusFilter === "all"
-                  ? "Tutti gli stati"
+                  ? t("tx.allStatuses")
                   : statusFilter === "checked"
-                    ? "Solo verificati"
-                    : "Solo da verificare"}
+                    ? t("tx.onlyChecked")
+                    : t("tx.onlyPending")}
               </button>
             </div>
           </div>
@@ -819,10 +817,10 @@ function TransactionsPageInner() {
                 onValueChange={(v) => setCategoryParentFilter(v)}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Categoria padre" />
+                  <SelectValue placeholder={t("txform.parentCategory")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tutte le categorie</SelectItem>
+                  <SelectItem value="all">{t("tx.allCategories")}</SelectItem>
                   {parentCategories.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       <span className="flex items-center gap-2">
@@ -850,15 +848,15 @@ function TransactionsPageInner() {
                   <SelectValue
                     placeholder={
                       categoryParentFilter === "all"
-                        ? "Sotto-categoria"
+                        ? t("tx.subcategory")
                         : childrenOfSelectedParent.length === 0
-                          ? "Nessuna sotto-cat."
-                          : "Tutte le sotto-cat."
+                          ? t("tx.noSubcats")
+                          : t("tx.allSubcats")
                     }
                   />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tutte le sotto-cat.</SelectItem>
+                  <SelectItem value="all">{t("tx.allSubcats")}</SelectItem>
                   {childrenOfSelectedParent.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       <span className="flex items-center gap-2">
@@ -876,10 +874,10 @@ function TransactionsPageInner() {
             <div className="md:col-span-4">
               <Select value={vendorFilter} onValueChange={setVendorFilter}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Fornitore" />
+                  <SelectValue placeholder={t("txform.vendor")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tutti i fornitori</SelectItem>
+                  <SelectItem value="all">{t("tx.allVendors")}</SelectItem>
                   {sortedVendors.map((v) => (
                     <SelectItem key={v.id} value={v.id}>
                       <span className="flex items-center gap-2">
@@ -890,7 +888,7 @@ function TransactionsPageInner() {
                         {v.name}
                         {v.isSystem ? (
                           <span className="ml-1 text-[10px] text-muted-foreground">
-                            (sistema)
+                            ({t("vendors.system")})
                           </span>
                         ) : null}
                       </span>
@@ -906,10 +904,10 @@ function TransactionsPageInner() {
             <div className="md:col-span-4">
               <Select value={yearFilter} onValueChange={setYearFilter}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Anno" />
+                  <SelectValue placeholder={t("tx.year")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tutti gli anni</SelectItem>
+                  <SelectItem value="all">{t("tx.allYears")}</SelectItem>
                   {years.map((y) => (
                     <SelectItem key={y} value={String(y)}>
                       {y}
@@ -921,15 +919,15 @@ function TransactionsPageInner() {
             <div className="md:col-span-4">
               <Select value={monthFilter} onValueChange={setMonthFilter}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Mese" />
+                  <SelectValue placeholder={t("tx.month")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">Tutti i mesi</SelectItem>
+                  <SelectItem value="all">{t("tx.allMonths")}</SelectItem>
                   {months.map((m) => {
                     const [y, mm] = m.split("-");
                     return (
                       <SelectItem key={m} value={m}>
-                        {MONTHS_IT[Number(mm) - 1]} {y}
+                        {monthName(Number(mm) - 1)} {y}
                       </SelectItem>
                     );
                   })}
@@ -941,17 +939,19 @@ function TransactionsPageInner() {
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Badge variant="income">
-              Entrate {formatMoney(totals.income)}
+              {t("common.incomes")} {formatMoney(totals.income)}
             </Badge>
             <Badge variant="expense">
-              Uscite {formatMoney(totals.expense)}
+              {t("common.expenses")} {formatMoney(totals.expense)}
             </Badge>
             <Badge variant={totals.balance >= 0 ? "income" : "expense"}>
-              Saldo {formatMoney(totals.balance)}
+              {t("tx.balance")} {formatMoney(totals.balance)}
             </Badge>
             <Badge variant="outline">
-              {filtered.length} di {scopeTotal}
-              {selectedAccountId ? " nel conto" : " complessivi"}
+              {t("tx.countOf", { n: filtered.length, total: scopeTotal })}
+              {selectedAccountId
+                ? t("tx.inAccountSuffix")
+                : t("tx.overallSuffix")}
             </Badge>
           </div>
 
@@ -965,10 +965,10 @@ function TransactionsPageInner() {
               <AlertTriangle className="h-4 w-4 text-warn shrink-0 mt-0.5" />
               <div className="flex-1">
                 <p className="font-medium text-foreground">
-                  {scopeTotal - filtered.length} movimenti nascosti dai filtri.
+                  {t("tx.hiddenCount", { n: scopeTotal - filtered.length })}
                 </p>
                 <p className="text-muted-foreground mt-0.5">
-                  Se vuoi vederli o eliminarli tutti, resetta i filtri.
+                  {t("tx.hiddenHint")}
                 </p>
               </div>
               <button
@@ -985,7 +985,7 @@ function TransactionsPageInner() {
                 }}
                 className="rounded-lg border border-warn/40 bg-card px-2 py-1 text-xs font-medium hover:bg-warn-soft transition-colors shrink-0"
               >
-                Reset filtri
+                {t("tx.resetFilters")}
               </button>
             </div>
           ) : null}
@@ -997,14 +997,14 @@ function TransactionsPageInner() {
           {filtered.length === 0 ? (
             <EmptyState
               icon={ListChecks}
-              title="Nessun movimento corrispondente"
+              title={t("tx.emptyTitle")}
               description={
                 isSearching
-                  ? "Prova ad allargare la ricerca o a togliere virgole/spazi."
-                  : "Prova a modificare i filtri oppure aggiungi un nuovo movimento."
+                  ? t("tx.emptySearchDesc")
+                  : t("tx.emptyFilterDesc")
               }
               action={{
-                label: "Nuovo movimento",
+                label: t("dashboard.newTransaction"),
                 onClick: () => {
                   setEditing(null);
                   setOpen(true);
@@ -1021,8 +1021,7 @@ function TransactionsPageInner() {
             <div className="divide-y divide-border/60">
               {isSearching ? (
                 <div className="px-3 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
-                  Ordinati per somiglianza alla ricerca · {filtered.length}{" "}
-                  risultati
+                  {t("tx.sortedByRelevance", { n: filtered.length })}
                 </div>
               ) : null}
               <div
@@ -1055,8 +1054,8 @@ function TransactionsPageInner() {
                     );
                   }
                   // item.kind === "row"
-                  const t = item.transaction;
-                  const cat = categoryById.get(t.categoryId ?? "");
+                  const tx = item.transaction;
+                  const cat = categoryById.get(tx.categoryId ?? "");
                   const parent = cat?.parentId
                     ? categoryById.get(cat.parentId)
                     : undefined;
@@ -1069,31 +1068,33 @@ function TransactionsPageInner() {
                       style={{ transform: `translateY(${offsetTop}px)` }}
                     >
                       <TransactionRow
-                        transaction={t}
+                        transaction={tx}
                         category={cat ?? undefined}
                         parentCategory={parent}
-                        account={accountById.get(t.accountId)}
-                        onToggle={() => store.toggleCheck(t.id)}
+                        account={accountById.get(tx.accountId)}
+                        onToggle={() => store.toggleCheck(tx.id)}
                         selectable={selectionMode}
-                        selected={selectedIds.has(t.id)}
-                        onToggleSelect={() => toggleSelect(t.id)}
+                        selected={selectedIds.has(tx.id)}
+                        onToggleSelect={() => toggleSelect(tx.id)}
                         onEdit={() => {
                           // Multiselezione attiva → modifica IN BLOCCO di tutti i selezionati.
                           if (selectionMode && selectedIds.size >= 2) {
                             setBulkEditOpen(true);
                             return;
                           }
-                          setEditing(t);
+                          setEditing(tx);
                           setOpen(true);
                         }}
                         onDelete={async () => {
                           if (
                             window.confirm(
-                              `Eliminare il movimento "${t.vendor || "senza fornitore"}"?`
+                              t("tx.confirmDeleteRow", {
+                                vendor: tx.vendor || t("tx.noVendorInline"),
+                              })
                             )
                           ) {
-                            await store.deleteTransaction(t.id);
-                            toast.success("Movimento eliminato");
+                            await store.deleteTransaction(tx.id);
+                            toast.success(t("tx.deleted"));
                           }
                         }}
                       />
@@ -1127,12 +1128,9 @@ function TransactionsPageInner() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {editing ? "Modifica movimento" : "Nuovo movimento"}
+              {editing ? t("tx.editTitle") : t("dashboard.newTransaction")}
             </DialogTitle>
-            <DialogDescription>
-              Compila i campi qui sotto. Puoi spuntare la verifica una volta
-              riconciliato il movimento.
-            </DialogDescription>
+            <DialogDescription>{t("tx.dialogDesc")}</DialogDescription>
           </DialogHeader>
           <TransactionForm
             initial={editing ?? undefined}
@@ -1147,8 +1145,8 @@ function TransactionsPageInner() {
               try {
                 const created = await store.addCategory(input);
                 toast.success(
-                  "Categoria creata",
-                  `"${created.name}" aggiunta e selezionata.`
+                  t("scan.catCreated"),
+                  t("scan.catCreatedDesc", { name: created.name })
                 );
                 return created;
               } catch (err) {
@@ -1156,25 +1154,21 @@ function TransactionsPageInner() {
                 const msg = (err as Error)?.message ?? String(err);
                 if (isSchemaMissingError(err)) {
                   toast.error(
-                    "Schema Supabase da aggiornare",
-                    "Copio lo SQL fix e apro la SQL Editor: tu fai Cmd+V → Run.",
+                    t("tx.schemaTitle"),
+                    t("tx.schemaCatDesc"),
                     {
-                      label: "Copia SQL e apri Supabase",
+                      label: t("tx.copySqlOpen"),
                       onClick: async () => {
                         const { copied } = await applySchemaFix();
                         toast.info(
-                          copied
-                            ? "SQL copiato negli appunti"
-                            : "SQL Editor aperta",
-                          copied
-                            ? "Sulla tab di Supabase: Cmd+V e Run."
-                            : "Copia manualmente lo SQL se serve."
+                          copied ? t("tx.sqlCopied") : t("tx.sqlEditorOpen"),
+                          copied ? t("tx.sqlPaste") : t("tx.sqlManual")
                         );
                       },
                     }
                   );
                 } else {
-                  toast.error("Creazione categoria fallita", msg);
+                  toast.error(t("scan.catFailed"), msg);
                 }
                 throw err;
               }
@@ -1183,8 +1177,8 @@ function TransactionsPageInner() {
               try {
                 const created = await store.addVendor(input);
                 toast.success(
-                  "Fornitore creato",
-                  `"${created.name}" aggiunto e selezionato.`
+                  t("scan.venCreated"),
+                  t("scan.venCreatedDesc", { name: created.name })
                 );
                 return created;
               } catch (err) {
@@ -1192,25 +1186,21 @@ function TransactionsPageInner() {
                 const msg = (err as Error)?.message ?? String(err);
                 if (isSchemaMissingError(err)) {
                   toast.error(
-                    "Schema Supabase da aggiornare",
-                    "Manca la tabella vendors. Copio lo SQL e apro la SQL Editor.",
+                    t("tx.schemaTitle"),
+                    t("tx.schemaVenDesc"),
                     {
-                      label: "Copia SQL e apri Supabase",
+                      label: t("tx.copySqlOpen"),
                       onClick: async () => {
                         const { copied } = await applySchemaFix();
                         toast.info(
-                          copied
-                            ? "SQL copiato negli appunti"
-                            : "SQL Editor aperta",
-                          copied
-                            ? "Sulla tab di Supabase: Cmd+V e Run."
-                            : "Copia manualmente lo SQL se serve."
+                          copied ? t("tx.sqlCopied") : t("tx.sqlEditorOpen"),
+                          copied ? t("tx.sqlPaste") : t("tx.sqlManual")
                         );
                       },
                     }
                   );
                 } else {
-                  toast.error("Creazione fornitore fallita", msg);
+                  toast.error(t("scan.venFailed"), msg);
                 }
                 throw err;
               }
@@ -1219,7 +1209,7 @@ function TransactionsPageInner() {
               setOpen(false);
               setEditing(null);
             }}
-            submitLabel={editing ? "Aggiorna" : "Aggiungi"}
+            submitLabel={editing ? t("tx.update") : t("common.add")}
           />
         </DialogContent>
       </Dialog>
@@ -1233,17 +1223,22 @@ function TransactionsPageInner() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>
-              Movimento identico già presente
-            </DialogTitle>
+            <DialogTitle>{t("tx.dupTitle")}</DialogTitle>
             <DialogDescription>
-              Esiste già {pendingDup?.matches.length === 1 ? "un movimento" : `${pendingDup?.matches.length} movimenti`} con stessa data, importo, conto, categoria e fornitore. Vuoi aggiungerlo comunque?
+              {pendingDup
+                ? t(
+                    pendingDup.matches.length === 1
+                      ? "tx.dupDesc_one"
+                      : "tx.dupDesc_other",
+                    { n: pendingDup.matches.length }
+                  )
+                : null}
             </DialogDescription>
           </DialogHeader>
           <div className="max-h-[40vh] overflow-y-auto rounded-lg border border-border/60 divide-y divide-border/40 text-xs">
-            {pendingDup?.matches.map((t) => {
-              const cat = t.categoryId
-                ? store.categories.find((c) => c.id === t.categoryId)
+            {pendingDup?.matches.map((tx) => {
+              const cat = tx.categoryId
+                ? store.categories.find((c) => c.id === tx.categoryId)
                 : null;
               const parent = cat?.parentId
                 ? store.categories.find((c) => c.id === cat.parentId)
@@ -1252,33 +1247,23 @@ function TransactionsPageInner() {
                 ? parent
                   ? `${parent.name} > ${cat.name}`
                   : cat.name
-                : "Senza categoria";
-              const ven = t.vendorId
-                ? store.vendors.find((v) => v.id === t.vendorId)
+                : t("txrow.noCategory");
+              const ven = tx.vendorId
+                ? store.vendors.find((v) => v.id === tx.vendorId)
                 : null;
-              const acc = store.accounts.find((a) => a.id === t.accountId);
+              const acc = store.accounts.find((a) => a.id === tx.accountId);
               return (
-                <div key={t.id} className="px-3 py-2 font-numeric">
-                  {describeTransaction(
-                    t,
-                    ven?.name,
-                    catLabel,
-                    acc?.name
-                  )}
+                <div key={tx.id} className="px-3 py-2 font-numeric">
+                  {describeTransaction(tx, ven?.name, catLabel, acc?.name)}
                 </div>
               );
             })}
           </div>
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
-            <Button
-              variant="outline"
-              onClick={() => setPendingDup(null)}
-            >
-              Annulla, non aggiungere
+            <Button variant="outline" onClick={() => setPendingDup(null)}>
+              {t("tx.dupCancel")}
             </Button>
-            <Button onClick={handleConfirmDuplicate}>
-              Aggiungi comunque
-            </Button>
+            <Button onClick={handleConfirmDuplicate}>{t("tx.dupConfirm")}</Button>
           </div>
         </DialogContent>
       </Dialog>

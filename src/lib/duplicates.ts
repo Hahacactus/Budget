@@ -15,6 +15,7 @@
 // =============================================================================
 
 import type { Transaction, TransactionKind } from "./types";
+import { formatMoney } from "./utils";
 
 /** Subset di campi necessari a calcolare la chiave-duplicato.
  *  Compatibile sia con Transaction completa sia con i payload di insert. */
@@ -121,7 +122,7 @@ export function describeTransaction(
 ): string {
   const parts: string[] = [];
   parts.push(t.date);
-  parts.push(`${t.kind === "income" ? "+" : "−"}€${t.amount.toFixed(2)}`);
+  parts.push(`${t.kind === "income" ? "+" : "−"}${formatMoney(t.amount)}`);
   if (vendorName) parts.push(vendorName);
   if (categoryName) parts.push(`[${categoryName}]`);
   if (accountName) parts.push(`(${accountName})`);
