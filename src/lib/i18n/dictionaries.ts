@@ -532,6 +532,15 @@ const it: Dict = {
   "txform.dupVenExists": "Esiste già “{name}”",
   "txform.dupVenBody":
     "Vuoi crearlo comunque (avrai due fornitori con lo stesso nome)?",
+
+  // --- riga movimento ------------------------------------------------------
+  "txrow.selectAria": "Seleziona movimento {vendor}",
+  "txrow.markVerified": "Segna come verificato",
+  "txrow.markUnverified": "Segna come non verificato",
+  "txrow.noVendor": "Senza fornitore",
+  "txrow.noCategory": "Senza categoria",
+  "txrow.accountTitle": "Conto: {name}",
+  "txrow.accountLabel": "Conto:",
 };
 
 const en: Dict = {
@@ -1045,6 +1054,15 @@ const en: Dict = {
   "txform.dupVenExists": "“{name}” already exists",
   "txform.dupVenBody":
     "Do you want to create it anyway (you'll have two vendors with the same name)?",
+
+  // --- transaction row -----------------------------------------------------
+  "txrow.selectAria": "Select transaction {vendor}",
+  "txrow.markVerified": "Mark as verified",
+  "txrow.markUnverified": "Mark as unverified",
+  "txrow.noVendor": "No vendor",
+  "txrow.noCategory": "No category",
+  "txrow.accountTitle": "Account: {name}",
+  "txrow.accountLabel": "Account:",
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { it, en };

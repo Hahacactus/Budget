@@ -14,6 +14,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { cn, formatDate, formatMoney } from "@/lib/utils";
+import { useT } from "@/lib/i18n/locale-context";
 import type { Account, Category, Transaction } from "@/lib/types";
 
 interface TransactionRowProps {
@@ -52,6 +53,7 @@ function TransactionRowImpl({
   selected = false,
   onToggleSelect,
 }: TransactionRowProps) {
+  const t = useT();
   const isIncome = transaction.kind === "income";
   // In modalità selezione, click in qualunque punto della riga toggla la
   // selezione — molto più veloce di mirare al checkbox a sinistra. I bottoni
@@ -79,7 +81,7 @@ function TransactionRowImpl({
           <Checkbox
             checked={selected}
             onCheckedChange={onToggleSelect}
-            aria-label={`Seleziona movimento ${transaction.vendor || ""}`}
+            aria-label={t("txrow.selectAria", { vendor: transaction.vendor || "" })}
             // Stop propagation: la riga ha già il click handler per selezionare.
             onClick={(e) => e.stopPropagation()}
           />
@@ -87,7 +89,11 @@ function TransactionRowImpl({
           <Checkbox
             checked={transaction.checked}
             onCheckedChange={onToggle}
-            aria-label={`Segna come ${transaction.checked ? "non verificato" : "verificato"}`}
+            aria-label={
+              transaction.checked
+                ? t("txrow.markUnverified")
+                : t("txrow.markVerified")
+            }
           />
         ) : null}
         <div
@@ -113,7 +119,7 @@ function TransactionRowImpl({
           <p className="text-sm font-semibold leading-tight truncate">
             {transaction.vendor || (
               <span className="italic text-muted-foreground">
-                Senza fornitore
+                {t("txrow.noVendor")}
               </span>
             )}
           </p>
@@ -137,7 +143,7 @@ function TransactionRowImpl({
             />
           ) : (
             <span className="text-xs text-muted-foreground italic">
-              Senza categoria
+              {t("txrow.noCategory")}
             </span>
           )}
           {account ? (
@@ -147,10 +153,12 @@ function TransactionRowImpl({
                 borderLeftColor: account.color,
                 color: account.color,
               }}
-              title={`Conto: ${account.name}`}
+              title={t("txrow.accountTitle", { name: account.name })}
             >
               <Wallet className="h-3 w-3" strokeWidth={2.5} />
-              <span className="text-muted-foreground/80 mr-0.5">Conto:</span>
+              <span className="text-muted-foreground/80 mr-0.5">
+                {t("txrow.accountLabel")}
+              </span>
               <span>{account.name}</span>
             </span>
           ) : null}
@@ -193,7 +201,7 @@ function TransactionRowImpl({
                 size="icon"
                 className="h-7 w-7"
                 onClick={onEdit}
-                aria-label="Modifica"
+                aria-label={t("common.edit")}
               >
                 <Pencil className="h-3.5 w-3.5" />
               </Button>
@@ -204,7 +212,7 @@ function TransactionRowImpl({
                 size="icon"
                 className="h-7 w-7 text-expense hover:bg-expense-soft"
                 onClick={onDelete}
-                aria-label="Elimina"
+                aria-label={t("common.delete")}
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </Button>
