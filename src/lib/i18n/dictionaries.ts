@@ -428,6 +428,45 @@ const it: Dict = {
     "«Salta duplicati» aggiunge solo i {unique} movimenti unici (consigliato). «Importa tutto comunque» aggiunge tutti i {total} movimenti, anche se duplicati di esistenti.",
   "import.importAllAnyway": "Importa tutto comunque ({n})",
   "import.skipDupImport": "Salta duplicati e importa {n}",
+
+  // --- scansiona -----------------------------------------------------------
+  "scan.title": "Scansiona scontrino",
+  "scan.description":
+    "Cattura uno scontrino con la fotocamera, controlla l'anteprima e conferma. I campi del movimento si pre-compileranno in automatico.",
+  "scan.readError": "Impossibile leggere l'immagine. Riprova con un'altra foto.",
+  "scan.ocrError":
+    "Riconoscimento OCR non riuscito. Puoi comunque inserire i dati manualmente.",
+  "scan.saved": "Movimento salvato",
+  "scan.catCreated": "Categoria creata",
+  "scan.catCreatedDesc": "«{name}» aggiunta e selezionata.",
+  "scan.catFailed": "Creazione categoria fallita",
+  "scan.venCreated": "Fornitore creato",
+  "scan.venCreatedDesc": "«{name}» aggiunto e selezionato.",
+  "scan.venFailed": "Creazione fornitore fallita",
+  "scan.captureTitle": "Pronto a catturare uno scontrino",
+  "scan.captureDesc":
+    "Usa la fotocamera del telefono oppure carica un'immagine dalla galleria. Riconosceremo importo, data e fornitore in pochi secondi.",
+  "scan.openCamera": "Apri fotocamera",
+  "scan.fromGallery": "Da galleria",
+  "scan.onDevice": "L'elaborazione avviene direttamente sul tuo dispositivo.",
+  "scan.recognizing": "Riconoscimento in corso",
+  "scan.recognizingDesc": "Stiamo leggendo il tuo scontrino...",
+  "scan.discardRetry": "Scarta e rifai",
+  "scan.confirmRead": "Conferma e leggi",
+  "scan.totalBadge": "Totale {x}",
+  "scan.amountNotFound": "Importo non rilevato",
+  "scan.dateBadge": "Data {x}",
+  "scan.vendorUnrecognized":
+    "Fornitore OCR non riconosciuto: clicca + nel form per crearlo",
+  "scan.vendorRecognized": "Fornitore riconosciuto",
+  "scan.toCreate": " · da creare",
+  "scan.retake": "Scatta di nuovo",
+  "scan.saveTransaction": "Salva movimento",
+  "scan.savedTitle": "Salvato!",
+  "scan.savedDesc":
+    "Il movimento è stato aggiunto al registro. Vuoi scansionare un altro scontrino o andare ai movimenti?",
+  "scan.newScan": "Nuova scansione",
+  "scan.goTransactions": "Vai ai movimenti",
 };
 
 const en: Dict = {
@@ -836,6 +875,45 @@ const en: Dict = {
     "“Skip duplicates” adds only the {unique} unique transactions (recommended). “Import all anyway” adds all {total} transactions, even duplicates of existing ones.",
   "import.importAllAnyway": "Import all anyway ({n})",
   "import.skipDupImport": "Skip duplicates and import {n}",
+
+  // --- scan ----------------------------------------------------------------
+  "scan.title": "Scan receipt",
+  "scan.description":
+    "Capture a receipt with the camera, check the preview and confirm. The transaction fields will be pre-filled automatically.",
+  "scan.readError": "Couldn't read the image. Try again with another photo.",
+  "scan.ocrError":
+    "OCR recognition failed. You can still enter the data manually.",
+  "scan.saved": "Transaction saved",
+  "scan.catCreated": "Category created",
+  "scan.catCreatedDesc": "“{name}” added and selected.",
+  "scan.catFailed": "Failed to create category",
+  "scan.venCreated": "Vendor created",
+  "scan.venCreatedDesc": "“{name}” added and selected.",
+  "scan.venFailed": "Failed to create vendor",
+  "scan.captureTitle": "Ready to capture a receipt",
+  "scan.captureDesc":
+    "Use your phone camera or upload an image from the gallery. We'll recognize amount, date and vendor in a few seconds.",
+  "scan.openCamera": "Open camera",
+  "scan.fromGallery": "From gallery",
+  "scan.onDevice": "Processing happens directly on your device.",
+  "scan.recognizing": "Recognizing",
+  "scan.recognizingDesc": "Reading your receipt...",
+  "scan.discardRetry": "Discard and retry",
+  "scan.confirmRead": "Confirm and read",
+  "scan.totalBadge": "Total {x}",
+  "scan.amountNotFound": "Amount not detected",
+  "scan.dateBadge": "Date {x}",
+  "scan.vendorUnrecognized":
+    "OCR vendor not recognized: click + in the form to create it",
+  "scan.vendorRecognized": "Vendor recognized",
+  "scan.toCreate": " · to create",
+  "scan.retake": "Take again",
+  "scan.saveTransaction": "Save transaction",
+  "scan.savedTitle": "Saved!",
+  "scan.savedDesc":
+    "The transaction has been added to the ledger. Do you want to scan another receipt or go to transactions?",
+  "scan.newScan": "New scan",
+  "scan.goTransactions": "Go to transactions",
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { it, en };

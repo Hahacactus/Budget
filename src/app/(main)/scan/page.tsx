@@ -23,6 +23,7 @@ import { runOcr, type OcrResult } from "@/lib/ocr";
 import { cn, formatMoney } from "@/lib/utils";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 import { getSystemVendorId } from "@/lib/seed";
+import { useT } from "@/lib/i18n/locale-context";
 
 type Stage = "capture" | "preview" | "form" | "saved";
 
@@ -31,6 +32,7 @@ export default function ScanPage() {
   const store = useStore();
   const { selectedAccountId, accounts } = useAccount();
   const toast = useToast();
+  const t = useT();
 
   const [stage, setStage] = React.useState<Stage>("capture");
   const [imageData, setImageData] = React.useState<string | null>(null);
@@ -48,8 +50,7 @@ export default function ScanPage() {
       setImageData(reader.result as string);
       setStage("preview");
     };
-    reader.onerror = () =>
-      setError("Impossibile leggere l'immagine. Riprova con un'altra foto.");
+    reader.onerror = () => setError(t("scan.readError"));
     reader.readAsDataURL(file);
   };
 
@@ -63,9 +64,7 @@ export default function ScanPage() {
       setStage("form");
     } catch (e: any) {
       console.error(e);
-      setError(
-        "Riconoscimento OCR non riuscito. Puoi comunque inserire i dati manualmente."
-      );
+      setError(t("scan.ocrError"));
       setOcr({ rawText: "", amount: null, date: null, vendor: null });
       setStage("form");
     } finally {
@@ -86,18 +85,18 @@ export default function ScanPage() {
         ...values,
         receiptImage: imageData ?? null,
       });
-      toast.success("Movimento salvato");
+      toast.success(t("scan.saved"));
       setStage("saved");
     } catch (e) {
-      toast.error("Salvataggio non riuscito", String(e));
+      toast.error(t("common.saveFailed"), String(e));
     }
   };
 
   return (
     <div>
       <PageHeader
-        title="Scansiona scontrino"
-        description="Cattura uno scontrino con la fotocamera, controlla l'anteprima e conferma. I campi del movimento si pre-compileranno in automatico."
+        title={t("scan.title")}
+        description={t("scan.description")}
       />
 
       {stage === "capture" ? (
@@ -134,8 +133,8 @@ export default function ScanPage() {
             try {
               const created = await store.addCategory(input);
               toast.success(
-                "Categoria creata",
-                `"${created.name}" aggiunta e selezionata.`
+                t("scan.catCreated"),
+                t("scan.catCreatedDesc", { name: created.name })
               );
               return created;
             } catch (err) {
@@ -161,7 +160,7 @@ export default function ScanPage() {
                   }
                 );
               } else {
-                toast.error("Creazione categoria fallita", msg);
+                toast.error(t("scan.catFailed"), msg);
               }
               throw err;
             }
@@ -170,8 +169,8 @@ export default function ScanPage() {
             try {
               const created = await store.addVendor(input);
               toast.success(
-                "Fornitore creato",
-                `"${created.name}" aggiunto e selezionato.`
+                t("scan.venCreated"),
+                t("scan.venCreatedDesc", { name: created.name })
               );
               return created;
             } catch (err) {
@@ -197,7 +196,7 @@ export default function ScanPage() {
                   }
                 );
               } else {
-                toast.error("Creazione fornitore fallita", msg);
+                toast.error(t("scan.venFailed"), msg);
               }
               throw err;
             }
@@ -251,6 +250,7 @@ function CaptureStage({
   onCameraClick: () => void;
   onGalleryClick: () => void;
 }) {
+  const t = useT();
   return (
     <Card>
       <CardContent className="p-6 md:p-10">
@@ -259,16 +259,15 @@ function CaptureStage({
             <ScanLine className="h-9 w-9" strokeWidth={1.75} />
           </div>
           <h2 className="mt-5 text-xl font-semibold">
-            Pronto a catturare uno scontrino
+            {t("scan.captureTitle")}
           </h2>
           <p className="mt-2 max-w-md text-sm text-muted-foreground">
-            Usa la fotocamera del telefono oppure carica un&apos;immagine dalla
-            galleria. Riconosceremo importo, data e fornitore in pochi secondi.
+            {t("scan.captureDesc")}
           </p>
           <div className="mt-6 flex flex-col sm:flex-row gap-2">
             <Button size="xl" onClick={onCameraClick} className="min-w-[180px]">
               <Camera className="h-5 w-5" />
-              Apri fotocamera
+              {t("scan.openCamera")}
             </Button>
             <Button
               size="xl"
@@ -277,11 +276,11 @@ function CaptureStage({
               className="min-w-[180px]"
             >
               <ImageIcon className="h-5 w-5" />
-              Da galleria
+              {t("scan.fromGallery")}
             </Button>
           </div>
           <p className="mt-4 text-xs text-muted-foreground">
-            L&apos;elaborazione avviene direttamente sul tuo dispositivo.
+            {t("scan.onDevice")}
           </p>
         </div>
       </CardContent>
@@ -302,6 +301,7 @@ function PreviewStage({
   onRetake: () => void;
   onConfirm: () => void;
 }) {
+  const t = useT();
   return (
     <Card>
       <CardContent className="p-3 md:p-4">
@@ -317,9 +317,11 @@ function PreviewStage({
               <div className="rounded-2xl bg-card px-4 py-3 shadow-soft-lg flex items-center gap-3">
                 <Loader2 className="h-5 w-5 animate-spin text-primary" />
                 <div>
-                  <p className="text-sm font-semibold">Riconoscimento in corso</p>
+                  <p className="text-sm font-semibold">
+                    {t("scan.recognizing")}
+                  </p>
                   <p className="text-xs text-muted-foreground">
-                    Stiamo leggendo il tuo scontrino...
+                    {t("scan.recognizingDesc")}
                   </p>
                 </div>
               </div>
@@ -337,11 +339,11 @@ function PreviewStage({
         <div className="mt-4 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
           <Button variant="outline" onClick={onRetake} disabled={running}>
             <RotateCcw className="h-4 w-4" />
-            Scarta e rifai
+            {t("scan.discardRetry")}
           </Button>
           <Button onClick={onConfirm} disabled={running} size="lg">
             <CheckCircle2 className="h-4 w-4" />
-            Conferma e leggi
+            {t("scan.confirmRead")}
           </Button>
         </div>
       </CardContent>
@@ -376,6 +378,7 @@ function FormStage({
   >["onCreateCategory"];
   onCreateVendor: React.ComponentProps<typeof TransactionForm>["onCreateVendor"];
 }) {
+  const t = useT();
   // Match dell'OCR vendor (stringa) con un Vendor esistente (case-insensitive).
   // Se non trovato, lasciamo il default "Sconosciuto" dell'utente corrente
   // (multi-tenant: ogni utente ha il suo) e l'utente può cliccare "+" per
@@ -406,11 +409,17 @@ function FormStage({
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
             <Badge variant="primary">OCR</Badge>
             {ocr?.amount ? (
-              <Badge variant="income">Totale {formatMoney(ocr.amount)}</Badge>
+              <Badge variant="income">
+                {t("scan.totalBadge", { x: formatMoney(ocr.amount) })}
+              </Badge>
             ) : (
-              <Badge variant="warn">Importo non rilevato</Badge>
+              <Badge variant="warn">{t("scan.amountNotFound")}</Badge>
             )}
-            {ocr?.date ? <Badge variant="outline">Data {ocr.date}</Badge> : null}
+            {ocr?.date ? (
+              <Badge variant="outline">
+                {t("scan.dateBadge", { x: ocr.date })}
+              </Badge>
+            ) : null}
             {ocr?.vendor ? (
               <Badge
                 variant={
@@ -419,19 +428,19 @@ function FormStage({
                 className="max-w-[220px] truncate"
                 title={
                   ocrVendorId === systemVendorId
-                    ? "Fornitore OCR non riconosciuto: clicca + nel form per crearlo"
-                    : "Fornitore riconosciuto"
+                    ? t("scan.vendorUnrecognized")
+                    : t("scan.vendorRecognized")
                 }
               >
                 {ocr.vendor}
-                {ocrVendorId === systemVendorId ? " · da creare" : ""}
+                {ocrVendorId === systemVendorId ? t("scan.toCreate") : ""}
               </Badge>
             ) : null}
           </div>
           <div className="mt-3">
             <Button variant="outline" size="sm" onClick={onRetake}>
               <RotateCcw className="h-4 w-4" />
-              Scatta di nuovo
+              {t("scan.retake")}
             </Button>
           </div>
         </CardContent>
@@ -463,7 +472,7 @@ function FormStage({
             onSubmit={onSave}
             onCreateCategory={onCreateCategory}
             onCreateVendor={onCreateVendor}
-            submitLabel="Salva movimento"
+            submitLabel={t("scan.saveTransaction")}
           />
         </CardContent>
       </Card>
@@ -478,6 +487,7 @@ function SavedStage({
   onAnother: () => void;
   onGoTransactions: () => void;
 }) {
+  const t = useT();
   return (
     <Card>
       <CardContent className="p-8 md:p-12 flex flex-col items-center text-center">
@@ -489,18 +499,17 @@ function SavedStage({
         >
           <CheckCircle2 className="h-8 w-8" strokeWidth={2} />
         </div>
-        <h2 className="mt-5 text-xl font-semibold">Salvato!</h2>
+        <h2 className="mt-5 text-xl font-semibold">{t("scan.savedTitle")}</h2>
         <p className="mt-2 max-w-md text-sm text-muted-foreground">
-          Il movimento è stato aggiunto al registro. Vuoi scansionare un altro
-          scontrino o andare ai movimenti?
+          {t("scan.savedDesc")}
         </p>
         <div className="mt-6 flex flex-col sm:flex-row gap-2">
           <Button size="lg" onClick={onAnother}>
             <ScanLine className="h-4 w-4" />
-            Nuova scansione
+            {t("scan.newScan")}
           </Button>
           <Button size="lg" variant="outline" onClick={onGoTransactions}>
-            Vai ai movimenti
+            {t("scan.goTransactions")}
           </Button>
         </div>
       </CardContent>
