@@ -24,6 +24,7 @@ import {
 import * as Popover from "@radix-ui/react-popover";
 import { AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/locale-context";
 
 // Costante speciale per "nessun padre" nel Select (Radix non accetta value="")
 const NO_PARENT = "__none__";
@@ -61,6 +62,7 @@ export function CategoryForm({
   }) => Promise<Category>;
   onCancel: () => void;
 }) {
+  const t = useT();
   const [name, setName] = React.useState(initial?.name ?? "");
   // Se c'è un presetParent, eredita kind. Sennò, default = expense o existing.
   const initialKind = initial?.kind ?? presetParent?.kind ?? "expense";
@@ -219,18 +221,18 @@ export function CategoryForm({
   return (
     <form onSubmit={handle} className="space-y-4">
       <div className="space-y-1.5">
-        <Label htmlFor="cat-name">Nome</Label>
+        <Label htmlFor="cat-name">{t("common.name")}</Label>
         <Input
           id="cat-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="es. Spesa alimentare"
+          placeholder={t("catform.namePlaceholder")}
           required
           autoFocus
         />
       </div>
       <div className="space-y-1.5">
-        <Label>Tipologia</Label>
+        <Label>{t("catform.kindLabel")}</Label>
         <Select
           value={kind}
           onValueChange={(v) => setKind(v as TransactionKind)}
@@ -240,30 +242,34 @@ export function CategoryForm({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="expense">Uscita</SelectItem>
-            <SelectItem value="income">Entrata</SelectItem>
+            <SelectItem value="expense">{t("common.typeExpense")}</SelectItem>
+            <SelectItem value="income">{t("common.typeIncome")}</SelectItem>
           </SelectContent>
         </Select>
         {presetParent ? (
           <p className="text-xs text-muted-foreground">
-            Eredita tipo dal padre: {presetParent.name}
+            {t("catform.inheritsKind", { name: presetParent.name })}
           </p>
         ) : null}
       </div>
 
       {!isAlreadyParent ? (
         <div className="space-y-1.5">
-          <Label>Categoria padre (opzionale)</Label>
+          <Label>
+            {t("txform.parentCategory")} {t("txform.optional")}
+          </Label>
           <div className="flex items-center gap-2">
             <Select
               value={parentId ?? NO_PARENT}
               onValueChange={(v) => setParentId(v === NO_PARENT ? null : v)}
             >
               <SelectTrigger className="flex-1">
-                <SelectValue placeholder="Nessuna (top-level)" />
+                <SelectValue placeholder={t("txform.noneTopLevel")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_PARENT}>Nessuna (top-level)</SelectItem>
+                <SelectItem value={NO_PARENT}>
+                  {t("txform.noneTopLevel")}
+                </SelectItem>
                 {parentCandidates.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
                     <span className="flex items-center gap-2">
@@ -284,10 +290,10 @@ export function CategoryForm({
                 color: p.color ?? undefined,
               }))}
               currentId={parentId ?? ""}
-              placeholder="Cerca categoria padre…"
-              title="Cerca tra le categorie padre"
-              ariaLabel="Cerca categoria padre"
-              emptyText="Nessuna categoria padre corrisponde"
+              placeholder={t("txform.searchParentPlaceholder")}
+              title={t("txform.searchParentTitle")}
+              ariaLabel={t("txform.searchParentAria")}
+              emptyText={t("txform.noParentMatch")}
               onSelect={(id) => setParentId(id)}
             />
             {onCreateCategory ? (
@@ -300,25 +306,25 @@ export function CategoryForm({
             ) : null}
           </div>
           <p className="text-xs text-muted-foreground">
-            Lasciando vuoto crei una categoria principale. Usa la{" "}
-            <strong>lente</strong> per cercare un padre esistente o{" "}
-            <strong>+</strong> per crearne uno nuovo al volo.
+            {t("catform.parentHintA")}
+            <strong>{t("txform.lens")}</strong>
+            {t("catform.parentHintB")}
+            <strong>+</strong>
+            {t("catform.parentHintC")}
           </p>
         </div>
       ) : (
         <div className="rounded-xl bg-secondary/50 px-3 py-2 text-xs text-muted-foreground">
-          Questa categoria ha già delle sotto-categorie, quindi non può a sua
-          volta diventare figlia di un&apos;altra (massimo 1 livello di
-          nidificazione).
+          {t("catform.alreadyParent")}
         </div>
       )}
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <Label>Colore</Label>
+          <Label>{t("common.color")}</Label>
           {parentId && !colorTouched ? (
             <span className="text-[10px] text-muted-foreground">
-              Ereditato dal padre — clicca un altro colore per personalizzare.
+              {t("catform.inheritedColor")}
             </span>
           ) : null}
         </div>
@@ -333,7 +339,7 @@ export function CategoryForm({
               }}
               className={`h-8 w-8 rounded-full border-2 transition-transform duration-200 hover:scale-110 ${color === c ? "border-foreground/60 scale-110" : "border-transparent"}`}
               style={{ background: c }}
-              aria-label={`Colore ${c}`}
+              aria-label={t("txform.colorAria", { c })}
             />
           ))}
           {/* Mostra anche il colore corrente se non è nella palette (es.
@@ -344,15 +350,15 @@ export function CategoryForm({
               onClick={() => setColorTouched(true)}
               className="h-8 w-8 rounded-full border-2 border-foreground/60 scale-110"
               style={{ background: color }}
-              aria-label={`Colore corrente ${color}`}
-              title="Colore custom (ereditato o impostato in precedenza)"
+              aria-label={t("catform.currentColorAria", { color })}
+              title={t("catform.customColorTitle")}
             />
           ) : null}
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <Label>Icona</Label>
+        <Label>{t("common.icon")}</Label>
         <div className="flex items-start gap-3">
           <EntityIcon
             id={initial?.id ?? "preview"}
@@ -371,7 +377,7 @@ export function CategoryForm({
             <AlertTriangle className="h-4 w-4 text-warn shrink-0 mt-0.5" />
             <div className="flex-1 text-xs space-y-1">
               <p className="font-medium text-foreground">
-                Esiste già una categoria con questo nome
+                {t("txform.dupCatTitle")}
               </p>
               <ul className="list-disc pl-4 text-muted-foreground space-y-0.5">
                 {pendingDup.matches.map((m) => {
@@ -381,15 +387,16 @@ export function CategoryForm({
                   return (
                     <li key={m.id}>
                       {parent ? `${parent.name} › ` : ""}
-                      {m.name} ({m.kind === "income" ? "Entrata" : "Uscita"})
+                      {m.name} (
+                      {m.kind === "income"
+                        ? t("common.typeIncome")
+                        : t("common.typeExpense")}
+                      )
                     </li>
                   );
                 })}
               </ul>
-              <p className="text-muted-foreground">
-                Vuoi crearla comunque (avrai due categorie con lo stesso nome)
-                o annullare?
-              </p>
+              <p className="text-muted-foreground">{t("catform.dupBody")}</p>
             </div>
           </div>
           <div className="flex justify-end gap-2">
@@ -399,7 +406,7 @@ export function CategoryForm({
               variant="ghost"
               onClick={() => setPendingDup(null)}
             >
-              Annulla
+              {t("common.cancel")}
             </Button>
             <Button
               type="button"
@@ -416,7 +423,7 @@ export function CategoryForm({
                 });
               }}
             >
-              Crea comunque
+              {t("txform.createAnyway")}
             </Button>
           </div>
         </div>
@@ -424,10 +431,10 @@ export function CategoryForm({
 
       <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel}>
-          Annulla
+          {t("common.cancel")}
         </Button>
         <Button type="submit" disabled={submitting || !name.trim()}>
-          {submitting ? "Salvataggio..." : "Salva"}
+          {submitting ? t("txform.saving") : t("common.save")}
         </Button>
       </div>
     </form>
@@ -457,6 +464,7 @@ function QuickCreateParentButton({
   }) => Promise<Category>;
   onCreated: (c: Category) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = React.useState(false);
   const usedColors = React.useMemo(
     () =>
@@ -539,8 +547,8 @@ function QuickCreateParentButton({
             "hover:bg-secondary transition-colors",
             "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
           )}
-          aria-label="Crea nuova categoria padre al volo"
-          title="Crea nuova categoria padre al volo"
+          aria-label={t("catform.qcParentCreate")}
+          title={t("catform.qcParentCreate")}
         >
           <Plus className="h-4 w-4 text-muted-foreground" />
         </button>
@@ -557,14 +565,16 @@ function QuickCreateParentButton({
           <form onSubmit={handleSubmit} className="space-y-3">
             <div className="flex items-center gap-2 text-sm font-medium">
               <Plus className="h-3.5 w-3.5 text-primary" />
-              Nuova categoria padre
+              {t("catform.qcNewParent")}
               <span className="ml-auto text-[11px] font-normal text-muted-foreground">
-                {kind === "income" ? "Entrata" : "Uscita"}
+                {kind === "income"
+                  ? t("common.typeIncome")
+                  : t("common.typeExpense")}
               </span>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="quick-parent-name" className="text-xs">
-                Nome
+                {t("common.name")}
               </Label>
               <Input
                 id="quick-parent-name"
@@ -573,7 +583,7 @@ function QuickCreateParentButton({
                   setName(e.target.value);
                   setConfirmDup(null);
                 }}
-                placeholder="es. Casa"
+                placeholder={t("catform.qcParentNamePlaceholder")}
                 autoFocus
                 required
                 onKeyDown={(e) => {
@@ -582,7 +592,7 @@ function QuickCreateParentButton({
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Colore</Label>
+              <Label className="text-xs">{t("common.color")}</Label>
               <div className="flex flex-wrap gap-1.5">
                 {CATEGORY_PALETTE.slice(0, 8).map((c) => (
                   <button
@@ -596,13 +606,13 @@ function QuickCreateParentButton({
                         : "border-transparent hover:scale-105"
                     )}
                     style={{ background: c }}
-                    aria-label={`Colore ${c}`}
+                    aria-label={t("txform.colorAria", { c })}
                   />
                 ))}
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Icona</Label>
+              <Label className="text-xs">{t("common.icon")}</Label>
               <div className="flex items-start gap-2">
                 <EntityIcon
                   id="quick-parent"
@@ -621,10 +631,10 @@ function QuickCreateParentButton({
               <div className="rounded-lg border border-warn/40 bg-warn-soft/60 px-2 py-2 text-[11px] space-y-1.5">
                 <p className="flex items-center gap-1 font-medium">
                   <AlertTriangle className="h-3 w-3 text-warn" />
-                  Esiste già &quot;{confirmDup[0].name}&quot; come padre
+                  {t("catform.dupParentExists", { name: confirmDup[0].name })}
                 </p>
                 <p className="text-muted-foreground">
-                  Vuoi crearlo comunque (avrai due padri con lo stesso nome)?
+                  {t("catform.dupParentBody")}
                 </p>
                 <div className="flex justify-end gap-1.5 pt-1">
                   <Button
@@ -633,7 +643,7 @@ function QuickCreateParentButton({
                     variant="ghost"
                     onClick={() => setConfirmDup(null)}
                   >
-                    Annulla
+                    {t("common.cancel")}
                   </Button>
                   <Button
                     type="button"
@@ -644,7 +654,7 @@ function QuickCreateParentButton({
                     }}
                     disabled={submitting}
                   >
-                    Crea comunque
+                    {t("txform.createAnyway")}
                   </Button>
                 </div>
               </div>
@@ -652,7 +662,7 @@ function QuickCreateParentButton({
             <div className="flex justify-end gap-2 pt-1">
               <Popover.Close asChild>
                 <Button type="button" size="sm" variant="ghost">
-                  Annulla
+                  {t("common.cancel")}
                 </Button>
               </Popover.Close>
               <Button
@@ -660,7 +670,7 @@ function QuickCreateParentButton({
                 size="sm"
                 disabled={submitting || !name.trim() || !!confirmDup}
               >
-                {submitting ? "Creo…" : "Crea padre"}
+                {submitting ? t("txform.creating") : t("catform.createParent")}
               </Button>
             </div>
           </form>

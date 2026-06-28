@@ -431,7 +431,7 @@ export default function VendorsPage() {
                     <Checkbox
                       checked={isSelected}
                       onCheckedChange={() => toggleSelect(v.id)}
-                      aria-label={`Seleziona ${v.name}`}
+                      aria-label={t("common.selectName", { name: v.name })}
                       onClick={(e) => e.stopPropagation()}
                     />
                   ) : (

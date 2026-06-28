@@ -16,6 +16,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Badge } from "@/components/ui/badge";
 import type { Category } from "@/lib/types";
 import { EntityIcon } from "@/components/ui/entity-icon";
+import { useT } from "@/lib/i18n/locale-context";
 
 // -----------------------------------------------------------------------------
 // Albero categorie: padre top-level + figlie indented sotto.
@@ -38,6 +39,7 @@ export function CategoriesTree({
   onAddChild: (parent: Category) => void;
   onDelete: (c: Category) => void;
 }) {
+  const t = useT();
   // Tutto memoizzato su `allCategories`: senza useMemo questi array hanno una
   // nuova reference ad ogni render → useEffect downstream si rieseguirebbe
   // a vuoto e setState in loop bloccherebbe il rendering della pagina.
@@ -102,8 +104,8 @@ export function CategoriesTree({
     return (
       <EmptyState
         icon={FolderKanban}
-        title="Nessuna categoria"
-        description="Aggiungi una categoria manualmente oppure importa un file Excel/CSV."
+        title={t("categories.emptyTreeTitle")}
+        description={t("categories.emptyTreeDesc")}
       />
     );
   }
@@ -204,6 +206,7 @@ function CategoryRow({
   selected?: boolean;
   onToggleSelect?: () => void;
 }) {
+  const t = useT();
   const c = category;
   // Determinazione del comportamento click sulla riga:
   // - In selectionMode: tutta la riga è "select-toggle" (più veloce per
@@ -227,7 +230,7 @@ function CategoryRow({
         <Checkbox
           checked={selected}
           onCheckedChange={onToggleSelect}
-          aria-label={`Seleziona ${c.name}`}
+          aria-label={t("common.selectName", { name: c.name })}
           onClick={(e) => e.stopPropagation()}
         />
       ) : null}
@@ -287,8 +290,8 @@ function CategoryRow({
             size="icon"
             className="h-8 w-8"
             onClick={onAddChild}
-            aria-label="Aggiungi sotto-categoria"
-            title="Aggiungi sotto-categoria"
+            aria-label={t("categories.addSubcat")}
+            title={t("categories.addSubcat")}
           >
             <Plus className="h-3.5 w-3.5" />
           </Button>
@@ -298,7 +301,7 @@ function CategoryRow({
           size="icon"
           className="h-8 w-8"
           onClick={onEdit}
-          aria-label="Modifica"
+          aria-label={t("common.edit")}
         >
           <Pencil className="h-3.5 w-3.5" />
         </Button>
@@ -307,7 +310,7 @@ function CategoryRow({
           size="icon"
           className="h-8 w-8 text-expense"
           onClick={onDelete}
-          aria-label="Elimina"
+          aria-label={t("common.delete")}
         >
           <Trash2 className="h-3.5 w-3.5" />
         </Button>

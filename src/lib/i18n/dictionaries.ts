@@ -141,6 +141,7 @@ const it: Dict = {
   "common.total": "Totale",
   "common.collapse": "Comprimi",
   "common.expand": "Espandi",
+  "common.customColor": "Colore personalizzato",
 
   // --- categorie -----------------------------------------------------------
   "categories.title": "Tipologie e categorie",
@@ -791,6 +792,36 @@ const it: Dict = {
     "Le categorie che hanno già sotto-categorie non vengono spostate (max 1 livello).",
   "ebulk.applying": "Applico…",
   "ebulk.applyN": "Applica a {count}",
+
+  // --- form categoria ------------------------------------------------------
+  "catform.namePlaceholder": "es. Spesa alimentare",
+  "catform.kindLabel": "Tipologia",
+  "catform.inheritsKind": "Eredita tipo dal padre: {name}",
+  "catform.parentHintA":
+    "Lasciando vuoto crei una categoria principale. Usa la ",
+  "catform.parentHintB": " per cercare un padre esistente o ",
+  "catform.parentHintC": " per crearne uno nuovo al volo.",
+  "catform.alreadyParent":
+    "Questa categoria ha già delle sotto-categorie, quindi non può a sua volta diventare figlia di un'altra (massimo 1 livello di nidificazione).",
+  "catform.inheritedColor":
+    "Ereditato dal padre — clicca un altro colore per personalizzare.",
+  "catform.currentColorAria": "Colore corrente {color}",
+  "catform.customColorTitle":
+    "Colore custom (ereditato o impostato in precedenza)",
+  "catform.dupBody":
+    "Vuoi crearla comunque (avrai due categorie con lo stesso nome) o annullare?",
+  "catform.qcParentCreate": "Crea nuova categoria padre al volo",
+  "catform.qcNewParent": "Nuova categoria padre",
+  "catform.qcParentNamePlaceholder": "es. Casa",
+  "catform.dupParentExists": "Esiste già “{name}” come padre",
+  "catform.dupParentBody":
+    "Vuoi crearlo comunque (avrai due padri con lo stesso nome)?",
+  "catform.createParent": "Crea padre",
+  "common.selectName": "Seleziona {name}",
+  "categories.emptyTreeTitle": "Nessuna categoria",
+  "categories.emptyTreeDesc":
+    "Aggiungi una categoria manualmente oppure importa un file Excel/CSV.",
+  "categories.addSubcat": "Aggiungi sotto-categoria",
 };
 
 const en: Dict = {
@@ -919,6 +950,7 @@ const en: Dict = {
   "common.total": "Total",
   "common.collapse": "Collapse",
   "common.expand": "Expand",
+  "common.customColor": "Custom color",
 
   // --- categories ----------------------------------------------------------
   "categories.title": "Types and categories",
@@ -1555,6 +1587,34 @@ const en: Dict = {
     "Categories that already have sub-categories are not moved (max 1 level).",
   "ebulk.applying": "Applying…",
   "ebulk.applyN": "Apply to {count}",
+
+  // --- category form -------------------------------------------------------
+  "catform.namePlaceholder": "e.g. Groceries",
+  "catform.kindLabel": "Type",
+  "catform.inheritsKind": "Inherits type from parent: {name}",
+  "catform.parentHintA": "Leave empty to create a top-level category. Use the ",
+  "catform.parentHintB": " to search an existing parent or ",
+  "catform.parentHintC": " to create a new one on the fly.",
+  "catform.alreadyParent":
+    "This category already has sub-categories, so it can't become a child of another (max 1 level of nesting).",
+  "catform.inheritedColor":
+    "Inherited from the parent — click another color to customize.",
+  "catform.currentColorAria": "Current color {color}",
+  "catform.customColorTitle": "Custom color (inherited or set previously)",
+  "catform.dupBody":
+    "Create it anyway (you'll have two categories with the same name) or cancel?",
+  "catform.qcParentCreate": "Create a new parent category on the fly",
+  "catform.qcNewParent": "New parent category",
+  "catform.qcParentNamePlaceholder": "e.g. Home",
+  "catform.dupParentExists": "“{name}” already exists as a parent",
+  "catform.dupParentBody":
+    "Create it anyway (you'll have two parents with the same name)?",
+  "catform.createParent": "Create parent",
+  "common.selectName": "Select {name}",
+  "categories.emptyTreeTitle": "No categories",
+  "categories.emptyTreeDesc":
+    "Add a category manually or import an Excel/CSV file.",
+  "categories.addSubcat": "Add sub-category",
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { it, en };

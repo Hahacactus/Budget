@@ -340,7 +340,7 @@ export default function AccountsPage() {
                         : "border-transparent hover:scale-105"
                     }`}
                     style={{ background: c }}
-                    aria-label={`Colore ${c}`}
+                    aria-label={t("txform.colorAria", { c })}
                   />
                 ))}
                 <input
@@ -350,7 +350,7 @@ export default function AccountsPage() {
                     setForm((f) => ({ ...f, color: e.target.value }))
                   }
                   className="h-8 w-8 rounded-full border-2 border-border cursor-pointer overflow-hidden"
-                  title="Colore personalizzato"
+                  title={t("common.customColor")}
                 />
               </div>
             </div>
