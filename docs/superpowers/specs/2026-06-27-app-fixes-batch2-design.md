@@ -192,7 +192,7 @@ per persistere tra navigazioni). File: `src/app/(main)/reports/page.tsx`,
 
 ## FASE 4 — Impostazioni: valuta + traduzione IT/EN (#12) — GRANDE
 
-> **STATO**: 4a ✅ + 4b infrastruttura ✅ + traduzione IN CORSO.
+> **STATO**: 4a ✅ + 4b infrastruttura ✅ + **traduzione COMPLETATA ✅**.
 > - **4a valuta ✅** (`a1f83dc`): `lib/i18n/{config,runtime,locale-context}`,
 >   `LocaleProvider` montato in `(main)/layout` (dentro lo Store → niente reload
 >   dati; remount via `key` per la reattività), `formatMoney`/`formatDate` leggono
@@ -202,12 +202,23 @@ per persistere tra navigazioni). File: `src/app/(main)/reports/page.tsx`,
 >   con fallback EN→IT→chiave + interpolazione), `useT()`, selettore **Lingua**
 >   in Impostazioni. Tradotti: **nav** (chiavi in `nav-items` + sidebar/topbar/
 >   drawer), **chrome** (tagline, stato sync, logout), **pagina Impostazioni**.
-> - **4b traduzione schermate — IN CORSO (10 superfici fatte)**:
+> - **4b traduzione schermate — COMPLETATA ✅** (tutte le superfici in-app):
 >   - ✅ Dashboard (+ `monthName` locale-aware), Categorie, Fornitori, Budget (+ righe),
 >     Conti, Importa (3 modali), Scansiona (tutti gli stage). + fix StatCard/cashflow.
->   - ⏳ DA FARE (i 3 file più grandi + 1): **Movimenti** (lista), **Report**,
->     **form movimenti** (transaction-form), **riga movimento** (transaction-row).
->     In EN fanno **fallback IT** (graceful). Default IT 100% invariato.
+>   - ✅ **Movimenti** (lista: filtri, bulk, duplicati), **Report** (mensile/annuale/
+>     confronto/budget + drill-down mese + tutti i sotto-componenti charts/reports),
+>     **form movimenti** (transaction-form + quick-create cat/fornitore),
+>     **riga movimento** (transaction-row).
+>   - ✅ Dialog/chrome residui: bulk-edit movimenti, bulk-edit entità (cat/forn),
+>     **form fornitore**, **form categoria** (+ quick-create padre), albero categorie,
+>     selettore conto (currency-safe), **tema** (light/dark), icon-picker, dialog/toast,
+>     e tutti gli `aria-label`/`title` (incl. tooltip). Toast schema-fix normalizzati.
+>   - **Currency leak risolti**: `account-switcher` e `duplicates.describeTransaction`
+>     ora usano `formatMoney` (niente più `€` hardcoded / `toLocaleString("it-IT")`).
+>   - In EN ogni chiave mancante fa **fallback IT** (graceful). Default IT 100% invariato.
+>   - **Volutamente non tradotti**: sito pubblico/marketing (`(public)`, landing, PWA
+>     install) che resta IT by design, e la tassonomia icone (`lib/icons.ts`, label
+>     accoppiate alla ricerca).
 
 i18n **in-casa leggero** (no next-intl/routing). Sub-divisa in due step
 validati separatamente.
