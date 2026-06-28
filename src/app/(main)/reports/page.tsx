@@ -9,6 +9,7 @@ import {
   Download,
   Store as StoreIcon,
   Sparkles,
+  CalendarClock,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccountSwitcher } from "@/components/layout/account-switcher";
@@ -55,6 +56,7 @@ import {
   getVendorCompare,
   getYearMonthly,
   getYearSummary,
+  isPending,
   prettyPeriodLabel,
 } from "@/lib/analytics";
 import { monthName, formatMoney, monthKey } from "@/lib/utils";
@@ -215,6 +217,22 @@ export default function ReportsPage() {
     month,
     selectedAccountId
   );
+  // Previsto del mese: pianificati ancora in attesa (futuri) nel mese scelto.
+  const monthPending = React.useMemo(() => {
+    const txs = store.transactions.filter(
+      (tx) =>
+        isPending(tx) &&
+        monthKey(tx.date) === month &&
+        (!selectedAccountId || tx.accountId === selectedAccountId)
+    );
+    const income = txs
+      .filter((tx) => tx.kind === "income")
+      .reduce((s, tx) => s + tx.amount, 0);
+    const expense = txs
+      .filter((tx) => tx.kind === "expense")
+      .reduce((s, tx) => s + tx.amount, 0);
+    return { income, expense, count: txs.length };
+  }, [store.transactions, month, selectedAccountId]);
   const expenseBreakdown = getCategoryBreakdown(
     store.transactions,
     store.categories,
@@ -619,6 +637,20 @@ export default function ReportsPage() {
                       : "—"}
                   </span>
                 </p>
+                {monthPending.count > 0 ? (
+                  <div className="flex items-center gap-2 rounded-lg border border-dashed border-warn/50 bg-warn-soft/30 px-2.5 py-1.5 text-[11px]">
+                    <CalendarClock className="h-3.5 w-3.5 text-warn shrink-0" />
+                    <span className="font-medium text-foreground">
+                      {t("reports.plannedLabel")}
+                    </span>
+                    <span className="ml-auto font-numeric text-income">
+                      +{formatMoney(monthPending.income)}
+                    </span>
+                    <span className="font-numeric text-expense">
+                      −{formatMoney(monthPending.expense)}
+                    </span>
+                  </div>
+                ) : null}
               </CardContent>
             </Card>
 
