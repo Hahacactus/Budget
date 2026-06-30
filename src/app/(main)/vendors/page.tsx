@@ -439,7 +439,7 @@ export default function VendorsPage() {
                   )}
                   <EntityIcon
                     id={v.id}
-                    name={v.name}
+                    name={localizedVendorName(v.name)}
                     icon={v.icon}
                     color={v.color}
                     size="lg"

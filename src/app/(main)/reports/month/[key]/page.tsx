@@ -24,6 +24,7 @@ import {
   getVendorBreakdownByPeriod,
 } from "@/lib/analytics";
 import { monthName, formatMoney, formatDate, monthKey } from "@/lib/utils";
+import { localizedVendorName } from "@/lib/seed";
 import { useT } from "@/lib/i18n/locale-context";
 import type { Transaction } from "@/lib/types";
 
@@ -260,7 +261,9 @@ export default function MonthDetailPage() {
                         className="h-2 w-2 rounded-full"
                         style={{ background: v.color }}
                       />
-                      <span className="font-medium">{v.name}</span>
+                      <span className="font-medium">
+                        {localizedVendorName(v.name)}
+                      </span>
                       <Badge variant="outline" className="text-[10px]">
                         {t("reports.movCount", { n: v.count })}
                       </Badge>

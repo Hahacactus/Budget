@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useStore } from "@/lib/store";
+import { localizedVendorName } from "@/lib/seed";
 import { useT } from "@/lib/i18n/locale-context";
 import type { Category } from "@/lib/types";
 
@@ -153,7 +154,7 @@ export function BulkEditDialog({
                         className="h-2 w-2 rounded-full"
                         style={{ background: v.color ?? "currentColor" }}
                       />
-                      {v.name}
+                      {localizedVendorName(v.name)}
                     </span>
                   </SelectItem>
                 ))}

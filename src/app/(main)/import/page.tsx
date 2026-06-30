@@ -588,7 +588,7 @@ export default function ImportPage() {
                   </td>
                   <td className="px-3 py-2 font-mono text-xs">
                     {store.vendors.find((v) => !v.isSystem)?.name ??
-                      "Sconosciuto"}
+                      t("vendors.unknownName")}
                   </td>
                   <td className="px-3 py-2 font-mono text-xs">24,50</td>
                   <td className="px-3 py-2 font-mono text-xs">
