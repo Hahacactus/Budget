@@ -6,6 +6,7 @@ import { ChevronDown, ChevronRight, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { formatMoney } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
+import { localizedVendorName } from "@/lib/seed";
 import { useStore } from "@/lib/store";
 import {
   getCategoryBreakdown,
@@ -264,7 +265,9 @@ function MonthDetailVendors({
               className="h-1.5 w-1.5 rounded-full shrink-0"
               style={{ background: v.color }}
             />
-            <span className="flex-1 truncate">{v.name}</span>
+            <span className="flex-1 truncate">
+              {localizedVendorName(v.name)}
+            </span>
             <Badge variant="outline" className="text-[9px] py-0">
               {v.count}×
             </Badge>

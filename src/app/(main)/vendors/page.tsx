@@ -42,7 +42,7 @@ import {
   type BulkEntityChanges,
 } from "@/components/categories/entity-bulk-edit-dialog";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
-import { getSystemVendorId } from "@/lib/seed";
+import { getSystemVendorId, localizedVendorName } from "@/lib/seed";
 import {
   parseVendorsFile,
   downloadVendorsTemplate,
@@ -446,7 +446,9 @@ export default function VendorsPage() {
                   />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <p className="truncate text-sm font-medium">{v.name}</p>
+                      <p className="truncate text-sm font-medium">
+                        {localizedVendorName(v.name)}
+                      </p>
                       {v.isSystem ? (
                         <Badge variant="outline" className="gap-1 text-[10px]">
                           <ShieldCheck className="h-3 w-3" />
@@ -464,6 +466,10 @@ export default function VendorsPage() {
                       <p className="mt-0.5 text-[11px] text-warn flex items-center gap-1">
                         <Eraser className="h-3 w-3" />
                         {t("vendors.orphanHint")}
+                      </p>
+                    ) : v.isSystem ? (
+                      <p className="mt-0.5 text-[11px] text-muted-foreground line-clamp-1">
+                        {t("vendors.unknownNotes")}
                       </p>
                     ) : v.notes ? (
                       <p className="mt-0.5 text-[11px] text-muted-foreground line-clamp-1">

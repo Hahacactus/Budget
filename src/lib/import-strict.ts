@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { t } from "./i18n/dictionaries";
 import type { Account, Category, Vendor } from "./types";
 
 // =============================================================================
@@ -38,6 +39,37 @@ export const REQUIRED_HEADERS = [
 export const OPTIONAL_HEADERS = ["Note", "Categoria padre"] as const;
 
 export type RequiredHeader = (typeof REQUIRED_HEADERS)[number];
+
+/** Alias di intestazione accettati per ogni colonna canonica (case-insensitive).
+ *  Così un file in INGLESE (Date/Type/Account/Category/Vendor/Amount/Notes/
+ *  Parent category) viene letto senza dover rinominare le colonne in italiano.
+ *  La chiave è il nome canonico interno (resta italiano per retrocompat con
+ *  StrictRow.raw); i valori sono i nomi accettati nell'header del file. */
+const HEADER_ALIASES: Record<string, string[]> = {
+  Data: ["data", "date"],
+  Tipo: ["tipo", "tipologia", "type", "kind"],
+  Conto: ["conto", "account"],
+  Categoria: ["categoria", "category"],
+  Fornitore: ["fornitore", "vendor", "supplier", "merchant", "payee"],
+  Importo: ["importo", "amount", "value"],
+  Note: ["note", "notes", "descrizione", "description"],
+  "Categoria padre": [
+    "categoria padre",
+    "parent category",
+    "parent",
+    "padre",
+  ],
+};
+
+/** Indice della colonna che corrisponde all'header canonico `wanted`,
+ *  confrontando l'header del file con la lista di alias (IT + EN). -1 se assente. */
+function findHeaderIndex(foundLower: string[], wanted: string): number {
+  const aliases = HEADER_ALIASES[wanted] ?? [wanted.toLowerCase()];
+  for (let i = 0; i < foundLower.length; i++) {
+    if (aliases.includes(foundLower[i])) return i;
+  }
+  return -1;
+}
 
 /** Suggerimento di auto-correzione per un singolo campo della riga. Se
  *  presente, l'UI mostra un bottone "Correggi → X" che applica `to` al raw e
@@ -122,14 +154,13 @@ export async function parseStrictFile(file: File): Promise<StrictParseResult> {
   const headerRow = (aoa[0] ?? []).map((h) => String(h).trim());
   const foundHeadersLower = headerRow.map((h) => h.toLowerCase());
   const missingHeaders = REQUIRED_HEADERS.filter(
-    (h) => !foundHeadersLower.includes(h.toLowerCase())
+    (h) => findHeaderIndex(foundHeadersLower, h) < 0
   );
   const headersOk = missingHeaders.length === 0;
 
   const colIndex: Record<string, number> = {};
   for (const wanted of [...REQUIRED_HEADERS, ...OPTIONAL_HEADERS]) {
-    const idx = foundHeadersLower.indexOf(wanted.toLowerCase());
-    colIndex[wanted] = idx;
+    colIndex[wanted] = findHeaderIndex(foundHeadersLower, wanted);
   }
 
   const rows: StrictRow[] = [];
@@ -558,12 +589,26 @@ export function downloadTemplate(opts: {
   const sampleVen =
     opts.vendors.find((v) => !v.isSystem)?.name ?? "Sconosciuto";
   const today = new Date().toISOString().slice(0, 10);
+  // Header + valore "Tipo" localizzati: un utente EN scarica un template con
+  // colonne inglesi (Date/Type/…) e valore "Expense". Il parser accetta
+  // comunque entrambe le lingue (vedi HEADER_ALIASES + parsing del Tipo).
+  const headerRow = [
+    t("import.colDate"),
+    t("import.colType"),
+    t("import.colAccount"),
+    t("import.colCategory"),
+    t("import.colVendor"),
+    t("import.colAmount"),
+    t("import.colNotes"),
+    t("import.colParentCategory"),
+  ];
+  const expenseWord = t("common.typeExpense");
   const aoa: (string | number)[][] = [
-    [...REQUIRED_HEADERS, ...OPTIONAL_HEADERS],
+    headerRow,
     // Riga 1: categoria top-level — la colonna "Categoria padre" è vuota
-    [today, "Uscita", sampleAcc, sampleTop, sampleVen, 24.5, "Spesa di prova top-level", ""],
+    [today, expenseWord, sampleAcc, sampleTop, sampleVen, 24.5, t("import.sampleNote1"), ""],
     // Riga 2: sotto-categoria — la colonna "Categoria padre" disambigua
-    [today, "Uscita", sampleAcc, sampleSubName, sampleVen, 75, "Esempio sotto-cat.", sampleSubParent],
+    [today, expenseWord, sampleAcc, sampleSubName, sampleVen, 75, t("import.sampleNote2"), sampleSubParent],
   ];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws["!cols"] = [
@@ -577,8 +622,8 @@ export function downloadTemplate(opts: {
     { wch: 22 }, // Categoria padre
   ];
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Movimenti");
-  XLSX.writeFile(wb, `iVault_template_movimenti.xlsx`);
+  XLSX.utils.book_append_sheet(wb, ws, t("import.templateSheet"));
+  XLSX.writeFile(wb, `iVault_template.xlsx`);
 }
 
 // -----------------------------------------------------------------------------

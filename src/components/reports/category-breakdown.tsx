@@ -100,21 +100,21 @@ export function CategoryHierarchyList({
                 style={{ background: node.parentColor }}
               />
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-sm truncate">
-                    {node.parent.name}
-                  </span>
+                <span className="block font-medium text-sm truncate">
+                  {node.parent.name}
+                </span>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <Progress
+                    value={node.share * 100}
+                    tint={node.parentColor}
+                    className="flex-1"
+                  />
                   {hasChildren ? (
-                    <Badge variant="outline" className="text-[10px]">
+                    <Badge variant="outline" className="shrink-0 text-[10px]">
                       {t("budget.subcatsBadge", { n: node.children.length })}
                     </Badge>
                   ) : null}
                 </div>
-                <Progress
-                  value={node.share * 100}
-                  tint={node.parentColor}
-                  className="mt-1.5"
-                />
               </div>
               <div className="text-right shrink-0">
                 <p

@@ -243,7 +243,7 @@ function CategoryRow({
             onToggle();
           }}
           className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary shrink-0 -ml-1"
-          aria-label={expanded ? "Comprimi sotto-categorie" : "Espandi sotto-categorie"}
+          aria-label={expanded ? t("common.collapse") : t("common.expand")}
         >
           {expanded ? (
             <ChevronDown className="h-4 w-4" />
@@ -268,14 +268,17 @@ function CategoryRow({
           <p className="truncate text-sm font-medium">{c.name}</p>
           {childCount && childCount > 0 ? (
             <Badge variant="outline" className="shrink-0">
-              {childCount}{" "}
-              {childCount === 1 ? "sotto-cat." : "sotto-cat."}
+              {t("budget.subcatsBadge", { n: childCount })}
             </Badge>
           ) : null}
         </div>
         <p className="text-[11px] text-muted-foreground">
-          {c.kind === "income" ? "Entrata" : "Uscita"}
-          {isParent ? " · padre" : isChild ? " · sotto-categoria" : ""}
+          {c.kind === "income" ? t("common.typeIncome") : t("common.typeExpense")}
+          {isParent
+            ? ` · ${t("categories.parent")}`
+            : isChild
+              ? ` · ${t("categories.subcategory")}`
+              : ""}
         </p>
       </div>
       <div

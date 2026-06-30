@@ -16,6 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { cn, formatDate, formatMoney } from "@/lib/utils";
 import { isPending } from "@/lib/analytics";
+import { localizedVendorName } from "@/lib/seed";
 import { useT } from "@/lib/i18n/locale-context";
 import type { Account, Category, Transaction } from "@/lib/types";
 
@@ -122,7 +123,9 @@ function TransactionRowImpl({
         {/* RIGA 1: vendor (sinistra, prominente) + amount (destra) */}
         <div className="flex items-start justify-between gap-3">
           <p className="text-sm font-semibold leading-tight truncate">
-            {transaction.vendor || (
+            {transaction.vendor ? (
+              localizedVendorName(transaction.vendor)
+            ) : (
               <span className="italic text-muted-foreground">
                 {t("txrow.noVendor")}
               </span>

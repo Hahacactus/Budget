@@ -1,4 +1,5 @@
 import { v4 as uuid } from "uuid";
+import { t } from "./i18n/dictionaries";
 import type { Account, Category, Vendor } from "./types";
 
 const now = () => new Date().toISOString();
@@ -31,6 +32,15 @@ export const UNKNOWN_VENDOR_NAME = "Sconosciuto";
  *  FK violation. La stringa vuota fa fallire l'insert con un errore chiaro. */
 export function getSystemVendorId(vendors: Vendor[] | undefined): string {
   return vendors?.find((v) => v.isSystem)?.id ?? "";
+}
+
+/** Nome del fornitore di sistema localizzato. Il nome è SEEDato nel DB come
+ *  "Sconosciuto" (italiano): a display-time lo traduciamo. Funziona sia dato
+ *  un Vendor (`isSystem`) sia dato il nome denormalizzato di un movimento (la
+ *  stringa "Sconosciuto" è riservata: l'indice unique impedisce di crearne
+ *  un'altra, quindi il match per nome è sicuro). */
+export function localizedVendorName(name: string): string {
+  return name === UNKNOWN_VENDOR_NAME ? t("vendors.unknownName") : name;
 }
 
 export const SEED_ACCOUNTS: Account[] = [

@@ -48,7 +48,12 @@ export function AccountSwitcher({
           ) : (
             <Layers className="h-3.5 w-3.5 text-muted-foreground" />
           )}
-          <span className="font-medium truncate max-w-[140px]">
+          <span
+            className={cn(
+              "font-medium truncate",
+              variant === "compact" ? "max-w-[72px]" : "max-w-[140px]"
+            )}
+          >
             {selectedLabel}
           </span>
           <ChevronDown className="h-3.5 w-3.5 opacity-60 shrink-0" />

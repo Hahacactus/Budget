@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { formatMoney } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
+import { localizedVendorName } from "@/lib/seed";
 import type {
   CategoryHierarchyCompareNode,
   VendorCompareEntry,
@@ -344,7 +345,9 @@ export function VendorCompareList({
                   className="h-2 w-2 rounded-full shrink-0"
                   style={{ background: v.color }}
                 />
-                <span className="font-medium text-sm truncate">{v.name}</span>
+                <span className="font-medium text-sm truncate">
+                  {localizedVendorName(v.name)}
+                </span>
                 <Badge variant="outline" className="text-[10px]">
                   {keys
                     .map((k) => v.countByKey[k] ?? 0)

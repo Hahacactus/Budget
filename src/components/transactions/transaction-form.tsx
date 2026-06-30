@@ -30,7 +30,7 @@ import {
 } from "@/components/ui/select";
 import { cn, formatDate } from "@/lib/utils";
 import { CATEGORY_PALETTE } from "@/components/charts/colors";
-import { getSystemVendorId } from "@/lib/seed";
+import { getSystemVendorId, localizedVendorName } from "@/lib/seed";
 import { getCurrency } from "@/lib/i18n/runtime";
 import { useT } from "@/lib/i18n/locale-context";
 import {
@@ -297,7 +297,7 @@ export function TransactionForm({
     () =>
       sortedVendors.map((v) => ({
         id: v.id,
-        name: v.name,
+        name: localizedVendorName(v.name),
         color: v.color ?? undefined,
         sublabel: v.isSystem ? `(${t("vendors.system")})` : undefined,
       })),
@@ -527,7 +527,7 @@ export function TransactionForm({
                         background: selectedVendor.color ?? "currentColor",
                       }}
                     />
-                    {selectedVendor.name}
+                    {localizedVendorName(selectedVendor.name)}
                   </span>
                 ) : null}
               </SelectValue>
@@ -545,7 +545,7 @@ export function TransactionForm({
                         className="h-2 w-2 rounded-full"
                         style={{ background: v.color ?? "currentColor" }}
                       />
-                      {v.name}
+                      {localizedVendorName(v.name)}
                       {v.isSystem ? (
                         <span className="ml-1 text-[10px] text-muted-foreground">
                           ({t("vendors.system")})

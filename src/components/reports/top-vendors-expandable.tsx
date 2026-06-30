@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { formatMoney, formatDate } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
+import { localizedVendorName } from "@/lib/seed";
 import { useStore } from "@/lib/store";
 import { txInPeriod, getVendorBreakdownByPeriod } from "@/lib/analytics";
 import type { BudgetPeriod, TransactionKind } from "@/lib/types";
@@ -87,7 +88,9 @@ export function TopVendorsExpandable({
                         className="h-2 w-2 rounded-full shrink-0"
                         style={{ background: v.color }}
                       />
-                      <span className="font-medium truncate">{v.name}</span>
+                      <span className="font-medium truncate">
+                        {localizedVendorName(v.name)}
+                      </span>
                       <Badge variant="outline" className="text-[10px] shrink-0">
                         {t("reports.movCount", { n: v.count })}
                       </Badge>

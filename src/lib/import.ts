@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { t } from "./i18n/dictionaries";
 import type { TransactionKind } from "./types";
 
 export interface ImportRow {
@@ -101,25 +102,32 @@ export async function parseCategoriesFile(file: File): Promise<ImportRow[]> {
 export function downloadCategoriesTemplate(): void {
   const today = new Date().toISOString().slice(0, 10);
   void today;
+  const exp = t("common.typeExpense");
+  const inc = t("common.typeIncome");
   const aoa = [
-    ["Categoria", "Tipo", "Colore", "Padre"],
-    ["Spesa alimentare", "Uscita", "#ef4444", ""],
-    ["Supermercato", "Uscita", "", "Spesa alimentare"], // colore ereditato
-    ["Frutta e verdura", "Uscita", "#10b981", "Spesa alimentare"], // override
-    ["Stipendio", "Entrata", "#22c55e", ""],
+    [
+      t("categories.colCategory"),
+      t("categories.colType"),
+      t("categories.colColor"),
+      t("categories.colParent"),
+    ],
+    ["Spesa alimentare", exp, "#ef4444", ""],
+    ["Supermercato", exp, "", "Spesa alimentare"], // colore ereditato
+    ["Frutta e verdura", exp, "#10b981", "Spesa alimentare"], // override
+    ["Stipendio", inc, "#22c55e", ""],
   ];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws["!cols"] = [{ wch: 28 }, { wch: 12 }, { wch: 14 }, { wch: 28 }];
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Categorie");
-  XLSX.writeFile(wb, "iVault_template_categorie.xlsx");
+  XLSX.utils.book_append_sheet(wb, ws, t("nav.categories"));
+  XLSX.writeFile(wb, "iVault_template_categories.xlsx");
 }
 
 /** Genera un template Excel di import fornitori pronto da scaricare. Colonne
  *  allineate a `parseVendorsFile` (Fornitore, Colore, Note). */
 export function downloadVendorsTemplate(): void {
   const aoa = [
-    ["Fornitore", "Colore", "Note"],
+    [t("txform.vendor"), t("common.color"), t("common.notes")],
     ["Esselunga", "#ef4444", "Supermercato"],
     ["Enel", "#3b82f6", "Bolletta luce"],
     ["Datore di lavoro", "#22c55e", "Stipendio mensile"],
@@ -127,8 +135,8 @@ export function downloadVendorsTemplate(): void {
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws["!cols"] = [{ wch: 24 }, { wch: 12 }, { wch: 28 }];
   const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Fornitori");
-  XLSX.writeFile(wb, "iVault_template_fornitori.xlsx");
+  XLSX.utils.book_append_sheet(wb, ws, t("nav.vendors"));
+  XLSX.writeFile(wb, "iVault_template_vendors.xlsx");
 }
 
 /**

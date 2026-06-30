@@ -204,6 +204,9 @@ const it: Dict = {
   "vendors.description":
     "Esercizi e controparti dove fai i tuoi pagamenti o da cui ricevi entrate. Compaiono nei menu di nuovo movimento.",
   "vendors.new": "Nuovo fornitore",
+  "vendors.unknownName": "Sconosciuto",
+  "vendors.unknownNotes":
+    "Fornitore di sistema per i movimenti senza fornitore esplicito.",
   "vendors.searchPlaceholder": "Cerca fornitore...",
   "vendors.selectAll": "Seleziona tutti",
   "vendors.deselectAll": "Deseleziona tutti",
@@ -379,7 +382,12 @@ const it: Dict = {
   "import.colCategory": "Categoria",
   "import.colVendor": "Fornitore",
   "import.colAmount": "Importo",
+  "import.colNotes": "Note",
+  "import.colParentCategory": "Categoria padre",
   "import.colStatus": "Stato / Errori",
+  "import.sampleNote1": "Spesa di prova top-level",
+  "import.sampleNote2": "Esempio sotto-cat.",
+  "import.templateSheet": "Movimenti",
   "import.kindIncomeShort": "Entr.",
   "import.kindExpenseShort": "Usc.",
   "import.statusOk": "ok",
@@ -854,6 +862,8 @@ const it: Dict = {
     "Aggiungi una categoria manualmente oppure importa un file Excel/CSV.",
   "categories.addSubcat": "Aggiungi sotto-categoria",
   "categories.inheritColorTitle": "Eredita colore dal padre",
+  "categories.parent": "padre",
+  "categories.subcategory": "sotto-categoria",
   "budget.directBudgetTitle":
     "Budget diretto sul padre (extra rispetto alle sotto-categorie)",
   "budget.categoryBudgetTitle": "Budget per questa categoria",
@@ -1047,6 +1057,9 @@ const en: Dict = {
   "vendors.description":
     "Businesses and counterparties where you make payments or receive income. They appear in the new transaction menus.",
   "vendors.new": "New vendor",
+  "vendors.unknownName": "Unknown",
+  "vendors.unknownNotes":
+    "System vendor for transactions without an explicit vendor.",
   "vendors.searchPlaceholder": "Search vendor...",
   "vendors.selectAll": "Select all",
   "vendors.deselectAll": "Deselect all",
@@ -1190,14 +1203,14 @@ const en: Dict = {
   "import.formatIntro":
     "The file must have EXACTLY these columns (the header is case-insensitive). Rows with errors don't block: you can import only the valid ones or fix typos.",
   "import.bulletDate":
-    "Data: dd/mm/yyyy or yyyy-mm-dd (also a cell formatted as an Excel date).",
-  "import.bulletType": "Tipo: “Entrata” (income) or “Uscita” (expense).",
+    "Date: dd/mm/yyyy or yyyy-mm-dd (also a cell formatted as an Excel date).",
+  "import.bulletType": "Type: “Income” or “Expense”.",
   "import.bulletEntities":
-    "Conto / Categoria / Fornitore: must match an existing one. If you mistype capitalization or have a typo, I'll suggest the fix.",
+    "Account / Category / Vendor: must match an existing one. If you mistype capitalization or have a typo, I'll suggest the fix.",
   "import.bulletAmount":
-    "Importo: positive number. Income/expense nature comes from the Tipo column.",
+    "Amount: positive number. Income/expense nature comes from the Type column.",
   "import.bulletParent":
-    "Categoria padre (optional): only needed if you have a top-level category and a sub-category with the same name. You can also write “Animali > Vario” in the Categoria column.",
+    "Parent category (optional): only needed if you have a top-level category and a sub-category with the same name. You can also write “Home > Bills” in the Category column.",
   "import.bulletSafe": "Nothing is created automatically: zero risk of duplicates.",
   "import.missingHeaders": "Missing headers in the file",
   "import.missingHeadersList": "Missing: {list}",
@@ -1221,7 +1234,12 @@ const en: Dict = {
   "import.colCategory": "Category",
   "import.colVendor": "Vendor",
   "import.colAmount": "Amount",
+  "import.colNotes": "Notes",
+  "import.colParentCategory": "Parent category",
   "import.colStatus": "Status / Errors",
+  "import.sampleNote1": "Sample top-level expense",
+  "import.sampleNote2": "Sub-category example",
+  "import.templateSheet": "Transactions",
   "import.kindIncomeShort": "Inc.",
   "import.kindExpenseShort": "Exp.",
   "import.statusOk": "ok",
@@ -1683,6 +1701,8 @@ const en: Dict = {
     "Add a category manually or import an Excel/CSV file.",
   "categories.addSubcat": "Add sub-category",
   "categories.inheritColorTitle": "Inherits color from the parent",
+  "categories.parent": "parent",
+  "categories.subcategory": "sub-category",
   "budget.directBudgetTitle":
     "Direct budget on the parent (extra on top of sub-categories)",
   "budget.categoryBudgetTitle": "Budget for this category",

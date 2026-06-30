@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useStore } from "./store";
 import { deriveAccountTheme } from "./color-utils";
+import { t } from "./i18n/dictionaries";
 import type { Account } from "./types";
 
 const STORAGE_KEY = "familyvault.selectedAccountId";
@@ -74,7 +75,7 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
     return store.accounts.find((a) => a.id === selectedAccountId) ?? null;
   }, [selectedAccountId, store.accounts]);
 
-  const selectedLabel = selectedAccount?.name ?? "Complessivo";
+  const selectedLabel = selectedAccount?.name ?? t("accounts.overall");
 
   // Theming dinamico: quando il conto selezionato cambia, applichiamo le CSS
   // vars al :root. Per il "Complessivo" rimuoviamo le sovrascritture inline,

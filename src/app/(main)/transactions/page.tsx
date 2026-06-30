@@ -51,6 +51,7 @@ import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
 import { isPending } from "@/lib/analytics";
+import { localizedVendorName } from "@/lib/seed";
 import { formatDate, formatMoney, monthKey, monthName } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
 import type { Category, Transaction, TransactionKind } from "@/lib/types";
@@ -638,9 +639,10 @@ function TransactionsPageInner() {
   if (vendorFilter !== "all")
     activeChips.push({
       key: "ven",
-      label:
-        store.vendors.find((v) => v.id === vendorFilter)?.name ??
-        t("txform.vendor"),
+      label: (() => {
+        const found = store.vendors.find((v) => v.id === vendorFilter);
+        return found ? localizedVendorName(found.name) : t("txform.vendor");
+      })(),
       clear: () => setVendorFilter("all"),
     });
   if (yearFilter !== "all")
@@ -944,7 +946,7 @@ function TransactionsPageInner() {
                           className="h-2 w-2 rounded-full"
                           style={{ background: v.color ?? "currentColor" }}
                         />
-                        {v.name}
+                        {localizedVendorName(v.name)}
                         {v.isSystem ? (
                           <span className="ml-1 text-[10px] text-muted-foreground">
                             ({t("vendors.system")})

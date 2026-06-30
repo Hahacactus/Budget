@@ -50,6 +50,19 @@ import {
   type DuplicateCandidate,
 } from "@/lib/duplicates";
 
+// Mappa nome-colonna canonico (interno, italiano) → chiave di traduzione, per
+// mostrare le intestazioni nella lingua scelta (i nomi interni restano IT).
+const HEADER_KEY: Record<string, string> = {
+  Data: "import.colDate",
+  Tipo: "import.colType",
+  Conto: "import.colAccount",
+  Categoria: "import.colCategory",
+  Fornitore: "import.colVendor",
+  Importo: "import.colAmount",
+  Note: "import.colNotes",
+  "Categoria padre": "import.colParentCategory",
+};
+
 // Per ogni proposta, ricostruisco riga + campo + da → a così posso renderla
 // nella modale di conferma e poi applicarla in bulk.
 interface PendingCorrection {
@@ -166,7 +179,9 @@ export default function ImportPage() {
         toast.error(
           t("import.missingHeaders"),
           t("import.missingHeadersList", {
-            list: parsed.missingHeaders.join(", "),
+            list: parsed.missingHeaders
+              .map((h) => t(HEADER_KEY[h] ?? h))
+              .join(", "),
           })
         );
         return;
@@ -549,12 +564,13 @@ export default function ImportPage() {
                 <tr>
                   {REQUIRED_HEADERS.map((h) => (
                     <th key={h} className="px-3 py-2 text-left">
-                      {h} <span className="text-expense">*</span>
+                      {t(HEADER_KEY[h] ?? h)}{" "}
+                      <span className="text-expense">*</span>
                     </th>
                   ))}
                   {OPTIONAL_HEADERS.map((h) => (
                     <th key={h} className="px-3 py-2 text-left">
-                      {h}
+                      {t(HEADER_KEY[h] ?? h)}
                     </th>
                   ))}
                 </tr>
@@ -605,7 +621,9 @@ export default function ImportPage() {
               <p className="font-semibold">{t("import.missingHeaders")}</p>
               <p className="text-muted-foreground mt-0.5">
                 {t("import.missingHeadersHint", {
-                  list: missingHeaders.join(", "),
+                  list: missingHeaders
+                    .map((h) => t(HEADER_KEY[h] ?? h))
+                    .join(", "),
                 })}
               </p>
             </div>
