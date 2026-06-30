@@ -29,18 +29,19 @@ const EXPENSE_TOKENS = ["uscita", "uscite", "expense", "spesa", "spese", "costo"
 function normaliseKind(value: unknown): TransactionKind | null {
   if (!value) return null;
   const s = String(value).trim().toLowerCase();
-  if (INCOME_TOKENS.some((t) => s.includes(t))) return "income";
-  if (EXPENSE_TOKENS.some((t) => s.includes(t))) return "expense";
+  if (INCOME_TOKENS.some((tok) => s.includes(tok))) return "income";
+  if (EXPENSE_TOKENS.some((tok) => s.includes(tok))) return "expense";
   return null;
 }
 
 /**
  * Parse an Excel/CSV file containing categories.
- * Expected columns (case-insensitive, any order):
- *   - "categoria" | "name" | "nome"
- *   - "tipo" | "tipologia" | "kind"        → entrata/uscita/income/expense
- *   - "colore" | "color"                   → optional hex
- *   - "padre" | "parent" | "categoria padre" → optional, name della cat padre
+ * Expected columns (case-insensitive, any order). Accetta intestazioni IT ed EN
+ * così un file in inglese viene letto senza rinominare le colonne:
+ *   - "categoria" | "category" | "name" | "nome"
+ *   - "tipo" | "tipologia" | "type" | "kind"   → entrata/uscita/income/expense
+ *   - "colore" | "color"                       → optional hex
+ *   - "padre" | "parent" | "categoria padre"   → optional, name della cat padre
  *
  * Se solo una colonna è presente, è trattata come `name` con tipo `expense`.
  * La colonna padre rende la riga una sotto-categoria. Per ereditare il
@@ -63,6 +64,7 @@ export async function parseCategoriesFile(file: File): Promise<ImportRow[]> {
 
     const name = String(
       lowered["categoria"] ??
+        lowered["category"] ??
         lowered["name"] ??
         lowered["nome"] ??
         Object.values(lowered)[0] ??
@@ -73,6 +75,7 @@ export async function parseCategoriesFile(file: File): Promise<ImportRow[]> {
     const kind =
       normaliseKind(lowered["tipo"]) ??
       normaliseKind(lowered["tipologia"]) ??
+      normaliseKind(lowered["type"]) ??
       normaliseKind(lowered["kind"]) ??
       "expense";
 
@@ -141,10 +144,10 @@ export function downloadVendorsTemplate(): void {
 
 /**
  * Parse an Excel/CSV file containing vendors.
- * Expected columns (case-insensitive, any order):
- *   - "fornitore" | "name" | "nome"  → required
- *   - "colore" | "color"             → optional hex
- *   - "note" | "notes" | "descrizione" → optional text
+ * Expected columns (case-insensitive, any order). Accetta intestazioni IT ed EN:
+ *   - "fornitore" | "vendor" | "supplier" | "name" | "nome"  → required
+ *   - "colore" | "color"                                     → optional hex
+ *   - "note" | "notes" | "descrizione" | "description"       → optional text
  * If only a single column is provided, it is treated as the name.
  *
  * Niente "tipo" perché i fornitori non sono separati per entrata/uscita.
@@ -168,6 +171,8 @@ export async function parseVendorsFile(
 
     const name = String(
       lowered["fornitore"] ??
+        lowered["vendor"] ??
+        lowered["supplier"] ??
         lowered["name"] ??
         lowered["nome"] ??
         Object.values(lowered)[0] ??
@@ -189,7 +194,9 @@ export async function parseVendorsFile(
           ? (lowered["notes"] as string)
           : typeof lowered["descrizione"] === "string"
             ? (lowered["descrizione"] as string)
-            : undefined;
+            : typeof lowered["description"] === "string"
+              ? (lowered["description"] as string)
+              : undefined;
 
     rows.push({ name, color, notes });
   }

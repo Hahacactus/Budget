@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { t } from "./i18n/dictionaries";
 import type {
   Account,
   BudgetEntry,
@@ -6,7 +7,7 @@ import type {
   Transaction,
   Vendor,
 } from "./types";
-import { MONTHS_IT, monthKey } from "./utils";
+import { monthName, monthKey } from "./utils";
 
 export interface ExportData {
   accounts: Account[];
@@ -19,6 +20,13 @@ export interface ExportData {
 /** Costruisce e fa scaricare un file .xlsx con tutti i dati dell'app
  *  organizzati in più sheet. Lavora interamente in browser, nessuna chiamata
  *  esterna. La libreria xlsx era già una dipendenza del progetto.
+ *
+ *  Tutte le intestazioni di colonna, i valori (Entrata/Uscita, Sì/No), i nomi
+ *  dei fogli e le etichette ("Complessivo", periodi, mesi) sono LOCALIZZATI
+ *  nella lingua attiva (`t()` legge il runtime locale). Le intestazioni delle
+ *  colonne combaciano con gli alias accettati dai parser di import
+ *  (import-strict.ts / import.ts), quindi il file esportato è ri-importabile
+ *  in qualunque lingua senza rinominare nulla.
  *
  *  Sheet generati:
  *   - Movimenti: tutte le transactions (con join leggibile su conto/categoria/fornitore)
@@ -40,6 +48,47 @@ export function exportWorkbook(
 
   const wb = XLSX.utils.book_new();
 
+  // Etichette localizzate, calcolate una volta sola per export. Le intestazioni
+  // (COL.*) riusano le chiavi import.col* così il foglio "Movimenti" è
+  // ri-importabile in qualunque lingua.
+  const incomeWord = t("common.typeIncome");
+  const expenseWord = t("common.typeExpense");
+  const yesWord = t("common.yes");
+  const noWord = t("common.no");
+  const overallLabel = t("budget.overall");
+  const noCategoryLabel = t("txrow.noCategory");
+  const COL = {
+    date: t("import.colDate"),
+    type: t("import.colType"),
+    account: t("import.colAccount"),
+    category: t("import.colCategory"),
+    parentCategory: t("import.colParentCategory"),
+    vendor: t("import.colVendor"),
+    amount: t("import.colAmount"),
+    signedAmount: t("export.colSignedAmount"),
+    notes: t("common.notes"),
+    verified: t("export.colVerified"),
+    txId: t("export.colTxId"),
+    name: t("common.name"),
+    color: t("common.color"),
+    startingBalance: t("accounts.startingBalanceLabel"),
+    totalIncome: t("export.totalIncome"),
+    totalExpense: t("export.totalExpense"),
+    balanceToday: t("export.balanceToday"),
+    txCount: t("export.colTxCount"),
+    createdOn: t("export.createdOn"),
+    accountId: t("export.colAccountId"),
+    categoryId: t("export.colCategoryId"),
+    vendorId: t("export.colVendorId"),
+    system: t("export.colSystem"),
+    period: t("export.colPeriod"),
+    year: t("tx.year"),
+    month: t("tx.month"),
+    income: t("common.incomes"),
+    expense: t("common.expenses"),
+    balance: t("tx.balance"),
+  };
+
   // ---- Movimenti ---------------------------------------------------------
   const accById = new Map(data.accounts.map((a) => [a.id, a]));
   const catById = new Map(data.categories.map((c) => [c.id, c]));
@@ -47,52 +96,52 @@ export function exportWorkbook(
   const movimenti = data.transactions
     .slice()
     .sort((a, b) => (a.date < b.date ? 1 : -1))
-    .map((t) => {
-      const cat = t.categoryId ? catById.get(t.categoryId) : null;
+    .map((tx) => {
+      const cat = tx.categoryId ? catById.get(tx.categoryId) : null;
       const parent = cat?.parentId ? catById.get(cat.parentId) : null;
-      const ven = t.vendorId ? venById.get(t.vendorId) : null;
+      const ven = tx.vendorId ? venById.get(tx.vendorId) : null;
       return {
-        Data: t.date,
-        Tipo: t.kind === "income" ? "Entrata" : "Uscita",
-        Conto: accById.get(t.accountId)?.name ?? "—",
-        Categoria: cat?.name ?? "Senza categoria",
-        "Categoria padre": parent?.name ?? "",
-        Fornitore: ven?.name ?? t.vendor ?? "",
-        Importo: t.amount,
-        "Importo con segno": t.kind === "income" ? t.amount : -t.amount,
-        Note: t.notes ?? "",
-        Verificato: t.checked ? "Sì" : "No",
-        "ID Movimento": t.id,
+        [COL.date]: tx.date,
+        [COL.type]: tx.kind === "income" ? incomeWord : expenseWord,
+        [COL.account]: accById.get(tx.accountId)?.name ?? "—",
+        [COL.category]: cat?.name ?? noCategoryLabel,
+        [COL.parentCategory]: parent?.name ?? "",
+        [COL.vendor]: ven?.name ?? tx.vendor ?? "",
+        [COL.amount]: tx.amount,
+        [COL.signedAmount]: tx.kind === "income" ? tx.amount : -tx.amount,
+        [COL.notes]: tx.notes ?? "",
+        [COL.verified]: tx.checked ? yesWord : noWord,
+        [COL.txId]: tx.id,
       };
     });
   const sheetMov = XLSX.utils.json_to_sheet(movimenti);
   setColumnWidths(sheetMov, [12, 10, 18, 22, 18, 24, 12, 14, 30, 10, 38]);
-  XLSX.utils.book_append_sheet(wb, sheetMov, "Movimenti");
+  XLSX.utils.book_append_sheet(wb, sheetMov, t("nav.transactions"));
 
   // ---- Conti -------------------------------------------------------------
   const conti = data.accounts.map((a) => {
-    const txs = data.transactions.filter((t) => t.accountId === a.id);
+    const txs = data.transactions.filter((tx) => tx.accountId === a.id);
     const income = txs
-      .filter((t) => t.kind === "income")
-      .reduce((s, t) => s + t.amount, 0);
+      .filter((tx) => tx.kind === "income")
+      .reduce((s, tx) => s + tx.amount, 0);
     const expense = txs
-      .filter((t) => t.kind === "expense")
-      .reduce((s, t) => s + t.amount, 0);
+      .filter((tx) => tx.kind === "expense")
+      .reduce((s, tx) => s + tx.amount, 0);
     return {
-      Nome: a.name,
-      Colore: a.color,
-      "Saldo iniziale": a.initialBalance,
-      "Entrate totali": income,
-      "Uscite totali": expense,
-      "Saldo a oggi": a.initialBalance + income - expense,
-      Movimenti: txs.length,
-      "Creato il": a.createdAt.slice(0, 10),
-      "ID Conto": a.id,
+      [COL.name]: a.name,
+      [COL.color]: a.color,
+      [COL.startingBalance]: a.initialBalance,
+      [COL.totalIncome]: income,
+      [COL.totalExpense]: expense,
+      [COL.balanceToday]: a.initialBalance + income - expense,
+      [COL.txCount]: txs.length,
+      [COL.createdOn]: a.createdAt.slice(0, 10),
+      [COL.accountId]: a.id,
     };
   });
   const sheetAcc = XLSX.utils.json_to_sheet(conti);
   setColumnWidths(sheetAcc, [22, 10, 14, 14, 14, 14, 11, 12, 38]);
-  XLSX.utils.book_append_sheet(wb, sheetAcc, "Conti");
+  XLSX.utils.book_append_sheet(wb, sheetAcc, t("nav.accounts"));
 
   // ---- Categorie ---------------------------------------------------------
   const categorie = data.categories
@@ -104,23 +153,26 @@ export function exportWorkbook(
       return (a.parentId ? 1 : -1) - (b.parentId ? 1 : -1);
     })
     .map((c) => ({
-      Nome: c.name,
-      Tipo: c.kind === "income" ? "Entrata" : "Uscita",
-      "Categoria padre": c.parentId
+      [COL.name]: c.name,
+      [COL.type]: c.kind === "income" ? incomeWord : expenseWord,
+      [COL.parentCategory]: c.parentId
         ? (catById.get(c.parentId)?.name ?? "")
         : "",
-      Colore: c.color ?? "",
-      "ID Categoria": c.id,
+      [COL.color]: c.color ?? "",
+      [COL.categoryId]: c.id,
     }));
   const sheetCat = XLSX.utils.json_to_sheet(categorie);
   setColumnWidths(sheetCat, [24, 10, 22, 10, 38]);
-  XLSX.utils.book_append_sheet(wb, sheetCat, "Categorie");
+  XLSX.utils.book_append_sheet(wb, sheetCat, t("nav.categories"));
 
   // ---- Fornitori ---------------------------------------------------------
   const txCountByVendor = new Map<string, number>();
-  for (const t of data.transactions) {
-    if (!t.vendorId) continue;
-    txCountByVendor.set(t.vendorId, (txCountByVendor.get(t.vendorId) ?? 0) + 1);
+  for (const tx of data.transactions) {
+    if (!tx.vendorId) continue;
+    txCountByVendor.set(
+      tx.vendorId,
+      (txCountByVendor.get(tx.vendorId) ?? 0) + 1
+    );
   }
   const fornitori = data.vendors
     .slice()
@@ -131,17 +183,17 @@ export function exportWorkbook(
       return a.name.localeCompare(b.name);
     })
     .map((v) => ({
-      Nome: v.name,
-      Sistema: v.isSystem ? "Sì" : "No",
-      Colore: v.color ?? "",
-      Note: v.notes ?? "",
-      Movimenti: txCountByVendor.get(v.id) ?? 0,
-      "Creato il": v.createdAt.slice(0, 10),
-      "ID Fornitore": v.id,
+      [COL.name]: v.name,
+      [COL.system]: v.isSystem ? yesWord : noWord,
+      [COL.color]: v.color ?? "",
+      [COL.notes]: v.notes ?? "",
+      [COL.txCount]: txCountByVendor.get(v.id) ?? 0,
+      [COL.createdOn]: v.createdAt.slice(0, 10),
+      [COL.vendorId]: v.id,
     }));
   const sheetVen = XLSX.utils.json_to_sheet(fornitori);
   setColumnWidths(sheetVen, [22, 8, 10, 30, 10, 12, 38]);
-  XLSX.utils.book_append_sheet(wb, sheetVen, "Fornitori");
+  XLSX.utils.book_append_sheet(wb, sheetVen, t("nav.vendors"));
 
   // ---- Budget ------------------------------------------------------------
   const bud = data.budgets
@@ -150,59 +202,58 @@ export function exportWorkbook(
       a.monthKey === b.monthKey ? 0 : a.monthKey > b.monthKey ? -1 : 1
     )
     .map((b) => ({
-      Periodo: prettyPeriod(b.period, b.monthKey),
-      Tipo: prettyPeriodType(b.period),
-      Conto:
+      [COL.period]: prettyPeriod(b.period, b.monthKey),
+      [COL.type]: prettyPeriodType(b.period),
+      [COL.account]:
         b.accountId === null
-          ? "Complessivo (tutti i conti)"
+          ? overallLabel
           : (accById.get(b.accountId)?.name ?? "—"),
-      Categoria: catById.get(b.categoryId)?.name ?? "—",
-      Importo: b.amount,
+      [COL.category]: catById.get(b.categoryId)?.name ?? "—",
+      [COL.amount]: b.amount,
     }));
   const sheetBud = XLSX.utils.json_to_sheet(bud);
   setColumnWidths(sheetBud, [16, 12, 28, 24, 12]);
-  XLSX.utils.book_append_sheet(wb, sheetBud, "Budget");
+  XLSX.utils.book_append_sheet(wb, sheetBud, t("nav.budget"));
 
   // ---- Riepilogo annuale -------------------------------------------------
   const summaryRows: Array<Record<string, string | number>> = [];
   const accountsForSummary: Array<{ id: string | null; name: string }> = [
-    { id: null, name: "Complessivo (tutti i conti)" },
+    { id: null, name: overallLabel },
     ...data.accounts.map((a) => ({ id: a.id, name: a.name })),
   ];
   for (const acc of accountsForSummary) {
     for (let m = 0; m < 12; m++) {
       const key = `${year}-${String(m + 1).padStart(2, "0")}`;
       const filt = data.transactions.filter(
-        (t) => monthKey(t.date) === key && (acc.id === null || t.accountId === acc.id)
+        (tx) =>
+          monthKey(tx.date) === key &&
+          (acc.id === null || tx.accountId === acc.id)
       );
       const income = filt
-        .filter((t) => t.kind === "income")
-        .reduce((s, t) => s + t.amount, 0);
+        .filter((tx) => tx.kind === "income")
+        .reduce((s, tx) => s + tx.amount, 0);
       const expense = filt
-        .filter((t) => t.kind === "expense")
-        .reduce((s, t) => s + t.amount, 0);
+        .filter((tx) => tx.kind === "expense")
+        .reduce((s, tx) => s + tx.amount, 0);
       if (acc.id === null && income === 0 && expense === 0) continue;
       summaryRows.push({
-        Conto: acc.name,
-        Anno: year,
-        Mese: MONTHS_IT[m],
-        Entrate: income,
-        Uscite: expense,
-        Saldo: income - expense,
+        [COL.account]: acc.name,
+        [COL.year]: year,
+        [COL.month]: monthName(m),
+        [COL.income]: income,
+        [COL.expense]: expense,
+        [COL.balance]: income - expense,
       });
     }
   }
   const sheetSum = XLSX.utils.json_to_sheet(summaryRows);
   setColumnWidths(sheetSum, [28, 8, 12, 12, 12, 12]);
-  XLSX.utils.book_append_sheet(wb, sheetSum, "Riepilogo annuale");
+  XLSX.utils.book_append_sheet(wb, sheetSum, t("export.sheetYearSummary"));
 
   XLSX.writeFile(wb, filename);
 }
 
-function prettyPeriod(
-  period: BudgetEntry["period"],
-  key: string
-): string {
+function prettyPeriod(period: BudgetEntry["period"], key: string): string {
   if (period === "monthly") return prettyMonth(key);
   if (period === "quarterly") {
     const [y, q] = key.split("-Q");
@@ -212,14 +263,14 @@ function prettyPeriod(
 }
 
 function prettyPeriodType(period: BudgetEntry["period"]): string {
-  if (period === "monthly") return "Mensile";
-  if (period === "quarterly") return "Trimestrale";
-  return "Annuale";
+  if (period === "monthly") return t("budget.period_monthly");
+  if (period === "quarterly") return t("budget.period_quarterly");
+  return t("budget.period_yearly");
 }
 
 function prettyMonth(key: string): string {
   const [y, m] = key.split("-");
-  return `${MONTHS_IT[Number(m) - 1]} ${y}`;
+  return `${monthName(Number(m) - 1)} ${y}`;
 }
 
 function setColumnWidths(sheet: XLSX.WorkSheet, widths: number[]) {
@@ -228,9 +279,19 @@ function setColumnWidths(sheet: XLSX.WorkSheet, widths: number[]) {
 
 /** Export focalizzato delle SOLE categorie (xlsx single-sheet). Intestazioni
  *  allineate al formato import (Categoria/Tipo/Colore/Padre) così il file è
- *  ri-importabile; la colonna Icona è informativa (l'import la ignora). */
+ *  ri-importabile; la colonna Icona è informativa (l'import la ignora). Tutto
+ *  localizzato nella lingua attiva. */
 export function exportCategories(categories: Category[]): void {
   const byId = new Map(categories.map((c) => [c.id, c]));
+  const incomeWord = t("common.typeIncome");
+  const expenseWord = t("common.typeExpense");
+  const COL = {
+    category: t("categories.colCategory"),
+    type: t("categories.colType"),
+    color: t("categories.colColor"),
+    parent: t("categories.colParent"),
+    icon: t("common.icon"),
+  };
   const rows = categories
     .slice()
     .sort((a, b) => {
@@ -240,33 +301,40 @@ export function exportCategories(categories: Category[]): void {
       return (a.parentId ? 1 : -1) - (b.parentId ? 1 : -1);
     })
     .map((c) => ({
-      Categoria: c.name,
-      Tipo: c.kind === "income" ? "Entrata" : "Uscita",
-      Colore: c.color ?? "",
-      Padre: c.parentId ? (byId.get(c.parentId)?.name ?? "") : "",
-      Icona: c.icon ?? "",
+      [COL.category]: c.name,
+      [COL.type]: c.kind === "income" ? incomeWord : expenseWord,
+      [COL.color]: c.color ?? "",
+      [COL.parent]: c.parentId ? (byId.get(c.parentId)?.name ?? "") : "",
+      [COL.icon]: c.icon ?? "",
     }));
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.json_to_sheet(rows);
   setColumnWidths(ws, [24, 10, 10, 24, 12]);
-  XLSX.utils.book_append_sheet(wb, ws, "Categorie");
+  XLSX.utils.book_append_sheet(wb, ws, t("nav.categories"));
   XLSX.writeFile(
     wb,
-    `iVault_categorie_${new Date().toISOString().slice(0, 10)}.xlsx`
+    `iVault_categories_${new Date().toISOString().slice(0, 10)}.xlsx`
   );
 }
 
 /** Export focalizzato dei SOLI fornitori (xlsx single-sheet). Intestazioni
  *  allineate al formato import (Fornitore/Colore/Note); Icona e Movimenti
- *  informativi (l'import li ignora). */
+ *  informativi (l'import li ignora). Tutto localizzato nella lingua attiva. */
 export function exportVendors(
   vendors: Vendor[],
   transactions: Transaction[] = []
 ): void {
   const count = new Map<string, number>();
-  for (const t of transactions) {
-    if (t.vendorId) count.set(t.vendorId, (count.get(t.vendorId) ?? 0) + 1);
+  for (const tx of transactions) {
+    if (tx.vendorId) count.set(tx.vendorId, (count.get(tx.vendorId) ?? 0) + 1);
   }
+  const COL = {
+    vendor: t("import.colVendor"),
+    color: t("common.color"),
+    notes: t("common.notes"),
+    icon: t("common.icon"),
+    txCount: t("export.colTxCount"),
+  };
   const rows = vendors
     .slice()
     .sort((a, b) => {
@@ -275,18 +343,18 @@ export function exportVendors(
       return a.name.localeCompare(b.name);
     })
     .map((v) => ({
-      Fornitore: v.name,
-      Colore: v.color ?? "",
-      Note: v.notes ?? "",
-      Icona: v.icon ?? "",
-      Movimenti: count.get(v.id) ?? 0,
+      [COL.vendor]: v.name,
+      [COL.color]: v.color ?? "",
+      [COL.notes]: v.notes ?? "",
+      [COL.icon]: v.icon ?? "",
+      [COL.txCount]: count.get(v.id) ?? 0,
     }));
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.json_to_sheet(rows);
   setColumnWidths(ws, [24, 10, 28, 12, 10]);
-  XLSX.utils.book_append_sheet(wb, ws, "Fornitori");
+  XLSX.utils.book_append_sheet(wb, ws, t("nav.vendors"));
   XLSX.writeFile(
     wb,
-    `iVault_fornitori_${new Date().toISOString().slice(0, 10)}.xlsx`
+    `iVault_vendors_${new Date().toISOString().slice(0, 10)}.xlsx`
   );
 }

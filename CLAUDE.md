@@ -97,10 +97,13 @@ src/
 │   ├── account-context.tsx  Conto attivo selezionato (cross-page state)
 │   ├── analytics.ts         Calcoli budget derivati, period helpers, txInPeriod
 │   ├── color-utils.ts       Light/dark contrast helpers
-│   ├── export.ts            Excel export
+│   ├── export.ts            Excel export (header/valori/fogli localizzati IT/EN;
+│   │                        ri-importabile — vedi docs/i18n.md §5)
+│   ├── i18n/                Lingua + valuta (it/en): config, runtime, dictionaries,
+│   │                        locale-context. Guida completa: docs/i18n.md
 │   ├── import-strict.ts     Parser strict per import movimenti (con suggestions +
-│   │                        `applyManualOverride` per override libero del target)
-│   ├── import.ts            Parser per categorie/vendors
+│   │                        `applyManualOverride`; header IT/EN via HEADER_ALIASES)
+│   ├── import.ts            Parser categorie/vendors (header IT/EN)
 │   ├── ocr.ts               Tesseract wrapper
 │   ├── schema-fix.ts        SQL fix copy-to-clipboard + open Supabase
 │   ├── search.ts            Search query parsing
@@ -118,7 +121,7 @@ src/
 │   ├── theme-context.tsx    Light/dark/auto + persist
 │   ├── types.ts             AppState, Account, Category, Vendor, Transaction,
 │   │                        BudgetEntry, Repository, BudgetPeriod
-│   └── utils.ts             cn(), formatMoney, formatDate
+│   └── utils.ts             cn(), formatMoney, formatDate, monthName (localizzati)
 └── middleware.ts            Next middleware → updateSession
 ```
 
@@ -501,6 +504,7 @@ la storia per chi deploya da zero.
 | 2026-06-08 | Step D | App "scaricabile" via **PWA installabile** (scelta vs Electron per restare semplice + zero rischi). Nuova route group `(public)`: landing `/scarica` (hero Fraunces, `DownloadCta` con `beforeinstallprompt` + modale istruzioni per Safari, mockup app) + pagine legali GDPR `/privacy` `/cookie` `/termini`. Generati i PNG icona PWA mancanti (192/512/180) da `icon.svg`. Font display Fraunces. Middleware allowlist esteso alle 4 route pubbliche |
 | 2026-06-08 | Rebrand | **FamilyVault → iVault** ovunque (UI in-app, metadata, policy, nomi file export, manifest, SW); rimosso "famiglia/familiare" → copy "budget personale". Nuovo **logo cassaforte/vault** (`icon.svg` + PNG rigenerati, SW `v1.2.0`). **Front-door**: `/` non-loggato → `/scarica` (in `src/lib/supabase/middleware.ts`). **Install 1-clic** su Chrome/Edge (`beforeinstallprompt` qualunque bottone). Chiavi `familyvault.*` invariate. Deploy verificato live (`/`→307→`/scarica`, manifest `iVault`) |
 | 2026-06-09 | Polish iVault | **Logo → grafico di crescita** (barre + linea/freccia; il vault è stato scartato). `icon.svg` ora **adattivo light/dark** (`prefers-color-scheme`), PNG 192/512/180 rigenerati. **DownloadCta**: su iPhone/Android un solo bottone «Installa l'app» (desktop invariato) + istruzioni iOS/Android dedicate. **PWA `start_url` → `/login`** (l'app installata apre il login). **Dark mode del sito pubblico** (landing + legali con `dark:` variant + `ThemeToggle` nell'header; vedi §8). **`eslint.ignoreDuringBuilds: true`** in `next.config.mjs` (vedi §2/§12). SW `v1.3.0`. |
+| 2026-06-30 | i18n Excel | **Export Excel localizzato IT/EN** (`export.ts`): intestazioni, valori (Entrata/Uscita, Sì/No), nomi foglio, "Complessivo", periodi e mesi seguono la lingua attiva; le intestazioni riusano `import.col*` → il file resta **ri-importabile**. **Import accetta header in inglese** anche per categorie/fornitori (`import.ts`: token `category`/`type`/`vendor`/`supplier`/`description`) — fix: prima un file categorie EN con colonna `Type` ignorava il tipo (tutto → uscita). Nuove chiavi `export.*`/`common.yes-no` nei dizionari. **Nuova guida `docs/i18n.md`** (architettura, come tradurre, come aggiungere una lingua, buchi noti). Round-trip EN verificato con `xlsx` reale. |
 
 ---
 

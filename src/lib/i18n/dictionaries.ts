@@ -867,6 +867,27 @@ const it: Dict = {
   "budget.directBudgetTitle":
     "Budget diretto sul padre (extra rispetto alle sotto-categorie)",
   "budget.categoryBudgetTitle": "Budget per questa categoria",
+
+  // --- export / template Excel (colonne, valori, fogli) --------------------
+  // Le intestazioni delle colonne riusano le chiavi import.col* / categories.col*
+  // così l'export è ri-importabile (vedi import-strict.ts / import.ts). Qui solo
+  // le etichette specifiche dell'export.
+  "common.yes": "Sì",
+  "common.no": "No",
+  "export.sheetYearSummary": "Riepilogo annuale",
+  "export.colSignedAmount": "Importo con segno",
+  "export.colVerified": "Verificato",
+  "export.colTxId": "ID Movimento",
+  "export.colAccountId": "ID Conto",
+  "export.colCategoryId": "ID Categoria",
+  "export.colVendorId": "ID Fornitore",
+  "export.colSystem": "Sistema",
+  "export.colTxCount": "Movimenti",
+  "export.totalIncome": "Entrate totali",
+  "export.totalExpense": "Uscite totali",
+  "export.balanceToday": "Saldo a oggi",
+  "export.createdOn": "Creato il",
+  "export.colPeriod": "Periodo",
 };
 
 const en: Dict = {
@@ -1706,6 +1727,24 @@ const en: Dict = {
   "budget.directBudgetTitle":
     "Direct budget on the parent (extra on top of sub-categories)",
   "budget.categoryBudgetTitle": "Budget for this category",
+
+  // --- export / Excel template (columns, values, sheets) -------------------
+  "common.yes": "Yes",
+  "common.no": "No",
+  "export.sheetYearSummary": "Annual summary",
+  "export.colSignedAmount": "Signed amount",
+  "export.colVerified": "Verified",
+  "export.colTxId": "Transaction ID",
+  "export.colAccountId": "Account ID",
+  "export.colCategoryId": "Category ID",
+  "export.colVendorId": "Vendor ID",
+  "export.colSystem": "System",
+  "export.colTxCount": "Transactions",
+  "export.totalIncome": "Total income",
+  "export.totalExpense": "Total expenses",
+  "export.balanceToday": "Balance today",
+  "export.createdOn": "Created on",
+  "export.colPeriod": "Period",
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { it, en };
