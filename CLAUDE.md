@@ -11,18 +11,68 @@
 
 ---
 
+## ⚡ Stato attuale & prossimi passi (aggiornato 2026-07-02)
+
+> **Serve per riprendere dopo un `/clear`.** Cosa è fatto, cosa manca, dove guardare.
+> Dettagli nel log §11; i buchi noti in §12; sicurezza in §17.
+
+### ✅ Fatto e in produzione (`budget-sooty-theta.vercel.app`)
+- **App tradotta IT/EN** (in-app completo) + **Excel export/import bilingue**
+  ri-importabile. Guida: `docs/i18n.md`.
+- **Sito pubblico bilingue IT/EN** (`(public)`: landing `/scarica` + legali +
+  `/delete-account`): lingua scelta **lato server** da `getPublicLocale()` (cookie
+  `fv-locale` + `Accept-Language` → auto-detect) + toggle IT/EN nell'header. Le
+  pagine pubbliche sono ora `ƒ` (dynamic). Legali con clausola "prevale l'italiano".
+- **Auto-detect lingua** anche nell'app (LocaleProvider); app↔sito in sync via `fv-locale`.
+- **Movimenti pianificati/ricorrenti** (Fase 5 #13): `planned`/`seriesId`,
+  realizzazione data-driven (`isPending`/`isRealized` in `src/lib/analytics`).
+- **Eliminazione account in-app** (Impostazioni → "Zona pericolosa", type-to-confirm)
+  + `POST /api/account/delete` + pagina pubblica `/delete-account`. **Attiva**: la
+  `SUPABASE_SERVICE_ROLE_KEY` è già in `.env.local` e su Vercel (Production+Development).
+  Requisito App Store/Play. Vedi §17.
+- **Store readiness**: manifest con `id` + icone `maskable`. Checklist completa in
+  `docs/app-store-checklist.md` (resta, NON-codice: `assetlinks.json`, packaging
+  Bubblewrap/PWABuilder, Data Safety form, wrapper Apple con feature native).
+- **Fix menu "Nuovo movimento"**: il dialog non si chiude più selezionando/creando
+  fornitore o categoria dai popover (guardia `data-radix-popper-content-wrapper` in
+  `DialogContent`); UX mobile di SearchPicker/quick-create sistemata.
+
+### ▶️ Prossimi passi (ordine deciso con l'utente)
+1. **Pagina Investimenti** (NUOVA feature) — la prossima. Prima **brainstorming
+   scope** (holding manuali + valore nel tempo; niente bank sync). Gap noto vs
+   Monarch/Copilot (vedi battlecard).
+2. **Grande giro di bug-fixing.**
+3. **Review codice + sicurezza** — l'utente fornirà LUI i prompt: **non avviarla di
+   tua iniziativa**, aspetta il suo via.
+
+### 📌 In sospeso / da confermare
+- **Email di contatto legale**: le pagine legali usano `lollofilipetta@gmail.com`,
+  ma l'account utente è `afilippetta@gmail.com`. Da confermare quale è corretta.
+- La `SUPABASE_SERVICE_ROLE_KEY` è stata incollata in chat una volta → l'utente può
+  **ruotarla** in Supabase (rotea anche l'anon key → aggiornare entrambe le env).
+- `SUPABASE_SERVICE_ROLE_KEY` NON è su Vercel **Preview** (la CLI dava errore): le
+  deploy di preview/PR non possono eliminare account finché non si aggiunge da dashboard.
+
+### 📚 Documenti chiave
+- `docs/i18n.md` — traduzione: architettura, aggiungere una lingua, buchi noti.
+- `docs/app-store-checklist.md` — requisiti + gap App Store / Google Play.
+- `iVault-battlecard-2026-06-30.html` (root, untracked) — analisi competitiva.
+
+---
+
 ## 1. Cos'è questo progetto
 
-App web Next.js per la **gestione del budget familiare**. Tracking di
-movimenti (entrate/uscite), categorie con sotto-categorie, fornitori,
-budget pianificati per periodo (mensile/trimestrale/annuale), report,
-multi-conto, OCR scontrini, import/export Excel, multi-utente con
-isolamento dati per utente.
+App web Next.js per la **gestione del budget personale** (per tutti, non solo
+famiglie). Tracking di movimenti (entrate/uscite), categorie con sotto-categorie,
+fornitori, budget pianificati per periodo (mensile/trimestrale/annuale),
+**movimenti pianificati/ricorrenti**, report, multi-conto, OCR scontrini,
+import/export Excel bilingue, multi-utente con isolamento dati per utente,
+**interfaccia e sito IT/EN**, eliminazione account in-app.
 
 - **Repo Git**: `https://github.com/Hahacactus/Budget.git`
 - **Path locale**: `/Users/lollo/Desktop/Budget_Famiglia`
 - **Hosting**: Vercel (auto-deploy on push to `main`)
-- **DB / Auth**: Supabase (Postgres + Auth invite-only via magic link)
+- **DB / Auth**: Supabase (Postgres + Auth **password**, public signup — vedi §7)
 - **Local dev DB**: localStorage (vedi `src/lib/storage/local.ts`) — fallback
   automatico quando le env Supabase mancano.
 
@@ -80,35 +130,49 @@ src/
 │   │   │                modale "Rivedi e correggi" con select editabile + delete per riga
 │   │   ├── reports/         Report annuali, mese-per-mese, drill-down
 │   │   ├── scan/            OCR scontrini
+│   │   ├── settings/        Account, tema, lingua, valuta, export, ricarica,
+│   │   │                    **Zona pericolosa → elimina account**
 │   │   ├── transactions/    Lista movimenti (filtri, multi-select, search)
 │   │   └── vendors/         CRUD fornitori
+│   ├── (public)/            Sito pubblico bilingue (NO auth, NO Store): landing
+│   │                        /scarica + legali /privacy /cookie /termini +
+│   │                        /delete-account. Lingua: getPublicLocale (cookie)
+│   ├── api/
+│   │   ├── auth/{signin,signup}/  Auth POST server-side (form nativo → 303)
+│   │   └── account/delete/  Elimina account (service_role, vedi §17)
 │   ├── auth/signout/        Route handler logout
-│   ├── login/               Pagina login (magic link)
-│   ├── globals.css          Tailwind + CSS vars (light/dark)
+│   ├── login/               Pagina login (email + password)
+│   ├── globals.css          Tailwind + CSS vars (light/dark) + .legal-prose
 │   └── layout.tsx           Root layout (StoreProvider, ThemeProvider)
 ├── components/
 │   ├── charts/              Recharts wrappers (donut, bars, cashflow, ecc.)
 │   ├── dashboard/           Stat cards
+│   ├── landing/             Sito pubblico: DownloadCta, AppPreview, LegalShell,
+│   │                        LanguageToggle, os-logos
 │   ├── layout/              Sidebar, topbar, account-switcher, page-header
 │   ├── pwa/                 Service worker hooks
 │   ├── transactions/        TransactionForm, TransactionRow
 │   └── ui/                  Primitive shadcn-style (Button, Card, Dialog…)
 ├── lib/
 │   ├── account-context.tsx  Conto attivo selezionato (cross-page state)
-│   ├── analytics.ts         Calcoli budget derivati, period helpers, txInPeriod
+│   ├── analytics/           Calcoli derivati decomposti (budget, categories,
+│   │                        vendors, compare, summaries, periods) + pending.ts
+│   │                        (isPending/isRealized per i movimenti pianificati)
 │   ├── color-utils.ts       Light/dark contrast helpers
 │   ├── export.ts            Excel export (header/valori/fogli localizzati IT/EN;
 │   │                        ri-importabile — vedi docs/i18n.md §5)
 │   ├── i18n/                Lingua + valuta (it/en): config, runtime, dictionaries,
-│   │                        locale-context. Guida completa: docs/i18n.md
+│   │                        locale-context, server-locale (public). Guida: docs/i18n.md
 │   ├── import-strict.ts     Parser strict per import movimenti (con suggestions +
 │   │                        `applyManualOverride`; header IT/EN via HEADER_ALIASES)
 │   ├── import.ts            Parser categorie/vendors (header IT/EN)
 │   ├── ocr.ts               Tesseract wrapper
+│   ├── recurrence.ts        Date occorrenze per movimenti ricorrenti
+│   ├── safe-redirect.ts     safeNext(): valida ?next= (anti open-redirect, §17)
 │   ├── schema-fix.ts        SQL fix copy-to-clipboard + open Supabase
 │   ├── search.ts            Search query parsing
 │   ├── seed.ts              SEED_*, PRIMARY_ACCOUNT_ID, UNKNOWN_VENDOR_ID,
-│   │                        getSystemVendorId helper
+│   │                        getSystemVendorId, localizedVendorName
 │   ├── storage/
 │   │   ├── index.ts         getRepository: Supabase se configurato, sennò Local
 │   │   ├── local.ts         LocalRepository (localStorage)
@@ -117,6 +181,8 @@ src/
 │   ├── supabase/
 │   │   ├── client.ts        Browser Supabase client (singleton)
 │   │   ├── server.ts        Server Components/Actions client
+│   │   ├── route.ts         Route Handler client (scrive i cookie di sessione)
+│   │   ├── admin.ts         Client service_role SOLO server (elimina account)
 │   │   └── middleware.ts    updateSession (token refresh + auth gate)
 │   ├── theme-context.tsx    Light/dark/auto + persist
 │   ├── types.ts             AppState, Account, Category, Vendor, Transaction,
@@ -359,9 +425,12 @@ Supabase Dashboard → Authentication → Providers → Email → `Enable signup
 **Allowlist middleware**: pubbliche SOLO (match esatto, no prefix): `/login`,
 `/login/check-email`, `/auth/signout`, `/api/auth/signin`, `/api/auth/signup`.
 Gli ultimi due sono gli endpoint POST del form di auth → devono restare
-raggiungibili senza sessione. Sono inoltre pubbliche le pagine statiche di
-marketing/legali — `/scarica` (landing + installazione PWA), `/privacy`,
-`/cookie`, `/termini` — che NON montano lo Store né fanno chiamate al DB.
+raggiungibili senza sessione. Sono inoltre pubbliche le pagine del gruppo
+`(public)` — `/scarica` (landing + installazione PWA), `/privacy`, `/cookie`,
+`/termini`, `/delete-account` — che NON montano lo Store. Sono **bilingui IT/EN**
+e server-rendered (`ƒ` dynamic): la lingua è letta lato server da
+`getPublicLocale()` (cookie `fv-locale` + `Accept-Language`; vedi `docs/i18n.md`).
+`POST /api/account/delete` NON è nell'allowlist (richiede sessione — vedi §17).
 
 **Open-redirect protection**: il parametro `?next=` è validato da `safeNext()`
 (`src/lib/safe-redirect.ts`, helper condiviso client+server). Accetta solo path
@@ -505,6 +574,10 @@ la storia per chi deploya da zero.
 | 2026-06-08 | Rebrand | **FamilyVault → iVault** ovunque (UI in-app, metadata, policy, nomi file export, manifest, SW); rimosso "famiglia/familiare" → copy "budget personale". Nuovo **logo cassaforte/vault** (`icon.svg` + PNG rigenerati, SW `v1.2.0`). **Front-door**: `/` non-loggato → `/scarica` (in `src/lib/supabase/middleware.ts`). **Install 1-clic** su Chrome/Edge (`beforeinstallprompt` qualunque bottone). Chiavi `familyvault.*` invariate. Deploy verificato live (`/`→307→`/scarica`, manifest `iVault`) |
 | 2026-06-09 | Polish iVault | **Logo → grafico di crescita** (barre + linea/freccia; il vault è stato scartato). `icon.svg` ora **adattivo light/dark** (`prefers-color-scheme`), PNG 192/512/180 rigenerati. **DownloadCta**: su iPhone/Android un solo bottone «Installa l'app» (desktop invariato) + istruzioni iOS/Android dedicate. **PWA `start_url` → `/login`** (l'app installata apre il login). **Dark mode del sito pubblico** (landing + legali con `dark:` variant + `ThemeToggle` nell'header; vedi §8). **`eslint.ignoreDuringBuilds: true`** in `next.config.mjs` (vedi §2/§12). SW `v1.3.0`. |
 | 2026-06-30 | i18n Excel | **Export Excel localizzato IT/EN** (`export.ts`): intestazioni, valori (Entrata/Uscita, Sì/No), nomi foglio, "Complessivo", periodi e mesi seguono la lingua attiva; le intestazioni riusano `import.col*` → il file resta **ri-importabile**. **Import accetta header in inglese** anche per categorie/fornitori (`import.ts`: token `category`/`type`/`vendor`/`supplier`/`description`) — fix: prima un file categorie EN con colonna `Type` ignorava il tipo (tutto → uscita). Nuove chiavi `export.*`/`common.yes-no` nei dizionari. **Nuova guida `docs/i18n.md`** (architettura, come tradurre, come aggiungere una lingua, buchi noti). Round-trip EN verificato con `xlsx` reale. |
+| 2026-07-02 | Fix menu movimento | **Dialog "Nuovo movimento" non si chiude più** selezionando/creando fornitore o categoria dai popover (SearchPicker/quick-create): guardia `onInteractOutside` su `[data-radix-popper-content-wrapper]` in `DialogContent`. UX mobile: `overflow-x-hidden` (no swipe orizzontale), SearchPicker adattivo all'altezza disponibile + niente auto-focus su touch (la tastiera copriva il popover). |
+| 2026-07-02 | Sito pubblico bilingue | **`(public)` ora IT/EN** via `getPublicLocale()` (cookie `fv-locale` + `Accept-Language`) + `LanguageToggle`; LocaleProvider auto-detect lingua browser (app↔sito in sync). Legali tradotte + clausola "prevale l'italiano". Rotte pubbliche ora `ƒ` dynamic. Nuovi: `src/lib/i18n/server-locale.ts`, `components/landing/language-toggle.tsx`. |
+| 2026-07-02 | Eliminazione account | **`POST /api/account/delete`** (origin-check, uid dalla PROPRIA sessione, `src/lib/supabase/admin.ts` service_role → `auth.admin.deleteUser`, cascade + signOut) + Impostazioni "Zona pericolosa" (type-to-confirm) + pagina pubblica `/delete-account`. Requisito App Store/Play. Richiede `SUPABASE_SERVICE_ROLE_KEY` (impostata in `.env.local` + Vercel prod/dev). |
+| 2026-07-02 | Store readiness + battlecard | Manifest `id` + icone `maskable` 192/512. Nuova `docs/app-store-checklist.md` (requisiti/gap store). Battlecard competitiva (`iVault-battlecard-2026-06-30.html`). |
 
 ---
 
@@ -530,13 +603,14 @@ la storia per chi deploya da zero.
 - **Deploy/verifica**: progetto Vercel `budget` (team `hahacactus-projects`).
   Si controlla con `vercel ls budget` / `vercel inspect <url> --logs` (la CLI
   NON funziona in background: solo foreground). URL prod: `budget-sooty-theta.vercel.app`.
-- **Eliminazione account utente: MANCA** (esiste solo `deleteAccount` = elimina un
-  _conto_, non l'utente). È un **blocco per la pubblicazione su App Store e Google
-  Play**: entrambi impongono la cancellazione account+dati in-app per app con
-  signup. Serve una Edge Function/route con `service_role` → `auth.admin.deleteUser`
-  (i dati cascano via `ON DELETE CASCADE`). Vedi `docs/app-store-checklist.md`.
-- **Manifest** (`public/manifest.webmanifest`): manca icona `maskable` e campo
-  `id` (richiesti/consigliati per gli store). Vedi `docs/app-store-checklist.md`.
+- **Toast hardcoded in italiano** in `settings/page.tsx` (`handleExport`/
+  `handleRefresh`: "Export completato", "Dati ricaricati", ecc.): piccola lacuna
+  i18n — usano stringhe letterali invece di `t()`. Da sistemare quando si tocca il file.
+- **Vercel Preview** non ha `SUPABASE_SERVICE_ROLE_KEY` (la CLI dava errore
+  sull'ambiente preview): le deploy di preview/PR non possono eliminare account
+  finché non la si aggiunge dal dashboard. Production e Development ce l'hanno.
+- `deleteAccount` nello store = elimina un **conto** (budget), NON l'utente: da non
+  confondere con l'eliminazione account utente (`POST /api/account/delete`, §17).
 
 ---
 
@@ -599,20 +673,19 @@ idempotenti e safe insieme. La v4.1 è inclusa nel v4 aggiornato. La v4.2
 
 ---
 
-## 16. Tooling Ruflo / MCP — note operative
+## 16. Tooling / MCP — note operative
 
-Quando lavori con Claude Code su questo progetto via Ruflo, sono spesso
-disponibili questi MCP:
+Su questo progetto sono spesso disponibili questi MCP (l'integrazione **Ruflo è
+stata rimossa** a giugno 2026):
 
 - **Supabase MCP** (`mcp__…__execute_sql`, `apply_migration`,
   `list_projects`, `list_tables`, `get_advisors`): per ispezionare e
-  modificare il DB live. Utile per: vedere policy attive, contare righe
-  per utente, applicare hotfix RLS senza rideploy. **Attenzione a non
-  pompare dati di test in produzione**: chiedi sempre prima di
-  inserire/cancellare migliaia di righe.
-- **Vercel MCP**: per controllare lo stato dei deploy e i runtime log.
-- **Ruflo orchestration**: per parallelizzare task indipendenti
-  (es. analisi migrazione + scrittura test in parallelo).
+  modificare il DB live (project ref `beuixaqvebnnpeeplymx`, nome "Budget",
+  eu-central-1). Utile per: vedere policy attive, contare righe per utente,
+  applicare hotfix RLS senza rideploy. **Attenzione a non pompare dati di test
+  in produzione**: chiedi sempre prima di inserire/cancellare migliaia di righe.
+- **Vercel MCP** / **CLI**: per controllare deploy e runtime log (progetto
+  `budget`, team `hahacactus-projects`). La CLI funziona SOLO foreground.
 
 Convenzione: ogni hotfix DDL applicato via `apply_migration` deve essere
 **replicato** anche nel file SQL versionato (`supabase_multi_tenant.sql`
@@ -728,12 +801,18 @@ Findings principali e fix applicati:
 - ⚠️ Email spam (signup massivi con email altrui): mitigato da email
   confirmation ON (utente deve cliccare il link).
 - ⚠️ Compromissione lato Supabase (chiavi service_role leaked, ecc.):
-  non in nostro controllo, ma noi NON usiamo mai service_role lato client.
+  non in nostro controllo. La `service_role` è usata **SOLO server-side**
+  (`src/lib/supabase/admin.ts` → route eliminazione account), MAI nel bundle
+  client. Nota: la chiave è stata incollata in chat una volta → valutarne la rotazione.
 
 ### File chiave per la sicurezza
 - `src/middleware.ts` + `src/lib/supabase/middleware.ts` — auth gate
 - `src/app/api/auth/{signin,signup}/route.ts` — auth POST server-side (form
   nativo → 303). Origin-check anti-CSRF + `safeNext` anti open-redirect
+- `src/app/api/account/delete/route.ts` — elimina SOLO il proprio account (uid
+  dalla sessione, mai da param) + origin-check anti-CSRF
+- `src/lib/supabase/admin.ts` — client `service_role` SOLO server (mai
+  `NEXT_PUBLIC_`); usato unicamente dalla route di eliminazione account
 - `src/lib/supabase/route.ts` — Supabase client che scrive i cookie di
   sessione sul redirect 303
 - `src/lib/safe-redirect.ts` — `safeNext()`, validazione redirect interni
