@@ -229,6 +229,12 @@ function PrivacyEn() {
         For any request relating to the processing of personal data:{" "}
         <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.
       </p>
+
+      <h2>13. Language</h2>
+      <p>
+        This policy is published in Italian and English; in case of any
+        discrepancy between the two versions, the Italian version prevails.
+      </p>
     </LegalShell>
   );
 }
@@ -453,6 +459,12 @@ function PrivacyIt() {
       <p>
         Per qualsiasi richiesta relativa al trattamento dei dati personali:{" "}
         <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.
+      </p>
+
+      <h2>13. Lingua</h2>
+      <p>
+        La presente informativa è pubblicata in italiano e in inglese; in caso
+        di discrepanza tra le due versioni, prevale la versione italiana.
       </p>
     </LegalShell>
   );

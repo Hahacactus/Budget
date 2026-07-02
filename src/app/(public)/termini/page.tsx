@@ -161,6 +161,10 @@ function TermsEn() {
         elected domicile, pursuant to Articles 33 et seq. of the Italian
         Consumer Code (Legislative Decree 206/2005).
       </p>
+      <p>
+        These Terms are published in Italian and English; in case of any
+        discrepancy between the two versions, the Italian version prevails.
+      </p>
 
       <h2>12. Contact</h2>
       <p>
@@ -327,6 +331,10 @@ function TermsIt() {
         normativa vigente a tutela dei consumatori — in particolare il foro del
         luogo di residenza o domicilio elettivo del consumatore, ai sensi degli
         artt. 33 e ss. del Codice del Consumo (d.lgs. 206/2005).
+      </p>
+      <p>
+        I presenti Termini sono pubblicati in italiano e in inglese; in caso di
+        discrepanza tra le due versioni, prevale la versione italiana.
       </p>
 
       <h2>12. Contatti</h2>

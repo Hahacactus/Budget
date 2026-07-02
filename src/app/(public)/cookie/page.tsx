@@ -179,6 +179,12 @@ function CookieEn() {
         <a href="/privacy">Privacy Policy</a>. For any request:{" "}
         <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.
       </p>
+
+      <h2>8. Language</h2>
+      <p>
+        This Cookie Policy is published in Italian and English; in case of any
+        discrepancy between the two versions, the Italian version prevails.
+      </p>
     </LegalShell>
   );
 }
@@ -362,6 +368,12 @@ function CookieIt() {
         dati personali si rimanda alla{" "}
         <a href="/privacy">Privacy Policy</a>. Per qualsiasi richiesta:{" "}
         <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.
+      </p>
+
+      <h2>8. Lingua</h2>
+      <p>
+        La presente Cookie Policy è pubblicata in italiano e in inglese; in caso
+        di discrepanza tra le due versioni, prevale la versione italiana.
       </p>
     </LegalShell>
   );
