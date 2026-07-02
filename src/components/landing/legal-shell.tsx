@@ -1,11 +1,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { getPublicLocale } from "@/lib/i18n/server-locale";
 
 // Wrapper condiviso per le pagine legali (/privacy, /cookie, /termini).
 // Fornisce titolo (Fraunces), data di aggiornamento e un contenitore
 // `.legal-prose` (stili in globals.css) per il corpo del documento. Le pagine
-// legali devono solo passare contenuto HTML semantico (h2, p, ul, a…).
+// legali passano il contenuto (già nella lingua giusta); qui si localizzano
+// solo le due etichette di chrome ("Torna alla home" / "Ultimo aggiornamento").
 export function LegalShell({
   title,
   updated,
@@ -17,6 +19,7 @@ export function LegalShell({
   intro?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const en = getPublicLocale() === "en";
   return (
     <div className="relative overflow-hidden">
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
@@ -29,14 +32,14 @@ export function LegalShell({
           href="/scarica"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[#64708d] dark:text-[#94a0b5] transition-colors hover:text-[#161b2e] dark:hover:text-[#f1f4fb]"
         >
-          <ArrowLeft className="h-4 w-4" /> Torna alla home
+          <ArrowLeft className="h-4 w-4" /> {en ? "Back to home" : "Torna alla home"}
         </Link>
 
         <h1 className="mt-6 font-display text-[clamp(2rem,4.5vw,3rem)] font-semibold tracking-tight text-[#161b2e] dark:text-[#f1f4fb]">
           {title}
         </h1>
         <p className="mt-3 text-sm text-[#8a93a8] dark:text-[#828da2]">
-          Ultimo aggiornamento: {updated}
+          {en ? "Last updated:" : "Ultimo aggiornamento:"} {updated}
         </p>
 
         {intro ? (

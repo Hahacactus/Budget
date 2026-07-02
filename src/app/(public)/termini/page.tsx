@@ -1,13 +1,177 @@
 import type { Metadata } from "next";
 import { LegalShell } from "@/components/landing/legal-shell";
+import { getPublicLocale } from "@/lib/i18n/server-locale";
 
-export const metadata: Metadata = {
-  title: "Termini e Condizioni — iVault",
-  description:
-    "Termini e condizioni d'uso del servizio iVault, web app gratuita per la gestione del budget personale.",
-};
+const EMAIL = "lollofilipetta@gmail.com";
+
+export function generateMetadata(): Metadata {
+  const en = getPublicLocale() === "en";
+  return {
+    title: en ? "Terms & Conditions — iVault" : "Termini e Condizioni — iVault",
+    description: en
+      ? "Terms and conditions of use for iVault, a free web app for personal budget management."
+      : "Termini e condizioni d'uso del servizio iVault, web app gratuita per la gestione del budget personale.",
+  };
+}
 
 export default function TerminiPage() {
+  return getPublicLocale() === "en" ? <TermsEn /> : <TermsIt />;
+}
+
+function TermsEn() {
+  return (
+    <LegalShell
+      title="Terms & Conditions"
+      updated="June 8, 2026"
+      intro="These Terms and Conditions govern access to and use of iVault. Please read them carefully before using the Service."
+    >
+      <h2>1. Scope and acceptance</h2>
+      <p>
+        These Terms and Conditions (the “Terms”) govern the use of iVault (the
+        “Service”), a web app for personal budget management. By using the
+        Service, you declare that you have read, understood and fully accepted
+        these Terms. If you do not accept the Terms, you must not use the
+        Service.
+      </p>
+
+      <h2>2. Nature of the Service</h2>
+      <p>
+        iVault is a personal, non-profit project offered free of charge by a
+        private individual (the “Owner”). The Service is provided “as is” and
+        “as available”. To the extent permitted by applicable law, the Owner
+        does not guarantee the continuity of the Service, the absence of errors,
+        or its fitness for your specific purposes.
+      </p>
+
+      <h2>3. Account and credentials</h2>
+      <p>
+        Registering for the Service requires creating an account with an email
+        address and password. You:
+      </p>
+      <ul>
+        <li>
+          are responsible for keeping your login credentials confidential and
+          for all activity carried out through your account;
+        </li>
+        <li>
+          agree to provide truthful, accurate and up-to-date information when
+          registering;
+        </li>
+        <li>
+          agree to promptly notify the Owner of any unauthorized access to your
+          account, by writing to <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.
+        </li>
+      </ul>
+
+      <h2>4. Permitted use</h2>
+      <p>
+        You agree to use the Service lawfully and for personal purposes. In
+        particular, it is prohibited to:
+      </p>
+      <ul>
+        <li>
+          abuse the Service or use it in breach of applicable laws or
+          regulations;
+        </li>
+        <li>
+          attempt unauthorized access to the systems, servers or data of other
+          users;
+        </li>
+        <li>
+          overload, compromise or interfere with the proper functioning of the
+          Service's technical infrastructure;
+        </li>
+        <li>infringe intellectual property rights or other third-party rights;</li>
+        <li>
+          use the Service for unlawful, fraudulent or harmful purposes.
+        </li>
+      </ul>
+
+      <h2>5. User data and content</h2>
+      <p>
+        The data and content you enter in the Service (transactions, categories,
+        budgets, etc.) remain your exclusive property. The Owner claims no
+        ownership of them and processes them solely to provide the Service, as
+        described in the <a href="/privacy">Privacy Policy</a>.
+      </p>
+      <p>
+        You are encouraged to export and back up your data periodically using
+        the Excel export feature available in the app.{" "}
+        <strong>The Service is not a guaranteed storage system</strong>: the
+        Owner is not liable for data loss resulting from technical malfunctions,
+        discontinuation of the Service, or other events beyond its control.
+      </p>
+
+      <h2>6. No financial advice</h2>
+      <p>
+        The content, calculations, reports and visualizations provided by the
+        Service are for informational and organizational purposes only. Nothing
+        in iVault constitutes financial, tax, accounting or investment advice,
+        nor should it be interpreted as such. For significant financial
+        decisions, you are encouraged to consult qualified professionals.
+      </p>
+
+      <h2>7. Intellectual property</h2>
+      <p>
+        The software, the name “iVault”, the logo and the graphic elements of
+        the application are the property of the Owner. Use of the Service
+        transfers no intellectual property rights to you: you are granted a
+        personal, non-exclusive, non-transferable, non-sublicensable and
+        revocable licence, limited to accessing and using the Service for the
+        purposes set out in these Terms.
+      </p>
+
+      <h2>8. Limitation of liability</h2>
+      <p>
+        To the maximum extent permitted by applicable law, the Owner is not
+        liable for loss of data, loss of profit, business interruption, or
+        indirect, incidental or consequential damages arising from the use of,
+        or inability to use, the Service.
+      </p>
+      <p>
+        In any case, the mandatory rights granted to consumers under Italian and
+        European law remain unaffected: nothing in these Terms excludes or
+        limits any liability that cannot lawfully be excluded or limited.
+      </p>
+
+      <h2>9. Changes, suspension and termination</h2>
+      <p>
+        The Owner reserves the right to modify, suspend or discontinue the
+        Service, in whole or in part, at any time, endeavouring to give
+        reasonable notice to users where reasonably possible. You may stop using
+        the Service and delete your account at any time from the app settings.
+      </p>
+
+      <h2>10. Changes to the Terms</h2>
+      <p>
+        The Owner may update these Terms. Changes will be published on this page
+        with the new update date shown at the top of the document. Continued use
+        of the Service after the changes are published constitutes acceptance of
+        the new Terms. In the case of material changes, the Owner will endeavour
+        to inform users with a notice in the app.
+      </p>
+
+      <h2>11. Governing law and jurisdiction</h2>
+      <p>
+        These Terms are governed by Italian law. For any dispute relating to the
+        interpretation, validity or performance of the Terms, the court of the
+        Owner's place of residence or domicile shall have jurisdiction, without
+        prejudice to the mandatory venues provided by consumer-protection law in
+        force — in particular the court of the consumer's place of residence or
+        elected domicile, pursuant to Articles 33 et seq. of the Italian
+        Consumer Code (Legislative Decree 206/2005).
+      </p>
+
+      <h2>12. Contact</h2>
+      <p>
+        For any communication relating to these Terms and Conditions:{" "}
+        <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.
+      </p>
+    </LegalShell>
+  );
+}
+
+function TermsIt() {
   return (
     <LegalShell
       title="Termini e Condizioni"
@@ -51,7 +215,7 @@ export default function TerminiPage() {
         <li>
           si impegna a notificare tempestivamente al Titolare qualsiasi accesso
           non autorizzato al proprio account, scrivendo a{" "}
-          <a href="mailto:lollofilipetta@gmail.com">lollofilipetta@gmail.com</a>.
+          <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.
         </li>
       </ul>
 
@@ -168,7 +332,7 @@ export default function TerminiPage() {
       <h2>12. Contatti</h2>
       <p>
         Per qualsiasi comunicazione relativa ai presenti Termini e Condizioni:{" "}
-        <a href="mailto:lollofilipetta@gmail.com">lollofilipetta@gmail.com</a>.
+        <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.
       </p>
     </LegalShell>
   );

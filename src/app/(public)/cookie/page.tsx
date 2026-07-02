@@ -1,13 +1,189 @@
 import type { Metadata } from "next";
 import { LegalShell } from "@/components/landing/legal-shell";
+import { getPublicLocale } from "@/lib/i18n/server-locale";
 
-export const metadata: Metadata = {
-  title: "Cookie Policy — iVault",
-  description:
-    "Informativa sull'uso dei cookie e dell'archiviazione locale da parte di iVault.",
-};
+const EMAIL = "lollofilipetta@gmail.com";
+
+export function generateMetadata(): Metadata {
+  const en = getPublicLocale() === "en";
+  return {
+    title: "Cookie Policy — iVault",
+    description: en
+      ? "How iVault uses cookies and local storage."
+      : "Informativa sull'uso dei cookie e dell'archiviazione locale da parte di iVault.",
+  };
+}
 
 export default function CookiePage() {
+  return getPublicLocale() === "en" ? <CookieEn /> : <CookieIt />;
+}
+
+function CookieEn() {
+  return (
+    <LegalShell
+      title="Cookie Policy"
+      updated="June 8, 2026"
+      intro="This Cookie Policy explains which cookies and local-storage technologies iVault uses, and for what purposes."
+    >
+      <h2>1. What cookies are</h2>
+      <p>
+        Cookies are small text files that a website stores on your device
+        (computer, smartphone, tablet) through the browser. On each subsequent
+        visit the browser may send them back to the site, allowing it to
+        recognize the device or remember certain preferences. Cookies are
+        divided into <strong>technical or essential</strong> ones (needed for
+        the service to function) and <strong>profiling</strong> ones (used to
+        track user behavior for commercial or advertising purposes).
+      </p>
+
+      <h2>2. Cookies used by iVault</h2>
+      <p>
+        iVault uses <strong>only essential technical cookies</strong>, needed to
+        keep your authenticated session and remember basic preferences. No
+        profiling, advertising or third-party tracking cookies are installed.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Provider</th>
+            <th>Purpose</th>
+            <th>Duration</th>
+            <th>Type</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <code>sb-…-auth-token</code>
+              <br />
+              (Supabase authentication cookie, e.g.{" "}
+              <code>sb-access-token</code>, <code>sb-refresh-token</code>)
+            </td>
+            <td>Supabase (first party)</td>
+            <td>
+              Keep the user authenticated during the session and transparently
+              refresh the access token.
+            </td>
+            <td>
+              Session / until the refresh token expires (typically a few days,
+              automatically renewed while the user is active).
+            </td>
+            <td>Essential technical</td>
+          </tr>
+          <tr>
+            <td>
+              <code>fv-locale</code>
+            </td>
+            <td>iVault (first party)</td>
+            <td>Remember the chosen interface language (Italian / English).</td>
+            <td>1 year.</td>
+            <td>Technical / functional</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>3. Local storage (localStorage)</h2>
+      <p>
+        For completeness and transparency, iVault also uses the browser's{" "}
+        <strong>local storage</strong> (Web Storage API —{" "}
+        <code>localStorage</code>). This technology is not technically a cookie
+        and the stored data is <strong>never sent to the server</strong>: it
+        stays solely on your device. It is used for:
+      </p>
+      <ul>
+        <li>The theme preference (light, dark or automatic).</li>
+        <li>The interface language and currency preference.</li>
+        <li>
+          Interface state and navigation filters (session memory), to make
+          moving between pages smoother.
+        </li>
+        <li>
+          A flag for dismissing the app install prompt (PWA), so the message
+          isn't shown again once dismissed.
+        </li>
+        <li>
+          The selected active account (
+          <code>familyvault.selectedAccountId</code>), to restore the last
+          account you viewed.
+        </li>
+        <li>
+          Only when used in local mode (without a cloud account configured): the
+          app's data — accounts, transactions, budgets — is saved on the device
+          under the key <code>familyvault.v3</code> and never leaves the
+          browser.
+        </li>
+      </ul>
+      <p>
+        This data is not used to track you or for analytics or commercial
+        purposes.
+      </p>
+
+      <h2>4. Cookies not used</h2>
+      <p>iVault <strong>does not use</strong>:</p>
+      <ul>
+        <li>analytics cookies (e.g. Google Analytics or equivalents);</li>
+        <li>profiling cookies;</li>
+        <li>advertising cookies;</li>
+        <li>third-party cookies for marketing.</li>
+      </ul>
+
+      <h2>5. Cookie consent</h2>
+      <p>
+        Because iVault uses only essential technical cookies — exempt from the
+        prior-consent requirement under the cookie Guidelines of the Italian
+        Data Protection Authority and the ePrivacy Directive 2002/58/EC
+        (transposed in Italy in Article 122 of the Personal Data Protection
+        Code, Legislative Decree 196/2003 as amended) — no cookie consent banner
+        is shown.
+      </p>
+      <p>
+        You can still manage, block or delete cookies through your browser
+        settings. Note that disabling essential technical cookies may prevent
+        sign-in and authentication from working correctly.
+      </p>
+
+      <h2>6. How to manage cookies</h2>
+      <p>
+        The main browsers let you view, block and delete cookies from their
+        settings. Below are the relevant paths in each browser's settings:
+      </p>
+      <ul>
+        <li>
+          <strong>Google Chrome</strong>: Settings → Privacy and security →
+          Cookies and other site data.
+        </li>
+        <li>
+          <strong>Safari</strong>: Settings → Privacy → Manage Website Data.
+        </li>
+        <li>
+          <strong>Microsoft Edge</strong>: Settings → Cookies and site
+          permissions → Cookies and site data.
+        </li>
+        <li>
+          <strong>Mozilla Firefox</strong>: Options → Privacy &amp; Security →
+          Cookies and Site Data.
+        </li>
+      </ul>
+      <p>
+        For detailed instructions, please refer to the official documentation of
+        your browser or device manufacturer.
+      </p>
+
+      <h2>7. Updates and contact</h2>
+      <p>
+        This Cookie Policy may be updated to reflect technical or regulatory
+        changes; the date of the last update is shown at the top of the
+        document. For the overall processing of personal data, please see the{" "}
+        <a href="/privacy">Privacy Policy</a>. For any request:{" "}
+        <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.
+      </p>
+    </LegalShell>
+  );
+}
+
+function CookieIt() {
   return (
     <LegalShell
       title="Cookie Policy"
@@ -28,10 +204,11 @@ export default function CookiePage() {
 
       <h2>2. Cookie utilizzati da iVault</h2>
       <p>
-        iVault utilizza <strong>esclusivamente cookie tecnici essenziali</strong>,
-        necessari per mantenere la sessione autenticata dell&apos;utente. Non
-        vengono installati cookie di profilazione, pubblicitari o di tracciamento
-        di terze parti.
+        iVault utilizza{" "}
+        <strong>esclusivamente cookie tecnici essenziali</strong>, necessari per
+        mantenere la sessione autenticata dell&apos;utente e ricordare
+        preferenze di base. Non vengono installati cookie di profilazione,
+        pubblicitari o di tracciamento di terze parti.
       </p>
 
       <table>
@@ -65,6 +242,18 @@ export default function CookiePage() {
             </td>
             <td>Tecnico essenziale</td>
           </tr>
+          <tr>
+            <td>
+              <code>fv-locale</code>
+            </td>
+            <td>iVault (prima parte)</td>
+            <td>
+              Ricordare la lingua scelta dell&apos;interfaccia (italiano /
+              inglese).
+            </td>
+            <td>1 anno.</td>
+            <td>Tecnico / funzionale</td>
+          </tr>
         </tbody>
       </table>
 
@@ -82,6 +271,7 @@ export default function CookiePage() {
           Preferenza del tema grafico (chiaro, scuro o automatico), per
           ricordare la scelta effettuata dall&apos;utente.
         </li>
+        <li>Preferenza della lingua e della valuta dell&apos;interfaccia.</li>
         <li>
           Stato dell&apos;interfaccia e dei filtri di navigazione (memoria di
           sessione), per migliorare la fluidità dell&apos;esperienza d&apos;uso
@@ -138,8 +328,8 @@ export default function CookiePage() {
       <h2>6. Come gestire i cookie</h2>
       <p>
         I principali browser consentono di visualizzare, bloccare ed eliminare
-        i cookie dalle proprie impostazioni. Di seguito i link alle relative
-        guide ufficiali (aperta in nuova finestra):
+        i cookie dalle proprie impostazioni. Di seguito i percorsi nelle
+        impostazioni dei principali browser:
       </p>
       <ul>
         <li>
@@ -171,7 +361,7 @@ export default function CookiePage() {
         è indicata in cima al documento. Per il trattamento complessivo dei
         dati personali si rimanda alla{" "}
         <a href="/privacy">Privacy Policy</a>. Per qualsiasi richiesta:{" "}
-        <a href="mailto:lollofilipetta@gmail.com">lollofilipetta@gmail.com</a>.
+        <a href={`mailto:${EMAIL}`}>{EMAIL}</a>.
       </p>
     </LegalShell>
   );
