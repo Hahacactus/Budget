@@ -1,0 +1,150 @@
+# Pubblicare iVault su App Store & Google Play — checklist
+
+> iVault è una **PWA** (Next.js). Per finire negli store va **impacchettata** in
+> un contenitore nativo. Questo file elenca i requisiti 2026 e — soprattutto —
+> **le cose che fanno rifiutare l'app** ("piccole cose" che rimandano indietro),
+> con i gap specifici di iVault. Fonti in fondo.
+
+---
+
+## 0. La verità in due righe
+
+| Store | Fattibilità PWA | Nota |
+|---|---|---|
+| **Google Play** | ✅ Fattibile ora | Via **TWA** (Bubblewrap/PWABuilder). Requisiti tecnici, ma nessun blocco di principio. |
+| **Apple App Store** | ⚠️ Difficile | **Guideline 4.2**: Apple **rifiuta le "web view" nude**. Un semplice wrapper della PWA viene respinto. Serve **funzionalità nativa vera** in più, o si accettano cicli di rifiuto. |
+
+**Raccomandazione**: parti da **Google Play** (vittoria rapida). Per Apple, pianifica
+di aggiungere valore nativo reale (notifiche push native, condivisione nativa,
+widget, integrazione fotocamera nativa per l'OCR) e usa **Capacitor** invece di un
+WebView nudo — vedi §4.
+
+---
+
+## 1. 🚩 Gap BLOCCANTI di iVault (da sistemare PRIMA di sottomettere)
+
+### 1.1 Eliminazione account in-app — **manca del tutto** (blocca ENTRAMBI gli store)
+- **Apple 5.1.1(v)** e **Google Play** impongono: se l'app permette la **creazione
+  account** (iVault ha signup pubblico), deve permettere di **eliminare l'account +
+  i dati** dall'interno dell'app. Disattivare non basta. È **la causa di rifiuto
+  più comune** per app con login.
+- Oggi iVault ha solo `deleteAccount` = elimina un **conto** (budget), NON l'utente.
+- **Cosa fare** (codice):
+  - [ ] Pulsante **"Elimina account"** in `/settings` (con doppia conferma + digita
+        una parola per confermare).
+  - [ ] Server-side: **Supabase Edge Function** o Route Handler Next che usa la
+        **service_role key** (mai lato client) per `auth.admin.deleteUser(uid)`.
+        I dati utente si cancellano **a cascata**: tutte le tabelle hanno
+        `user_id … references auth.users(id) ON DELETE CASCADE` (vedi
+        `supabase_multi_tenant.sql`) → basta cancellare l'utente auth.
+  - [ ] Dopo la cancellazione: logout + redirect a `/scarica` con conferma.
+- **Google in più**: serve anche un **URL web pubblico** dove richiedere la
+  cancellazione (per il form Data safety). → pagina `/elimina-account` /
+  `/delete-account` con istruzioni (o form).
+
+### 1.2 Privacy policy in inglese raggiungibile via URL
+- [ ] Entrambi gli store richiedono un **URL pubblico** alla privacy policy. Deve
+      esistere in **inglese** (baseline). → risolto dalla traduzione del sito
+      pubblico (Parte "traduci il sito"). URL tipo `https://<dominio>/privacy`.
+
+### 1.3 Manifest incompleto per lo store
+File `public/manifest.webmanifest` — aggiunte necessarie:
+- [ ] **Icona `maskable`** (adattiva): oggi ci sono solo icone `purpose:"any"`.
+      Android/Play e PWABuilder **avvisano/scartano** senza una maskable. Aggiungi
+      una 512 (e 192) con `"purpose": "maskable"` (safe-zone ~80% centrale).
+- [ ] Campo **`id`** (es. `"id": "/?source=pwa"` o `"/login"`) per identità PWA
+      stabile.
+- [ ] (Consigliato) **`screenshots`** (mobile + wide): migliorano la scheda di
+      installazione e la generazione con PWABuilder.
+- ✅ Presenti e ok: `name`, `short_name`, `start_url`, `scope`, `display:standalone`,
+  `theme_color`, `background_color`, icone 192/512, `apple-touch-icon` 180.
+
+### 1.4 Digital Asset Links (solo Google Play / TWA)
+- [ ] Host di `/.well-known/assetlinks.json` sul dominio, con l'impronta
+      **SHA-256** del certificato di firma dell'app. Senza, la TWA mostra la
+      barra URL del browser (e non è "trusted"). Bubblewrap lo genera.
+
+---
+
+## 2. Prerequisiti condivisi (entrambi gli store)
+
+- [ ] **HTTPS** su tutto (già: Vercel). 
+- [ ] **Dominio proprio** consigliato (es. `ivault.app`) invece di
+      `budget-sooty-theta.vercel.app`: più credibile in review e stabile per gli
+      asset links. (Verifica: `next.config.mjs` CSP/headers, `start_url`, manifest.)
+- [ ] **Icone complete**: 192, 512, 512 **maskable**, apple-touch 180. (Adattivo
+      light/dark del sito ok, ma le icone store devono essere PNG opachi.)
+- [ ] **Lighthouse PWA ≥ 80** (Bubblewrap lo verifica in build).
+- [ ] **Privacy policy** (URL pubblico, EN) + **cosa raccogli** dichiarato:
+      email (auth), dati finanziari inseriti dall'utente, eventuali immagini
+      scontrino salvate. **Niente** ad-SDK, analytics di terze parti, tracker
+      (vantaggio: dichiarazioni privacy semplici e pulite).
+- [ ] **Fotocamera**: la scansione scontrini usa `getUserMedia`. Serve la
+      stringa d'uso fotocamera nel wrapper (Apple `NSCameraUsageDescription`;
+      Android via permesso runtime). L'OCR è **on-device** (Tesseract) → dichiara
+      "immagini elaborate sul dispositivo".
+- [ ] **Account deletion** (vedi §1.1) — sia in-app sia (Google) URL web.
+
+---
+
+## 3. Track Google Play (consigliato per primo)
+
+- [ ] Account **Google Play Developer** — **25 $ una tantum**.
+- [ ] Impacchetta con **Bubblewrap** (`@bubblewrap/cli`) o **PWABuilder**
+      (GUI, usa Bubblewrap sotto). Output: **`.aab`** (Android App Bundle) firmato.
+- [ ] **assetlinks.json** (§1.4) con la SHA-256 della chiave di upload/firma.
+- [ ] **Target API level**: Google aggiorna la soglia ogni anno con scadenza
+      **31 agosto**. Bubblewrap usa già una target recente; verifica prima di
+      sottomettere.
+- [ ] **Data safety form** (obbligatorio) + **domande "Data deletion"**:
+      dichiara che c'è cancellazione account in-app + l'URL web di richiesta.
+- [ ] **Content rating** (questionario IARC).
+- [ ] **Asset scheda**: icona 512, **feature graphic 1024×500**, ≥2 screenshot
+      telefono, descrizione breve/estesa, privacy URL.
+- [ ] Test **interno** → chiuso → produzione.
+
+## 4. Track Apple App Store (più impegnativo)
+
+- [ ] Account **Apple Developer** — **99 $/anno**.
+- [ ] **Non** usare un WebView nudo (rifiuto 4.2). Usa **Capacitor** (wrappa la web
+      app e permette di aggiungere plugin nativi) o servizi tipo Median/GoNative,
+      e **aggiungi funzionalità native vere**, es.:
+  - Notifiche push **native** (APNs) per promemoria movimenti pianificati.
+  - **Share extension** / condivisione nativa, **Widget** (saldo/mese), 
+    **Shortcuts**, integrazione **fotocamera** nativa per l'OCR.
+  - Uso offline reale (già PWA) presentato come feature nativa.
+- [ ] **Info.plist**: `NSCameraUsageDescription` (scansione scontrini) e ogni altra
+      stringa d'uso.
+- [ ] **Privacy Manifest** `PrivacyInfo.xcprivacy` (obbligatorio) + **App Privacy
+      "nutrition labels"** in App Store Connect (che dati, uso, tracking = no).
+- [ ] **Eliminazione account** in-app (§1.1) — Apple la controlla esplicitamente.
+- [ ] **Sign in with Apple**: **NON necessario** per iVault (solo email/password,
+      nessun login social di terze parti). Se un giorno aggiungi Google/Facebook
+      login, allora diventa obbligatorio anche "Sign in with Apple".
+- [ ] Icone (tutte le taglie), **launch screen**, screenshot per ogni device richiesto.
+- [ ] Metti in conto **1–3 cicli** di rifiuto/risposta: prepara nella nota per la
+      review una spiegazione del valore nativo aggiunto.
+
+---
+
+## 5. Piano d'azione consigliato (ordine)
+
+1. **Nel repo, ora** (utili a entrambi e indipendenti dal packaging):
+   - [ ] Eliminazione account in-app + Edge Function service-role (§1.1).
+   - [ ] Pagina pubblica `/delete-account` (EN/IT) per l'URL Google.
+   - [ ] Manifest: icona maskable + `id` (§1.3).
+   - [ ] Privacy policy EN raggiungibile (dalla traduzione del sito).
+2. **Google Play**: dominio → Bubblewrap → assetlinks → Data safety → sottometti.
+3. **Apple**: Capacitor + 1–2 feature native → privacy manifest → sottometti.
+
+---
+
+## Fonti (ricerca web, 2026)
+- Apple: [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) ·
+  [Offering account deletion](https://developer.apple.com/support/offering-account-deletion-in-your-app/) ·
+  [4.2 webview wrapper rejection (MobiLoud)](https://www.mobiloud.com/blog/app-store-review-guidelines-webview-wrapper) ·
+  [PWA→store 2026 (MobiLoud)](https://www.mobiloud.com/blog/publishing-pwa-app-store)
+- Google: [Data safety section](https://support.google.com/googleplay/android-developer/answer/10787469) ·
+  [Account deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111) ·
+  [PWA in Play (codelab)](https://developers.google.com/codelabs/pwa-in-play) ·
+  [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap)

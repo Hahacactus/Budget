@@ -530,6 +530,13 @@ la storia per chi deploya da zero.
 - **Deploy/verifica**: progetto Vercel `budget` (team `hahacactus-projects`).
   Si controlla con `vercel ls budget` / `vercel inspect <url> --logs` (la CLI
   NON funziona in background: solo foreground). URL prod: `budget-sooty-theta.vercel.app`.
+- **Eliminazione account utente: MANCA** (esiste solo `deleteAccount` = elimina un
+  _conto_, non l'utente). È un **blocco per la pubblicazione su App Store e Google
+  Play**: entrambi impongono la cancellazione account+dati in-app per app con
+  signup. Serve una Edge Function/route con `service_role` → `auth.admin.deleteUser`
+  (i dati cascano via `ON DELETE CASCADE`). Vedi `docs/app-store-checklist.md`.
+- **Manifest** (`public/manifest.webmanifest`): manca icona `maskable` e campo
+  `id` (richiesti/consigliati per gli store). Vedi `docs/app-store-checklist.md`.
 
 ---
 
