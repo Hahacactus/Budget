@@ -14,10 +14,13 @@ import {
   ShieldCheck,
   FileText,
   Mail,
+  Trash2,
+  AlertTriangle,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -49,6 +52,10 @@ export default function SettingsPage() {
   const [email, setEmail] = React.useState<string | null>(null);
   const [signingOut, setSigningOut] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
+  const [confirmText, setConfirmText] = React.useState("");
+  const confirmWord = t("settings.deleteConfirmWord");
 
   React.useEffect(() => {
     let mounted = true;
@@ -93,6 +100,35 @@ export default function SettingsPage() {
     await createClient().auth.signOut();
     router.replace("/login");
     router.refresh();
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    try {
+      const res = await fetch("/api/account/delete", { method: "POST" });
+      if (res.ok) {
+        toast.success(t("settings.deleteDone"), t("settings.deleteDoneDesc"));
+        // Navigazione piena: pulisce lo state in memoria; la sessione è già
+        // stata invalidata lato server.
+        window.location.assign("/scarica");
+        return;
+      }
+      if (res.status === 501) {
+        toast.error(
+          t("settings.deleteFailed"),
+          t("settings.deleteNotConfigured")
+        );
+      } else {
+        toast.error(t("settings.deleteFailed"));
+      }
+    } catch (e) {
+      toast.error(
+        t("settings.deleteFailed"),
+        String((e as Error)?.message ?? e)
+      );
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -303,6 +339,67 @@ export default function SettingsPage() {
             <p className="text-xs text-muted-foreground">
               {t("settings.personalProject")}
             </p>
+          </CardContent>
+        </Card>
+
+        {/* Zona pericolosa — eliminazione account (richiesta App Store/Play) */}
+        <Card className="border-expense/40">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base text-expense">
+              <AlertTriangle className="h-4 w-4" /> {t("settings.dangerZone")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              {t("settings.deleteAccountDesc")}
+            </p>
+            {!confirmOpen ? (
+              <Button
+                variant="outline"
+                className="border-expense/40 text-expense hover:bg-expense/5"
+                onClick={() => setConfirmOpen(true)}
+              >
+                <Trash2 className="h-4 w-4" /> {t("settings.deleteAccount")}
+              </Button>
+            ) : (
+              <div className="space-y-2 rounded-xl border border-expense/40 bg-expense/5 p-3">
+                <p className="text-sm">
+                  {t("settings.deleteConfirmPrompt", { word: confirmWord })}
+                </p>
+                <Input
+                  value={confirmText}
+                  onChange={(e) => setConfirmText(e.target.value)}
+                  placeholder={confirmWord}
+                  autoFocus
+                />
+                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setConfirmOpen(false);
+                      setConfirmText("");
+                    }}
+                    disabled={deleting}
+                  >
+                    {t("common.cancel")}
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    onClick={handleDeleteAccount}
+                    disabled={
+                      deleting ||
+                      confirmText.trim().toUpperCase() !==
+                        confirmWord.toUpperCase()
+                    }
+                  >
+                    <Trash2 className="h-4 w-4" />{" "}
+                    {deleting
+                      ? t("settings.deleting")
+                      : t("settings.deletePermanently")}
+                  </Button>
+                </div>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

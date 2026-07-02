@@ -61,7 +61,8 @@ export async function updateSession(request: NextRequest) {
     path === "/scarica" ||
     path === "/privacy" ||
     path === "/cookie" ||
-    path === "/termini";
+    path === "/termini" ||
+    path === "/delete-account";
 
   // Non autenticato e su rotta privata → manda al login.
   // Eccezione: il dominio nudo "/" porta alla landing pubblica di

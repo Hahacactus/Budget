@@ -84,6 +84,19 @@ const it: Dict = {
   "settings.terms": "Termini",
   "settings.personalProject":
     "iVault — progetto personale, senza scopo di lucro. I tuoi dati restano tuoi.",
+  "settings.dangerZone": "Zona pericolosa",
+  "settings.deleteAccount": "Elimina account",
+  "settings.deleteAccountDesc":
+    "Elimina in modo permanente il tuo account e TUTTI i tuoi dati (conti, movimenti, categorie, fornitori, budget). L'operazione è irreversibile.",
+  "settings.deleteConfirmPrompt": "Scrivi {word} per confermare",
+  "settings.deleteConfirmWord": "ELIMINA",
+  "settings.deletePermanently": "Elimina definitivamente",
+  "settings.deleting": "Eliminazione…",
+  "settings.deleteDone": "Account eliminato",
+  "settings.deleteDoneDesc": "Il tuo account e i tuoi dati sono stati eliminati.",
+  "settings.deleteFailed": "Eliminazione non riuscita",
+  "settings.deleteNotConfigured":
+    "Funzione non ancora configurata sul server (manca la chiave service_role).",
 
   // --- plurali comuni ------------------------------------------------------
   "common.account_one": "conto",
@@ -959,6 +972,19 @@ const en: Dict = {
   "settings.terms": "Terms",
   "settings.personalProject":
     "iVault — a personal, non-profit project. Your data stays yours.",
+  "settings.dangerZone": "Danger zone",
+  "settings.deleteAccount": "Delete account",
+  "settings.deleteAccountDesc":
+    "Permanently delete your account and ALL your data (accounts, transactions, categories, vendors, budgets). This cannot be undone.",
+  "settings.deleteConfirmPrompt": "Type {word} to confirm",
+  "settings.deleteConfirmWord": "DELETE",
+  "settings.deletePermanently": "Delete permanently",
+  "settings.deleting": "Deleting…",
+  "settings.deleteDone": "Account deleted",
+  "settings.deleteDoneDesc": "Your account and data have been deleted.",
+  "settings.deleteFailed": "Deletion failed",
+  "settings.deleteNotConfigured":
+    "Feature not configured on the server yet (missing service_role key).",
 
   // --- common plurals ------------------------------------------------------
   "common.account_one": "account",

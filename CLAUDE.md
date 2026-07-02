@@ -546,12 +546,20 @@ la storia per chi deploya da zero.
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+# SOLO server (MAI prefisso NEXT_PUBLIC → non deve finire nel bundle client).
+# Abilita l'eliminazione account in-app: POST /api/account/delete usa questa
+# chiave (via src/lib/supabase/admin.ts) per auth.admin.deleteUser(uid); i dati
+# cascano via ON DELETE CASCADE. Senza la chiave, la route risponde 501 e il
+# bottone "Elimina account" in Impostazioni mostra "non configurata sul server".
+SUPABASE_SERVICE_ROLE_KEY=eyJ...
 ```
 
-Se mancano: l'app gira in modalità localStorage (sviluppo locale solo,
-nessun multi-utente, nessun cloud).
+Se mancano le prime due: l'app gira in modalità localStorage (sviluppo locale
+solo, nessun multi-utente, nessun cloud). La `SERVICE_ROLE_KEY` è opzionale ma
+necessaria per l'eliminazione account (requisito App Store/Play).
 
-Su Vercel: setta le stesse env nelle Settings → Environment Variables.
+Su Vercel: setta le stesse env nelle Settings → Environment Variables (la
+`SUPABASE_SERVICE_ROLE_KEY` come **Secret**, solo ambienti server).
 
 ---
 

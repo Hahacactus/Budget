@@ -15,7 +15,7 @@ export function LegalShell({
   children,
 }: {
   title: string;
-  updated: string;
+  updated?: string;
   intro?: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -38,9 +38,11 @@ export function LegalShell({
         <h1 className="mt-6 font-display text-[clamp(2rem,4.5vw,3rem)] font-semibold tracking-tight text-[#161b2e] dark:text-[#f1f4fb]">
           {title}
         </h1>
-        <p className="mt-3 text-sm text-[#8a93a8] dark:text-[#828da2]">
-          {en ? "Last updated:" : "Ultimo aggiornamento:"} {updated}
-        </p>
+        {updated ? (
+          <p className="mt-3 text-sm text-[#8a93a8] dark:text-[#828da2]">
+            {en ? "Last updated:" : "Ultimo aggiornamento:"} {updated}
+          </p>
+        ) : null}
 
         {intro ? (
           <p className="mt-6 text-[15px] leading-relaxed text-[#4f5a76] dark:text-[#bcc4d6]">

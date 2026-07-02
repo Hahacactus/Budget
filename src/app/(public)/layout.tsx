@@ -30,6 +30,7 @@ const COPY = {
     privacyPolicy: "Privacy Policy",
     cookiePolicy: "Cookie Policy",
     terms: "Termini e Condizioni",
+    deleteAccount: "Elimina account",
     copyright: "progetto personale, senza scopo di lucro.",
     dataYours: "I tuoi dati restano tuoi.",
   },
@@ -47,6 +48,7 @@ const COPY = {
     privacyPolicy: "Privacy Policy",
     cookiePolicy: "Cookie Policy",
     terms: "Terms & Conditions",
+    deleteAccount: "Delete account",
     copyright: "a personal, non-profit project.",
     dataYours: "Your data stays yours.",
   },
@@ -173,6 +175,11 @@ export default function PublicLayout({
                 <li>
                   <Link href="/termini" className={footLink}>
                     {c.terms}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/delete-account" className={footLink}>
+                    {c.deleteAccount}
                   </Link>
                 </li>
               </ul>
