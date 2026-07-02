@@ -663,7 +663,7 @@ export function TransactionForm({
               {recurFreq !== "none" ? (
                 <div className="space-y-1.5">
                   <Label className="text-xs">{t("txform.endMode")}</Label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Select
                       value={endMode}
                       onValueChange={(v) =>
@@ -924,8 +924,10 @@ function QuickCreateCategoryButton({
         <Popover.Content
           align="end"
           sideOffset={8}
+          collisionPadding={12}
           className={cn(
-            "z-50 w-80 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg",
+            "z-50 w-[min(20rem,calc(100vw-1.5rem))] rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg",
+            "max-h-[min(28rem,var(--radix-popover-content-available-height))] overflow-y-auto",
             "data-[state=open]:animate-in data-[state=closed]:animate-out",
             "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
           )}
@@ -1262,8 +1264,10 @@ function QuickCreateVendorButton({
         <Popover.Content
           align="end"
           sideOffset={8}
+          collisionPadding={12}
           className={cn(
-            "z-50 w-80 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg"
+            "z-50 w-[min(20rem,calc(100vw-1.5rem))] rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg",
+            "max-h-[min(28rem,var(--radix-popover-content-available-height))] overflow-y-auto"
           )}
           onClick={(e) => e.stopPropagation()}
         >

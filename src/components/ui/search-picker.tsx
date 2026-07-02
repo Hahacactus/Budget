@@ -62,12 +62,18 @@ export function SearchPicker({
     if (!open) setQuery("");
   }, [open]);
 
-  // Quando apro, focus sull'input dopo il mount del popover.
+  // Quando apro, focus sull'input SOLO su desktop (pointer fine). Su touch NON
+  // auto-focus: aprirebbe la tastiera che coprirebbe il popover (ancorato sotto
+  // il trigger), nascondendo campo di ricerca e risultati. Su mobile l'utente
+  // tocca il campo quando vuole e il browser lo porta in vista.
   React.useEffect(() => {
-    if (open) {
-      const t = window.setTimeout(() => inputRef.current?.focus(), 30);
-      return () => window.clearTimeout(t);
-    }
+    if (!open) return;
+    const finePointer =
+      typeof window !== "undefined" &&
+      !!window.matchMedia?.("(pointer: fine)")?.matches;
+    if (!finePointer) return;
+    const t = window.setTimeout(() => inputRef.current?.focus(), 30);
+    return () => window.clearTimeout(t);
   }, [open]);
 
   const filtered = React.useMemo(() => {
@@ -113,15 +119,17 @@ export function SearchPicker({
         <Popover.Content
           align="end"
           sideOffset={8}
+          collisionPadding={12}
           className={cn(
-            "z-50 w-80 rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-soft-lg",
+            "z-50 w-[min(20rem,calc(100vw-1.5rem))] rounded-xl border border-border bg-popover p-2 text-popover-foreground shadow-soft-lg",
+            "flex flex-col max-h-[min(24rem,var(--radix-popover-content-available-height))] overflow-hidden",
             "data-[state=open]:animate-in data-[state=closed]:animate-out",
             "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
           )}
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="space-y-2">
-            <div className="relative">
+          <div className="flex flex-1 flex-col gap-2 min-h-0">
+            <div className="relative shrink-0">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
               <Input
                 ref={inputRef}
@@ -146,7 +154,7 @@ export function SearchPicker({
                 }}
               />
             </div>
-            <div className="max-h-72 overflow-y-auto -mx-1 px-1">
+            <div className="min-h-0 flex-1 overflow-y-auto -mx-1 px-1">
               {filtered.length === 0 ? (
                 <p className="px-2 py-4 text-center text-xs text-muted-foreground">
                   {emptyText}
