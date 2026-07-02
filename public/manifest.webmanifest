@@ -4,6 +4,7 @@
   "description": "Gestione del budget personale con scansione scontrini, categorie personalizzate e analisi mensili.",
   "lang": "it",
   "dir": "ltr",
+  "id": "/login",
   "start_url": "/login",
   "scope": "/",
   "display": "standalone",
@@ -23,6 +24,18 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "shortcuts": [
