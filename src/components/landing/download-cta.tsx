@@ -10,6 +10,7 @@ import {
   Download,
 } from "lucide-react";
 import { AppleLogo, WindowsLogo } from "./os-logos";
+import type { Locale } from "@/lib/i18n/config";
 
 // =============================================================================
 // DownloadCta — bottoni "Installa per macOS / Windows" + modale istruzioni.
@@ -19,6 +20,7 @@ import { AppleLogo, WindowsLogo } from "./os-logos";
 // dialog nativo con un clic. Safari NON espone quell'evento → mostriamo una
 // modale con le istruzioni "Aggiungi al Dock". Rileviamo SO + browser per
 // mostrare i passi giusti. Colori espliciti → indipendente dal tema dark.
+// Bilingue IT/EN: la lingua arriva come prop `locale` dalla pagina (server).
 // =============================================================================
 
 type OS = "mac" | "windows" | "ios" | "android" | "other";
@@ -77,39 +79,108 @@ interface Instr {
   note?: React.ReactNode;
 }
 
-function instructionsFor(target: OS, browser: Browser, hasPrompt: boolean): Instr {
+// Etichette brevi bilingui usate nei bottoni e nella modale.
+const UI = {
+  it: {
+    installed: "iVault è installata",
+    openApp: "Apri l'app",
+    macBtn: "Installa per macOS",
+    winBtn: "Installa per Windows",
+    mobileBtn: "Installa l'app",
+    helperMobile: "Aggiungila alla schermata Home in pochi tocchi.",
+    helperDesktop:
+      "Si installa dal browser in un clic — nessun file da scaricare.",
+    you: "Tu",
+    close: "Chiudi",
+    openInBrowser: "Apri nel browser →",
+    gotIt: "Ho capito",
+  },
+  en: {
+    installed: "iVault is installed",
+    openApp: "Open the app",
+    macBtn: "Install for macOS",
+    winBtn: "Install for Windows",
+    mobileBtn: "Install the app",
+    helperMobile: "Add it to your Home Screen in a few taps.",
+    helperDesktop:
+      "Installs from the browser in one click — no file to download.",
+    you: "You",
+    close: "Close",
+    openInBrowser: "Open in browser →",
+    gotIt: "Got it",
+  },
+} as const;
+
+function instructionsFor(
+  target: OS,
+  browser: Browser,
+  hasPrompt: boolean,
+  locale: Locale
+): Instr {
+  const en = locale === "en";
+
   if (browser === "firefox") {
     return {
-      title: "Firefox non supporta l'installazione",
-      steps: [
-        <>
-          Per installare iVault come app usa <strong>Safari</strong> (su
-          macOS) oppure <strong>Chrome</strong> / <strong>Edge</strong> (su Mac
-          e Windows).
-        </>,
-        <>
-          Puoi comunque usarla subito nel browser: premi{" "}
-          <strong>«Accedi»</strong> in alto.
-        </>,
-      ],
+      title: en
+        ? "Firefox doesn't support installation"
+        : "Firefox non supporta l'installazione",
+      steps: en
+        ? [
+            <>
+              To install iVault as an app use <strong>Safari</strong> (on
+              macOS) or <strong>Chrome</strong> / <strong>Edge</strong> (on Mac
+              and Windows).
+            </>,
+            <>
+              You can still use it right away in the browser: press{" "}
+              <strong>“Sign in”</strong> at the top.
+            </>,
+          ]
+        : [
+            <>
+              Per installare iVault come app usa <strong>Safari</strong> (su
+              macOS) oppure <strong>Chrome</strong> / <strong>Edge</strong> (su
+              Mac e Windows).
+            </>,
+            <>
+              Puoi comunque usarla subito nel browser: premi{" "}
+              <strong>«Accedi»</strong> in alto.
+            </>,
+          ],
     };
   }
 
   if (target === "mac") {
     if (browser === "safari") {
       return {
-        title: "Installa su macOS · Safari",
-        steps: [
-          "Stai già usando Safari: perfetto.",
+        title: en ? "Install on macOS · Safari" : "Installa su macOS · Safari",
+        steps: en
+          ? [
+              "You're already using Safari: perfect.",
+              <>
+                In the menu bar at the top, open <strong>File</strong>.
+              </>,
+              <>
+                Choose <strong>“Add to Dock”</strong>.
+              </>,
+              "iVault will appear in the Dock like a real app.",
+            ]
+          : [
+              "Stai già usando Safari: perfetto.",
+              <>
+                Nella barra dei menu in alto, apri <strong>File</strong>.
+              </>,
+              <>
+                Scegli <strong>«Aggiungi al Dock»</strong>.
+              </>,
+              "iVault comparirà nel Dock come una vera app.",
+            ],
+        note: en ? (
           <>
-            Nella barra dei menu in alto, apri <strong>File</strong>.
-          </>,
-          <>
-            Scegli <strong>«Aggiungi al Dock»</strong>.
-          </>,
-          "iVault comparirà nel Dock come una vera app.",
-        ],
-        note: (
+            Requires macOS Sonoma (Safari 17) or later. Alternatively you can
+            install it in one click from Chrome or Edge.
+          </>
+        ) : (
           <>
             Richiede macOS Sonoma (Safari 17) o successivo. In alternativa puoi
             installarla con un clic da Chrome o Edge.
@@ -118,71 +189,129 @@ function instructionsFor(target: OS, browser: Browser, hasPrompt: boolean): Inst
       };
     }
     return {
-      title: "Installa su macOS · Chrome o Edge",
-      steps: [
-        <>
-          Guarda la barra degli indirizzi, in alto a destra: cerca
-          l&apos;icona{" "}
-          <strong>Installa</strong> (un monitor con una freccia).
-        </>,
-        <>
-          Cliccala e conferma <strong>«Installa»</strong>.
-        </>,
-        <>
-          In alternativa, dal menu <strong>⋮</strong>: cerca{" "}
-          <strong>«Installa iVault»</strong>, oppure{" "}
-          <strong>«Salva e condividi»</strong> →{" "}
-          <strong>«Installa pagina come app…»</strong>.
-        </>,
-      ],
-      note: hasPrompt ? (
-        <>Oppure premi di nuovo «Installa per macOS»: si aprirà il dialog del browser.</>
-      ) : undefined,
+      title: en
+        ? "Install on macOS · Chrome or Edge"
+        : "Installa su macOS · Chrome o Edge",
+      steps: en
+        ? [
+            <>
+              Look at the address bar, top right: find the{" "}
+              <strong>Install</strong> icon (a monitor with an arrow).
+            </>,
+            <>
+              Click it and confirm <strong>“Install”</strong>.
+            </>,
+            <>
+              Alternatively, from the <strong>⋮</strong> menu: look for{" "}
+              <strong>“Install iVault”</strong>, or{" "}
+              <strong>“Save and share”</strong> →{" "}
+              <strong>“Install page as app…”</strong>.
+            </>,
+          ]
+        : [
+            <>
+              Guarda la barra degli indirizzi, in alto a destra: cerca
+              l&apos;icona <strong>Installa</strong> (un monitor con una
+              freccia).
+            </>,
+            <>
+              Cliccala e conferma <strong>«Installa»</strong>.
+            </>,
+            <>
+              In alternativa, dal menu <strong>⋮</strong>: cerca{" "}
+              <strong>«Installa iVault»</strong>, oppure{" "}
+              <strong>«Salva e condividi»</strong> →{" "}
+              <strong>«Installa pagina come app…»</strong>.
+            </>,
+          ],
+      note: hasPrompt
+        ? en
+          ? <>Or press “Install for macOS” again: the browser dialog will open.</>
+          : <>Oppure premi di nuovo «Installa per macOS»: si aprirà il dialog del browser.</>
+        : undefined,
     };
   }
 
   if (target === "windows") {
     return {
-      title: "Installa su Windows · Edge o Chrome",
-      steps: [
-        <>
-          Nella barra degli indirizzi, a destra, clicca l&apos;icona{" "}
-          <strong>Installa</strong> (un monitor con la freccia ↓).
-        </>,
-        <>
-          Oppure apri il menu <strong>⋮</strong> → <strong>«App»</strong> →{" "}
-          <strong>«Installa questo sito come app»</strong>.
-        </>,
-        <>
-          Conferma <strong>«Installa»</strong>: l&apos;app finisce nel menu
-          Start e
-          nella barra delle applicazioni.
-        </>,
-      ],
-      note: hasPrompt ? (
-        <>Oppure premi di nuovo «Installa per Windows»: si aprirà il dialog del browser.</>
-      ) : undefined,
+      title: en
+        ? "Install on Windows · Edge or Chrome"
+        : "Installa su Windows · Edge o Chrome",
+      steps: en
+        ? [
+            <>
+              In the address bar, on the right, click the{" "}
+              <strong>Install</strong> icon (a monitor with a ↓ arrow).
+            </>,
+            <>
+              Or open the <strong>⋮</strong> menu → <strong>“Apps”</strong> →{" "}
+              <strong>“Install this site as an app”</strong>.
+            </>,
+            <>
+              Confirm <strong>“Install”</strong>: the app lands in the Start
+              menu and the taskbar.
+            </>,
+          ]
+        : [
+            <>
+              Nella barra degli indirizzi, a destra, clicca l&apos;icona{" "}
+              <strong>Installa</strong> (un monitor con la freccia ↓).
+            </>,
+            <>
+              Oppure apri il menu <strong>⋮</strong> → <strong>«App»</strong> →{" "}
+              <strong>«Installa questo sito come app»</strong>.
+            </>,
+            <>
+              Conferma <strong>«Installa»</strong>: l&apos;app finisce nel menu
+              Start e nella barra delle applicazioni.
+            </>,
+          ],
+      note: hasPrompt
+        ? en
+          ? <>Or press “Install for Windows” again: the browser dialog will open.</>
+          : <>Oppure premi di nuovo «Installa per Windows»: si aprirà il dialog del browser.</>
+        : undefined,
     };
   }
 
   if (target === "ios") {
     return {
-      title: "Installa su iPhone",
-      steps: [
+      title: en ? "Install on iPhone" : "Installa su iPhone",
+      steps: en
+        ? [
+            <>
+              Make sure you&apos;re using <strong>Safari</strong>.
+            </>,
+            <>
+              Tap the <strong>Share</strong> icon (the square with an up
+              arrow), at the bottom.
+            </>,
+            <>
+              Scroll and choose <strong>“Add to Home Screen”</strong>, then
+              confirm.
+            </>,
+            "iVault will appear among your apps, like a real app.",
+          ]
+        : [
+            <>
+              Assicurati di usare <strong>Safari</strong>.
+            </>,
+            <>
+              Tocca l&apos;icona <strong>Condividi</strong> (il quadrato con la
+              freccia verso l&apos;alto), in basso.
+            </>,
+            <>
+              Scorri e scegli <strong>«Aggiungi a Home»</strong> (o «Aggiungi
+              alla schermata Home»), poi conferma.
+            </>,
+            "iVault comparirà tra le app, come una vera app.",
+          ],
+      note: en ? (
         <>
-          Assicurati di usare <strong>Safari</strong>.
-        </>,
-        <>
-          Tocca l&apos;icona <strong>Condividi</strong> (il quadrato con la
-          freccia verso l&apos;alto), in basso.
-        </>,
-        <>
-          Scorri e scegli <strong>«Aggiungi a Home»</strong> (o «Aggiungi alla
-          schermata Home»), poi conferma.
-        </>,
-        "iVault comparirà tra le app, come una vera app.",
-      ],
-      note: (
+          On iPhone, Apple doesn&apos;t allow automatic installation: these few
+          taps are the only way.
+        </>
+      ) : (
         <>
           Su iPhone, Apple non consente l&apos;installazione automatica: questi
           pochi tocchi sono l&apos;unico modo.
@@ -193,38 +322,68 @@ function instructionsFor(target: OS, browser: Browser, hasPrompt: boolean): Inst
 
   if (target === "android") {
     return {
-      title: "Installa su Android",
-      steps: [
-        <>
-          Apri il menu <strong>⋮</strong> del browser (in alto a destra).
-        </>,
-        <>
-          Tocca <strong>«Installa app»</strong> o{" "}
-          <strong>«Aggiungi a schermata Home»</strong>, poi conferma.
-        </>,
-        "iVault verrà aggiunta come app.",
-      ],
+      title: en ? "Install on Android" : "Installa su Android",
+      steps: en
+        ? [
+            <>
+              Open the browser&apos;s <strong>⋮</strong> menu (top right).
+            </>,
+            <>
+              Tap <strong>“Install app”</strong> or{" "}
+              <strong>“Add to Home screen”</strong>, then confirm.
+            </>,
+            "iVault will be added as an app.",
+          ]
+        : [
+            <>
+              Apri il menu <strong>⋮</strong> del browser (in alto a destra).
+            </>,
+            <>
+              Tocca <strong>«Installa app»</strong> o{" "}
+              <strong>«Aggiungi a schermata Home»</strong>, poi conferma.
+            </>,
+            "iVault verrà aggiunta come app.",
+          ],
     };
   }
 
   // altri casi (browser/sistema non riconosciuto)
   return {
-    title: "Installa l'app",
-    steps: [
-      <>
-        Apri questo sito con <strong>Chrome</strong>, <strong>Edge</strong> o{" "}
-        <strong>Safari</strong>.
-      </>,
-      <>
-        Cerca l&apos;opzione del browser <strong>«Installa»</strong> /{" "}
-        <strong>«Aggiungi alla schermata Home»</strong> /{" "}
-        <strong>«Aggiungi al Dock»</strong>.
-      </>,
-    ],
+    title: en ? "Install the app" : "Installa l'app",
+    steps: en
+      ? [
+          <>
+            Open this site with <strong>Chrome</strong>, <strong>Edge</strong>{" "}
+            or <strong>Safari</strong>.
+          </>,
+          <>
+            Look for the browser&apos;s <strong>“Install”</strong> /{" "}
+            <strong>“Add to Home Screen”</strong> /{" "}
+            <strong>“Add to Dock”</strong> option.
+          </>,
+        ]
+      : [
+          <>
+            Apri questo sito con <strong>Chrome</strong>, <strong>Edge</strong>{" "}
+            o <strong>Safari</strong>.
+          </>,
+          <>
+            Cerca l&apos;opzione del browser <strong>«Installa»</strong> /{" "}
+            <strong>«Aggiungi alla schermata Home»</strong> /{" "}
+            <strong>«Aggiungi al Dock»</strong>.
+          </>,
+        ],
   };
 }
 
-export function DownloadCta({ className = "" }: { className?: string }) {
+export function DownloadCta({
+  locale = "it",
+  className = "",
+}: {
+  locale?: Locale;
+  className?: string;
+}) {
+  const ui = UI[locale];
   const [env, setEnv] = React.useState<{
     os: OS;
     browser: Browser;
@@ -297,13 +456,13 @@ export function DownloadCta({ className = "" }: { className?: string }) {
         role="status"
       >
         <div className="inline-flex items-center gap-2 rounded-full bg-[#e6f6ee] dark:bg-[#16331f] px-4 py-2 text-sm font-semibold text-[#1f7a51] dark:text-[#86e3b6]">
-          <Check className="h-4 w-4" /> iVault è installata
+          <Check className="h-4 w-4" /> {ui.installed}
         </div>
         <a
           href="/"
           className="inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#20284a] dark:bg-[#33406e] px-6 text-base font-semibold text-white transition-transform hover:-translate-y-0.5"
         >
-          Apri l&apos;app <ArrowUpRight className="h-4 w-4" />
+          {ui.openApp} <ArrowUpRight className="h-4 w-4" />
         </a>
       </div>
     );
@@ -332,7 +491,7 @@ export function DownloadCta({ className = "" }: { className?: string }) {
             className={`${baseBtn} ${solid} w-full sm:w-auto`}
           >
             <Download className="h-5 w-5" />
-            Installa l&apos;app
+            {ui.mobileBtn}
           </button>
         </div>
       ) : (
@@ -343,8 +502,8 @@ export function DownloadCta({ className = "" }: { className?: string }) {
             className={`${baseBtn} ${macPrimary ? solid : outline}`}
           >
             <AppleLogo className="h-5 w-5" />
-            Installa per macOS
-            {macPrimary ? <RecommendedDot /> : null}
+            {ui.macBtn}
+            {macPrimary ? <RecommendedDot label={ui.you} /> : null}
           </button>
           <button
             type="button"
@@ -352,8 +511,8 @@ export function DownloadCta({ className = "" }: { className?: string }) {
             className={`${baseBtn} ${winPrimary ? solid : outline}`}
           >
             <WindowsLogo className="h-[18px] w-[18px]" />
-            Installa per Windows
-            {winPrimary ? <RecommendedDot /> : null}
+            {ui.winBtn}
+            {winPrimary ? <RecommendedDot label={ui.you} /> : null}
           </button>
         </div>
       )}
@@ -361,15 +520,14 @@ export function DownloadCta({ className = "" }: { className?: string }) {
       <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-[13px] text-[#64708d] dark:text-[#94a0b5]">
         <span className="inline-flex items-center gap-1.5 text-[#64708d] dark:text-[#94a0b5]">
           <MonitorDown className="h-3.5 w-3.5" />
-          {isMobile
-            ? "Aggiungila alla schermata Home in pochi tocchi."
-            : "Si installa dal browser in un clic — nessun file da scaricare."}
+          {isMobile ? ui.helperMobile : ui.helperDesktop}
         </span>
       </p>
 
       {modalOS ? (
         <InstructionsModal
-          instr={instructionsFor(modalOS, env.browser, !!deferred)}
+          instr={instructionsFor(modalOS, env.browser, !!deferred, locale)}
+          ui={ui}
           onClose={() => setModalOS(null)}
         />
       ) : null}
@@ -377,19 +535,21 @@ export function DownloadCta({ className = "" }: { className?: string }) {
   );
 }
 
-function RecommendedDot() {
+function RecommendedDot({ label }: { label: string }) {
   return (
     <span className="absolute -right-2 -top-2 rounded-full bg-[#2f9e6c] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow">
-      Tu
+      {label}
     </span>
   );
 }
 
 function InstructionsModal({
   instr,
+  ui,
   onClose,
 }: {
   instr: Instr;
+  ui: (typeof UI)[Locale];
   onClose: () => void;
 }) {
   const panelRef = React.useRef<HTMLDivElement>(null);
@@ -447,7 +607,7 @@ function InstructionsModal({
             ref={closeRef}
             type="button"
             onClick={onClose}
-            aria-label="Chiudi"
+            aria-label={ui.close}
             className="rounded-lg p-1.5 text-[#9aa3b8] transition-colors hover:bg-black/[0.05] dark:hover:bg-white/[0.07] hover:text-[#1b2238] dark:hover:text-[#e6ebf4]"
           >
             <X className="h-5 w-5" />
@@ -480,14 +640,14 @@ function InstructionsModal({
               href="/login"
               className="text-sm font-semibold text-[#2f9e6c] dark:text-[#54d39a] hover:underline"
             >
-              Apri nel browser →
+              {ui.openInBrowser}
             </a>
             <button
               type="button"
               onClick={onClose}
               className="inline-flex h-10 items-center justify-center rounded-xl bg-[#20284a] dark:bg-[#33406e] px-5 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5"
             >
-              Ho capito
+              {ui.gotIt}
             </button>
           </div>
         </div>

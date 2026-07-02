@@ -20,122 +20,156 @@ import {
 } from "lucide-react";
 import { DownloadCta } from "@/components/landing/download-cta";
 import { AppPreview } from "@/components/landing/app-preview";
+import { getPublicLocale } from "@/lib/i18n/server-locale";
 
-export const metadata: Metadata = {
-  title: "Scarica iVault — Budget personale semplice e privato",
-  description:
-    "Installa iVault su Mac e Windows: traccia entrate e uscite, budget per categoria, scansione scontrini e report. Gratis, senza pubblicità, con i dati isolati per utente.",
-  openGraph: {
-    title: "iVault — Il budget personale, finalmente chiaro",
-    description:
-      "Traccia entrate e uscite, pianifica i budget, scansiona gli scontrini. Gratis, privata, semplice. Installala su Mac e Windows.",
-    type: "website",
-    locale: "it_IT",
-    siteName: "iVault",
-  },
-};
+export function generateMetadata(): Metadata {
+  const meta = {
+    it: {
+      title: "Scarica iVault — Budget personale semplice e privato",
+      description:
+        "Installa iVault su Mac e Windows: traccia entrate e uscite, budget per categoria, scansione scontrini e report. Gratis, senza pubblicità, con i dati isolati per utente.",
+      ogTitle: "iVault — Il budget personale, finalmente chiaro",
+      ogDescription:
+        "Traccia entrate e uscite, pianifica i budget, scansiona gli scontrini. Gratis, privata, semplice. Installala su Mac e Windows.",
+      ogLocale: "it_IT",
+    },
+    en: {
+      title: "Download iVault — Simple, private personal budgeting",
+      description:
+        "Install iVault on Mac and Windows: track income and expenses, budget by category, scan receipts and view reports. Free, no ads, with per-user data isolation.",
+      ogTitle: "iVault — Personal budgeting, finally clear",
+      ogDescription:
+        "Track income and expenses, plan budgets, scan receipts. Free, private, simple. Install it on Mac and Windows.",
+      ogLocale: "en_US",
+    },
+  }[getPublicLocale()];
+  return {
+    title: meta.title,
+    description: meta.description,
+    openGraph: {
+      title: meta.ogTitle,
+      description: meta.ogDescription,
+      type: "website",
+      locale: meta.ogLocale,
+      siteName: "iVault",
+    },
+  };
+}
 
-const features = [
-  {
-    Icon: Wallet,
-    title: "Entrate e uscite",
-    desc: "Registra ogni movimento in pochi secondi, con conto, categoria e fornitore.",
-    bg: "#e6f6ee",
-    fg: "#1f7a51",
-  },
-  {
-    Icon: FolderTree,
-    title: "Categorie e sotto-categorie",
-    desc: "Organizza le spese su due livelli e capisci davvero dove vanno i soldi.",
-    bg: "#eaf0ff",
-    fg: "#3a5bbf",
-  },
-  {
-    Icon: Target,
-    title: "Budget per periodo",
-    desc: "Pianifica budget mensili, trimestrali o annuali e segui gli scostamenti.",
-    bg: "#e7e9f3",
-    fg: "#20284a",
-  },
-  {
-    Icon: Landmark,
-    title: "Multi-conto",
-    desc: "Gestisci più conti insieme e tieni d'occhio il saldo complessivo.",
-    bg: "#fbf2e0",
-    fg: "#b9772a",
-  },
-  {
-    Icon: BarChart3,
-    title: "Report e grafici",
-    desc: "Cashflow, confronti tra periodi e drill-down per categoria, a colpo d'occhio.",
-    bg: "#e6f6ee",
-    fg: "#1f7a51",
-  },
-  {
-    Icon: ScanLine,
-    title: "Scansiona gli scontrini",
-    desc: "L'OCR legge importo e dettagli dallo scontrino: niente inserimento manuale.",
-    bg: "#fcebe7",
-    fg: "#c0392b",
-  },
-  {
-    Icon: FileSpreadsheet,
-    title: "Import / Export Excel",
-    desc: "Porta dentro lo storico da un foglio di calcolo o esporta tutto quando vuoi.",
-    bg: "#eaf0ff",
-    fg: "#3a5bbf",
-  },
-  {
-    Icon: ShieldCheck,
-    title: "Dati isolati per utente",
-    desc: "Ogni utente vede solo i propri dati. Isolamento garantito a livello di database.",
-    bg: "#e6f6ee",
-    fg: "#1f7a51",
-  },
+// Metadati strutturali (icone + colori) — separati dal testo, così la copia
+// bilingue vive in COPY e resta allineata per indice.
+const FEATURE_META = [
+  { Icon: Wallet, bg: "#e6f6ee", fg: "#1f7a51" },
+  { Icon: FolderTree, bg: "#eaf0ff", fg: "#3a5bbf" },
+  { Icon: Target, bg: "#e7e9f3", fg: "#20284a" },
+  { Icon: Landmark, bg: "#fbf2e0", fg: "#b9772a" },
+  { Icon: BarChart3, bg: "#e6f6ee", fg: "#1f7a51" },
+  { Icon: ScanLine, bg: "#fcebe7", fg: "#c0392b" },
+  { Icon: FileSpreadsheet, bg: "#eaf0ff", fg: "#3a5bbf" },
+  { Icon: ShieldCheck, bg: "#e6f6ee", fg: "#1f7a51" },
 ];
-
-const privacyPoints = [
-  {
-    Icon: Lock,
-    title: "Isolamento totale dei dati",
-    desc: "Le regole di sicurezza del database (RLS) garantiscono che nessuno — nemmeno un altro utente — possa leggere i tuoi movimenti.",
-  },
-  {
-    Icon: EyeOff,
-    title: "Nessun tracciamento",
-    desc: "Niente pubblicità, niente profilazione, nessuna rivendita di dati. Non ti seguiamo in giro per il web.",
-  },
-  {
-    Icon: ShieldCheck,
-    title: "Solo cookie essenziali",
-    desc: "Usiamo unicamente i cookie tecnici necessari a tenerti connesso in modo sicuro. Nessun cookie di marketing.",
-  },
-  {
-    Icon: Trash2,
-    title: "Cancellazione quando vuoi",
-    desc: "Sei tu il proprietario dei dati: puoi esportarli o eliminare account e dati in qualsiasi momento.",
-  },
+const PRIVACY_META = [
+  { Icon: Lock },
+  { Icon: EyeOff },
+  { Icon: ShieldCheck },
+  { Icon: Trash2 },
 ];
+const STEP_META = [{ Icon: Download }, { Icon: UserPlus }, { Icon: Sparkles }];
 
-const steps = [
-  {
-    Icon: Download,
-    title: "Installa l'app",
-    desc: "Un clic dal browser su Mac o Windows. Niente file da scaricare, niente configurazioni.",
+const COPY = {
+  it: {
+    badge: "Budget personale · Privacy-first",
+    heroTitleA: "Il tuo budget personale, ",
+    heroTitleEm: "finalmente chiaro",
+    heroSub:
+      "Traccia entrate e uscite, pianifica i budget per categoria, scansiona gli scontrini. Tutto in un'app che resta semplice — e con i dati che restano solo tuoi.",
+    chips: ["Gratis", "Nessuna pubblicità", "Dati isolati per utente"],
+    featuresKicker: "Funzionalità",
+    featuresTitle: "Tutto quello che serve, niente di superfluo",
+    featuresSub:
+      "Pensata per le persone, non per i contabili. Potente sotto il cofano, semplice da usare ogni giorno.",
+    features: [
+      { title: "Entrate e uscite", desc: "Registra ogni movimento in pochi secondi, con conto, categoria e fornitore." },
+      { title: "Categorie e sotto-categorie", desc: "Organizza le spese su due livelli e capisci davvero dove vanno i soldi." },
+      { title: "Budget per periodo", desc: "Pianifica budget mensili, trimestrali o annuali e segui gli scostamenti." },
+      { title: "Multi-conto", desc: "Gestisci più conti insieme e tieni d'occhio il saldo complessivo." },
+      { title: "Report e grafici", desc: "Cashflow, confronti tra periodi e drill-down per categoria, a colpo d'occhio." },
+      { title: "Scansiona gli scontrini", desc: "L'OCR legge importo e dettagli dallo scontrino: niente inserimento manuale." },
+      { title: "Import / Export Excel", desc: "Porta dentro lo storico da un foglio di calcolo o esporta tutto quando vuoi." },
+      { title: "Dati isolati per utente", desc: "Ogni utente vede solo i propri dati. Isolamento garantito a livello di database." },
+    ],
+    secKicker: "Privacy by design",
+    secTitle: "I tuoi soldi sono affari tuoi. Punto.",
+    secBody:
+      "iVault è costruita attorno alla riservatezza. Non viviamo di pubblicità: viviamo del fatto che l'app ti sia davvero utile.",
+    secLink: "Leggi la Privacy Policy",
+    privacy: [
+      { title: "Isolamento totale dei dati", desc: "Le regole di sicurezza del database (RLS) garantiscono che nessuno — nemmeno un altro utente — possa leggere i tuoi movimenti." },
+      { title: "Nessun tracciamento", desc: "Niente pubblicità, niente profilazione, nessuna rivendita di dati. Non ti seguiamo in giro per il web." },
+      { title: "Solo cookie essenziali", desc: "Usiamo unicamente i cookie tecnici necessari a tenerti connesso in modo sicuro. Nessun cookie di marketing." },
+      { title: "Cancellazione quando vuoi", desc: "Sei tu il proprietario dei dati: puoi esportarli o eliminare account e dati in qualsiasi momento." },
+    ],
+    howKicker: "Come funziona",
+    howTitle: "Pronto in meno di un minuto",
+    steps: [
+      { title: "Installa l'app", desc: "Un clic dal browser su Mac o Windows. Niente file da scaricare, niente configurazioni." },
+      { title: "Crea il tuo account", desc: "Email e password. Lo spazio è solo tuo, con categorie già pronte per iniziare." },
+      { title: "Inizia a tracciare", desc: "Aggiungi movimenti, imposta i budget e guarda i report aggiornarsi da soli." },
+    ],
+    ctaTitleA: "Metti ordine nel budget, ",
+    ctaTitleEm: "oggi",
+    ctaSub:
+      "È gratis, è privata e resta semplice. Installala su Mac o Windows in un clic.",
   },
-  {
-    Icon: UserPlus,
-    title: "Crea il tuo account",
-    desc: "Email e password. Lo spazio è solo tuo, con categorie già pronte per iniziare.",
+  en: {
+    badge: "Personal budget · Privacy-first",
+    heroTitleA: "Your personal budget, ",
+    heroTitleEm: "finally clear",
+    heroSub:
+      "Track income and expenses, plan budgets by category, scan your receipts. All in an app that stays simple — with your data staying only yours.",
+    chips: ["Free", "No ads", "Per-user data isolation"],
+    featuresKicker: "Features",
+    featuresTitle: "Everything you need, nothing you don't",
+    featuresSub:
+      "Built for people, not accountants. Powerful under the hood, simple to use every day.",
+    features: [
+      { title: "Income & expenses", desc: "Log every transaction in seconds, with account, category and vendor." },
+      { title: "Categories & sub-categories", desc: "Organize spending on two levels and really see where the money goes." },
+      { title: "Budgets by period", desc: "Plan monthly, quarterly or yearly budgets and track the variance." },
+      { title: "Multi-account", desc: "Manage several accounts together and keep an eye on the overall balance." },
+      { title: "Reports & charts", desc: "Cashflow, period comparisons and category drill-down, at a glance." },
+      { title: "Scan receipts", desc: "OCR reads the amount and details from the receipt: no manual entry." },
+      { title: "Excel import / export", desc: "Bring your history in from a spreadsheet, or export everything whenever you want." },
+      { title: "Per-user data isolation", desc: "Every user sees only their own data. Isolation enforced at the database level." },
+    ],
+    secKicker: "Privacy by design",
+    secTitle: "Your money is your business. Period.",
+    secBody:
+      "iVault is built around privacy. We don't live off ads: we live off the app actually being useful to you.",
+    secLink: "Read the Privacy Policy",
+    privacy: [
+      { title: "Total data isolation", desc: "Database security rules (RLS) ensure nobody — not even another user — can read your transactions." },
+      { title: "No tracking", desc: "No ads, no profiling, no data reselling. We don't follow you around the web." },
+      { title: "Essential cookies only", desc: "We use only the technical cookies needed to keep you securely signed in. No marketing cookies." },
+      { title: "Delete whenever you want", desc: "You own your data: export it, or delete your account and data at any time." },
+    ],
+    howKicker: "How it works",
+    howTitle: "Ready in under a minute",
+    steps: [
+      { title: "Install the app", desc: "One click from the browser on Mac or Windows. No files to download, no setup." },
+      { title: "Create your account", desc: "Email and password. The space is yours alone, with categories ready to go." },
+      { title: "Start tracking", desc: "Add transactions, set budgets, and watch the reports update themselves." },
+    ],
+    ctaTitleA: "Get your budget in order, ",
+    ctaTitleEm: "today",
+    ctaSub:
+      "It's free, it's private, and it stays simple. Install it on Mac or Windows in one click.",
   },
-  {
-    Icon: Sparkles,
-    title: "Inizia a tracciare",
-    desc: "Aggiungi movimenti, imposta i budget e guarda i report aggiornarsi da soli.",
-  },
-];
+} as const;
 
 export default function ScaricaPage() {
+  const locale = getPublicLocale();
+  const c = COPY[locale];
   return (
     <>
       {/* ============================ HERO ============================ */}
@@ -154,16 +188,16 @@ export default function ScaricaPage() {
               style={{ animationDelay: "0ms" }}
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[#2f9e6c]" />
-              Budget personale · Privacy-first
+              {c.badge}
             </span>
 
             <h1
               className="animate-rise mt-5 text-balance font-display text-[clamp(2.5rem,6vw,4.2rem)] font-semibold leading-[1.03] tracking-tight text-[#161b2e] dark:text-[#f1f4fb]"
               style={{ animationDelay: "80ms" }}
             >
-              Il tuo budget personale,{" "}
+              {c.heroTitleA}
               <em className="font-medium italic text-[#2f9e6c] dark:text-[#54d39a]">
-                finalmente chiaro
+                {c.heroTitleEm}
               </em>
               .
             </h1>
@@ -172,30 +206,26 @@ export default function ScaricaPage() {
               className="animate-rise mx-auto mt-5 max-w-lg text-lg leading-relaxed text-[#4f5a76] dark:text-[#bcc4d6] lg:mx-0"
               style={{ animationDelay: "160ms" }}
             >
-              Traccia entrate e uscite, pianifica i budget per categoria,
-              scansiona gli scontrini. Tutto in un&apos;app che resta semplice —
-              e con i dati che restano <strong>solo tuoi</strong>.
+              {c.heroSub}
             </p>
 
             <div
               className="animate-rise mt-8 flex justify-center lg:justify-start"
               style={{ animationDelay: "240ms" }}
             >
-              <DownloadCta />
+              <DownloadCta locale={locale} />
             </div>
 
             <div
               className="animate-rise mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] text-[#64708d] dark:text-[#94a0b5] lg:justify-start"
               style={{ animationDelay: "320ms" }}
             >
-              {["Gratis", "Nessuna pubblicità", "Dati isolati per utente"].map(
-                (t) => (
-                  <span key={t} className="inline-flex items-center gap-1.5">
-                    <Check className="h-4 w-4 text-[#2f9e6c] dark:text-[#54d39a]" />
-                    {t}
-                  </span>
-                )
-              )}
+              {c.chips.map((chip) => (
+                <span key={chip} className="inline-flex items-center gap-1.5">
+                  <Check className="h-4 w-4 text-[#2f9e6c] dark:text-[#54d39a]" />
+                  {chip}
+                </span>
+              ))}
             </div>
           </div>
 
@@ -204,7 +234,7 @@ export default function ScaricaPage() {
             style={{ animationDelay: "200ms" }}
           >
             <div className="animate-float-soft">
-              <AppPreview />
+              <AppPreview locale={locale} />
             </div>
           </div>
         </div>
@@ -218,21 +248,20 @@ export default function ScaricaPage() {
         <div className="mx-auto max-w-6xl px-5 py-20 md:py-24">
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#2f9e6c] dark:text-[#54d39a]">
-              Funzionalità
+              {c.featuresKicker}
             </p>
             <h2 className="mt-3 text-balance font-display text-[clamp(1.9rem,3.6vw,2.8rem)] font-semibold leading-tight tracking-tight text-[#161b2e] dark:text-[#f1f4fb]">
-              Tutto quello che serve, niente di superfluo
+              {c.featuresTitle}
             </h2>
             <p className="mt-4 text-[15px] leading-relaxed text-[#64708d] dark:text-[#94a0b5]">
-              Pensata per le persone, non per i contabili. Potente sotto il
-              cofano, semplice da usare ogni giorno.
+              {c.featuresSub}
             </p>
           </div>
 
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {features.map(({ Icon, title, desc, bg, fg }) => (
+            {FEATURE_META.map(({ Icon, bg, fg }, i) => (
               <div
-                key={title}
+                key={c.features[i].title}
                 className="group rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-[#f7f8fb] dark:bg-[#161b29] p-5 transition-all duration-300 hover:-translate-y-1 hover:bg-white dark:hover:bg-[#181d2c] hover:shadow-[0_22px_44px_-24px_rgba(20,28,55,0.28)]"
               >
                 <span
@@ -242,10 +271,10 @@ export default function ScaricaPage() {
                   <Icon className="h-5 w-5" />
                 </span>
                 <h3 className="mt-4 text-[15px] font-semibold text-[#1b2238] dark:text-[#e6ebf4]">
-                  {title}
+                  {c.features[i].title}
                 </h3>
                 <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#64708d] dark:text-[#94a0b5]">
-                  {desc}
+                  {c.features[i].desc}
                 </p>
               </div>
             ))}
@@ -264,36 +293,37 @@ export default function ScaricaPage() {
           <div className="relative mx-auto grid max-w-6xl gap-12 px-5 py-20 md:py-24 lg:grid-cols-[0.9fr_1.1fr]">
             <div>
               <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#7fe0b3]">
-                Privacy by design
+                {c.secKicker}
               </p>
               <h2 className="mt-3 text-balance font-display text-[clamp(1.9rem,3.6vw,2.9rem)] font-semibold leading-[1.08] tracking-tight">
-                I tuoi soldi sono affari tuoi. Punto.
+                {c.secTitle}
               </h2>
               <p className="mt-5 max-w-md text-[15px] leading-relaxed text-white/70">
-                iVault è costruita attorno alla riservatezza. Non viviamo di
-                pubblicità: viviamo del fatto che l&apos;app ti sia davvero utile.
+                {c.secBody}
               </p>
               <a
                 href="/privacy"
                 className="mt-7 inline-flex items-center gap-1.5 text-sm font-semibold text-[#7fe0b3] transition-colors hover:text-white"
               >
-                Leggi la Privacy Policy
+                {c.secLink}
                 <ArrowRight className="h-4 w-4" />
               </a>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              {privacyPoints.map(({ Icon, title, desc }) => (
+              {PRIVACY_META.map(({ Icon }, i) => (
                 <div
-                  key={title}
+                  key={c.privacy[i].title}
                   className="rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur"
                 >
                   <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2f9e6c]/15 text-[#7fe0b3]">
                     <Icon className="h-5 w-5" />
                   </span>
-                  <h3 className="mt-4 text-[14.5px] font-semibold">{title}</h3>
+                  <h3 className="mt-4 text-[14.5px] font-semibold">
+                    {c.privacy[i].title}
+                  </h3>
                   <p className="mt-1.5 text-[13px] leading-relaxed text-white/60">
-                    {desc}
+                    {c.privacy[i].desc}
                   </p>
                 </div>
               ))}
@@ -307,16 +337,16 @@ export default function ScaricaPage() {
         <div className="mx-auto max-w-6xl px-5 py-20 md:py-24">
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[#2f9e6c] dark:text-[#54d39a]">
-              Come funziona
+              {c.howKicker}
             </p>
             <h2 className="mt-3 text-balance font-display text-[clamp(1.9rem,3.6vw,2.8rem)] font-semibold leading-tight tracking-tight text-[#161b2e] dark:text-[#f1f4fb]">
-              Pronto in meno di un minuto
+              {c.howTitle}
             </h2>
           </div>
 
           <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {steps.map(({ Icon, title, desc }, i) => (
-              <div key={title} className="relative">
+            {STEP_META.map(({ Icon }, i) => (
+              <div key={c.steps[i].title} className="relative">
                 <div className="flex items-center gap-3">
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#20284a] dark:bg-[#33406e] text-white">
                     <Icon className="h-5 w-5" />
@@ -326,10 +356,10 @@ export default function ScaricaPage() {
                   </span>
                 </div>
                 <h3 className="mt-4 text-[16px] font-semibold text-[#1b2238] dark:text-[#e6ebf4]">
-                  {title}
+                  {c.steps[i].title}
                 </h3>
                 <p className="mt-1.5 text-[14px] leading-relaxed text-[#64708d] dark:text-[#94a0b5]">
-                  {desc}
+                  {c.steps[i].desc}
                 </p>
               </div>
             ))}
@@ -345,15 +375,14 @@ export default function ScaricaPage() {
         </div>
         <div className="mx-auto max-w-3xl px-5 py-24 text-center">
           <h2 className="text-balance font-display text-[clamp(2rem,4.4vw,3.2rem)] font-semibold leading-[1.06] tracking-tight text-[#161b2e] dark:text-[#f1f4fb]">
-            Metti ordine nel budget,{" "}
-            <em className="font-medium italic text-[#2f9e6c] dark:text-[#54d39a]">oggi</em>.
+            {c.ctaTitleA}
+            <em className="font-medium italic text-[#2f9e6c] dark:text-[#54d39a]">{c.ctaTitleEm}</em>.
           </h2>
           <p className="mx-auto mt-4 max-w-md text-[15.5px] leading-relaxed text-[#4f5a76] dark:text-[#bcc4d6]">
-            È gratis, è privata e resta semplice. Installala su Mac o Windows in
-            un clic.
+            {c.ctaSub}
           </p>
           <div className="mt-9 flex justify-center">
-            <DownloadCta />
+            <DownloadCta locale={locale} />
           </div>
         </div>
       </section>

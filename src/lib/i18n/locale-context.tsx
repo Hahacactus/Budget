@@ -36,6 +36,27 @@ interface LocaleContextValue {
 
 const LocaleContext = React.createContext<LocaleContextValue | null>(null);
 
+function readCookieLocale(): Locale | null {
+  if (typeof document === "undefined") return null;
+  const m = document.cookie.match(/(?:^|;\s*)fv-locale=(it|en)(?:;|$)/);
+  return m ? (m[1] as Locale) : null;
+}
+
+/** Locale iniziale quando l'utente non ha ancora scelto (nessun localStorage):
+ *  cookie `fv-locale` (impostato dall'interruttore del sito pubblico) → lingua
+ *  del browser → default. Così un utente inglese trova subito l'app in inglese,
+ *  e la scelta fatta sul sito pubblico viene rispettata anche dentro l'app. */
+function detectInitialLocale(saved: string | null): Locale {
+  if (saved === "en" || saved === "it") return saved;
+  const cookie = readCookieLocale();
+  if (cookie) return cookie;
+  const nav =
+    typeof navigator !== "undefined" ? navigator.language.toLowerCase() : "";
+  if (nav.startsWith("it")) return "it";
+  if (nav.startsWith("en")) return "en";
+  return nav ? "en" : DEFAULT_LOCALE;
+}
+
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
   // SSR-safe: parto dai default (server + primo render client identici), poi
   // leggo le preferenze salvate in effetto.
@@ -47,7 +68,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     try {
       const l = window.localStorage.getItem(LOCALE_STORAGE);
       const c = window.localStorage.getItem(CURRENCY_STORAGE);
-      const loc: Locale = l === "en" || l === "it" ? l : DEFAULT_LOCALE;
+      const loc: Locale = detectInitialLocale(l);
       const cur: CurrencyCode =
         c && (CURRENCY_CODES as string[]).includes(c)
           ? (c as CurrencyCode)
@@ -66,6 +87,8 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
       setRuntime(l, currency);
       try {
         window.localStorage.setItem(LOCALE_STORAGE, l);
+        // Sincronizza col sito pubblico (server-rendered, legge il cookie).
+        document.cookie = `${LOCALE_STORAGE}=${l}; path=/; max-age=31536000; samesite=lax`;
       } catch {
         // ignore
       }

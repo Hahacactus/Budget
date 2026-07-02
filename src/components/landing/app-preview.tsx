@@ -1,19 +1,53 @@
 // Mockup statico dell'app per l'hero della landing. Pura presentazione (niente
 // dati, niente client JS): ricrea il "look" della dashboard col linguaggio
 // visivo reale dell'app. Colori espliciti → indipendente dal tema dark/light.
+// Bilingue IT/EN: etichette scelte via prop `locale`.
 import * as React from "react";
 import { ArrowUpRight, ArrowDownRight, ShoppingCart, Car, Utensils } from "lucide-react";
+import type { Locale } from "@/lib/i18n/config";
 
-const rows = [
-  { icon: Utensils, name: "Esselunga", cat: "Spesa alimentare", amount: "−€ 72,40", tone: "exp", dot: "#e6543f" },
-  { icon: ArrowUpRight, name: "Stipendio", cat: "Entrate", amount: "+€ 2.150,00", tone: "inc", dot: "#2f9e6c" },
-  { icon: Car, name: "Carburante", cat: "Trasporti", amount: "−€ 58,10", tone: "exp", dot: "#e0a23b" },
-  { icon: ShoppingCart, name: "Amazon", cat: "Casa", amount: "−€ 24,99", tone: "exp", dot: "#5b7cc4" },
-];
+const ROWS_META = [
+  { icon: Utensils, tone: "exp", dot: "#e6543f" },
+  { icon: ArrowUpRight, tone: "inc", dot: "#2f9e6c" },
+  { icon: Car, tone: "exp", dot: "#e0a23b" },
+  { icon: ShoppingCart, tone: "exp", dot: "#5b7cc4" },
+] as const;
 
 const bars = [42, 68, 30, 84, 56, 72, 48];
 
-export function AppPreview() {
+const COPY = {
+  it: {
+    window: "iVault — Giugno 2026",
+    balanceLabel: "Saldo del mese",
+    balance: "€ 1.994,51",
+    trend: "+12% sul mese scorso",
+    rows: [
+      { name: "Esselunga", cat: "Spesa alimentare", amount: "−€ 72,40" },
+      { name: "Stipendio", cat: "Entrate", amount: "+€ 2.150,00" },
+      { name: "Carburante", cat: "Trasporti", amount: "−€ 58,10" },
+      { name: "Amazon", cat: "Casa", amount: "−€ 24,99" },
+    ],
+    budgetLabel: "Budget Spesa",
+    budgetUsed: "78% usato",
+  },
+  en: {
+    window: "iVault — June 2026",
+    balanceLabel: "Balance this month",
+    balance: "€1,994.51",
+    trend: "+12% vs last month",
+    rows: [
+      { name: "Esselunga", cat: "Groceries", amount: "−€72.40" },
+      { name: "Salary", cat: "Income", amount: "+€2,150.00" },
+      { name: "Fuel", cat: "Transport", amount: "−€58.10" },
+      { name: "Amazon", cat: "Home", amount: "−€24.99" },
+    ],
+    budgetLabel: "Groceries budget",
+    budgetUsed: "78% used",
+  },
+} as const;
+
+export function AppPreview({ locale = "it" }: { locale?: Locale }) {
+  const c = COPY[locale];
   return (
     <div className="relative w-full max-w-[420px] select-none">
       {/* finestra app */}
@@ -24,7 +58,7 @@ export function AppPreview() {
           <span className="h-2.5 w-2.5 rounded-full bg-[#e0a23b]" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#2f9e6c]" />
           <span className="ml-3 text-[11px] font-medium text-[#9aa3b8]">
-            iVault — Giugno 2026
+            {c.window}
           </span>
         </div>
 
@@ -32,16 +66,16 @@ export function AppPreview() {
           {/* saldo */}
           <div>
             <p className="text-[11px] font-medium uppercase tracking-wider text-[#9aa3b8]">
-              Saldo del mese
+              {c.balanceLabel}
             </p>
             <p
               className="mt-1 text-[34px] font-semibold leading-none tracking-tight text-[#1b2238]"
               style={{ fontVariantNumeric: "tabular-nums" }}
             >
-              € 1.994,51
+              {c.balance}
             </p>
             <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#e6f6ee] px-2 py-0.5 text-[11px] font-semibold text-[#1f7a51]">
-              <ArrowUpRight className="h-3 w-3" /> +12% sul mese scorso
+              <ArrowUpRight className="h-3 w-3" /> {c.trend}
             </div>
           </div>
 
@@ -65,8 +99,9 @@ export function AppPreview() {
 
           {/* movimenti */}
           <div className="space-y-1">
-            {rows.map((r, i) => {
+            {ROWS_META.map((r, i) => {
               const Icon = r.icon;
+              const row = c.rows[i];
               return (
                 <div
                   key={i}
@@ -80,9 +115,9 @@ export function AppPreview() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[13px] font-semibold text-[#1b2238]">
-                      {r.name}
+                      {row.name}
                     </p>
-                    <p className="truncate text-[11px] text-[#9aa3b8]">{r.cat}</p>
+                    <p className="truncate text-[11px] text-[#9aa3b8]">{row.cat}</p>
                   </div>
                   <span
                     className="text-[13px] font-semibold"
@@ -91,7 +126,7 @@ export function AppPreview() {
                       fontVariantNumeric: "tabular-nums",
                     }}
                   >
-                    {r.amount}
+                    {row.amount}
                   </span>
                 </div>
               );
@@ -106,8 +141,8 @@ export function AppPreview() {
           <ArrowDownRight className="h-4 w-4" />
         </span>
         <div>
-          <p className="text-[10px] font-medium text-[#9aa3b8]">Budget Spesa</p>
-          <p className="text-[12px] font-semibold text-[#1b2238]">78% usato</p>
+          <p className="text-[10px] font-medium text-[#9aa3b8]">{c.budgetLabel}</p>
+          <p className="text-[12px] font-semibold text-[#1b2238]">{c.budgetUsed}</p>
         </div>
       </div>
     </div>
