@@ -23,7 +23,14 @@ WebView nudo — vedi §4.
 
 ## 1. 🚩 Gap BLOCCANTI di iVault (da sistemare PRIMA di sottomettere)
 
-### 1.1 Eliminazione account in-app — **manca del tutto** (blocca ENTRAMBI gli store)
+### 1.1 Eliminazione account in-app — ✅ IMPLEMENTATA (2026-07-02) · resta da attivare la chiave
+
+> **STATO**: fatta — `POST /api/account/delete` + Impostazioni → "Zona pericolosa"
+> (conferma type-to-confirm) + pagina pubblica bilingue `/delete-account` (URL
+> cancellazione per Google). **Per attivarla: imposta `SUPABASE_SERVICE_ROLE_KEY`
+> come env SERVER** (.env.local + Vercel); senza, la route risponde 501. Vedi
+> CLAUDE.md §13. Il resto di questa sezione resta come riferimento tecnico.
+
 - **Apple 5.1.1(v)** e **Google Play** impongono: se l'app permette la **creazione
   account** (iVault ha signup pubblico), deve permettere di **eliminare l'account +
   i dati** dall'interno dell'app. Disattivare non basta. È **la causa di rifiuto
@@ -47,13 +54,11 @@ WebView nudo — vedi §4.
       esistere in **inglese** (baseline). → risolto dalla traduzione del sito
       pubblico (Parte "traduci il sito"). URL tipo `https://<dominio>/privacy`.
 
-### 1.3 Manifest incompleto per lo store
-File `public/manifest.webmanifest` — aggiunte necessarie:
-- [ ] **Icona `maskable`** (adattiva): oggi ci sono solo icone `purpose:"any"`.
-      Android/Play e PWABuilder **avvisano/scartano** senza una maskable. Aggiungi
-      una 512 (e 192) con `"purpose": "maskable"` (safe-zone ~80% centrale).
-- [ ] Campo **`id`** (es. `"id": "/?source=pwa"` o `"/login"`) per identità PWA
-      stabile.
+### 1.3 Manifest per lo store — ✅ FATTO (2026-07-02, commit `08d32b0`)
+File `public/manifest.webmanifest`:
+- [x] **Icona `maskable`** 192 + 512 generate con safe-zone ~80%
+      (`icon-maskable-*.png`) e aggiunte con `"purpose": "maskable"`.
+- [x] Campo **`id`** (`/login`) aggiunto.
 - [ ] (Consigliato) **`screenshots`** (mobile + wide): migliorano la scheda di
       installazione e la generazione con PWABuilder.
 - ✅ Presenti e ok: `name`, `short_name`, `start_url`, `scope`, `display:standalone`,
