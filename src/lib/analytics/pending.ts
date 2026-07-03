@@ -35,3 +35,10 @@ export function isPending(t: Transaction, today: string = todayISO()): boolean {
 export function isRealized(t: Transaction, today: string = todayISO()): boolean {
   return !isPending(t, today);
 }
+
+/** True se il movimento è la CASSA di un'operazione di investimento. Questi
+ *  movimenti incidono sul saldo del conto ma vanno ESCLUSI dalle analisi di
+ *  spesa/budget/categoria (sono trasferimenti verso un asset, non consumo). */
+export function isInvestmentCash(t: Transaction): boolean {
+  return Boolean(t.investmentTxId);
+}

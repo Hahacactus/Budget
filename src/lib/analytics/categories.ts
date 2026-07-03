@@ -1,7 +1,7 @@
 import type { BudgetPeriod, Category, Transaction } from "../types";
 import { monthKey } from "../utils";
 import { inScope, txInPeriod } from "./periods";
-import { isRealized } from "./pending";
+import { isRealized, isInvestmentCash } from "./pending";
 
 // -----------------------------------------------------------------------------
 // Breakdown per categoria
@@ -25,6 +25,7 @@ export function getCategoryBreakdown(
   const filtered = transactions.filter(
     (t) =>
       isRealized(t) &&
+      !isInvestmentCash(t) &&
       t.kind === kind &&
       (!monthKeyFilter || monthKey(t.date) === monthKeyFilter) &&
       inScope(t, accountId)
@@ -61,6 +62,7 @@ export function getCategoryBreakdownByPeriod(
   const filtered = transactions.filter(
     (t) =>
       isRealized(t) &&
+      !isInvestmentCash(t) &&
       t.kind === kind &&
       txInPeriod(t.date, period, periodKey) &&
       inScope(t, accountId)
@@ -122,6 +124,7 @@ export function getCategoryHierarchyByPeriod(
   const filtered = transactions.filter(
     (t) =>
       isRealized(t) &&
+      !isInvestmentCash(t) &&
       t.kind === kind &&
       txInPeriod(t.date, period, periodKey) &&
       inScope(t, accountId)

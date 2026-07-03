@@ -1,6 +1,6 @@
 import type { BudgetPeriod, Transaction, Vendor } from "../types";
 import { inScope, txInPeriod } from "./periods";
-import { isRealized } from "./pending";
+import { isRealized, isInvestmentCash } from "./pending";
 
 // -----------------------------------------------------------------------------
 // Top fornitori
@@ -27,6 +27,7 @@ export function getVendorBreakdownByPeriod(
   const filtered = transactions.filter(
     (t) =>
       isRealized(t) &&
+      !isInvestmentCash(t) &&
       t.kind === kind &&
       txInPeriod(t.date, period, periodKey) &&
       inScope(t, accountId)
