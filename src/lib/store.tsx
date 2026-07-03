@@ -25,6 +25,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     vendors: [],
     transactions: [],
     budgets: [],
+    portfolios: [],
+    investmentAssets: [],
+    investmentTransactions: [],
   });
   const [ready, setReady] = React.useState(false);
   const repoRef = React.useRef<Repository | null>(null);

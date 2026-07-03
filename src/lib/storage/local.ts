@@ -30,6 +30,9 @@ function emptyState(): AppState {
     vendors: [],
     transactions: [],
     budgets: [],
+    portfolios: [],
+    investmentAssets: [],
+    investmentTransactions: [],
   };
 }
 
@@ -113,6 +116,9 @@ function read(): AppState {
         vendors: SEED_VENDORS,
         transactions: [],
         budgets: [],
+        portfolios: [],
+        investmentAssets: [],
+        investmentTransactions: [],
       };
       window.localStorage.setItem(KEY, JSON.stringify(seeded));
       return seeded;
@@ -132,6 +138,9 @@ function read(): AppState {
       vendors: parsed.vendors ?? SEED_VENDORS,
       transactions: parsed.transactions ?? [],
       budgets: parsed.budgets ?? [],
+      portfolios: parsed.portfolios ?? [],
+      investmentAssets: parsed.investmentAssets ?? [],
+      investmentTransactions: parsed.investmentTransactions ?? [],
     };
 
     // Migrazione v2 → v3 se necessario

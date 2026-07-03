@@ -233,6 +233,9 @@ export class SupabaseRepository implements Repository {
             : vendors,
         transactions: [],
         budgets: [],
+        portfolios: [],
+        investmentAssets: [],
+        investmentTransactions: [],
       };
     }
 
@@ -256,6 +259,9 @@ export class SupabaseRepository implements Repository {
       vendors,
       transactions: (txs.data ?? []).map(fromTxRow),
       budgets: (bds.data ?? []).map(fromBudgetRow),
+      portfolios: [],
+      investmentAssets: [],
+      investmentTransactions: [],
     };
   }
 

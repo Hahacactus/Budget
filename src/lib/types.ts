@@ -1,5 +1,52 @@
 export type TransactionKind = "income" | "expense";
 
+export type InvestmentSide = "buy" | "sell";
+
+export interface Portfolio {
+  id: string;
+  name: string;
+  note?: string | null;
+  createdAt: string;
+}
+
+export interface InvestmentAsset {
+  id: string;
+  /** Ticker Yahoo, es. "AAPL", "BTC-USD", "SLVR.MI". */
+  symbol: string;
+  name: string;
+  /** quoteType Yahoo: EQUITY | ETF | CRYPTOCURRENCY | CURRENCY | FUTURE | ... */
+  assetType?: string | null;
+  /** Valuta nativa di quotazione, es. "USD". */
+  currency: string;
+  exchange?: string | null;
+  /** Ultimo prezzo live noto (cache/fallback quando Yahoo è giù). */
+  lastPrice?: number | null;
+  lastPriceAt?: string | null;
+  /** Override manuale del prezzo (fallback esplicito, ha priorità). */
+  manualPrice?: number | null;
+  manualPriceAt?: string | null;
+  createdAt: string;
+}
+
+export interface InvestmentTransaction {
+  id: string;
+  portfolioId: string;
+  assetId: string;
+  side: InvestmentSide;
+  date: string; // ISO yyyy-mm-dd
+  quantity: number;
+  price: number; // valuta nativa dell'asset
+  fees: number; // valuta nativa dell'asset
+  /** Cambio nativa → valuta base (unità base per 1 unità nativa). 1 = stessa valuta. */
+  fxRate: number;
+  accountId: string; // conto cassa del movimento collegato
+  categoryId: string | null;
+  vendorId: string | null;
+  notes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Account {
   id: string;
   name: string;
@@ -62,6 +109,11 @@ export interface Transaction {
    *  stessa serie condividono questo id. null/undefined = movimento singolo
    *  (non ricorrente). */
   seriesId?: string | null;
+  /** Se valorizzato, questo movimento è la CASSA di un'operazione di
+   *  investimento (link a investment_transactions.id). La sua presenza lo
+   *  esclude dalle analisi di spesa/budget (vedi analytics) ma NON dal saldo
+   *  del conto. Default/undefined = movimento normale. */
+  investmentTxId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -94,6 +146,9 @@ export interface AppState {
   vendors: Vendor[];
   transactions: Transaction[];
   budgets: BudgetEntry[];
+  portfolios: Portfolio[];
+  investmentAssets: InvestmentAsset[];
+  investmentTransactions: InvestmentTransaction[];
 }
 
 export interface Repository {
