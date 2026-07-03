@@ -10,6 +10,9 @@ import type {
   BudgetEntry,
   BudgetPeriod,
   Category,
+  InvestmentAsset,
+  InvestmentTransaction,
+  Portfolio,
   Repository,
   Transaction,
   Vendor,
@@ -620,6 +623,180 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, budgets: s.budgets.filter((b) => b.id !== id) }));
   };
 
+  // ---- Investments ----
+  const addPortfolio: StoreContextValue["addPortfolio"] = async (input) => {
+    const p: Portfolio = {
+      id: uuid(),
+      name: input.name.trim(),
+      note: input.note ?? null,
+      createdAt: new Date().toISOString(),
+    };
+    await repo.upsertPortfolio(p);
+    setState((s) => ({ ...s, portfolios: [...s.portfolios, p] }));
+    return p;
+  };
+
+  const updatePortfolio: StoreContextValue["updatePortfolio"] = async (p) => {
+    await repo.upsertPortfolio(p);
+    setState((s) => ({
+      ...s,
+      portfolios: s.portfolios.map((x) => (x.id === p.id ? p : x)),
+    }));
+  };
+
+  const deletePortfolio: StoreContextValue["deletePortfolio"] = async (id) => {
+    await repo.deletePortfolio(id);
+    if (repo.isRemote) {
+      await refresh();
+    } else {
+      setState((s) => {
+        const txIds = new Set(
+          s.investmentTransactions.filter((t) => t.portfolioId === id).map((t) => t.id)
+        );
+        return {
+          ...s,
+          portfolios: s.portfolios.filter((p) => p.id !== id),
+          investmentTransactions: s.investmentTransactions.filter((t) => t.portfolioId !== id),
+          transactions: s.transactions.filter(
+            (t) => !t.investmentTxId || !txIds.has(t.investmentTxId)
+          ),
+        };
+      });
+    }
+  };
+
+  const addInvestmentTransaction: StoreContextValue["addInvestmentTransaction"] = async (input) => {
+    const now = new Date().toISOString();
+    // 1) Risolvi/crea asset (match per symbol case-insensitive)
+    let asset = state.investmentAssets.find(
+      (a) => a.symbol.toLowerCase() === input.asset.symbol.toLowerCase()
+    );
+    if (!asset) {
+      asset = {
+        id: uuid(),
+        symbol: input.asset.symbol,
+        name: input.asset.name,
+        assetType: input.asset.assetType ?? null,
+        currency: input.asset.currency,
+        exchange: input.asset.exchange ?? null,
+        lastPrice: input.asset.livePrice ?? null,
+        lastPriceAt: input.asset.livePrice != null ? now : null,
+        manualPrice: null,
+        manualPriceAt: null,
+        createdAt: now,
+      };
+      asset = await repo.upsertInvestmentAsset(asset);
+    } else if (input.asset.livePrice != null) {
+      asset = await repo.upsertInvestmentAsset({
+        ...asset,
+        lastPrice: input.asset.livePrice,
+        lastPriceAt: now,
+      });
+    }
+
+    // 2) Costruisci il trade
+    const trade: InvestmentTransaction = {
+      id: uuid(),
+      portfolioId: input.portfolioId,
+      assetId: asset.id,
+      side: input.side,
+      date: input.date,
+      quantity: input.quantity,
+      price: input.price,
+      fees: input.fees,
+      fxRate: input.fxRate,
+      accountId: input.accountId,
+      categoryId: input.categoryId,
+      vendorId: input.vendorId ?? getSystemVendorId(state.vendors),
+      notes: input.notes ?? null,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    // 3) Movimento di cassa collegato
+    const gross = input.quantity * input.price;
+    const cashBase = (input.side === "buy" ? gross + input.fees : gross - input.fees) * input.fxRate;
+    const vendorId = trade.vendorId ?? getSystemVendorId(state.vendors);
+    const vendorName = state.vendors.find((v) => v.id === vendorId)?.name ?? "Sconosciuto";
+    const cash: Transaction = {
+      id: uuid(),
+      date: input.date,
+      kind: input.side === "buy" ? "expense" : "income",
+      accountId: input.accountId,
+      categoryId: input.categoryId,
+      vendorId,
+      vendor: vendorName,
+      amount: Math.abs(cashBase),
+      notes: input.notes ?? null,
+      checked: false,
+      receiptImage: null,
+      planned: false,
+      seriesId: null,
+      investmentTxId: trade.id,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    await repo.upsertInvestmentTransaction(trade, cash);
+    if (repo.isRemote) {
+      await refresh();
+    } else {
+      setState((s) => ({
+        ...s,
+        investmentAssets: s.investmentAssets.some((a) => a.id === asset!.id)
+          ? s.investmentAssets.map((a) => (a.id === asset!.id ? asset! : a))
+          : [...s.investmentAssets, asset!],
+        investmentTransactions: [trade, ...s.investmentTransactions],
+        transactions: [cash, ...s.transactions],
+      }));
+    }
+    return trade;
+  };
+
+  const deleteInvestmentTransaction: StoreContextValue["deleteInvestmentTransaction"] = async (id) => {
+    await repo.deleteInvestmentTransaction(id);
+    setState((s) => ({
+      ...s,
+      investmentTransactions: s.investmentTransactions.filter((t) => t.id !== id),
+      transactions: s.transactions.filter((t) => t.investmentTxId !== id),
+    }));
+  };
+
+  const setManualPrice: StoreContextValue["setManualPrice"] = async (assetId, price) => {
+    const asset = state.investmentAssets.find((a) => a.id === assetId);
+    if (!asset) return;
+    const updated: InvestmentAsset = {
+      ...asset,
+      manualPrice: price,
+      manualPriceAt: price != null ? new Date().toISOString() : null,
+    };
+    await repo.upsertInvestmentAsset(updated);
+    setState((s) => ({
+      ...s,
+      investmentAssets: s.investmentAssets.map((a) => (a.id === assetId ? updated : a)),
+    }));
+  };
+
+  const applyQuotes: StoreContextValue["applyQuotes"] = async (quotes) => {
+    const now = new Date().toISOString();
+    const bySymbol = new Map(quotes.map((q) => [q.symbol.toLowerCase(), q.price]));
+    const updated: InvestmentAsset[] = [];
+    for (const a of state.investmentAssets) {
+      const price = bySymbol.get(a.symbol.toLowerCase());
+      if (price != null && Number.isFinite(price)) {
+        updated.push({ ...a, lastPrice: price, lastPriceAt: now });
+      }
+    }
+    if (!updated.length) return;
+    await Promise.all(updated.map((a) => repo.upsertInvestmentAsset(a)));
+    setState((s) => ({
+      ...s,
+      investmentAssets: s.investmentAssets.map(
+        (a) => updated.find((u) => u.id === a.id) ?? a
+      ),
+    }));
+  };
+
   const value: StoreContextValue = {
     ...state,
     ready,
@@ -646,6 +823,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     deleteTransactionsByVendor,
     setBudget,
     deleteBudget,
+    addPortfolio,
+    updatePortfolio,
+    deletePortfolio,
+    addInvestmentTransaction,
+    deleteInvestmentTransaction,
+    setManualPrice,
+    applyQuotes,
     defaultAccountId,
   };
 

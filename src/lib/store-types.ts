@@ -4,6 +4,10 @@ import type {
   BudgetEntry,
   BudgetPeriod,
   Category,
+  InvestmentAsset,
+  InvestmentSide,
+  InvestmentTransaction,
+  Portfolio,
   Transaction,
   TransactionKind,
   Vendor,
@@ -115,6 +119,30 @@ export interface StoreContextValue extends AppState {
     period?: BudgetPeriod
   ) => Promise<void>;
   deleteBudget: (id: string) => Promise<void>;
+  // investments
+  addPortfolio: (input: { name: string; note?: string }) => Promise<Portfolio>;
+  updatePortfolio: (p: Portfolio) => Promise<void>;
+  deletePortfolio: (id: string) => Promise<void>;
+  /** Crea/riusa l'asset, inserisce il trade e crea il movimento di cassa
+   *  collegato (BUY=expense, SELL=income). Ritorna il trade creato. */
+  addInvestmentTransaction: (input: {
+    portfolioId: string;
+    asset: { symbol: string; name: string; currency: string; assetType?: string | null; exchange?: string | null; livePrice?: number | null };
+    side: InvestmentSide;
+    date: string;
+    quantity: number;
+    price: number;
+    fees: number;
+    fxRate: number;
+    accountId: string;
+    categoryId: string | null;
+    vendorId: string | null;
+    notes?: string;
+  }) => Promise<InvestmentTransaction>;
+  deleteInvestmentTransaction: (id: string) => Promise<void>;
+  setManualPrice: (assetId: string, price: number | null) => Promise<void>;
+  /** Aggiorna last_price degli asset dai prezzi passati (recuperati dal proxy). */
+  applyQuotes: (quotes: Array<{ symbol: string; price: number }>) => Promise<void>;
   // helpers
   defaultAccountId: () => string;
 }
