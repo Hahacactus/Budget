@@ -7,6 +7,7 @@ import {
   CalendarClock,
   CalendarDays,
   ChevronRight,
+  LineChart,
   MessageSquareText,
   Pencil,
   Trash2,
@@ -150,6 +151,15 @@ function TransactionRowImpl({
               {t("txrow.plannedBadge")}
             </span>
           ) : null}
+          {transaction.investmentTxId ? (
+            <span
+              className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[11px] font-medium text-primary"
+              title={t("investments.linkedNote")}
+            >
+              <LineChart className="h-3 w-3" strokeWidth={2.5} />
+              {t("investments.badge")}
+            </span>
+          ) : null}
           {category ? (
             <CategoryChip
               category={category}
@@ -202,7 +212,7 @@ function TransactionRowImpl({
         ) : null}
 
         {/* Action buttons: appaiono in hover, in basso a destra del contenuto */}
-        {!compact && (onEdit || onDelete) ? (
+        {!compact && (onEdit || onDelete) && !transaction.investmentTxId ? (
           <div
             className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
             // Bottoni d'azione non devono propagare il click sulla riga

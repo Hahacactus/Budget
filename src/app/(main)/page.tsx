@@ -41,6 +41,7 @@ import {
   isPending,
   isRealized,
 } from "@/lib/analytics";
+import { globalTotals } from "@/lib/investments/holdings";
 import { monthKey, monthName, formatMoney } from "@/lib/utils";
 import { useDashboardUIState } from "@/lib/ui-state-context";
 import { useT } from "@/lib/i18n/locale-context";
@@ -181,6 +182,16 @@ export default function DashboardPage() {
       .filter((t) => !selectedAccountId || t.accountId === selectedAccountId)
       .slice(0, 6);
   }, [store.transactions, selectedAccountId]);
+
+  const investTotals = React.useMemo(
+    () =>
+      globalTotals(
+        store.investmentTransactions,
+        store.investmentAssets,
+        store.portfolios.map((p) => p.id)
+      ),
+    [store.investmentTransactions, store.investmentAssets, store.portfolios]
+  );
 
   const expenseTrend =
     previousMonth.expense > 0
@@ -393,6 +404,45 @@ export default function DashboardPage() {
           }
         />
       </section>
+
+      {store.portfolios.length > 0 ? (
+        <section className="mt-6">
+          <Link href="/investments">
+            <Card className="hover:border-primary/40 transition-colors">
+              <CardContent className="p-5 flex flex-wrap items-center gap-x-8 gap-y-2">
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 text-primary" />
+                  <span className="text-sm font-medium">
+                    {t("investments.title")}
+                  </span>
+                </div>
+                <div className="ml-auto flex items-center gap-6 font-numeric">
+                  <div>
+                    <p className="text-xs text-muted-foreground">
+                      {t("investments.totalValue")}
+                    </p>
+                    <p className="font-semibold">
+                      {investTotals.hasApproxFx ? "≈ " : ""}
+                      {formatMoney(investTotals.marketValueBase)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">
+                      {t("investments.unrealized")}
+                    </p>
+                    <p
+                      className={`font-semibold ${investTotals.unrealizedBase >= 0 ? "text-income" : "text-expense"}`}
+                    >
+                      {investTotals.hasApproxFx ? "≈ " : ""}
+                      {formatMoney(investTotals.unrealizedBase)}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </Link>
+        </section>
+      ) : null}
 
       <section className="grid gap-4 mt-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
