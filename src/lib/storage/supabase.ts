@@ -6,6 +6,9 @@ import type {
   AppState,
   BudgetEntry,
   Category,
+  InvestmentAsset,
+  InvestmentTransaction,
+  Portfolio,
   Repository,
   Transaction,
   Vendor,
@@ -25,6 +28,12 @@ import {
   toTxRow,
   fromBudgetRow,
   toBudgetRow,
+  fromPortfolioRow,
+  toPortfolioRow,
+  fromAssetRow,
+  toAssetRow,
+  fromInvestmentTxRow,
+  toInvestmentTxRow,
 } from "./supabase-mappers";
 
 /**
@@ -189,12 +198,15 @@ export class SupabaseRepository implements Repository {
     // non venivano cancellati: semplicemente non venivano caricati.
     // loadAllTransactionsPaginated() risolve facendo round-trip multipli
     // di 1000 righe ciascuno, fino a un cap di MAX_TRANSACTIONS_LOAD = 10000.
-    const [accs, cats, vens, txs, bds] = await Promise.all([
+    const [accs, cats, vens, txs, bds, pfs, ias, itx] = await Promise.all([
       c.from("accounts").select("*").order("created_at"),
       c.from("categories").select("*").order("name"),
       c.from("vendors").select("*").order("name"),
       this.loadAllTransactionsPaginated(),
       c.from("budgets").select("*"),
+      c.from("investment_portfolios").select("*").order("created_at"),
+      c.from("investment_assets").select("*").order("name"),
+      c.from("investment_transactions").select("*").order("date", { ascending: false }),
     ]);
     if (accs.error) throw accs.error;
     if (cats.error) throw cats.error;
@@ -206,6 +218,11 @@ export class SupabaseRepository implements Repository {
       : (vens.data ?? []).map(fromVendorRow);
     if (txs.error) throw txs.error;
     if (bds.error) throw bds.error;
+    // Le tabelle investimenti potrebbero non esistere se la migrazione non è
+    // ancora stata applicata (stessa guardia usata per vendors).
+    const portfolios: Portfolio[] = pfs.error ? [] : (pfs.data ?? []).map(fromPortfolioRow);
+    const investmentAssets: InvestmentAsset[] = ias.error ? [] : (ias.data ?? []).map(fromAssetRow);
+    const investmentTransactions: InvestmentTransaction[] = itx.error ? [] : (itx.data ?? []).map(fromInvestmentTxRow);
 
     const accounts = (accs.data ?? []).map(fromAccountRow);
     const categories = (cats.data ?? []).map(fromCategoryRow);
@@ -259,9 +276,9 @@ export class SupabaseRepository implements Repository {
       vendors,
       transactions: (txs.data ?? []).map(fromTxRow),
       budgets: (bds.data ?? []).map(fromBudgetRow),
-      portfolios: [],
-      investmentAssets: [],
-      investmentTransactions: [],
+      portfolios,
+      investmentAssets,
+      investmentTransactions,
     };
   }
 
@@ -614,6 +631,54 @@ export class SupabaseRepository implements Repository {
   async deleteBudget(id: string) {
     const { error } = await sb().from("budgets").delete().eq("id", id);
     if (error) throw error;
+  }
+
+  async upsertPortfolio(p: Portfolio) {
+    const uid = await this.userId();
+    const { error } = await sb()
+      .from("investment_portfolios")
+      .upsert({ ...toPortfolioRow(p), user_id: uid }, { onConflict: "id" });
+    if (error) throw enrichSupabaseError(error, "investment_portfolios");
+    return p;
+  }
+
+  async deletePortfolio(id: string) {
+    // Cascade DB: investment_transactions.portfolio_id ON DELETE CASCADE →
+    // transactions.investment_tx_id ON DELETE CASCADE. Basta cancellare il portfolio.
+    const { error } = await sb().from("investment_portfolios").delete().eq("id", id);
+    if (error) throw enrichSupabaseError(error, "investment_portfolios");
+  }
+
+  async upsertInvestmentAsset(a: InvestmentAsset) {
+    const uid = await this.userId();
+    const { data, error } = await sb()
+      .from("investment_assets")
+      .upsert({ ...toAssetRow(a), user_id: uid }, { onConflict: "id" })
+      .select("*")
+      .limit(1);
+    if (error) throw enrichSupabaseError(error, "investment_assets");
+    return data && data[0] ? fromAssetRow(data[0]) : a;
+  }
+
+  async upsertInvestmentTransaction(t: InvestmentTransaction, cashMovement: Transaction) {
+    const uid = await this.userId();
+    const c = sb();
+    // Ordine: prima il trade (la cassa lo referenzia via investment_tx_id).
+    const { error: e1 } = await c
+      .from("investment_transactions")
+      .upsert({ ...toInvestmentTxRow(t), user_id: uid }, { onConflict: "id" });
+    if (e1) throw enrichSupabaseError(e1, "investment_transactions");
+    const { error: e2 } = await c
+      .from("transactions")
+      .upsert({ ...toTxRow(cashMovement), user_id: uid }, { onConflict: "id" });
+    if (e2) throw enrichSupabaseError(e2, "transactions");
+    return { tx: t, cash: cashMovement };
+  }
+
+  async deleteInvestmentTransaction(id: string) {
+    // La cassa collegata sparisce via ON DELETE CASCADE.
+    const { error } = await sb().from("investment_transactions").delete().eq("id", id);
+    if (error) throw enrichSupabaseError(error, "investment_transactions");
   }
 
   async clearAll() {
