@@ -2,6 +2,9 @@ import type {
   Account,
   BudgetEntry,
   Category,
+  InvestmentAsset,
+  InvestmentTransaction,
+  Portfolio,
   Transaction,
   Vendor,
 } from "../types";
@@ -83,6 +86,7 @@ export const fromTxRow = (r: any): Transaction => ({
   // su DB non ancora migrato `r.planned` è undefined → false.
   planned: r.planned ?? false,
   seriesId: r.series_id ?? null,
+  investmentTxId: r.investment_tx_id ?? null,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -107,6 +111,7 @@ export const toTxRow = (t: Transaction) => ({
   receipt_image: t.receiptImage ?? null,
   planned: t.planned ?? false,
   series_id: t.seriesId ?? null,
+  investment_tx_id: t.investmentTxId ?? null,
   created_at: t.createdAt,
   updated_at: t.updatedAt,
 });
@@ -129,4 +134,82 @@ export const toBudgetRow = (b: BudgetEntry) => ({
   account_id: b.accountId, // può essere null (budget complessivo)
   category_id: b.categoryId,
   amount: b.amount,
+});
+
+export const fromPortfolioRow = (r: any): Portfolio => ({
+  id: r.id,
+  name: r.name,
+  note: r.note ?? null,
+  createdAt: r.created_at,
+});
+
+export const toPortfolioRow = (p: Portfolio) => ({
+  id: p.id,
+  name: p.name,
+  note: p.note ?? null,
+  created_at: p.createdAt,
+});
+
+export const fromAssetRow = (r: any): InvestmentAsset => ({
+  id: r.id,
+  symbol: r.symbol,
+  name: r.name,
+  assetType: r.asset_type ?? null,
+  currency: r.currency,
+  exchange: r.exchange ?? null,
+  lastPrice: r.last_price != null ? Number(r.last_price) : null,
+  lastPriceAt: r.last_price_at ?? null,
+  manualPrice: r.manual_price != null ? Number(r.manual_price) : null,
+  manualPriceAt: r.manual_price_at ?? null,
+  createdAt: r.created_at,
+});
+
+export const toAssetRow = (a: InvestmentAsset) => ({
+  id: a.id,
+  symbol: a.symbol,
+  name: a.name,
+  asset_type: a.assetType ?? null,
+  currency: a.currency,
+  exchange: a.exchange ?? null,
+  last_price: a.lastPrice ?? null,
+  last_price_at: a.lastPriceAt ?? null,
+  manual_price: a.manualPrice ?? null,
+  manual_price_at: a.manualPriceAt ?? null,
+  created_at: a.createdAt,
+});
+
+export const fromInvestmentTxRow = (r: any): InvestmentTransaction => ({
+  id: r.id,
+  portfolioId: r.portfolio_id,
+  assetId: r.asset_id,
+  side: r.side,
+  date: r.date,
+  quantity: Number(r.quantity),
+  price: Number(r.price),
+  fees: Number(r.fees ?? 0),
+  fxRate: Number(r.fx_rate ?? 1),
+  accountId: r.account_id,
+  categoryId: r.category_id ?? null,
+  vendorId: r.vendor_id ?? null,
+  notes: r.notes ?? null,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+});
+
+export const toInvestmentTxRow = (t: InvestmentTransaction) => ({
+  id: t.id,
+  portfolio_id: t.portfolioId,
+  asset_id: t.assetId,
+  side: t.side,
+  date: t.date,
+  quantity: t.quantity,
+  price: t.price,
+  fees: t.fees,
+  fx_rate: t.fxRate,
+  account_id: t.accountId,
+  category_id: t.categoryId ?? null,
+  vendor_id: t.vendorId ?? null,
+  notes: t.notes ?? null,
+  created_at: t.createdAt,
+  updated_at: t.updatedAt,
 });
