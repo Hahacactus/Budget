@@ -1,0 +1,229 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, Plus, Pencil, Trash2, LineChart } from "lucide-react";
+import { PageHeader } from "@/components/layout/page-header";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { HoldingRow } from "@/components/investments/holding-row";
+import { InvestmentForm } from "@/components/investments/investment-form";
+import { NewPortfolioDialog } from "@/components/investments/new-portfolio-dialog";
+import { useStore } from "@/lib/store";
+import { useToast } from "@/components/ui/toaster";
+import { useT } from "@/lib/i18n/locale-context";
+import { formatMoney } from "@/lib/utils";
+import { deriveHoldings, portfolioTotals } from "@/lib/investments/holdings";
+import { getQuotes } from "@/lib/market/client";
+
+export default function PortfolioDetailPage({
+  params,
+}: {
+  params: { portfolioId: string };
+}) {
+  const store = useStore();
+  const t = useT();
+  const toast = useToast();
+  const router = useRouter();
+  const [formOpen, setFormOpen] = React.useState(false);
+  const [renameOpen, setRenameOpen] = React.useState(false);
+
+  const portfolio = store.portfolios.find((p) => p.id === params.portfolioId);
+
+  const holdings = React.useMemo(
+    () =>
+      portfolio
+        ? deriveHoldings(
+            portfolio.id,
+            store.investmentTransactions,
+            store.investmentAssets
+          )
+        : [],
+    [portfolio, store.investmentTransactions, store.investmentAssets]
+  );
+  const totals = React.useMemo(() => portfolioTotals(holdings), [holdings]);
+  const ownedByAssetId = React.useMemo(
+    () => new Map(holdings.map((h) => [h.assetId, h.result.quantity])),
+    [holdings]
+  );
+
+  const symbolsKey = React.useMemo(
+    () => Array.from(new Set(holdings.map((h) => h.asset.symbol))).join(","),
+    [holdings]
+  );
+  React.useEffect(() => {
+    if (!symbolsKey) return;
+    let cancelled = false;
+    getQuotes(symbolsKey.split(","))
+      .then((quotes) => {
+        if (!cancelled && quotes.length) store.applyQuotes(quotes);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [symbolsKey]);
+
+  if (!portfolio) {
+    return (
+      <div>
+        <PageHeader title={t("investments.title")} />
+        <EmptyState
+          icon={LineChart}
+          title={t("investments.emptyTitle")}
+          description={t("investments.emptyDesc")}
+        />
+        <div className="mt-4">
+          <Link href="/investments">
+            <Button variant="outline">
+              <ArrowLeft className="h-4 w-4" />
+              {t("investments.title")}
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const handleDelete = async () => {
+    if (!window.confirm(t("investments.confirmDeletePortfolio"))) return;
+    try {
+      await store.deletePortfolio(portfolio.id);
+      toast.success(t("investments.deletePortfolio"));
+      router.push("/investments");
+    } catch (err: any) {
+      toast.error(t("common.deleteFailed"), String(err?.message ?? err));
+    }
+  };
+
+  const approx = (n: number) =>
+    `${totals.hasApproxFx ? "≈ " : ""}${formatMoney(n)}`;
+
+  return (
+    <div>
+      <PageHeader
+        title={portfolio.name}
+        description={`${holdings.length} ${t("investments.assets")}`}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => setFormOpen(true)}>
+              <Plus className="h-4 w-4" />
+              {t("investments.registerOp")}
+            </Button>
+            <Button variant="outline" onClick={() => setRenameOpen(true)}>
+              <Pencil className="h-3.5 w-3.5" />
+              {t("investments.rename")}
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={handleDelete}
+              className="text-expense hover:bg-expense-soft hover:text-expense-foreground"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              {t("common.delete")}
+            </Button>
+          </div>
+        }
+      />
+
+      <section className="grid gap-4 sm:grid-cols-3 mb-6">
+        <SummaryCard
+          label={t("investments.totalValue")}
+          value={approx(totals.marketValueBase)}
+        />
+        <SummaryCard
+          label={t("investments.unrealized")}
+          value={approx(totals.unrealizedBase)}
+          tone={totals.unrealizedBase >= 0 ? "income" : "expense"}
+        />
+        <SummaryCard
+          label={t("investments.realized")}
+          value={approx(totals.realizedBase)}
+          tone={totals.realizedBase >= 0 ? "income" : "expense"}
+        />
+      </section>
+
+      {holdings.length === 0 ? (
+        <EmptyState
+          icon={LineChart}
+          title={t("investments.noHoldings")}
+          description={t("investments.noHoldingsDesc")}
+        />
+      ) : (
+        <div className="space-y-2">
+          {holdings.map((h) => (
+            <HoldingRow
+              key={h.assetId}
+              holding={h}
+              onClick={() =>
+                router.push(`/investments/${portfolio.id}/${h.assetId}`)
+              }
+            />
+          ))}
+        </div>
+      )}
+
+      <InvestmentForm
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        portfolioId={portfolio.id}
+        accounts={store.accounts}
+        categories={store.categories}
+        vendors={store.vendors}
+        defaultAccountId={store.defaultAccountId()}
+        existingAssets={store.investmentAssets}
+        ownedByAssetId={ownedByAssetId}
+        onSubmit={async (input) => {
+          try {
+            await store.addInvestmentTransaction(input);
+            toast.success(t("investments.registerOp"));
+          } catch (err: any) {
+            toast.error(t("common.saveFailed"), String(err?.message ?? err));
+            throw err;
+          }
+        }}
+      />
+
+      <NewPortfolioDialog
+        open={renameOpen}
+        onOpenChange={setRenameOpen}
+        initial={portfolio}
+        onSave={async (v) => {
+          await store.updatePortfolio({
+            ...portfolio,
+            name: v.name,
+            note: v.note ?? null,
+          });
+        }}
+      />
+    </div>
+  );
+}
+
+function SummaryCard({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string;
+  tone?: "income" | "expense";
+}) {
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
+          {label}
+        </p>
+        <p
+          className={`mt-1 font-numeric text-xl font-semibold ${tone === "income" ? "text-income" : tone === "expense" ? "text-expense" : ""}`}
+        >
+          {value}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
