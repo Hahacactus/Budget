@@ -38,9 +38,11 @@
   `DialogContent`); UX mobile di SearchPicker/quick-create sistemata.
 
 ### ▶️ Prossimi passi (ordine deciso con l'utente)
-1. **Pagina Investimenti** (NUOVA feature) — la prossima. Prima **brainstorming
-   scope** (holding manuali + valore nel tempo; niente bank sync). Gap noto vs
-   Monarch/Copilot (vedi battlecard).
+1. **Pagina Investimenti** — ✅ IMPLEMENTATA sul branch `feature/investments`
+   (portafogli, asset, buy/sell con **movimento di cassa collegato**, P&L a costo
+   medio, grafico prezzo con marker via proxy Yahoo `/api/market/*`, card dashboard).
+   **Per andare live**: applicare `supabase_investments.sql` su Supabase + merge del
+   branch su `main`. Spec e piani in `docs/superpowers/`.
 2. **Grande giro di bug-fixing.**
 3. **Review codice + sicurezza** — l'utente fornirà LUI i prompt: **non avviarla di
    tua iniziativa**, aspetta il suo via.
@@ -199,6 +201,7 @@ src/
 | `supabase_subcategories.sql` | Migrazione minore per parent_id (incluso anche in v2). |
 | `supabase_fix_rls.sql` | Patch RLS storica (preliminare al multi-tenant). |
 | `supabase_multi_tenant.sql` | **Lancia QUESTO per attivare l'isolamento per-utente.** Aggiunge `user_id NOT NULL` su tutte le tabelle, fa backfill dei dati esistenti al primo utente, attiva RLS strict (`user_id = auth.uid()`). |
+| `supabase_investments.sql` | **Sezione Investimenti (v5).** Crea `investment_portfolios`, `investment_assets`, `investment_transactions` + colonna `transactions.investment_tx_id` + RLS strict per-utente + indici. Additivo/idempotente. Da lanciare per abilitare gli Investimenti in modalità Supabase. |
 
 ---
 
@@ -578,6 +581,7 @@ la storia per chi deploya da zero.
 | 2026-07-02 | Sito pubblico bilingue | **`(public)` ora IT/EN** via `getPublicLocale()` (cookie `fv-locale` + `Accept-Language`) + `LanguageToggle`; LocaleProvider auto-detect lingua browser (app↔sito in sync). Legali tradotte + clausola "prevale l'italiano". Rotte pubbliche ora `ƒ` dynamic. Nuovi: `src/lib/i18n/server-locale.ts`, `components/landing/language-toggle.tsx`. |
 | 2026-07-02 | Eliminazione account | **`POST /api/account/delete`** (origin-check, uid dalla PROPRIA sessione, `src/lib/supabase/admin.ts` service_role → `auth.admin.deleteUser`, cascade + signOut) + Impostazioni "Zona pericolosa" (type-to-confirm) + pagina pubblica `/delete-account`. Requisito App Store/Play. Richiede `SUPABASE_SERVICE_ROLE_KEY` (impostata in `.env.local` + Vercel prod/dev). |
 | 2026-07-02 | Store readiness + battlecard | Manifest `id` + icone `maskable` 192/512. Nuova `docs/app-store-checklist.md` (requisiti/gap store). Battlecard competitiva (`iVault-battlecard-2026-06-30.html`). |
+| 2026-07-04 | Sezione Investimenti (v1) | **Nuova sezione `/investments`** (branch `feature/investments`): portafogli + asset + operazioni buy/sell con **movimento di cassa collegato** (`transactions.investment_tx_id`, escluso da spese/budget/categorie via `isInvestmentCash` ma incluso nel saldo). **P&L a costo medio** (`src/lib/investments/{pnl,holdings}.ts`). **Proxy Yahoo** `/api/market/{search,history,quote}` (`src/lib/market/`) con fallback `last_price`/`manual_price`. **Grafico** prezzo con marker buy/sell (recharts, `asset-price-chart.tsx`). Card Investimenti in dashboard + badge read-only nei Movimenti. Multi-valuta v1: valore nativo + totale base "≈" con ultimo `fx_rate` manuale. SQL `supabase_investments.sql`. Spec/piani in `docs/superpowers/`. |
 
 ---
 
@@ -666,6 +670,7 @@ Su Vercel: setta le stesse env nelle Settings → Environment Variables (la
 | v4.1 | `drop_anon_policies_v4_fix` (apply_migration) | Hot-fix applicato live: drop di policy "anon read/write" residue che scavalcavano le strict |
 | **v4.2** | **`tx_perf_indexes_for_10k`** (apply_migration) | **Indici performance per 10k+ movimenti: idx_tx_account, idx_tx_vendor, composito idx_tx_user_date, idx_bg_user_period** |
 | **v4.3** | **`supabase_schema_v2.sql` cleanup** (giugno 2026) | **Rimosso blocco RLS fallback "fv auth all" da v2: non re-installa più policy aperte se rieseguito** |
+| **v5** | **`supabase_investments.sql`** | **Sezione Investimenti: 3 tabelle (`investment_portfolios`/`investment_assets`/`investment_transactions`) + colonna `transactions.investment_tx_id` (FK ON DELETE CASCADE) + RLS strict `fv user *` + indici. Additivo/idempotente.** |
 
 Per uno stato pulito da zero: lancia v3 + v4 in ordine. Sono entrambi
 idempotenti e safe insieme. La v4.1 è inclusa nel v4 aggiornato. La v4.2
