@@ -197,6 +197,15 @@ export interface Repository {
   // budgets
   upsertBudget(b: BudgetEntry): Promise<BudgetEntry>;
   deleteBudget(id: string): Promise<void>;
+  // investments
+  upsertPortfolio(p: Portfolio): Promise<Portfolio>;
+  deletePortfolio(id: string): Promise<void>;
+  upsertInvestmentAsset(a: InvestmentAsset): Promise<InvestmentAsset>;
+  upsertInvestmentTransaction(
+    t: InvestmentTransaction,
+    cashMovement: Transaction
+  ): Promise<{ tx: InvestmentTransaction; cash: Transaction }>;
+  deleteInvestmentTransaction(id: string): Promise<void>;
   // misc
   clearAll(): Promise<void>;
   isRemote: boolean;

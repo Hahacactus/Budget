@@ -3,6 +3,9 @@ import type {
   AppState,
   BudgetEntry,
   Category,
+  InvestmentAsset,
+  InvestmentTransaction,
+  Portfolio,
   Repository,
   Transaction,
   Vendor,
@@ -388,6 +391,63 @@ export class LocalRepository implements Repository {
   async deleteBudget(id: string) {
     const s = read();
     s.budgets = s.budgets.filter((b) => b.id !== id);
+    write(s);
+  }
+
+  // ---- Investments ----
+  async upsertPortfolio(p: Portfolio) {
+    const s = read();
+    const idx = s.portfolios.findIndex((x) => x.id === p.id);
+    if (idx === -1) s.portfolios.push(p);
+    else s.portfolios[idx] = p;
+    write(s);
+    return p;
+  }
+
+  async deletePortfolio(id: string) {
+    const s = read();
+    s.portfolios = s.portfolios.filter((p) => p.id !== id);
+    // Cascade: trade del portafoglio → e le loro casse collegate
+    const txIds = new Set(
+      s.investmentTransactions.filter((t) => t.portfolioId === id).map((t) => t.id)
+    );
+    s.investmentTransactions = s.investmentTransactions.filter(
+      (t) => t.portfolioId !== id
+    );
+    s.transactions = s.transactions.filter(
+      (t) => !t.investmentTxId || !txIds.has(t.investmentTxId)
+    );
+    write(s);
+  }
+
+  async upsertInvestmentAsset(a: InvestmentAsset) {
+    const s = read();
+    const idx = s.investmentAssets.findIndex(
+      (x) => x.id === a.id || x.symbol.toLowerCase() === a.symbol.toLowerCase()
+    );
+    if (idx === -1) s.investmentAssets.push(a);
+    else s.investmentAssets[idx] = { ...s.investmentAssets[idx], ...a };
+    write(s);
+    return s.investmentAssets.find((x) => x.symbol.toLowerCase() === a.symbol.toLowerCase())!;
+  }
+
+  async upsertInvestmentTransaction(t: InvestmentTransaction, cashMovement: Transaction) {
+    const s = read();
+    const idx = s.investmentTransactions.findIndex((x) => x.id === t.id);
+    if (idx === -1) s.investmentTransactions.push(t);
+    else s.investmentTransactions[idx] = t;
+    const cidx = s.transactions.findIndex((x) => x.id === cashMovement.id);
+    if (cidx === -1) s.transactions.push(cashMovement);
+    else s.transactions[cidx] = cashMovement;
+    write(s);
+    return { tx: t, cash: cashMovement };
+  }
+
+  async deleteInvestmentTransaction(id: string) {
+    const s = read();
+    s.investmentTransactions = s.investmentTransactions.filter((t) => t.id !== id);
+    // Cascade: rimuovi la cassa collegata
+    s.transactions = s.transactions.filter((t) => t.investmentTxId !== id);
     write(s);
   }
 
