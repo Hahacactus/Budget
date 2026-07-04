@@ -95,6 +95,7 @@ function migrateToV3(s: AppState): AppState {
         notes: null,
         isSystem: false,
         createdAt: now,
+        updatedAt: now,
       };
       vendors.push(v);
       byName.set(key, v);
@@ -102,7 +103,21 @@ function migrateToV3(s: AppState): AppState {
     return { ...t, vendorId: v.id, vendor: v.name };
   });
 
-  return { ...s, vendors, transactions };
+  // Difensivo (sync multi-dispositivo): garantisce `updatedAt` su tutte le
+  // entità caricate da uno storage locale vecchio (pre-LWW). Default =
+  // createdAt, o now() se manca (budget). Evita di inviare updated_at=undefined.
+  const stamp = <T extends { updatedAt?: string; createdAt?: string }>(x: T): T =>
+    x.updatedAt ? x : { ...x, updatedAt: x.createdAt ?? now };
+  return {
+    ...s,
+    vendors: vendors.map(stamp),
+    transactions,
+    accounts: s.accounts.map(stamp),
+    categories: s.categories.map(stamp),
+    budgets: s.budgets.map(stamp),
+    portfolios: s.portfolios.map(stamp),
+    investmentAssets: s.investmentAssets.map(stamp),
+  };
 }
 
 function cryptoRandomUuid(): string {
