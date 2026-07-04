@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { searchSymbols } from "@/lib/market/yahoo";
+import { searchSymbols } from "@/lib/market/twelvedata";
 
 export const runtime = "nodejs";
 

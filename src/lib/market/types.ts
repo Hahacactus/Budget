@@ -1,8 +1,10 @@
 export interface AssetSearchResult {
   symbol: string;
   name: string;
-  type: string | null; // quoteType Yahoo
+  type: string | null; // instrument_type (Common Stock, ETF, Digital Currency, ...)
   exchange: string | null;
+  /** Valuta di quotazione dello strumento (es. "USD", "EUR"). */
+  currency: string | null;
 }
 
 export interface HistoryPoint {

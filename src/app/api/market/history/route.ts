@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
-import { getHistory } from "@/lib/market/yahoo";
+import { getHistory } from "@/lib/market/twelvedata";
 
 export const runtime = "nodejs";
-const SYMBOL_RE = /^[A-Za-z0-9.\-=^]{1,20}$/;
+const SYMBOL_RE = /^[A-Za-z0-9.\-=^\/:]{1,24}$/;
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
