@@ -104,6 +104,13 @@ export default function PortfolioDetailPage({
 
   return (
     <div>
+      <Link
+        href="/investments"
+        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-3"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        {t("investments.title")}
+      </Link>
       <PageHeader
         title={portfolio.name}
         description={`${holdings.length} ${t("investments.assets")}`}
@@ -128,6 +135,12 @@ export default function PortfolioDetailPage({
           </div>
         }
       />
+
+      {portfolio.note ? (
+        <p className="mb-4 text-sm text-muted-foreground rounded-xl border border-border/60 bg-secondary/30 px-4 py-2.5 whitespace-pre-wrap">
+          {portfolio.note}
+        </p>
+      ) : null}
 
       <section className="grid gap-4 sm:grid-cols-3 mb-6">
         <SummaryCard

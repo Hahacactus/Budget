@@ -163,20 +163,27 @@ export function InvestmentForm(props: Props) {
   }, [query, asset]);
 
   const pickAsset = async (r: AssetSearchResult) => {
-    const hist = await getHistory(r.symbol, "1mo", "1d");
-    const currency = hist?.currency ?? "USD";
+    // La valuta arriva già dalla ricerca (specifica per borsa): impostiamo
+    // subito l'asset, così il form reagisce anche se lo storico (prezzo) tarda
+    // o manca la chiave API. Il prezzo live è best-effort.
     setAsset({
       symbol: r.symbol,
       name: r.name,
-      currency,
+      currency: r.currency ?? "USD",
       assetType: r.type,
       exchange: r.exchange,
-      livePrice: hist?.price ?? null,
+      livePrice: null,
     });
     setResults([]);
     setQuery(`${r.name} (${r.symbol})`);
-    if (hist?.price != null) setPrice(String(hist.price));
     setFxRate("1");
+    const hist = await getHistory(r.symbol, "1mo", "1d");
+    if (hist?.price != null) {
+      setPrice(String(hist.price));
+      setAsset((a) =>
+        a && a.symbol === r.symbol ? { ...a, livePrice: hist.price } : a
+      );
+    }
   };
 
   const q = Number(quantity) || 0;
@@ -342,7 +349,7 @@ export function InvestmentForm(props: Props) {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>{t("investments.date")}</Label>
               <Input
@@ -375,16 +382,17 @@ export function InvestmentForm(props: Props) {
                 onChange={(e) => setFees(e.target.value)}
               />
             </div>
-            <div className="space-y-1.5">
-              <Label>{t("investments.fxRate")}</Label>
-              <Input
-                type="number"
-                inputMode="decimal"
-                value={fxRate}
-                onChange={(e) => setFxRate(e.target.value)}
-                disabled={!asset || asset.currency === base}
-              />
-            </div>
+            {asset && asset.currency !== base ? (
+              <div className="space-y-1.5">
+                <Label>{t("investments.fxRate")}</Label>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  value={fxRate}
+                  onChange={(e) => setFxRate(e.target.value)}
+                />
+              </div>
+            ) : null}
             <div className="space-y-1.5 col-span-2">
               <Label>{t("investments.cashAccount")}</Label>
               <Select value={accountId} onValueChange={setAccountId}>
