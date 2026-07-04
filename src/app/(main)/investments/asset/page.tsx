@@ -1,7 +1,17 @@
 "use client";
 
+// =============================================================================
+// DETTAGLIO ASSET — /investments/asset?portfolio=<uuid>&asset=<uuid>
+// =============================================================================
+// Era /investments/[portfolioId]/[assetId]: convertita a query-param per
+// compatibilità con l'export statico (build nativa Capacitor). I vecchi URL
+// sono coperti da redirects() in next.config.mjs (solo web).
+// useSearchParams richiede un boundary <Suspense> per il prerender statico.
+// =============================================================================
+
 import * as React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
@@ -28,30 +38,35 @@ const RANGES: Array<{ key: string; label: string }> = [
 const fmt = (n: number) =>
   n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export default function AssetDetailPage({
-  params,
-}: {
-  params: { portfolioId: string; assetId: string };
-}) {
+export default function AssetDetailPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <AssetDetail />
+    </React.Suspense>
+  );
+}
+
+function AssetDetail() {
   const store = useStore();
   const t = useT();
   const toast = useToast();
+  const searchParams = useSearchParams();
+  const portfolioId = searchParams.get("portfolio") ?? "";
+  const assetId = searchParams.get("asset") ?? "";
   const [range, setRange] = React.useState("1y");
   const [hist, setHist] = React.useState<HistoryResult | null>(null);
   const [loading, setLoading] = React.useState(false);
 
-  const asset = store.investmentAssets.find((a) => a.id === params.assetId);
+  const asset = store.investmentAssets.find((a) => a.id === assetId);
 
   const trades = React.useMemo(
     () =>
       store.investmentTransactions
         .filter(
-          (tx) =>
-            tx.portfolioId === params.portfolioId &&
-            tx.assetId === params.assetId
+          (tx) => tx.portfolioId === portfolioId && tx.assetId === assetId
         )
         .sort((a, b) => (a.date < b.date ? 1 : -1)),
-    [store.investmentTransactions, params.portfolioId, params.assetId]
+    [store.investmentTransactions, portfolioId, assetId]
   );
 
   const symbol = asset?.symbol;
@@ -80,7 +95,7 @@ export default function AssetDetailPage({
       <div>
         <PageHeader title={t("investments.title")} />
         <div className="mt-4">
-          <Link href={`/investments/${params.portfolioId}`}>
+          <Link href={`/investments/portfolio?id=${portfolioId}`}>
             <Button variant="outline">
               <ArrowLeft className="h-4 w-4" />
               {t("common.back")}
@@ -135,7 +150,7 @@ export default function AssetDetailPage({
         title={asset.name}
         description={`${asset.symbol} · ${ccy}`}
         actions={
-          <Link href={`/investments/${params.portfolioId}`}>
+          <Link href={`/investments/portfolio?id=${portfolioId}`}>
             <Button variant="outline">
               <ArrowLeft className="h-4 w-4" />
               {t("common.back")}

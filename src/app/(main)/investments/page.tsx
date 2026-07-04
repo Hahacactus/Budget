@@ -110,7 +110,7 @@ export default function InvestmentsPage() {
             const pt = portfolioTotals(holdings);
             const color = p.color ?? pickColor(p.id);
             return (
-              <Link key={p.id} href={`/investments/${p.id}`}>
+              <Link key={p.id} href={`/investments/portfolio?id=${p.id}`}>
                 <Card className="relative overflow-hidden border-border/70 hover:border-primary/40 transition-colors h-full">
                   <div
                     className="absolute inset-x-0 top-0 h-1.5"
@@ -159,7 +159,7 @@ export default function InvestmentsPage() {
             const p = await store.addPortfolio(v);
             // Flusso "crea + aggiungi": apri subito il form operazioni sul nuovo
             // portafoglio (senza doverlo prima creare e poi riaprire).
-            router.push(`/investments/${p.id}?add=1`);
+            router.push(`/investments/portfolio?id=${p.id}&add=1`);
           } catch (err: any) {
             toast.error(t("common.saveFailed"), String(err?.message ?? err));
           }

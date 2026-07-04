@@ -94,8 +94,8 @@ export function YearMonthsExpandable({
                     movimenti del mese, non lasciamo una nav permanente. */}
                 <div className="pt-2 border-t border-border/40 flex justify-end">
                   <Link
-                    href={`/reports/month/${m.monthKey}${
-                      accountId ? `?account=${encodeURIComponent(accountId)}` : ""
+                    href={`/reports/month?key=${m.monthKey}${
+                      accountId ? `&account=${encodeURIComponent(accountId)}` : ""
                     }`}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-card px-3 py-1.5 text-xs font-medium text-primary hover:bg-accent transition-colors"
                   >

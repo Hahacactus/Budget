@@ -1,7 +1,17 @@
 "use client";
 
+// =============================================================================
+// DETTAGLIO PORTAFOGLIO — /investments/portfolio?id=<uuid>
+// =============================================================================
+// Era /investments/[portfolioId]: convertita a query-param per compatibilità
+// con l'export statico (build nativa Capacitor: output "export" non supporta
+// segmenti dinamici senza generateStaticParams). I vecchi URL sono coperti da
+// redirects() in next.config.mjs (solo web).
+// useSearchParams richiede un boundary <Suspense> per il prerender statico.
+// =============================================================================
+
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Plus, Pencil, Trash2, LineChart } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -18,27 +28,33 @@ import { formatMoney } from "@/lib/utils";
 import { deriveHoldings, portfolioTotals } from "@/lib/investments/holdings";
 import { getQuotes } from "@/lib/market/client";
 
-export default function PortfolioDetailPage({
-  params,
-}: {
-  params: { portfolioId: string };
-}) {
+export default function PortfolioDetailPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <PortfolioDetail />
+    </React.Suspense>
+  );
+}
+
+function PortfolioDetail() {
   const store = useStore();
   const t = useT();
   const toast = useToast();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const portfolioId = searchParams.get("id") ?? "";
   const [formOpen, setFormOpen] = React.useState(false);
   const [renameOpen, setRenameOpen] = React.useState(false);
 
-  // Flusso "crea + aggiungi": se arrivo con ?add=1, apro subito il form operazioni.
+  // Flusso "crea + aggiungi": se arrivo con &add=1, apro subito il form operazioni.
   React.useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (new URLSearchParams(window.location.search).get("add") === "1") {
+    if (searchParams.get("add") === "1") {
       setFormOpen(true);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const portfolio = store.portfolios.find((p) => p.id === params.portfolioId);
+  const portfolio = store.portfolios.find((p) => p.id === portfolioId);
 
   const holdings = React.useMemo(
     () =>
@@ -180,7 +196,9 @@ export default function PortfolioDetailPage({
               key={h.assetId}
               holding={h}
               onClick={() =>
-                router.push(`/investments/${portfolio.id}/${h.assetId}`)
+                router.push(
+                  `/investments/asset?portfolio=${portfolio.id}&asset=${h.assetId}`
+                )
               }
             />
           ))}

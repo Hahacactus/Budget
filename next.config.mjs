@@ -104,6 +104,28 @@ const nextConfig = {
       headers: securityHeaders,
     },
   ],
+  // Compat: le vecchie rotte dinamiche sono diventate query-param (necessario
+  // per l'export statico della build nativa Capacitor). Questi redirect
+  // coprono bookmark/link storici SOLO sul sito web (i redirects non esistono
+  // nell'export statico). I pattern uuid ({36} hex+dash) non collidono con le
+  // nuove rotte /investments/portfolio e /investments/asset.
+  redirects: async () => [
+    {
+      source: "/investments/:pid([0-9a-fA-F\\-]{36})",
+      destination: "/investments/portfolio?id=:pid",
+      permanent: false,
+    },
+    {
+      source: "/investments/:pid([0-9a-fA-F\\-]{36})/:aid([0-9a-fA-F\\-]{36})",
+      destination: "/investments/asset?portfolio=:pid&asset=:aid",
+      permanent: false,
+    },
+    {
+      source: "/reports/month/:key(\\d{4}-\\d{2})",
+      destination: "/reports/month?key=:key",
+      permanent: false,
+    },
+  ],
 };
 
 export default nextConfig;
