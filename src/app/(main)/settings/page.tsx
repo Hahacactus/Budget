@@ -33,6 +33,7 @@ import { useStore } from "@/lib/store";
 import { useToast } from "@/components/ui/toaster";
 import { exportWorkbook } from "@/lib/export";
 import { createClient } from "@/lib/supabase/client";
+import { apiUrl, clearLoginMarker, isNative } from "@/lib/native";
 import { useLocale, useT } from "@/lib/i18n/locale-context";
 import {
   CURRENCIES,
@@ -105,9 +106,33 @@ export default function SettingsPage() {
   const handleDeleteAccount = async () => {
     setDeleting(true);
     try {
-      const res = await fetch("/api/account/delete", { method: "POST" });
+      // NATIVO (Capacitor): la route vive sul deployment web → URL assoluto +
+      // Bearer token (i cookie non attraversano l'origin capacitor://).
+      // WEB: same-origin coi cookie di sessione, come prima.
+      const headers: Record<string, string> = {};
+      if (isNative()) {
+        const {
+          data: { session },
+        } = await createClient().auth.getSession();
+        if (session?.access_token) {
+          headers.Authorization = `Bearer ${session.access_token}`;
+        }
+      }
+      const res = await fetch(apiUrl("/api/account/delete"), {
+        method: "POST",
+        headers,
+      });
       if (res.ok) {
         toast.success(t("settings.deleteDone"), t("settings.deleteDoneDesc"));
+        if (isNative()) {
+          // Pulizia locale: sessione in Preferences + marker login, poi login.
+          try {
+            await createClient().auth.signOut({ scope: "local" } as any);
+          } catch {}
+          await clearLoginMarker();
+          window.location.assign("/login/");
+          return;
+        }
         // Navigazione piena: pulisce lo state in memoria; la sessione è già
         // stata invalidata lato server.
         window.location.assign("/scarica");

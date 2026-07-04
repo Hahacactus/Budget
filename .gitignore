@@ -37,3 +37,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# build nativa (Capacitor) — parcheggio temporaneo di scripts/build-native.mjs
+/.native-hold/

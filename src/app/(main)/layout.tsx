@@ -1,6 +1,7 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
+import { AuthGate } from "@/components/native/auth-gate";
 import { StoreProvider } from "@/lib/store";
 import { AccountProvider } from "@/lib/account-context";
 import { UIStateProvider } from "@/lib/ui-state-context";
@@ -16,11 +17,17 @@ export default function MainLayout({
   // prima che l'utente sia loggato. Il middleware garantisce che dentro
   // /(main) ci sia sempre una sessione attiva.
   //
+  // AuthGate: nella BUILD NATIVA (Capacitor, export statico) il middleware
+  // non esiste → la guardia è client-side. Sta SOPRA lo StoreProvider così,
+  // se non autenticati, lo store non viene montato e non parte nessun fetch.
+  // Sul web è un passthrough (autorità = middleware).
+  //
   // UIStateProvider: tiene in-memory selezioni di filtri/mese/anno/tab tra
   // navigazioni di pagina (dashboard → transactions → torna in dashboard
   // mantiene il mese selezionato). Si resetta solo a chiusura tab/hard refresh.
   return (
-    <StoreProvider>
+    <AuthGate>
+      <StoreProvider>
       <AccountProvider>
         <UIStateProvider>
           <LocaleProvider>
@@ -37,6 +44,7 @@ export default function MainLayout({
           </LocaleProvider>
         </UIStateProvider>
       </AccountProvider>
-    </StoreProvider>
+      </StoreProvider>
+    </AuthGate>
   );
 }
