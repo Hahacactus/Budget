@@ -2,6 +2,7 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { AuthGate } from "@/components/native/auth-gate";
+import { SyncBanner } from "@/components/native/sync-banner";
 import { StoreProvider } from "@/lib/store";
 import { AccountProvider } from "@/lib/account-context";
 import { UIStateProvider } from "@/lib/ui-state-context";
@@ -36,6 +37,9 @@ export default function MainLayout({
               <div className="flex-1 flex flex-col min-w-0">
                 <main className="flex-1 px-4 md:px-8 pt-6 pb-10 max-w-7xl w-full mx-auto">
                   <Topbar />
+                  {/* Stato sync local-first: visibile solo nella build nativa,
+                      quando offline o con modifiche in coda. */}
+                  <SyncBanner />
                   {children}
                 </main>
               </div>

@@ -19,11 +19,16 @@ import {
   UNKNOWN_VENDOR_NAME,
 } from "../seed";
 
+import { mirrorDurable, removeDurable } from "./driver";
+
 // Bumpata a v3 con vendors come entità + budget complessivo. Versioni
 // precedenti (v2) vengono auto-migrate al primo load: i fornitori-stringa
 // nelle transactions diventano Vendor, vendor_id viene popolato; i
 // movimenti senza vendor finiscono nel "Sconosciuto".
-const KEY = "familyvault.v3";
+// Nota nativo: ogni write viene specchiata su file durevole (vedi driver.ts);
+// la ri-idratazione da file avviene in SyncRepository.load().
+export const LOCAL_STATE_KEY = "familyvault.v3";
+const KEY = LOCAL_STATE_KEY;
 const LEGACY_KEY = "familyvault.v2";
 
 function emptyState(): AppState {
@@ -159,7 +164,10 @@ function read(): AppState {
 
 function write(state: AppState) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(KEY, JSON.stringify(state));
+  const json = JSON.stringify(state);
+  window.localStorage.setItem(KEY, json);
+  // Nativo: mirror durevole su file (no-op sul web).
+  mirrorDurable(KEY, json);
 }
 
 export class LocalRepository implements Repository {
@@ -453,5 +461,6 @@ export class LocalRepository implements Repository {
 
   async clearAll() {
     write(emptyState());
+    removeDurable(KEY);
   }
 }

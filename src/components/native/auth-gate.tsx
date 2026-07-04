@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { purgeLocalData } from "@/lib/storage/sync";
 import {
   isNative,
   setLoginMarker,
@@ -68,6 +69,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") {
+        // SEC: pulizia TOTALE dei dati locali (stato + coda sync + mirror):
+        // il prossimo login potrebbe essere un altro utente.
+        purgeLocalData();
         void clearLoginMarker();
         router.replace("/login");
       }
