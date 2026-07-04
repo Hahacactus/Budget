@@ -17,6 +17,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  SearchPicker,
+  type SearchPickerItemBase,
+} from "@/components/ui/search-picker";
+import {
+  QuickCreateCategoryButton,
+  QuickCreateVendorButton,
+} from "@/components/transactions/transaction-form";
 import { useT } from "@/lib/i18n/locale-context";
 import { getCurrency } from "@/lib/i18n/runtime";
 import { formatMoney } from "@/lib/utils";
@@ -28,6 +36,7 @@ import type {
   Category,
   InvestmentAsset,
   InvestmentSide,
+  TransactionKind,
   Vendor,
 } from "@/lib/types";
 
@@ -51,6 +60,22 @@ interface Props {
   existingAssets: InvestmentAsset[];
   /** quantità posseduta per assetId (per validare la vendita). */
   ownedByAssetId: Map<string, number>;
+  /** Crea al volo una categoria dal popover "+" (come /movimenti). Se assente,
+   *  il pulsante "+" non compare. */
+  onCreateCategory?: (input: {
+    name: string;
+    kind: TransactionKind;
+    color?: string;
+    icon?: string | null;
+    parentId?: string | null;
+  }) => Promise<Category>;
+  /** Crea al volo un fornitore dal popover "+". */
+  onCreateVendor?: (input: {
+    name: string;
+    color?: string;
+    icon?: string | null;
+    notes?: string;
+  }) => Promise<Vendor>;
   onSubmit: (input: {
     portfolioId: string;
     asset: SelectedAsset;
@@ -81,6 +106,8 @@ export function InvestmentForm(props: Props) {
     defaultAccountId,
     existingAssets,
     ownedByAssetId,
+    onCreateCategory,
+    onCreateVendor,
     onSubmit,
   } = props;
   const t = useT();
@@ -89,6 +116,7 @@ export function InvestmentForm(props: Props) {
 
   const [query, setQuery] = React.useState("");
   const [results, setResults] = React.useState<AssetSearchResult[]>([]);
+  const [searching, setSearching] = React.useState(false);
   const [asset, setAsset] = React.useState<SelectedAsset | null>(null);
   const [side, setSide] = React.useState<InvestmentSide>("buy");
   const [date, setDate] = React.useState(todayIso());
@@ -119,11 +147,17 @@ export function InvestmentForm(props: Props) {
     }
   }, [open, defaultAccountId, systemVendorId]);
 
-  // Ricerca asset (debounce 250ms).
+  // Ricerca asset (debounce 250ms) → dropdown che si aggiorna a digitazione.
   React.useEffect(() => {
-    if (!query.trim() || asset) return;
+    if (!query.trim() || asset) {
+      setResults([]);
+      return;
+    }
+    setSearching(true);
     const id = setTimeout(async () => {
-      setResults(await searchAssets(query.trim()));
+      const r = await searchAssets(query.trim());
+      setResults(r);
+      setSearching(false);
     }, 250);
     return () => clearTimeout(id);
   }, [query, asset]);
@@ -160,9 +194,41 @@ export function InvestmentForm(props: Props) {
   const owned = ownedAsset ? ownedByAssetId.get(ownedAsset.id) ?? 0 : 0;
   const sellExceeds = side === "sell" && q > owned;
 
-  const categoriesForSide = categories.filter(
-    (c) => c.kind === (side === "buy" ? "expense" : "income")
+  const kindForSide: TransactionKind = side === "buy" ? "expense" : "income";
+  const categoriesForSide = React.useMemo(
+    () => categories.filter((c) => c.kind === kindForSide),
+    [categories, kindForSide]
   );
+
+  // Items per la lente (SearchPicker) — stesso pattern di /movimenti.
+  const categorySearchItems = React.useMemo<SearchPickerItemBase[]>(
+    () =>
+      categoriesForSide.map((c) => {
+        const parent = c.parentId
+          ? categories.find((p) => p.id === c.parentId)
+          : null;
+        return {
+          id: c.id,
+          name: c.name,
+          color: c.color ?? undefined,
+          parentName: parent?.name ?? undefined,
+        };
+      }),
+    [categoriesForSide, categories]
+  );
+  const vendorSearchItems = React.useMemo<SearchPickerItemBase[]>(
+    () =>
+      vendors.map((v) => ({
+        id: v.id,
+        name: localizedVendorName(v.name),
+        color: v.color ?? undefined,
+        sublabel: v.isSystem ? `(${t("vendors.system")})` : undefined,
+      })),
+    [vendors, t]
+  );
+
+  const selectedCategory = categories.find((c) => c.id === categoryId) ?? null;
+  const selectedVendor = vendors.find((v) => v.id === vendorId) ?? null;
 
   const canSubmit =
     !!asset && q > 0 && p >= 0 && !!accountId && !sellExceeds && !busy;
@@ -200,35 +266,51 @@ export function InvestmentForm(props: Props) {
           <DialogTitle>{t("investments.registerOp")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
-          {/* Ricerca asset */}
+          {/* Ricerca asset — menu a tendina che si aggiorna a digitazione */}
           <div className="space-y-1.5">
             <Label>{t("investments.asset")}</Label>
-            <Input
-              value={query}
-              placeholder={t("investments.searchAsset")}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setAsset(null);
-              }}
-            />
-            {results.length > 0 && !asset ? (
-              <ul className="rounded-md border border-border/60 bg-card max-h-56 overflow-y-auto">
-                {results.map((r) => (
-                  <li key={r.symbol}>
-                    <button
-                      type="button"
-                      onClick={() => pickAsset(r)}
-                      className="w-full text-left px-3 py-2 hover:bg-muted/50 text-sm"
-                    >
-                      <span className="font-medium">{r.symbol}</span> · {r.name}
-                      {r.exchange ? (
-                        <span className="text-muted-foreground"> · {r.exchange}</span>
-                      ) : null}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+            <div className="relative">
+              <Input
+                value={query}
+                placeholder={t("investments.searchAsset")}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setAsset(null);
+                }}
+                autoComplete="off"
+              />
+              {query.trim() && !asset ? (
+                <ul className="absolute z-50 mt-1 w-full rounded-xl border border-border bg-popover text-popover-foreground shadow-soft-lg max-h-60 overflow-y-auto">
+                  {searching && results.length === 0 ? (
+                    <li className="px-3 py-2 text-sm text-muted-foreground">
+                      {t("common.loading")}
+                    </li>
+                  ) : results.length === 0 ? (
+                    <li className="px-3 py-2 text-sm text-muted-foreground">
+                      {t("investments.noResults")}
+                    </li>
+                  ) : (
+                    results.map((r) => (
+                      <li key={r.symbol}>
+                        <button
+                          type="button"
+                          onClick={() => pickAsset(r)}
+                          className="w-full text-left px-3 py-2 hover:bg-secondary/70 text-sm flex items-baseline gap-2"
+                        >
+                          <span className="font-medium shrink-0">{r.symbol}</span>
+                          <span className="truncate">{r.name}</span>
+                          {r.exchange ? (
+                            <span className="text-muted-foreground text-xs ml-auto shrink-0">
+                              {r.exchange}
+                            </span>
+                          ) : null}
+                        </button>
+                      </li>
+                    ))
+                  )}
+                </ul>
+              ) : null}
+            </div>
           </div>
 
           {/* Tipo operazione */}
@@ -249,6 +331,17 @@ export function InvestmentForm(props: Props) {
             </Button>
           </div>
 
+          {/* Quantità — sopra la Data */}
+          <div className="space-y-1.5">
+            <Label>{t("investments.quantity")}</Label>
+            <Input
+              type="number"
+              inputMode="decimal"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+            />
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>{t("investments.date")}</Label>
@@ -256,15 +349,6 @@ export function InvestmentForm(props: Props) {
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label>{t("investments.quantity")}</Label>
-              <Input
-                type="number"
-                inputMode="decimal"
-                value={quantity}
-                onChange={(e) => setQuantity(e.target.value)}
               />
             </div>
             <div className="space-y-1.5">
@@ -301,7 +385,7 @@ export function InvestmentForm(props: Props) {
                 disabled={!asset || asset.currency === base}
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 col-span-2">
               <Label>{t("investments.cashAccount")}</Label>
               <Select value={accountId} onValueChange={setAccountId}>
                 <SelectTrigger>
@@ -310,7 +394,13 @@ export function InvestmentForm(props: Props) {
                 <SelectContent>
                   {accounts.map((a) => (
                     <SelectItem key={a.id} value={a.id}>
-                      {a.name}
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ background: a.color }}
+                        />
+                        {a.name}
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -324,41 +414,121 @@ export function InvestmentForm(props: Props) {
             </p>
           ) : null}
 
-          {/* Categoria + Fornitore per il movimento di cassa collegato */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>{t("nav.categories")}</Label>
+          {/* Categoria — Select + lente + "+" (come /movimenti) */}
+          <div className="space-y-1.5">
+            <Label>{t("nav.categories")}</Label>
+            <div className="flex items-center gap-2">
               <Select
                 value={categoryId ?? NONE}
                 onValueChange={(v) => setCategoryId(v === NONE ? null : v)}
               >
-                <SelectTrigger>
-                  <SelectValue />
+                <SelectTrigger className="flex-1">
+                  <SelectValue>
+                    {selectedCategory ? (
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{
+                            background: selectedCategory.color ?? "currentColor",
+                          }}
+                        />
+                        {selectedCategory.name}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={NONE}>—</SelectItem>
                   {categoriesForSide.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
-                      {c.name}
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ background: c.color ?? "currentColor" }}
+                        />
+                        {c.name}
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              <SearchPicker
+                items={categorySearchItems}
+                currentId={categoryId ?? ""}
+                placeholder={t("txform.searchCategoryPlaceholder")}
+                title={t("txform.searchCategoryTitle")}
+                ariaLabel={t("txform.searchCategoryAria")}
+                emptyText={t("txform.noCategoryMatch")}
+                onSelect={(id) => setCategoryId(id)}
+              />
+              {onCreateCategory ? (
+                <QuickCreateCategoryButton
+                  kind={kindForSide}
+                  categories={categories}
+                  onCreateCategory={onCreateCategory}
+                  onSelected={(c) => setCategoryId(c.id)}
+                />
+              ) : null}
             </div>
-            <div className="space-y-1.5">
-              <Label>{t("nav.vendors")}</Label>
+          </div>
+
+          {/* Fornitore — Select + lente + "+" (come /movimenti) */}
+          <div className="space-y-1.5">
+            <Label>{t("nav.vendors")}</Label>
+            <div className="flex items-center gap-2">
               <Select value={vendorId} onValueChange={setVendorId}>
-                <SelectTrigger>
-                  <SelectValue />
+                <SelectTrigger className="flex-1">
+                  <SelectValue>
+                    {selectedVendor ? (
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{
+                            background: selectedVendor.color ?? "currentColor",
+                          }}
+                        />
+                        {localizedVendorName(selectedVendor.name)}
+                      </span>
+                    ) : null}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {vendors.map((v) => (
                     <SelectItem key={v.id} value={v.id}>
-                      {localizedVendorName(v.name)}
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2 w-2 rounded-full"
+                          style={{ background: v.color ?? "currentColor" }}
+                        />
+                        {localizedVendorName(v.name)}
+                        {v.isSystem ? (
+                          <span className="ml-1 text-[10px] text-muted-foreground">
+                            ({t("vendors.system")})
+                          </span>
+                        ) : null}
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              <SearchPicker
+                items={vendorSearchItems}
+                currentId={vendorId}
+                placeholder={t("txform.searchVendorPlaceholder")}
+                title={t("txform.searchVendorTitle")}
+                ariaLabel={t("txform.searchVendorAria")}
+                emptyText={t("txform.noVendorMatch")}
+                onSelect={(id) => setVendorId(id)}
+              />
+              {onCreateVendor ? (
+                <QuickCreateVendorButton
+                  vendors={vendors}
+                  onCreateVendor={onCreateVendor}
+                  onSelected={(v) => setVendorId(v.id)}
+                />
+              ) : null}
             </div>
           </div>
 

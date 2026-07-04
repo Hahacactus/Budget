@@ -760,7 +760,7 @@ export function TransactionForm({
 const QUICK_NO_PARENT = "__none__";
 const QUICK_NEW_PARENT = "__new__";
 
-function QuickCreateCategoryButton({
+export function QuickCreateCategoryButton({
   kind,
   categories,
   onCreateCategory,
@@ -1162,7 +1162,7 @@ function QuickCreateCategoryButton({
 // al volo e lo seleziona automaticamente nel form.
 // -----------------------------------------------------------------------------
 
-function QuickCreateVendorButton({
+export function QuickCreateVendorButton({
   vendors,
   onCreateVendor,
   onSelected,
