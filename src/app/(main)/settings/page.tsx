@@ -35,6 +35,7 @@ import { exportWorkbook } from "@/lib/export";
 import { createClient } from "@/lib/supabase/client";
 import { apiUrl, clearLoginMarker, isNative, REMOTE_BASE } from "@/lib/native";
 import { useSyncStatus, syncNow } from "@/lib/use-sync-status";
+import { AppLockSetting } from "@/components/native/app-lock-setting";
 import { purgeLocalData } from "@/lib/storage/sync";
 import { useLocale, useT } from "@/lib/i18n/locale-context";
 import {
@@ -71,9 +72,9 @@ export default function SettingsPage() {
     };
   }, []);
 
-  const handleExport = () => {
+  const handleExport = async () => {
     try {
-      exportWorkbook({
+      await exportWorkbook({
         accounts: store.accounts,
         categories: store.categories,
         vendors: store.vendors,
@@ -355,6 +356,9 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         ) : null}
+
+        {/* Blocco biometrico (solo nativo + biometria disponibile) */}
+        <AppLockSetting />
 
         {/* Conti */}
         <Card>

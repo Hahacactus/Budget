@@ -2,6 +2,7 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { AuthGate } from "@/components/native/auth-gate";
+import { AppLockGate } from "@/components/native/app-lock-gate";
 import { SyncBanner } from "@/components/native/sync-banner";
 import { StoreProvider } from "@/lib/store";
 import { AccountProvider } from "@/lib/account-context";
@@ -32,6 +33,7 @@ export default function MainLayout({
       <AccountProvider>
         <UIStateProvider>
           <LocaleProvider>
+            <AppLockGate>
             <div className="min-h-dvh flex bg-background text-foreground">
               <Sidebar />
               <div className="flex-1 flex flex-col min-w-0">
@@ -45,6 +47,7 @@ export default function MainLayout({
               </div>
               <InstallPrompt />
             </div>
+            </AppLockGate>
           </LocaleProvider>
         </UIStateProvider>
       </AccountProvider>

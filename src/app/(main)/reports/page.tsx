@@ -193,9 +193,9 @@ export default function ReportsPage() {
     setReportsUI((s) => ({ ...s, budgetPeriod: next, budgetKey: nextKey }));
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     try {
-      exportWorkbook(
+      await exportWorkbook(
         {
           accounts: store.accounts,
           categories: store.categories,
