@@ -120,7 +120,11 @@ export interface StoreContextValue extends AppState {
   ) => Promise<void>;
   deleteBudget: (id: string) => Promise<void>;
   // investments
-  addPortfolio: (input: { name: string; note?: string }) => Promise<Portfolio>;
+  addPortfolio: (input: {
+    name: string;
+    note?: string;
+    color?: string;
+  }) => Promise<Portfolio>;
   updatePortfolio: (p: Portfolio) => Promise<void>;
   deletePortfolio: (id: string) => Promise<void>;
   /** Crea/riusa l'asset, inserisce il trade e crea il movimento di cassa

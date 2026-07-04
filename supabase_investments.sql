@@ -12,8 +12,10 @@ create table if not exists public.investment_portfolios (
   user_id uuid not null references auth.users(id) on delete cascade,
   name text not null,
   note text,
+  color text,
   created_at timestamptz not null default now()
 );
+alter table public.investment_portfolios add column if not exists color text;
 
 create table if not exists public.investment_assets (
   id uuid primary key,

@@ -6,6 +6,8 @@ export interface Portfolio {
   id: string;
   name: string;
   note?: string | null;
+  /** Colore hex del portafoglio (accento UI). null = colore derivato dall'id. */
+  color?: string | null;
   createdAt: string;
 }
 

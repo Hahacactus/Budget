@@ -30,6 +30,14 @@ export default function PortfolioDetailPage({
   const [formOpen, setFormOpen] = React.useState(false);
   const [renameOpen, setRenameOpen] = React.useState(false);
 
+  // Flusso "crea + aggiungi": se arrivo con ?add=1, apro subito il form operazioni.
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (new URLSearchParams(window.location.search).get("add") === "1") {
+      setFormOpen(true);
+    }
+  }, []);
+
   const portfolio = store.portfolios.find((p) => p.id === params.portfolioId);
 
   const holdings = React.useMemo(
@@ -211,6 +219,7 @@ export default function PortfolioDetailPage({
             ...portfolio,
             name: v.name,
             note: v.note ?? null,
+            color: v.color ?? portfolio.color ?? null,
           });
         }}
       />

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Plus, LineChart } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
@@ -24,6 +25,7 @@ export default function InvestmentsPage() {
   const store = useStore();
   const t = useT();
   const toast = useToast();
+  const router = useRouter();
   const [open, setOpen] = React.useState(false);
 
   // Aggiorna i prezzi live all'apertura della pagina (live al reload). La chiave
@@ -106,7 +108,7 @@ export default function InvestmentsPage() {
               store.investmentAssets
             );
             const pt = portfolioTotals(holdings);
-            const color = pickColor(p.id);
+            const color = p.color ?? pickColor(p.id);
             return (
               <Link key={p.id} href={`/investments/${p.id}`}>
                 <Card className="relative overflow-hidden border-border/70 hover:border-primary/40 transition-colors h-full">
@@ -154,8 +156,10 @@ export default function InvestmentsPage() {
         onOpenChange={setOpen}
         onSave={async (v) => {
           try {
-            await store.addPortfolio(v);
-            toast.success(t("investments.newPortfolio"));
+            const p = await store.addPortfolio(v);
+            // Flusso "crea + aggiungi": apri subito il form operazioni sul nuovo
+            // portafoglio (senza doverlo prima creare e poi riaprire).
+            router.push(`/investments/${p.id}?add=1`);
           } catch (err: any) {
             toast.error(t("common.saveFailed"), String(err?.message ?? err));
           }

@@ -629,6 +629,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       id: uuid(),
       name: input.name.trim(),
       note: input.note ?? null,
+      color: input.color ?? null,
       createdAt: new Date().toISOString(),
     };
     await repo.upsertPortfolio(p);

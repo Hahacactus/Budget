@@ -140,6 +140,7 @@ export const fromPortfolioRow = (r: any): Portfolio => ({
   id: r.id,
   name: r.name,
   note: r.note ?? null,
+  color: r.color ?? null,
   createdAt: r.created_at,
 });
 
@@ -147,6 +148,7 @@ export const toPortfolioRow = (p: Portfolio) => ({
   id: p.id,
   name: p.name,
   note: p.note ?? null,
+  color: p.color ?? null,
   created_at: p.createdAt,
 });
 
