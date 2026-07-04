@@ -4,6 +4,7 @@ import * as React from "react";
 import { v4 as uuid } from "uuid";
 import { getRepository } from "./storage";
 import { getSystemVendorId } from "./seed";
+import { createClient } from "./supabase/client";
 import type {
   Account,
   AppState,
@@ -115,6 +116,78 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       document.removeEventListener("visibilitychange", onFocus);
       window.removeEventListener("focus", onFocus);
       if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [ready, repo]);
+
+  // REALTIME (multi-dispositivo): mi iscrivo alle modifiche delle MIE righe su
+  // Supabase (le RLS `fv user select` filtrano gli eventi per-utente; anche se
+  // non filtrassero, il refresh ricarica solo i dati propri → nessun leak).
+  // Un cambiamento da un altro dispositivo innesca un refresh DEBOUNCED (1.5s):
+  // in nativo passa da flush+pull del SyncRepository, sul web da un reload. Le
+  // proprie scritture generano un refresh innocuo (idempotente). Rispetta il
+  // lock dei bulk (refreshLockRef). Solo per repo remoti (Supabase).
+  React.useEffect(() => {
+    if (!ready || !repo.isRemote) return;
+    if (typeof window === "undefined") return;
+    const supabase = createClient();
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let cancelled = false;
+    const scheduleRefresh = () => {
+      if (refreshLockRef.current > 0) return;
+      if (timeoutId) clearTimeout(timeoutId);
+      timeoutId = setTimeout(async () => {
+        if (refreshLockRef.current > 0) return;
+        try {
+          const data = await repo.load();
+          setState(data);
+        } catch (e) {
+          console.warn("[store] realtime refresh failed:", e);
+        }
+      }, 1500);
+    };
+    const tables = [
+      "accounts",
+      "categories",
+      "vendors",
+      "budgets",
+      "investment_portfolios",
+      "investment_assets",
+      "transactions",
+      "investment_transactions",
+    ];
+    (async () => {
+      // IMPORTANTE: autentica la connessione Realtime col JWT dell'utente PRIMA
+      // di iscriverti. Senza, la connessione è anon e le RLS strict non
+      // consegnano ALCUN evento (verificato). supabase-js di solito lo fa da
+      // sé al login, ma lo forziamo per evitare corse all'avvio.
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (cancelled) return;
+        if (session?.access_token) {
+          await supabase.realtime.setAuth(session.access_token);
+        }
+      } catch {
+        /* best-effort: senza token riceveremo solo il refresh-on-focus */
+      }
+      if (cancelled) return;
+      const ch = supabase.channel("fv-sync");
+      for (const table of tables) {
+        ch.on(
+          "postgres_changes",
+          { event: "*", schema: "public", table },
+          scheduleRefresh
+        );
+      }
+      ch.subscribe();
+      channel = ch;
+    })();
+    return () => {
+      cancelled = true;
+      if (timeoutId) clearTimeout(timeoutId);
+      if (channel) supabase.removeChannel(channel);
     };
   }, [ready, repo]);
 
