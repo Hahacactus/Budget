@@ -11,10 +11,34 @@
 
 ---
 
-## ⚡ Stato attuale & prossimi passi (aggiornato 2026-07-02)
+## ⚡ Stato attuale & prossimi passi (aggiornato 2026-07-04)
 
 > **Serve per riprendere dopo un `/clear`.** Cosa è fatto, cosa manca, dove guardare.
 > Dettagli nel log §11; i buchi noti in §12; sicurezza in §17.
+
+### 📱 App iOS NATIVA offline-first (branch `feature/native-offline`) — DA MERGARE
+- **Vera app** (Capacitor), NON più il guscio WKWebView: front-end impacchettato
+  (`out/` via `npm run build:native`, esclude middleware//api/(public)//auth) →
+  **si apre e funziona OFFLINE**, i dati vivono sul telefono, sync col cloud quando
+  online. Elimina il rischio App Store 4.2. Progetto Xcode in **`ios/`** (Cap 8, SPM,
+  niente CocoaPods), bundle id `app.iVault`, team `D47HTX9XTP`.
+- **Local-first + sync**: `SyncRepository` (`src/lib/storage/sync.ts`) — mutazioni
+  su `LocalRepository` + coda persistente; flush ordinato su `SupabaseRepository`
+  (rete=retry backoff, permanente=scarto+`lastError`); `load()`=idrata→push→pull→
+  replace; offline ritorna il locale. `getRepository()` sceglie Sync se `isNative()`.
+  Storage durevole su Filesystem iOS (`driver.ts`). SQL **`supabase_sync.sql` (v6,
+  APPLICATA live)**: `updated_at`+trigger su tutte le tabelle.
+- **Auth client-side** nel nativo (supabase-js, sessione in Capacitor Preferences);
+  `AuthGate` sostituisce il middleware; marker login per l'avvio offline. CORS
+  allowlist per le origin native su `/api/market/*` e `/api/account/delete` (+bearer).
+- **Funzioni native**: **Face ID app-lock** (`@capgo/capacitor-native-biometric`,
+  `AppLockGate` + toggle in Impostazioni), **export Excel via Share sheet**.
+- **Verificato**: web build invariata + `build:native` + build simulatore OK; E2E
+  login→bootstrap→movimento→**sync su Supabase** (bug FK id-legacy trovato&risolto
+  in `migrateToV3`, vedi §12). **NON ancora verificato su iPhone reale** (serve
+  Apple Developer 99$/anno) né Face ID/Share sheet interattivi (simulatore).
+- **Per andare live**: vedi `docs/app-store-checklist.md` (iscrizione Apple, firma,
+  TestFlight, App Store Connect). La PWA `/scarica` resta per il web.
 
 ### ✅ Fatto e in produzione (`budget-sooty-theta.vercel.app`)
 - **App tradotta IT/EN** (in-app completo) + **Excel export/import bilingue**
@@ -582,6 +606,8 @@ la storia per chi deploya da zero.
 | 2026-07-02 | Eliminazione account | **`POST /api/account/delete`** (origin-check, uid dalla PROPRIA sessione, `src/lib/supabase/admin.ts` service_role → `auth.admin.deleteUser`, cascade + signOut) + Impostazioni "Zona pericolosa" (type-to-confirm) + pagina pubblica `/delete-account`. Requisito App Store/Play. Richiede `SUPABASE_SERVICE_ROLE_KEY` (impostata in `.env.local` + Vercel prod/dev). |
 | 2026-07-02 | Store readiness + battlecard | Manifest `id` + icone `maskable` 192/512. Nuova `docs/app-store-checklist.md` (requisiti/gap store). Battlecard competitiva (`iVault-battlecard-2026-06-30.html`). |
 | 2026-07-04 | Sezione Investimenti (v1) | **Nuova sezione `/investments`** (branch `feature/investments`): portafogli + asset + operazioni buy/sell con **movimento di cassa collegato** (`transactions.investment_tx_id`, escluso da spese/budget/categorie via `isInvestmentCash` ma incluso nel saldo). **P&L a costo medio** (`src/lib/investments/{pnl,holdings}.ts`). **Proxy Yahoo** `/api/market/{search,history,quote}` (`src/lib/market/`) con fallback `last_price`/`manual_price`. **Grafico** prezzo con marker buy/sell (recharts, `asset-price-chart.tsx`). Card Investimenti in dashboard + badge read-only nei Movimenti. Multi-valuta v1: valore nativo + totale base "≈" con ultimo `fx_rate` manuale. SQL `supabase_investments.sql`. Spec/piani in `docs/superpowers/`. |
+| 2026-07-04 | Ricerca/prezzi → Twelve Data | **Yahoo bloccava gli IP datacenter (429)** → l'intera ricerca titoli e i prezzi erano rotti in produzione. Migrato il market layer a **Twelve Data** (`src/lib/market/twelvedata.ts`; `symbol_search` senza chiave, `price`/`time_series` con `TWELVE_DATA_API_KEY` server-only su Vercel). Ricerca "intelligente" (partial/case-insensitive). Fix mobile overlap data/prezzo, campo Cambio solo se valuta≠base, freccia indietro, note portafoglio, colore portafoglio, flusso crea+aggiungi. |
+| 2026-07-04 | **App iOS nativa offline-first** | **Branch `feature/native-offline`**: da guscio WKWebView a **vera app Capacitor** offline (bundle statico `out/`, `ios/`). **Local-first + sync** (`SyncRepository`+coda+`supabase_sync.sql` v6). Auth client-side + `AuthGate`. **Face ID** (`@capgo/capacitor-native-biometric`) + **export via Share sheet**. Rotte dinamiche → query-param (`/investments/portfolio?id=`, `/investments/asset?…`, `/reports/month?key=`) per l'export statico. Fix bug FK `migrateToV3` (id vendor legacy vs fresco). Vedi §12 + stato in cima. |
 
 ---
 
@@ -615,6 +641,18 @@ la storia per chi deploya da zero.
   finché non la si aggiunge dal dashboard. Production e Development ce l'hanno.
 - `deleteAccount` nello store = elimina un **conto** (budget), NON l'utente: da non
   confondere con l'eliminazione account utente (`POST /api/account/delete`, §17).
+- **App nativa — vendor/account di sistema per `isSystem`, mai per uuid legacy**:
+  in modalità nativa lo stato locale rispecchia il DB remoto, dove "Sconosciuto"
+  ha un uuid FRESCO per-utente. `LocalRepository.migrateToV3`/`deleteVendor`
+  cercavano il vendor di sistema per l'uuid legacy `UNKNOWN_VENDOR_ID` (`…099`):
+  non trovandolo iniettavano il SEED legacy → `getSystemVendorId` ritornava un id
+  inesistente sul DB → **FK violation al sync** (`transactions_vendor_id_fkey`,
+  op scartata). Risolto usando `isSystem`. Regola: nel codice storage NON usare
+  mai gli uuid legacy `…001`/`…099` come lookup/fallback (già §10.1).
+- **Sync v1 = un dispositivo + backup cloud** (LWW per-riga via `updated_at`; push
+  coda→pull). Multi-dispositivo simultaneo offline = fase successiva.
+- **Simulatore**: `xcrun simctl io … screenshot` (Bash) è affidabile; la cattura
+  schermo full-desktop di computer-use può rompersi a metà sessione (SCContentFilter).
 
 ---
 
@@ -671,6 +709,7 @@ Su Vercel: setta le stesse env nelle Settings → Environment Variables (la
 | **v4.2** | **`tx_perf_indexes_for_10k`** (apply_migration) | **Indici performance per 10k+ movimenti: idx_tx_account, idx_tx_vendor, composito idx_tx_user_date, idx_bg_user_period** |
 | **v4.3** | **`supabase_schema_v2.sql` cleanup** (giugno 2026) | **Rimosso blocco RLS fallback "fv auth all" da v2: non re-installa più policy aperte se rieseguito** |
 | **v5** | **`supabase_investments.sql`** | **Sezione Investimenti: 3 tabelle (`investment_portfolios`/`investment_assets`/`investment_transactions`) + colonna `transactions.investment_tx_id` (FK ON DELETE CASCADE) + RLS strict `fv user *` + indici. Additivo/idempotente.** |
+| **v6** | **`supabase_sync.sql`** | **Sync offline-first (app nativa): `updated_at timestamptz` + trigger `fv_touch_updated_at` su tutte le 8 tabelle dati. Base per LWW per-riga. Additivo/idempotente. APPLICATA live.** |
 
 Per uno stato pulito da zero: lancia v3 + v4 in ordine. Sono entrambi
 idempotenti e safe insieme. La v4.1 è inclusa nel v4 aggiornato. La v4.2
