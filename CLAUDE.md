@@ -26,8 +26,12 @@
   su `LocalRepository` + coda persistente; flush ordinato su `SupabaseRepository`
   (rete=retry backoff, permanente=scarto+`lastError`); `load()`=idrata→push→pull→
   replace; offline ritorna il locale. `getRepository()` sceglie Sync se `isNative()`.
-  Storage durevole su Filesystem iOS (`driver.ts`). SQL **`supabase_sync.sql` (v6,
-  APPLICATA live)**: `updated_at`+trigger su tutte le tabelle.
+  Storage durevole su Filesystem iOS (`driver.ts`). SQL **`supabase_sync.sql`**.
+- **MULTI-DISPOSITIVO** (v7, live): sync ora vero multi-device — **LWW per-riga
+  per ora di modifica** (`updatedAt` su tutte le entità, timbrato all'edit nello
+  store; guardia DB `fv_lww_guard` che **rifiuta le scritture più vecchie**) +
+  **Supabase Realtime** (StoreProvider si iscrive → refresh debounced; il client
+  Realtime va autenticato col JWT o le RLS non consegnano). Vale web + nativo.
 - **Auth client-side** nel nativo (supabase-js, sessione in Capacitor Preferences);
   `AuthGate` sostituisce il middleware; marker login per l'avvio offline. CORS
   allowlist per le origin native su `/api/market/*` e `/api/account/delete` (+bearer).
@@ -608,6 +612,7 @@ la storia per chi deploya da zero.
 | 2026-07-04 | Sezione Investimenti (v1) | **Nuova sezione `/investments`** (branch `feature/investments`): portafogli + asset + operazioni buy/sell con **movimento di cassa collegato** (`transactions.investment_tx_id`, escluso da spese/budget/categorie via `isInvestmentCash` ma incluso nel saldo). **P&L a costo medio** (`src/lib/investments/{pnl,holdings}.ts`). **Proxy Yahoo** `/api/market/{search,history,quote}` (`src/lib/market/`) con fallback `last_price`/`manual_price`. **Grafico** prezzo con marker buy/sell (recharts, `asset-price-chart.tsx`). Card Investimenti in dashboard + badge read-only nei Movimenti. Multi-valuta v1: valore nativo + totale base "≈" con ultimo `fx_rate` manuale. SQL `supabase_investments.sql`. Spec/piani in `docs/superpowers/`. |
 | 2026-07-04 | Ricerca/prezzi → Twelve Data | **Yahoo bloccava gli IP datacenter (429)** → l'intera ricerca titoli e i prezzi erano rotti in produzione. Migrato il market layer a **Twelve Data** (`src/lib/market/twelvedata.ts`; `symbol_search` senza chiave, `price`/`time_series` con `TWELVE_DATA_API_KEY` server-only su Vercel). Ricerca "intelligente" (partial/case-insensitive). Fix mobile overlap data/prezzo, campo Cambio solo se valuta≠base, freccia indietro, note portafoglio, colore portafoglio, flusso crea+aggiungi. |
 | 2026-07-04 | **App iOS nativa offline-first** | **Branch `feature/native-offline`**: da guscio WKWebView a **vera app Capacitor** offline (bundle statico `out/`, `ios/`). **Local-first + sync** (`SyncRepository`+coda+`supabase_sync.sql` v6). Auth client-side + `AuthGate`. **Face ID** (`@capgo/capacitor-native-biometric`) + **export via Share sheet**. Rotte dinamiche → query-param (`/investments/portfolio?id=`, `/investments/asset?…`, `/reports/month?key=`) per l'export statico. Fix bug FK `migrateToV3` (id vendor legacy vs fresco). Vedi §12 + stato in cima. |
+| 2026-07-05 | **Sync multi-dispositivo** | **Branch `feature/multi-device-sync`**: **LWW per-riga per ora di modifica** — `updatedAt` su tutte le 6 entità config (types+mapper), timbrato all'edit nello `store.tsx`; guardia DB `fv_lww_guard` (`supabase_sync.sql` v7) rifiuta le UPDATE con `updated_at` più vecchio (retro-compat null/uguale→bump). **Supabase Realtime**: `StoreProvider` si iscrive a `postgres_changes` sulle 8 tabelle → refresh debounced (1.5s); **`realtime.setAuth(jwt)`** obbligatorio (anon+RLS strict = nessun evento). Vale web+nativo. Verificato: guardia LWW (stale rifiutato/newer applicato) + consegna Realtime (evento INSERT RLS-filtered). |
 
 ---
 
@@ -649,8 +654,12 @@ la storia per chi deploya da zero.
   inesistente sul DB → **FK violation al sync** (`transactions_vendor_id_fkey`,
   op scartata). Risolto usando `isSystem`. Regola: nel codice storage NON usare
   mai gli uuid legacy `…001`/`…099` come lookup/fallback (già §10.1).
-- **Sync v1 = un dispositivo + backup cloud** (LWW per-riga via `updated_at`; push
-  coda→pull). Multi-dispositivo simultaneo offline = fase successiva.
+- **Sync MULTI-DISPOSITIVO** (v7): LWW per-riga per ora di modifica (`updatedAt`
+  timbrato all'edit + guardia DB `fv_lww_guard` che rifiuta lo stale) + Realtime.
+  I price-cache write (`applyQuotes`/`setManualPrice`) NON bumpano `updatedAt`
+  (evitano di clobberare edit concorrenti col full-row; si riapplicano dopo il
+  pull). Il client **Realtime va autenticato** (`realtime.setAuth`), sennò anon
+  + RLS strict = nessun evento. Conflitto stesso-record: vince l'edit più recente.
 - **Simulatore**: `xcrun simctl io … screenshot` (Bash) è affidabile; la cattura
   schermo full-desktop di computer-use può rompersi a metà sessione (SCContentFilter).
 
@@ -710,6 +719,7 @@ Su Vercel: setta le stesse env nelle Settings → Environment Variables (la
 | **v4.3** | **`supabase_schema_v2.sql` cleanup** (giugno 2026) | **Rimosso blocco RLS fallback "fv auth all" da v2: non re-installa più policy aperte se rieseguito** |
 | **v5** | **`supabase_investments.sql`** | **Sezione Investimenti: 3 tabelle (`investment_portfolios`/`investment_assets`/`investment_transactions`) + colonna `transactions.investment_tx_id` (FK ON DELETE CASCADE) + RLS strict `fv user *` + indici. Additivo/idempotente.** |
 | **v6** | **`supabase_sync.sql`** | **Sync offline-first (app nativa): `updated_at timestamptz` + trigger `fv_touch_updated_at` su tutte le 8 tabelle dati. Base per LWW per-riga. Additivo/idempotente. APPLICATA live.** |
+| **v7** | **`supabase_sync.sql`** (aggiornato) | **Sync MULTI-DISPOSITIVO: trigger `fv_lww_guard` sostituisce `fv_touch_updated_at` (rifiuta le UPDATE con `updated_at` più vecchio → LWW per-riga; retro-compat: null/uguale → bump now()). + 8 tabelle in publication `supabase_realtime`. APPLICATA live.** |
 
 Per uno stato pulito da zero: lancia v3 + v4 in ordine. Sono entrambi
 idempotenti e safe insieme. La v4.1 è inclusa nel v4 aggiornato. La v4.2
