@@ -16,7 +16,6 @@ import {
   SEED_CATEGORIES,
   SEED_VENDORS,
   UNKNOWN_VENDOR_ID,
-  UNKNOWN_VENDOR_NAME,
 } from "../seed";
 
 import { mirrorDurable, removeDurable } from "./driver";
@@ -49,11 +48,26 @@ function emptyState(): AppState {
  *  righe senza vendor vanno al "Sconosciuto". Idempotente: se lo state è già
  *  v3 (o è vuoto), no-op. */
 function migrateToV3(s: AppState): AppState {
-  // Garanto sempre la presenza del Vendor di sistema.
-  const hasUnknown = s.vendors.some((v) => v.id === UNKNOWN_VENDOR_ID);
-  const vendors: Vendor[] = hasUnknown
+  // Garanto sempre la presenza del Vendor di sistema. Lo riconosco da
+  // `isSystem` (fallback: l'uuid legacy per i dati v2 vecchi), NON solo
+  // dall'uuid fisso `UNKNOWN_VENDOR_ID`. In modalità NATIVA lo stato locale
+  // rispecchia il DB remoto, dove il "Sconosciuto" ha un uuid FRESCO
+  // (per-utente): cercarlo solo per uuid legacy faceva iniettare il SEED
+  // legacy (id ...099) accanto a quello reale → due vendor di sistema, e
+  // getSystemVendorId ritornava l'id legacy INESISTENTE sul DB → FK violation
+  // al sync del movimento (transactions_vendor_id_fkey).
+  const existingSystem =
+    s.vendors.find((v) => v.isSystem) ??
+    s.vendors.find((v) => v.id === UNKNOWN_VENDOR_ID);
+  const vendors: Vendor[] = existingSystem
     ? [...s.vendors]
     : [...SEED_VENDORS, ...s.vendors];
+  // Il vendor di sistema effettivo (usato come fallback per i movimenti senza
+  // fornitore): quello reale se esiste, altrimenti quello appena seedato.
+  const systemVendor: Vendor =
+    existingSystem ??
+    vendors.find((v) => v.isSystem) ??
+    vendors.find((v) => v.id === UNKNOWN_VENDOR_ID)!;
 
   // Mappa nome lowercased → vendor (per match case-insensitive)
   const byName = new Map<string, Vendor>();
@@ -66,7 +80,9 @@ function migrateToV3(s: AppState): AppState {
     if (t.vendorId) return t; // già v3
     const raw = (t.vendor ?? "").trim();
     if (!raw) {
-      return { ...t, vendorId: UNKNOWN_VENDOR_ID, vendor: UNKNOWN_VENDOR_NAME };
+      // Usa il vendor di sistema REALE (uuid corretto per l'utente corrente),
+      // non l'uuid legacy fisso: in nativo sarebbe un id inesistente sul DB.
+      return { ...t, vendorId: systemVendor.id, vendor: systemVendor.name };
     }
     const key = raw.toLowerCase();
     let v = byName.get(key);
@@ -290,18 +306,26 @@ export class LocalRepository implements Repository {
   }
 
   async deleteVendor(id: string) {
-    if (id === UNKNOWN_VENDOR_ID) {
+    const s = read();
+    // Vendor di sistema riconosciuto da isSystem (uuid FRESCO in nativo), non
+    // dall'uuid legacy fisso — vedi nota in migrateToV3.
+    const systemVendor =
+      s.vendors.find((v) => v.isSystem) ??
+      s.vendors.find((v) => v.id === UNKNOWN_VENDOR_ID);
+    if (systemVendor && id === systemVendor.id) {
       throw new Error('Non puoi eliminare il fornitore di sistema "Sconosciuto".');
     }
-    const s = read();
     s.vendors = s.vendors.filter((v) => v.id !== id);
     // Sposta i movimenti collegati al "Sconosciuto" (stesso comportamento del
-    // backend: ON DELETE SET NULL → poi backfill al sistema).
-    s.transactions = s.transactions.map((t) =>
-      t.vendorId === id
-        ? { ...t, vendorId: UNKNOWN_VENDOR_ID, vendor: UNKNOWN_VENDOR_NAME }
-        : t
-    );
+    // backend: ON DELETE SET NULL → poi backfill al sistema). Usa l'uuid REALE
+    // del vendor di sistema, così il sync non genera FK violation.
+    if (systemVendor) {
+      s.transactions = s.transactions.map((t) =>
+        t.vendorId === id
+          ? { ...t, vendorId: systemVendor.id, vendor: systemVendor.name }
+          : t
+      );
+    }
     write(s);
   }
 
