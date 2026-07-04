@@ -40,3 +40,9 @@ next-env.d.ts
 
 # build nativa (Capacitor) — parcheggio temporaneo di scripts/build-native.mjs
 /.native-hold/
+# copia del bundle web dentro il progetto iOS: rigenerata da `npx cap sync ios`
+/ios/App/App/public
+# artefatti Xcode/SPM locali
+/ios/App/App.xcodeproj/project.xcworkspace/xcuserdata
+/ios/App/App.xcodeproj/xcuserdata
+/ios/DerivedData
