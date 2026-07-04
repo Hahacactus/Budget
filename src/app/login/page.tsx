@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Loader2,
   AlertCircle,
@@ -15,6 +15,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { safeNext } from "@/lib/safe-redirect";
+import { isNative, setLoginMarker } from "@/lib/native";
+import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
   // useSearchParams richiede di essere wrapped in Suspense in Next 14.
@@ -50,8 +52,22 @@ function messageForError(code: string | null): string | null {
   }
 }
 
+/** Mappa gli errori supabase-js (auth client-side, build NATIVA) sugli stessi
+ *  codici usati dalle route server, così i messaggi restano identici. */
+function codeForSupabaseError(message: string): string {
+  const msg = message.toLowerCase();
+  if (msg.includes("invalid login credentials")) return "invalid";
+  if (msg.includes("email not confirmed")) return "unconfirmed";
+  if (msg.includes("already registered")) return "exists";
+  if (msg.includes("at least 8") || msg.includes("password should be"))
+    return "weak";
+  if (msg.includes("rate limit") || msg.includes("too many")) return "ratelimit";
+  return "generic";
+}
+
 function LoginPageInner() {
   const params = useSearchParams();
+  const router = useRouter();
   // SEC: validiamo `next` per prevenire open-redirect. Accettiamo SOLO path
   // interni che iniziano con "/" e non "//..." (protocol-relative URL).
   const nextUrl = safeNext(params.get("next"));
@@ -73,6 +89,71 @@ function LoginPageInner() {
   };
 
   const action = mode === "signin" ? "/api/auth/signin" : "/api/auth/signup";
+
+  // ---------------------------------------------------------------------------
+  // Submit — DUE percorsi:
+  //  - WEB: form POST NATIVA verso /api/auth/* (vedi commento sul <form>):
+  //    qui NON si fa preventDefault, si segna solo lo stato "submitting".
+  //  - NATIVO (Capacitor, export statico): le API routes non esistono nel
+  //    bundle → auth client-side con supabase-js (sessione persistita in
+  //    Capacitor Preferences, vedi src/lib/supabase/client.ts). Il problema
+  //    Keychain non si pone: nel WebView nativo non c'è il password manager
+  //    del browser.
+  // ---------------------------------------------------------------------------
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    if (!isNative()) {
+      setSubmitting(true);
+      return; // submit nativa del browser → POST /api/auth/*
+    }
+    e.preventDefault();
+    void (async () => {
+      setSubmitting(true);
+      setError(null);
+      const supabase = createClient();
+      try {
+        if (mode === "signin") {
+          const { error: err } = await supabase.auth.signInWithPassword({
+            email: email.trim(),
+            password,
+          });
+          if (err) {
+            setError(messageForError(codeForSupabaseError(err.message)));
+            setSubmitting(false);
+            return;
+          }
+          await setLoginMarker();
+          router.replace(nextUrl || "/");
+        } else {
+          const { data, error: err } = await supabase.auth.signUp({
+            email: email.trim(),
+            password,
+          });
+          if (err) {
+            setError(messageForError(codeForSupabaseError(err.message)));
+            setSubmitting(false);
+            return;
+          }
+          // Anti-enumeration di Supabase: email già registrata → user "finto"
+          // senza identities. Stesso messaggio della route server.
+          if (data.user && (data.user.identities?.length ?? 0) === 0) {
+            setError(messageForError("exists"));
+            setSubmitting(false);
+            return;
+          }
+          if (!data.session) {
+            // Email confirmation ON → invito a controllare la posta.
+            router.replace("/login/check-email");
+            return;
+          }
+          await setLoginMarker();
+          router.replace("/");
+        }
+      } catch {
+        setError(messageForError("generic"));
+        setSubmitting(false);
+      }
+    })();
+  };
 
   return (
     <Card className="w-full max-w-sm shadow-soft-lg border-border/60">
@@ -149,7 +230,7 @@ function LoginPageInner() {
           key={mode}
           method="post"
           action={action}
-          onSubmit={() => setSubmitting(true)}
+          onSubmit={handleSubmit}
           className="space-y-4"
         >
           <input type="hidden" name="next" value={nextUrl} />

@@ -251,7 +251,9 @@ export default function VendorsPage() {
                   toast.info(t("vendors.nothingToExport"));
                   return;
                 }
-                exportVendors(store.vendors, store.transactions);
+                void exportVendors(store.vendors, store.transactions).catch(
+                  () => {}
+                );
               }}
             >
               <FileDown className="h-4 w-4" />

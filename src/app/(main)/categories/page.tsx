@@ -281,7 +281,7 @@ export default function CategoriesPage() {
                   toast.info(t("categories.nothingToExport"));
                   return;
                 }
-                exportCategories(store.categories);
+                void exportCategories(store.categories).catch(() => {});
               }}
             >
               <FileDown className="h-4 w-4" />

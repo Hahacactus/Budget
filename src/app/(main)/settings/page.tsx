@@ -33,6 +33,10 @@ import { useStore } from "@/lib/store";
 import { useToast } from "@/components/ui/toaster";
 import { exportWorkbook } from "@/lib/export";
 import { createClient } from "@/lib/supabase/client";
+import { apiUrl, clearLoginMarker, isNative, REMOTE_BASE } from "@/lib/native";
+import { useSyncStatus, syncNow } from "@/lib/use-sync-status";
+import { AppLockSetting } from "@/components/native/app-lock-setting";
+import { purgeLocalData } from "@/lib/storage/sync";
 import { useLocale, useT } from "@/lib/i18n/locale-context";
 import {
   CURRENCIES,
@@ -41,7 +45,7 @@ import {
   type Locale,
 } from "@/lib/i18n/config";
 import { formatMoney } from "@/lib/utils";
-import { Languages } from "lucide-react";
+import { Languages, CloudOff } from "lucide-react";
 
 export default function SettingsPage() {
   const store = useStore();
@@ -68,9 +72,9 @@ export default function SettingsPage() {
     };
   }, []);
 
-  const handleExport = () => {
+  const handleExport = async () => {
     try {
-      exportWorkbook({
+      await exportWorkbook({
         accounts: store.accounts,
         categories: store.categories,
         vendors: store.vendors,
@@ -95,6 +99,9 @@ export default function SettingsPage() {
     }
   };
 
+  // Stato del sync local-first (null sul web → card nascosta).
+  const syncStatus = useSyncStatus();
+
   const handleSignOut = async () => {
     setSigningOut(true);
     await createClient().auth.signOut();
@@ -105,9 +112,35 @@ export default function SettingsPage() {
   const handleDeleteAccount = async () => {
     setDeleting(true);
     try {
-      const res = await fetch("/api/account/delete", { method: "POST" });
+      // NATIVO (Capacitor): la route vive sul deployment web → URL assoluto +
+      // Bearer token (i cookie non attraversano l'origin capacitor://).
+      // WEB: same-origin coi cookie di sessione, come prima.
+      const headers: Record<string, string> = {};
+      if (isNative()) {
+        const {
+          data: { session },
+        } = await createClient().auth.getSession();
+        if (session?.access_token) {
+          headers.Authorization = `Bearer ${session.access_token}`;
+        }
+      }
+      const res = await fetch(apiUrl("/api/account/delete"), {
+        method: "POST",
+        headers,
+      });
       if (res.ok) {
         toast.success(t("settings.deleteDone"), t("settings.deleteDoneDesc"));
+        if (isNative()) {
+          // Pulizia locale: dati+coda (SEC multi-tenant), sessione in
+          // Preferences e marker login; poi si torna al login.
+          purgeLocalData();
+          try {
+            await createClient().auth.signOut({ scope: "local" } as any);
+          } catch {}
+          await clearLoginMarker();
+          window.location.assign("/login/");
+          return;
+        }
         // Navigazione piena: pulisce lo state in memoria; la sessione è già
         // stata invalidata lato server.
         window.location.assign("/scarica");
@@ -277,6 +310,56 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
+        {/* Sincronizzazione (solo app nativa: sul web syncStatus è null) */}
+        {syncStatus ? (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <RefreshCw className="h-4 w-4" /> {t("sync.title")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-sm text-muted-foreground">{t("sync.desc")}</p>
+              <div className="text-sm">
+                {!syncStatus.online ? (
+                  <span className="inline-flex items-center gap-1.5 text-warn-foreground">
+                    <CloudOff className="h-3.5 w-3.5" /> {t("sync.offline")}
+                  </span>
+                ) : syncStatus.pending > 0 ? (
+                  <span>{t("sync.pendingBadge", { n: syncStatus.pending })}</span>
+                ) : (
+                  <span className="text-income">{t("sync.upToDate")}</span>
+                )}
+                <span className="block mt-1 text-xs text-muted-foreground">
+                  {t("sync.lastSync")}:{" "}
+                  {syncStatus.lastSyncAt
+                    ? new Date(syncStatus.lastSyncAt).toLocaleString()
+                    : t("sync.never")}
+                </span>
+                {syncStatus.lastError ? (
+                  <span className="block mt-1 text-xs text-expense truncate">
+                    {t("sync.lastError")}: {syncStatus.lastError}
+                  </span>
+                ) : null}
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={syncStatus.syncing || !syncStatus.online}
+                onClick={() => void syncNow()}
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${syncStatus.syncing ? "animate-spin" : ""}`}
+                />
+                {t("sync.now")}
+              </Button>
+            </CardContent>
+          </Card>
+        ) : null}
+
+        {/* Blocco biometrico (solo nativo + biometria disponibile) */}
+        <AppLockSetting />
+
         {/* Conti */}
         <Card>
           <CardHeader>
@@ -294,22 +377,24 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
-        {/* App */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Smartphone className="h-4 w-4" /> {t("settings.app")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            <p className="text-sm text-muted-foreground">
-              {t("settings.appDesc")}
-            </p>
-            <Button variant="outline" asChild>
-              <Link href="/scarica">{t("settings.howToInstall")}</Link>
-            </Button>
-          </CardContent>
-        </Card>
+        {/* App (installazione PWA) — inutile dentro l'app nativa */}
+        {!isNative() ? (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Smartphone className="h-4 w-4" /> {t("settings.app")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <p className="text-sm text-muted-foreground">
+                {t("settings.appDesc")}
+              </p>
+              <Button variant="outline" asChild>
+                <Link href="/scarica">{t("settings.howToInstall")}</Link>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : null}
 
         {/* Info & Legale */}
         <Card>
@@ -321,17 +406,26 @@ export default function SettingsPage() {
           <CardContent className="space-y-3">
             <div className="flex flex-wrap gap-2">
               <Button variant="ghost" size="sm" asChild>
-                <Link href="/privacy">
+                <Link
+                  href={isNative() ? `${REMOTE_BASE}/privacy` : "/privacy"}
+                  target={isNative() ? "_blank" : undefined}
+                >
                   <FileText className="h-3.5 w-3.5" /> {t("settings.privacy")}
                 </Link>
               </Button>
               <Button variant="ghost" size="sm" asChild>
-                <Link href="/cookie">
+                <Link
+                  href={isNative() ? `${REMOTE_BASE}/cookie` : "/cookie"}
+                  target={isNative() ? "_blank" : undefined}
+                >
                   <FileText className="h-3.5 w-3.5" /> {t("settings.cookie")}
                 </Link>
               </Button>
               <Button variant="ghost" size="sm" asChild>
-                <Link href="/termini">
+                <Link
+                  href={isNative() ? `${REMOTE_BASE}/termini` : "/termini"}
+                  target={isNative() ? "_blank" : undefined}
+                >
                   <FileText className="h-3.5 w-3.5" /> {t("settings.terms")}
                 </Link>
               </Button>

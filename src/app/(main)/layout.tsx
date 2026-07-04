@@ -1,6 +1,9 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
+import { AuthGate } from "@/components/native/auth-gate";
+import { AppLockGate } from "@/components/native/app-lock-gate";
+import { SyncBanner } from "@/components/native/sync-banner";
 import { StoreProvider } from "@/lib/store";
 import { AccountProvider } from "@/lib/account-context";
 import { UIStateProvider } from "@/lib/ui-state-context";
@@ -16,27 +19,39 @@ export default function MainLayout({
   // prima che l'utente sia loggato. Il middleware garantisce che dentro
   // /(main) ci sia sempre una sessione attiva.
   //
+  // AuthGate: nella BUILD NATIVA (Capacitor, export statico) il middleware
+  // non esiste → la guardia è client-side. Sta SOPRA lo StoreProvider così,
+  // se non autenticati, lo store non viene montato e non parte nessun fetch.
+  // Sul web è un passthrough (autorità = middleware).
+  //
   // UIStateProvider: tiene in-memory selezioni di filtri/mese/anno/tab tra
   // navigazioni di pagina (dashboard → transactions → torna in dashboard
   // mantiene il mese selezionato). Si resetta solo a chiusura tab/hard refresh.
   return (
-    <StoreProvider>
+    <AuthGate>
+      <StoreProvider>
       <AccountProvider>
         <UIStateProvider>
           <LocaleProvider>
+            <AppLockGate>
             <div className="min-h-dvh flex bg-background text-foreground">
               <Sidebar />
               <div className="flex-1 flex flex-col min-w-0">
                 <main className="flex-1 px-4 md:px-8 pt-6 pb-10 max-w-7xl w-full mx-auto">
                   <Topbar />
+                  {/* Stato sync local-first: visibile solo nella build nativa,
+                      quando offline o con modifiche in coda. */}
+                  <SyncBanner />
                   {children}
                 </main>
               </div>
               <InstallPrompt />
             </div>
+            </AppLockGate>
           </LocaleProvider>
         </UIStateProvider>
       </AccountProvider>
-    </StoreProvider>
+      </StoreProvider>
+    </AuthGate>
   );
 }

@@ -1,5 +1,8 @@
 import * as XLSX from "xlsx";
+import { Directory, Filesystem } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
 import { t } from "./i18n/dictionaries";
+import { isNative } from "./native";
 import type {
   Account,
   BudgetEntry,
@@ -15,6 +18,30 @@ export interface ExportData {
   vendors: Vendor[];
   transactions: Transaction[];
   budgets: BudgetEntry[];
+}
+
+/** Salva il workbook. WEB: download `<a download>` (XLSX.writeFile). NATIVO
+ *  (Capacitor): `<a download>` non salva nel WebView → scriviamo il file nella
+ *  cache dell'app e apriamo lo SHARE SHEET iOS (l'utente lo salva in File, lo
+ *  invia via Mail/AirDrop, ecc.). È anche una funzione nativa concreta
+ *  (giustifica il wrapper per la review App Store 4.2). */
+async function writeWorkbook(wb: XLSX.WorkBook, filename: string): Promise<void> {
+  if (!isNative()) {
+    XLSX.writeFile(wb, filename);
+    return;
+  }
+  const base64 = XLSX.write(wb, { type: "base64", bookType: "xlsx" });
+  // Senza `encoding` Filesystem interpreta `data` come base64 → scrive binario.
+  const { uri } = await Filesystem.writeFile({
+    path: filename,
+    data: base64,
+    directory: Directory.Cache,
+  });
+  await Share.share({
+    title: filename,
+    url: uri,
+    dialogTitle: t("export.shareTitle"),
+  });
 }
 
 /** Costruisce e fa scaricare un file .xlsx con tutti i dati dell'app
@@ -37,10 +64,10 @@ export interface ExportData {
  *   - Riepilogo annuale: entrate/uscite/saldo per ogni mese dell'anno scelto
  *     ripetuto per ogni conto
  */
-export function exportWorkbook(
+export async function exportWorkbook(
   data: ExportData,
   opts: { year?: number; filename?: string } = {}
-): void {
+): Promise<void> {
   const year = opts.year ?? new Date().getFullYear();
   const filename =
     opts.filename ??
@@ -250,7 +277,7 @@ export function exportWorkbook(
   setColumnWidths(sheetSum, [28, 8, 12, 12, 12, 12]);
   XLSX.utils.book_append_sheet(wb, sheetSum, t("export.sheetYearSummary"));
 
-  XLSX.writeFile(wb, filename);
+  await writeWorkbook(wb, filename);
 }
 
 function prettyPeriod(period: BudgetEntry["period"], key: string): string {
@@ -281,7 +308,7 @@ function setColumnWidths(sheet: XLSX.WorkSheet, widths: number[]) {
  *  allineate al formato import (Categoria/Tipo/Colore/Padre) così il file è
  *  ri-importabile; la colonna Icona è informativa (l'import la ignora). Tutto
  *  localizzato nella lingua attiva. */
-export function exportCategories(categories: Category[]): void {
+export async function exportCategories(categories: Category[]): Promise<void> {
   const byId = new Map(categories.map((c) => [c.id, c]));
   const incomeWord = t("common.typeIncome");
   const expenseWord = t("common.typeExpense");
@@ -311,7 +338,7 @@ export function exportCategories(categories: Category[]): void {
   const ws = XLSX.utils.json_to_sheet(rows);
   setColumnWidths(ws, [24, 10, 10, 24, 12]);
   XLSX.utils.book_append_sheet(wb, ws, t("nav.categories"));
-  XLSX.writeFile(
+  await writeWorkbook(
     wb,
     `iVault_categories_${new Date().toISOString().slice(0, 10)}.xlsx`
   );
@@ -320,10 +347,10 @@ export function exportCategories(categories: Category[]): void {
 /** Export focalizzato dei SOLI fornitori (xlsx single-sheet). Intestazioni
  *  allineate al formato import (Fornitore/Colore/Note); Icona e Movimenti
  *  informativi (l'import li ignora). Tutto localizzato nella lingua attiva. */
-export function exportVendors(
+export async function exportVendors(
   vendors: Vendor[],
   transactions: Transaction[] = []
-): void {
+): Promise<void> {
   const count = new Map<string, number>();
   for (const tx of transactions) {
     if (tx.vendorId) count.set(tx.vendorId, (count.get(tx.vendorId) ?? 0) + 1);
@@ -353,7 +380,7 @@ export function exportVendors(
   const ws = XLSX.utils.json_to_sheet(rows);
   setColumnWidths(ws, [24, 10, 28, 12, 10]);
   XLSX.utils.book_append_sheet(wb, ws, t("nav.vendors"));
-  XLSX.writeFile(
+  await writeWorkbook(
     wb,
     `iVault_vendors_${new Date().toISOString().slice(0, 10)}.xlsx`
   );

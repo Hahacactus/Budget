@@ -7,6 +7,49 @@
 
 ---
 
+## ⭐ App iOS NATIVA (Capacitor) — GIÀ COSTRUITA (branch `feature/native-offline`)
+
+> Aggiornamento 2026-07-04: l'app iOS non è più un WebView nudo. È una **vera app
+> Capacitor offline-first** (front-end impacchettato nel telefono, dati on-device,
+> sync col cloud). Questo **elimina in gran parte il rischio 4.2** (non è "un sito
+> impacchettato") e aggiunge funzioni native concrete. Dettagli in CLAUDE.md
+> (stato in cima + §11/§12/§15).
+
+**Già fatto (nel repo):**
+- [x] **Capacitor iOS** in `ios/` (Cap 8, SPM), bundle id `app.iVault`, team
+      `D47HTX9XTP`, AppIcon dal logo, `NSFaceIDUsageDescription` in `Info.plist`.
+- [x] **Build**: `npm run build:native` → `out/` → `npx cap sync ios` → build Xcode.
+- [x] **Offline reale**: bundle locale + `SyncRepository` (local-first + coda +
+      pull/merge). SQL `supabase_sync.sql` (v6) applicata.
+- [x] **Funzioni native**: **Face ID app-lock**, **export Excel via Share sheet**.
+- [x] **Eliminazione account** in-app (anche nel nativo, via bearer token).
+
+**Da fare TU (richiede l'Apple Developer Program 99 $/anno):**
+- [ ] Iscrizione **Apple Developer** + in Xcode: *Signing & Capabilities* →
+      seleziona il Team (già `D47HTX9XTP`) → *Automatically manage signing*.
+- [ ] **Provare su iPhone reale**: collega il telefono, seleziona il device in
+      Xcode, ▶︎. (Face ID e Share sheet vanno verificati sul dispositivo: sul
+      simulatore Face ID si simula da *Features → Face ID*.)
+- [ ] **Privacy Manifest** `PrivacyInfo.xcprivacy` (obbligatorio 2026) — vedi §4.
+- [ ] **Screenshot** per i device richiesti + **launch screen** (già presente).
+- [ ] **Archive** (Product → Archive) → **TestFlight** → App Store Connect:
+      App Privacy labels (email, dati finanziari on-device, nessun tracker),
+      descrizione IT/EN, categoria Finanza.
+- [ ] Nota per la review: elencare le funzioni native (offline on-device, Face ID,
+      condivisione file) per prevenire il 4.2.
+
+> **Comandi rapidi** (dev):
+> ```
+> npm run build:native && npx cap sync ios && open ios/App/App.xcodeproj
+> ```
+> Poi in Xcode: scegli un simulatore o il tuo iPhone e premi ▶︎.
+
+**Nota Android/Google Play**: la sezione §3 (Bubblewrap/TWA sulla PWA) resta valida
+per Play. In alternativa, Capacitor genera anche il progetto **Android**
+(`npx cap add android`) dallo stesso `out/` — da valutare in un secondo momento.
+
+---
+
 ## 0. La verità in due righe
 
 | Store | Fattibilità PWA | Nota |

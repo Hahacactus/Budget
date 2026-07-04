@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Download, Share, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { isNative } from "@/lib/native";
 
 const DISMISS_KEY = "fv.installPromptDismissed";
 
@@ -20,6 +21,9 @@ export function InstallPrompt() {
 
   React.useEffect(() => {
     if (typeof window === "undefined") return;
+    // App NATIVA (Capacitor): è GIÀ installata — niente banner "Installa"
+    // (lo user agent del WebView è Safari-like e farebbe scattare il ramo iOS).
+    if (isNative()) return;
     setDismissed(window.localStorage.getItem(DISMISS_KEY) === "1");
 
     const onBeforeInstall = (e: Event) => {

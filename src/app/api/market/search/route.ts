@@ -1,18 +1,28 @@
 import { NextResponse } from "next/server";
 import { searchSymbols } from "@/lib/market/twelvedata";
+import { nativeCorsHeaders } from "@/lib/cors";
 
 export const runtime = "nodejs";
 
 export async function GET(req: Request) {
+  // CORS: l'app NATIVA (Capacitor) chiama questa route cross-origin — vedi
+  // src/lib/cors.ts. Per il sito web (same-origin) gli header sono vuoti.
+  const cors = nativeCorsHeaders(req);
   const { searchParams } = new URL(req.url);
   const q = (searchParams.get("q") ?? "").trim();
   if (q.length < 1 || q.length > 64) {
-    return NextResponse.json({ error: "query non valida" }, { status: 400 });
+    return NextResponse.json(
+      { error: "query non valida" },
+      { status: 400, headers: cors }
+    );
   }
   try {
     const results = await searchSymbols(q);
-    return NextResponse.json({ results });
+    return NextResponse.json({ results }, { headers: cors });
   } catch (e) {
-    return NextResponse.json({ error: "fonte dati non disponibile" }, { status: 502 });
+    return NextResponse.json(
+      { error: "fonte dati non disponibile" },
+      { status: 502, headers: cors }
+    );
   }
 }

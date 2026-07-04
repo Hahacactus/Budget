@@ -1,20 +1,54 @@
 "use client";
 
 import { createBrowserClient } from "@supabase/ssr";
+import {
+  createClient as createSupabaseJsClient,
+  type SupabaseClient,
+} from "@supabase/supabase-js";
+import { Preferences } from "@capacitor/preferences";
+import { isNative } from "@/lib/native";
 
 /**
- * Client Supabase per Client Components (browser).
- * Usa @supabase/ssr → legge i cookie di sessione e li include nelle richieste,
- * così l'utente loggato è "authenticated" (e le RLS aperte solo a authenticated
- * vedono passare le query). Singleton lazy: una sola istanza per documento.
+ * Client Supabase per Client Components (browser). Singleton lazy.
+ *
+ * WEB — @supabase/ssr `createBrowserClient`: sessione nei cookie, condivisa
+ * col middleware/SSR (l'utente è "authenticated" per le RLS).
+ *
+ * NATIVO (Capacitor) — supabase-js puro con storage custom su Capacitor
+ * Preferences (UserDefaults iOS): DUREVOLE, sopravvive a riavvii e agli
+ * spurghi che iOS può fare sullo storage del WebView (i cookie su scheme
+ * custom capacitor:// sono inaffidabili). Le RLS funzionano lo stesso: il
+ * token viaggia nell'header Authorization, niente cookie né middleware.
  */
-let _client: ReturnType<typeof createBrowserClient> | null = null;
+let _client: SupabaseClient | null = null;
 
-export function createClient() {
+export function createClient(): SupabaseClient {
   if (_client) return _client;
-  _client = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+
+  if (isNative()) {
+    _client = createSupabaseJsClient(url, anon, {
+      auth: {
+        storage: {
+          getItem: async (key: string) =>
+            (await Preferences.get({ key })).value,
+          setItem: async (key: string, value: string) => {
+            await Preferences.set({ key, value });
+          },
+          removeItem: async (key: string) => {
+            await Preferences.remove({ key });
+          },
+        },
+        persistSession: true,
+        autoRefreshToken: true,
+        // Niente magic-link/OAuth callback nel nativo: nessun token nell'URL.
+        detectSessionInUrl: false,
+      },
+    });
+  } else {
+    _client = createBrowserClient(url, anon);
+  }
   return _client;
 }

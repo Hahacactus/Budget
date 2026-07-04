@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useSearchParams, useParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   TrendingDown,
@@ -29,25 +29,37 @@ import { useT } from "@/lib/i18n/locale-context";
 import type { Transaction } from "@/lib/types";
 
 // =============================================================================
-// PAGINA DETTAGLIO MESE — /reports/month/[key]
+// PAGINA DETTAGLIO MESE — /reports/month?key=2026-04
 // =============================================================================
 // Pagina raggiungibile SOLO dal pulsante "Più informazioni" dentro
 // "Dettaglio mese per mese" della Reports. Non c'è voce di nav permanente.
 // Mostra TUTTI i movimenti del mese in lista piatta con conto/categoria/
 // fornitore, più i totali, breakdown categorie e top fornitori del mese.
 //
+// Era /reports/month/[key]: convertita a query-param per compatibilità con
+// l'export statico (build nativa Capacitor). I vecchi URL sono coperti da
+// redirects() in next.config.mjs (solo web).
+//
 // Query string supportata:
-//   ?account=<uuid> — filtra per conto specifico (sennò complessivo)
+//   ?key=<yyyy-MM>    — il mese da mostrare (obbligatorio)
+//   ?account=<uuid>   — filtra per conto specifico (sennò complessivo)
 // =============================================================================
 
 export default function MonthDetailPage() {
-  const params = useParams();
+  return (
+    <React.Suspense fallback={null}>
+      <MonthDetail />
+    </React.Suspense>
+  );
+}
+
+function MonthDetail() {
   const searchParams = useSearchParams();
   const store = useStore();
   const t = useT();
 
-  // params.key è del tipo "2026-04" (URL-safe). Validiamo e parsi-amo.
-  const key = String(params?.key ?? "");
+  // key è del tipo "2026-04" (URL-safe). Validiamo e parsi-amo.
+  const key = searchParams.get("key") ?? "";
   const accountId = searchParams.get("account") || null;
 
   // Validate format
