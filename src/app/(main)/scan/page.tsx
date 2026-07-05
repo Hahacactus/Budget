@@ -19,7 +19,7 @@ import { TransactionForm } from "@/components/transactions/transaction-form";
 import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
-import { runOcr, type OcrResult } from "@/lib/ocr";
+import { runOcr, suggestFromReceipt, type OcrResult } from "@/lib/ocr";
 import { cn, formatMoney } from "@/lib/utils";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 import { getSystemVendorId } from "@/lib/seed";
@@ -371,14 +371,22 @@ function FormStage({
     () => getSystemVendorId(vendors),
     [vendors]
   );
-  const ocrVendorId = React.useMemo(() => {
-    if (!ocr?.vendor) return systemVendorId;
-    const key = ocr.vendor.toLowerCase().trim();
-    const found = vendors.find(
-      (v) => v.name.toLowerCase().trim() === key
-    );
-    return found?.id ?? systemVendorId;
-  }, [ocr?.vendor, vendors, systemVendorId]);
+  // Suggerimenti incrociati coi dati DELL'UTENTE: fornitore (match fuzzy sui
+  // vendor esistenti) + categoria (dal tipo di esercente → categoria di spesa
+  // più simile). Tutto pre-compilato ma sempre modificabile nel form sotto.
+  const suggestion = React.useMemo(
+    () =>
+      suggestFromReceipt(
+        ocr?.rawText ?? "",
+        ocr?.vendor ?? null,
+        vendors,
+        categories
+      ),
+    [ocr?.rawText, ocr?.vendor, vendors, categories]
+  );
+  const ocrVendorId = suggestion.vendorId ?? systemVendorId;
+  const suggestedCategory =
+    categories.find((c) => c.id === suggestion.categoryId) ?? null;
 
   return (
     <div className="grid gap-4 lg:grid-cols-5">
@@ -420,6 +428,15 @@ function FormStage({
                 {ocrVendorId === systemVendorId ? t("scan.toCreate") : ""}
               </Badge>
             ) : null}
+            {suggestedCategory ? (
+              <Badge
+                variant="outline"
+                className="max-w-[220px] truncate"
+                title={t("scan.categorySuggestedTitle")}
+              >
+                {suggestedCategory.name}
+              </Badge>
+            ) : null}
           </div>
           <div className="mt-3">
             <Button variant="outline" size="sm" onClick={onRetake}>
@@ -446,7 +463,7 @@ function FormStage({
               vendorId: ocrVendorId,
               vendor: ocr?.vendor ?? "",
               notes: "",
-              categoryId: null,
+              categoryId: suggestion.categoryId ?? null,
               checked: false,
             }}
             categories={categories}
