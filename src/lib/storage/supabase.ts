@@ -140,6 +140,7 @@ export class SupabaseRepository implements Repository {
       color: "#3b82f6",
       initialBalance: 0,
       createdAt: now,
+      updatedAt: now,
     };
     const c = sb();
     const { error: e1 } = await c
@@ -157,6 +158,7 @@ export class SupabaseRepository implements Repository {
           "Fornitore di sistema per i movimenti senza fornitore esplicito.",
         isSystem: true,
         createdAt: now,
+        updatedAt: now,
       };
       const { error: e2 } = await c
         .from("vendors")
@@ -172,6 +174,7 @@ export class SupabaseRepository implements Repository {
         ...cat,
         id: uuid(),
         createdAt: now,
+        updatedAt: now,
       }));
       const { error: e3 } = await c
         .from("categories")
@@ -332,13 +335,15 @@ export class SupabaseRepository implements Repository {
   /** Crea SOLO il vendor di sistema "Sconosciuto" per l'utente corrente.
    *  Usato dal self-heal di load() per utenti legacy. */
   private async createSystemVendor(uid: string): Promise<Vendor> {
+    const nowIso = new Date().toISOString();
     const v: Vendor = {
       id: uuid(),
       name: UNKNOWN_VENDOR_NAME,
       color: "#94a3b8",
       notes: "Fornitore di sistema per i movimenti senza fornitore esplicito.",
       isSystem: true,
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
+      updatedAt: nowIso,
     };
     const { error } = await sb()
       .from("vendors")

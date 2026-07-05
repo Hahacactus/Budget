@@ -15,6 +15,7 @@ export const fromAccountRow = (r: any): Account => ({
   color: r.color,
   initialBalance: Number(r.initial_balance ?? 0),
   createdAt: r.created_at,
+  updatedAt: r.updated_at ?? r.created_at,
 });
 
 export const toAccountRow = (a: Account) => ({
@@ -23,6 +24,7 @@ export const toAccountRow = (a: Account) => ({
   color: a.color,
   initial_balance: a.initialBalance,
   created_at: a.createdAt,
+  updated_at: a.updatedAt,
 });
 
 export const fromCategoryRow = (r: any): Category => ({
@@ -33,6 +35,7 @@ export const fromCategoryRow = (r: any): Category => ({
   color: r.color,
   icon: r.icon,
   createdAt: r.created_at,
+  updatedAt: r.updated_at ?? r.created_at,
 });
 
 export const toCategoryRow = (c: Category) => ({
@@ -43,6 +46,7 @@ export const toCategoryRow = (c: Category) => ({
   color: c.color ?? null,
   icon: c.icon ?? null,
   created_at: c.createdAt,
+  updated_at: c.updatedAt,
 });
 
 export const fromVendorRow = (r: any): Vendor => ({
@@ -53,6 +57,7 @@ export const fromVendorRow = (r: any): Vendor => ({
   notes: r.notes ?? null,
   isSystem: Boolean(r.is_system),
   createdAt: r.created_at,
+  updatedAt: r.updated_at ?? r.created_at,
 });
 
 export const toVendorRow = (v: Vendor) => ({
@@ -63,6 +68,7 @@ export const toVendorRow = (v: Vendor) => ({
   notes: v.notes ?? null,
   is_system: Boolean(v.isSystem),
   created_at: v.createdAt,
+  updated_at: v.updatedAt,
 });
 
 export const fromTxRow = (r: any): Transaction => ({
@@ -125,6 +131,7 @@ export const fromBudgetRow = (r: any): BudgetEntry => ({
   accountId: r.account_id ?? null,
   categoryId: r.category_id,
   amount: Number(r.amount),
+  updatedAt: r.updated_at ?? r.created_at ?? new Date().toISOString(),
 });
 
 export const toBudgetRow = (b: BudgetEntry) => ({
@@ -134,6 +141,7 @@ export const toBudgetRow = (b: BudgetEntry) => ({
   account_id: b.accountId, // può essere null (budget complessivo)
   category_id: b.categoryId,
   amount: b.amount,
+  updated_at: b.updatedAt,
 });
 
 export const fromPortfolioRow = (r: any): Portfolio => ({
@@ -142,6 +150,7 @@ export const fromPortfolioRow = (r: any): Portfolio => ({
   note: r.note ?? null,
   color: r.color ?? null,
   createdAt: r.created_at,
+  updatedAt: r.updated_at ?? r.created_at,
 });
 
 export const toPortfolioRow = (p: Portfolio) => ({
@@ -150,6 +159,7 @@ export const toPortfolioRow = (p: Portfolio) => ({
   note: p.note ?? null,
   color: p.color ?? null,
   created_at: p.createdAt,
+  updated_at: p.updatedAt,
 });
 
 export const fromAssetRow = (r: any): InvestmentAsset => ({
@@ -164,6 +174,7 @@ export const fromAssetRow = (r: any): InvestmentAsset => ({
   manualPrice: r.manual_price != null ? Number(r.manual_price) : null,
   manualPriceAt: r.manual_price_at ?? null,
   createdAt: r.created_at,
+  updatedAt: r.updated_at ?? r.created_at,
 });
 
 export const toAssetRow = (a: InvestmentAsset) => ({
@@ -178,6 +189,7 @@ export const toAssetRow = (a: InvestmentAsset) => ({
   manual_price: a.manualPrice ?? null,
   manual_price_at: a.manualPriceAt ?? null,
   created_at: a.createdAt,
+  updated_at: a.updatedAt,
 });
 
 export const fromInvestmentTxRow = (r: any): InvestmentTransaction => ({

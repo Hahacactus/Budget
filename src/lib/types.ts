@@ -9,6 +9,9 @@ export interface Portfolio {
   /** Colore hex del portafoglio (accento UI). null = colore derivato dall'id. */
   color?: string | null;
   createdAt: string;
+  /** Ora dell'ultima modifica (ISO). Guida la LWW per-riga del sync
+   *  multi-dispositivo: vince la modifica con updatedAt più recente. */
+  updatedAt: string;
 }
 
 export interface InvestmentAsset {
@@ -28,6 +31,8 @@ export interface InvestmentAsset {
   manualPrice?: number | null;
   manualPriceAt?: string | null;
   createdAt: string;
+  /** Ora dell'ultima modifica (ISO) — LWW per-riga del sync multi-dispositivo. */
+  updatedAt: string;
 }
 
 export interface InvestmentTransaction {
@@ -55,6 +60,8 @@ export interface Account {
   color: string; // hex (#RRGGBB) — guida il theming dinamico dell'UI
   initialBalance: number; // saldo iniziale, default 0
   createdAt: string;
+  /** Ora dell'ultima modifica (ISO) — LWW per-riga del sync multi-dispositivo. */
+  updatedAt: string;
 }
 
 export interface Category {
@@ -67,6 +74,8 @@ export interface Category {
   color?: string | null;
   icon?: string | null;
   createdAt: string;
+  /** Ora dell'ultima modifica (ISO) — LWW per-riga del sync multi-dispositivo. */
+  updatedAt: string;
 }
 
 export interface Vendor {
@@ -81,6 +90,8 @@ export interface Vendor {
    *  collegati a quello, così abbiamo sempre `vendorId` valorizzato. */
   isSystem?: boolean;
   createdAt: string;
+  /** Ora dell'ultima modifica (ISO) — LWW per-riga del sync multi-dispositivo. */
+  updatedAt: string;
 }
 
 export interface Transaction {
@@ -140,6 +151,8 @@ export interface BudgetEntry {
   accountId: string | null;
   categoryId: string;
   amount: number;
+  /** Ora dell'ultima modifica (ISO) — LWW per-riga del sync multi-dispositivo. */
+  updatedAt: string;
 }
 
 export interface AppState {

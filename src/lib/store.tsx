@@ -4,6 +4,7 @@ import * as React from "react";
 import { v4 as uuid } from "uuid";
 import { getRepository } from "./storage";
 import { getSystemVendorId } from "./seed";
+import { createClient } from "./supabase/client";
 import type {
   Account,
   AppState,
@@ -118,14 +119,88 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
   }, [ready, repo]);
 
+  // REALTIME (multi-dispositivo): mi iscrivo alle modifiche delle MIE righe su
+  // Supabase (le RLS `fv user select` filtrano gli eventi per-utente; anche se
+  // non filtrassero, il refresh ricarica solo i dati propri → nessun leak).
+  // Un cambiamento da un altro dispositivo innesca un refresh DEBOUNCED (1.5s):
+  // in nativo passa da flush+pull del SyncRepository, sul web da un reload. Le
+  // proprie scritture generano un refresh innocuo (idempotente). Rispetta il
+  // lock dei bulk (refreshLockRef). Solo per repo remoti (Supabase).
+  React.useEffect(() => {
+    if (!ready || !repo.isRemote) return;
+    if (typeof window === "undefined") return;
+    const supabase = createClient();
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let cancelled = false;
+    const scheduleRefresh = () => {
+      if (refreshLockRef.current > 0) return;
+      if (timeoutId) clearTimeout(timeoutId);
+      timeoutId = setTimeout(async () => {
+        if (refreshLockRef.current > 0) return;
+        try {
+          const data = await repo.load();
+          setState(data);
+        } catch (e) {
+          console.warn("[store] realtime refresh failed:", e);
+        }
+      }, 1500);
+    };
+    const tables = [
+      "accounts",
+      "categories",
+      "vendors",
+      "budgets",
+      "investment_portfolios",
+      "investment_assets",
+      "transactions",
+      "investment_transactions",
+    ];
+    (async () => {
+      // IMPORTANTE: autentica la connessione Realtime col JWT dell'utente PRIMA
+      // di iscriverti. Senza, la connessione è anon e le RLS strict non
+      // consegnano ALCUN evento (verificato). supabase-js di solito lo fa da
+      // sé al login, ma lo forziamo per evitare corse all'avvio.
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (cancelled) return;
+        if (session?.access_token) {
+          await supabase.realtime.setAuth(session.access_token);
+        }
+      } catch {
+        /* best-effort: senza token riceveremo solo il refresh-on-focus */
+      }
+      if (cancelled) return;
+      const ch = supabase.channel("fv-sync");
+      for (const table of tables) {
+        ch.on(
+          "postgres_changes",
+          { event: "*", schema: "public", table },
+          scheduleRefresh
+        );
+      }
+      ch.subscribe();
+      channel = ch;
+    })();
+    return () => {
+      cancelled = true;
+      if (timeoutId) clearTimeout(timeoutId);
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [ready, repo]);
+
   // ---- Accounts ----
   const addAccount: StoreContextValue["addAccount"] = async (input) => {
+    const nowIso = new Date().toISOString();
     const a: Account = {
       id: uuid(),
       name: input.name.trim(),
       color: input.color,
       initialBalance: input.initialBalance ?? 0,
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
+      updatedAt: nowIso,
     };
     await repo.upsertAccount(a);
     setState((s) => ({ ...s, accounts: [...s.accounts, a] }));
@@ -133,10 +208,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateAccount: StoreContextValue["updateAccount"] = async (a) => {
-    await repo.upsertAccount(a);
+    // Timbra l'ora di modifica (LWW multi-dispositivo): vince la più recente.
+    const next = { ...a, updatedAt: new Date().toISOString() };
+    await repo.upsertAccount(next);
     setState((s) => ({
       ...s,
-      accounts: s.accounts.map((x) => (x.id === a.id ? a : x)),
+      accounts: s.accounts.map((x) => (x.id === next.id ? next : x)),
     }));
   };
 
@@ -150,6 +227,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   // ---- Categories ----
   const addCategory: StoreContextValue["addCategory"] = async (input) => {
+    const nowIso = new Date().toISOString();
     const c: Category = {
       id: uuid(),
       name: input.name.trim(),
@@ -157,7 +235,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       parentId: input.parentId ?? null,
       color: input.color ?? null,
       icon: input.icon ?? null,
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
+      updatedAt: nowIso,
     };
     await repo.upsertCategory(c);
     setState((s) => ({ ...s, categories: [...s.categories, c] }));
@@ -165,10 +244,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateCategory: StoreContextValue["updateCategory"] = async (c) => {
-    await repo.upsertCategory(c);
+    const next = { ...c, updatedAt: new Date().toISOString() };
+    await repo.upsertCategory(next);
     setState((s) => ({
       ...s,
-      categories: s.categories.map((x) => (x.id === c.id ? c : x)),
+      categories: s.categories.map((x) => (x.id === next.id ? next : x)),
     }));
   };
 
@@ -231,6 +311,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           color: i.color ?? null,
           icon: null,
           createdAt: now,
+          updatedAt: now,
         });
       } else {
         subCandidates.push({
@@ -273,6 +354,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         color: row.color ?? parent?.color ?? null,
         icon: null,
         createdAt: now,
+        updatedAt: now,
       });
     }
     const insertedSub = subs.length ? await repo.bulkInsertCategories(subs) : [];
@@ -302,6 +384,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         `Esiste già un fornitore con nome "${dup.name}". Scegli un altro nome o usa quello esistente.`
       );
     }
+    const nowIso = new Date().toISOString();
     const v: Vendor = {
       id: uuid(),
       name: trimmed,
@@ -309,7 +392,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       icon: input.icon ?? null,
       notes: input.notes ?? null,
       isSystem: false,
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
+      updatedAt: nowIso,
     };
     await repo.upsertVendor(v);
     setState((s) => ({ ...s, vendors: [...s.vendors, v] }));
@@ -325,13 +409,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         `Non puoi rinominare il fornitore di sistema "${existing.name}".`
       );
     }
-    await repo.upsertVendor(v);
+    const next = { ...v, updatedAt: new Date().toISOString() };
+    await repo.upsertVendor(next);
     setState((s) => ({
       ...s,
-      vendors: s.vendors.map((x) => (x.id === v.id ? v : x)),
+      vendors: s.vendors.map((x) => (x.id === next.id ? next : x)),
       // Denormalizza il nome nelle transactions collegate.
       transactions: s.transactions.map((t) =>
-        t.vendorId === v.id ? { ...t, vendor: v.name } : t
+        t.vendorId === next.id ? { ...t, vendor: next.name } : t
       ),
     }));
   };
@@ -358,6 +443,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         notes: i.notes ?? null,
         isSystem: false,
         createdAt: now,
+        updatedAt: now,
       });
     }
     if (candidates.length === 0) return 0;
@@ -601,8 +687,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         b.accountId === accountId &&
         (b.period ?? "monthly") === per
     );
+    const nowIso = new Date().toISOString();
     const entry: BudgetEntry = existing
-      ? { ...existing, period: per, amount }
+      ? { ...existing, period: per, amount, updatedAt: nowIso }
       : {
           id: uuid(),
           monthKey,
@@ -610,6 +697,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           accountId,
           categoryId,
           amount,
+          updatedAt: nowIso,
         };
     await repo.upsertBudget(entry);
     setState((s) => {
@@ -625,12 +713,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   // ---- Investments ----
   const addPortfolio: StoreContextValue["addPortfolio"] = async (input) => {
+    const nowIso = new Date().toISOString();
     const p: Portfolio = {
       id: uuid(),
       name: input.name.trim(),
       note: input.note ?? null,
       color: input.color ?? null,
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
+      updatedAt: nowIso,
     };
     await repo.upsertPortfolio(p);
     setState((s) => ({ ...s, portfolios: [...s.portfolios, p] }));
@@ -638,10 +728,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updatePortfolio: StoreContextValue["updatePortfolio"] = async (p) => {
-    await repo.upsertPortfolio(p);
+    const next = { ...p, updatedAt: new Date().toISOString() };
+    await repo.upsertPortfolio(next);
     setState((s) => ({
       ...s,
-      portfolios: s.portfolios.map((x) => (x.id === p.id ? p : x)),
+      portfolios: s.portfolios.map((x) => (x.id === next.id ? next : x)),
     }));
   };
 
@@ -685,6 +776,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         manualPrice: null,
         manualPriceAt: null,
         createdAt: now,
+        updatedAt: now,
       };
       asset = await repo.upsertInvestmentAsset(asset);
     } else if (input.asset.livePrice != null) {

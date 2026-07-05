@@ -50,6 +50,7 @@ export const SEED_ACCOUNTS: Account[] = [
     color: "#3b82f6", // blu — corrisponde al --primary del tema base
     initialBalance: 0,
     createdAt: now(),
+    updatedAt: now(),
   },
 ];
 
@@ -61,22 +62,23 @@ export const SEED_VENDORS: Vendor[] = [
     notes: "Fornitore di sistema per i movimenti senza fornitore esplicito.",
     isSystem: true,
     createdAt: now(),
+    updatedAt: now(),
   },
 ];
 
 export const SEED_CATEGORIES: Category[] = [
   // Income
-  { id: uuid(), name: "Stipendio", kind: "income", color: "#10b981", createdAt: now() },
-  { id: uuid(), name: "Bonus", kind: "income", color: "#22c55e", createdAt: now() },
-  { id: uuid(), name: "Rimborsi", kind: "income", color: "#34d399", createdAt: now() },
-  { id: uuid(), name: "Investimenti", kind: "income", color: "#06b6d4", createdAt: now() },
+  { id: uuid(), name: "Stipendio", kind: "income", color: "#10b981", createdAt: now(), updatedAt: now() },
+  { id: uuid(), name: "Bonus", kind: "income", color: "#22c55e", createdAt: now(), updatedAt: now() },
+  { id: uuid(), name: "Rimborsi", kind: "income", color: "#34d399", createdAt: now(), updatedAt: now() },
+  { id: uuid(), name: "Investimenti", kind: "income", color: "#06b6d4", createdAt: now(), updatedAt: now() },
   // Expense
-  { id: uuid(), name: "Spesa alimentare", kind: "expense", color: "#ef4444", createdAt: now() },
-  { id: uuid(), name: "Affitto / Mutuo", kind: "expense", color: "#f97316", createdAt: now() },
-  { id: uuid(), name: "Bollette", kind: "expense", color: "#eab308", createdAt: now() },
-  { id: uuid(), name: "Trasporti", kind: "expense", color: "#a855f7", createdAt: now() },
-  { id: uuid(), name: "Salute", kind: "expense", color: "#ec4899", createdAt: now() },
-  { id: uuid(), name: "Tempo libero", kind: "expense", color: "#3b82f6", createdAt: now() },
-  { id: uuid(), name: "Figli & Istruzione", kind: "expense", color: "#14b8a6", createdAt: now() },
-  { id: uuid(), name: "Casa & Manutenzione", kind: "expense", color: "#8b5cf6", createdAt: now() },
+  { id: uuid(), name: "Spesa alimentare", kind: "expense", color: "#ef4444", createdAt: now(), updatedAt: now() },
+  { id: uuid(), name: "Affitto / Mutuo", kind: "expense", color: "#f97316", createdAt: now(), updatedAt: now() },
+  { id: uuid(), name: "Bollette", kind: "expense", color: "#eab308", createdAt: now(), updatedAt: now() },
+  { id: uuid(), name: "Trasporti", kind: "expense", color: "#a855f7", createdAt: now(), updatedAt: now() },
+  { id: uuid(), name: "Salute", kind: "expense", color: "#ec4899", createdAt: now(), updatedAt: now() },
+  { id: uuid(), name: "Tempo libero", kind: "expense", color: "#3b82f6", createdAt: now(), updatedAt: now() },
+  { id: uuid(), name: "Figli & Istruzione", kind: "expense", color: "#14b8a6", createdAt: now(), updatedAt: now() },
+  { id: uuid(), name: "Casa & Manutenzione", kind: "expense", color: "#8b5cf6", createdAt: now(), updatedAt: now() },
 ];
