@@ -1,0 +1,185 @@
+// Parser dedicato per scontrini ITALIANI (con fallback EN). File PURO: nessun
+// import, così è testabile in isolamento. L'obiettivo #1 è prendere il TOTALE
+// in modo affidabile (mai il subtotale, l'IVA, il resto o il contante), poi la
+// data e il nome dell'esercente. Tutto ciò che estrae è comunque MODIFICABILE
+// dall'utente nel form.
+
+export interface ParsedReceipt {
+  total: number | null;
+  date: string | null; // yyyy-mm-dd
+  vendor: string | null;
+}
+
+// --- Importi ---------------------------------------------------------------
+
+/** Converte una stringa-importo (formati IT/EN) in numero. `NaN` se non valida. */
+export function parseAmount(raw: string): number {
+  let s = raw.replace(/[^\d.,-]/g, "").trim();
+  if (!s) return NaN;
+  const hasComma = s.includes(",");
+  const hasDot = s.includes(".");
+  if (hasComma && hasDot) {
+    // L'ULTIMO separatore è quello decimale (IT: 1.234,56 · EN: 1,234.56).
+    if (s.lastIndexOf(",") > s.lastIndexOf(".")) {
+      s = s.replace(/\./g, "").replace(",", "."); // decimale = virgola
+    } else {
+      s = s.replace(/,/g, ""); // decimale = punto
+    }
+  } else if (hasComma) {
+    s = s.replace(/\./g, "").replace(",", ".");
+  } else if (hasDot) {
+    // Solo punto: se l'ultimo gruppo è di 3 cifre è un separatore di migliaia
+    // (1.234 → 1234), altrimenti è decimale (12.34).
+    const after = s.slice(s.lastIndexOf(".") + 1);
+    if (after.length === 3) s = s.replace(/\./g, "");
+  }
+  return parseFloat(s);
+}
+
+// Un importo tipo "12,34" / "1.234,56" / "12.34" (2 decimali obbligatori).
+const AMOUNT_RE = /-?\d{1,3}(?:[.\s]?\d{3})*[.,]\d{2}(?!\d)/g;
+
+function amountsOnLine(line: string): number[] {
+  const out: number[] = [];
+  const matches = line.match(AMOUNT_RE);
+  if (matches) {
+    for (const m of matches) {
+      const n = parseAmount(m);
+      if (Number.isFinite(n)) out.push(n);
+    }
+  }
+  return out;
+}
+
+// --- Totale ----------------------------------------------------------------
+
+// Righe che NON sono mai il totale, anche se contengono "totale".
+const TOTAL_EXCLUDE =
+  /(sub\s*-?\s*totale|parziale|totale\s*iva|di\s*cui\s*iva|^iva\b|imponibile|sconto|sconti|risparmi|resto|contant|carta|bancomat|\bpos\b|pagament|elettronic|non\s*fiscale|non\s*riscoss|arrotond|\bpezzi\b|\barticoli\b|\bn\.?\s*pezzi)/i;
+
+// Parole-chiave del totale, in ordine di PRIORITÀ (alto = più definitivo).
+const TOTAL_KEYWORDS: { re: RegExp; prio: number }[] = [
+  { re: /(totale\s*complessivo|totale\s*da\s*pagare|tot\.?\s*da\s*pagare|netto\s*a\s*pagare|totale\s*documento|importo\s*pagato|totale\s*fattura)/i, prio: 4 },
+  { re: /(totale\s*(?:euro|eur|€)|totale\s*[:€])/i, prio: 3 },
+  { re: /(\btotale\b|\btot\.?\b)/i, prio: 2 },
+  { re: /(\bimporto\b)/i, prio: 1 },
+];
+
+function totalKeywordPriority(line: string): number {
+  if (TOTAL_EXCLUDE.test(line)) return 0;
+  for (const k of TOTAL_KEYWORDS) if (k.re.test(line)) return k.prio;
+  return 0;
+}
+
+/** Estrae il TOTALE dello scontrino. Strategia: righe con keyword "totale"
+ *  (escluse subtotale/iva/resto/contante…), scelta per priorità keyword e poi
+ *  importo massimo; se la riga keyword non ha importo si guarda la successiva.
+ *  Fallback: importo massimo tra le righe "non-pagamento". */
+export function extractTotal(text: string): number | null {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
+  let best: { prio: number; amount: number } | null = null;
+  for (let i = 0; i < lines.length; i++) {
+    const prio = totalKeywordPriority(lines[i]);
+    if (prio === 0) continue;
+    let amts = amountsOnLine(lines[i]);
+    // Importo sulla riga successiva (layout "TOTALE\n  12,34").
+    if (!amts.length && i + 1 < lines.length && !totalKeywordPriority(lines[i + 1])) {
+      amts = amountsOnLine(lines[i + 1]);
+    }
+    if (!amts.length) continue;
+    const amount = Math.max(...amts);
+    if (
+      !best ||
+      prio > best.prio ||
+      (prio === best.prio && amount > best.amount)
+    ) {
+      best = { prio, amount };
+    }
+  }
+  if (best) return best.amount;
+
+  // Fallback: massimo importo escludendo le righe di pagamento/resto/iva.
+  const candidates: number[] = [];
+  for (const line of lines) {
+    if (TOTAL_EXCLUDE.test(line)) continue;
+    candidates.push(...amountsOnLine(line));
+  }
+  const positive = candidates.filter((n) => n > 0);
+  if (positive.length) return Math.max(...positive);
+
+  // Ultima spiaggia: qualunque importo.
+  const all = amountsOnLine(lines.join(" ")).filter((n) => n > 0);
+  return all.length ? Math.max(...all) : null;
+}
+
+// --- Data ------------------------------------------------------------------
+
+const DATE_RE = /\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})\b/g;
+
+/** Estrae la data (yyyy-mm-dd). Preferisce la prima data PLAUSIBILE (giorno
+ *  1-31, mese 1-12, anno ragionevole). Formato italiano gg/mm/aaaa. */
+export function extractDate(text: string): string | null {
+  const currentYear = new Date().getFullYear();
+  let m: RegExpExecArray | null;
+  DATE_RE.lastIndex = 0;
+  const found: string[] = [];
+  while ((m = DATE_RE.exec(text)) !== null) {
+    let [, dd, mm, yy] = m;
+    let day = Number(dd);
+    let month = Number(mm);
+    let year = Number(yy);
+    if (yy.length === 2) year = (year > 70 ? 1900 : 2000) + year;
+    // Alcuni layout scrivono aaaa/mm/gg: se il "giorno" è >31 e l'anno <=31, scambia.
+    if (day > 31 && year <= 31) {
+      const t = day; day = year; year = t;
+    }
+    if (month < 1 || month > 12) continue;
+    if (day < 1 || day > 31) continue;
+    if (year < 2000 || year > currentYear + 1) continue;
+    const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) continue;
+    found.push(iso);
+  }
+  return found[0] ?? null;
+}
+
+// --- Esercente -------------------------------------------------------------
+
+// Righe che NON sono il nome dell'esercente (intestazioni/anagrafica fiscale).
+const VENDOR_SKIP =
+  /(scontrino|documento\s*commerciale|documento\s*gestionale|non\s*fiscale|^\*+|codice\s*fiscale|part(?:\.|ita)?\s*iva|\bp\.?\s*iva\b|\bvia\b|\bv\.le\b|\bviale\b|\bcorso\b|\bc\.so\b|\bpiazza\b|\bp\.zza\b|\blargo\b|\btel\b|telefono|\bcap\b|www\.|https?:|@|operatore|cassa|addetto|grazie|arrivederci|documento\s*n)/i;
+
+/** Nome dell'esercente: prima riga "sostanziale" in cima allo scontrino che
+ *  sembri un nome (non anagrafica fiscale/indirizzo). */
+export function extractVendor(text: string): string | null {
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  for (const line of lines.slice(0, 8)) {
+    if (VENDOR_SKIP.test(line)) continue;
+    const letters = line.replace(/[^A-Za-zÀ-ÿ]/g, "");
+    if (letters.length < 3) continue; // troppo poche lettere → non è un nome
+    // Scarta righe fatte quasi solo di cifre/importi.
+    const digits = line.replace(/[^\d]/g, "").length;
+    if (digits > letters.length) continue;
+    return cleanVendor(line);
+  }
+  return cleanVendor(lines[0] ?? "") || null;
+}
+
+function cleanVendor(s: string): string {
+  return s
+    .replace(/[^A-Za-zÀ-ÿ0-9 &'.\-]/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+    .slice(0, 60);
+}
+
+/** Parsing completo del testo di uno scontrino. */
+export function parseReceipt(text: string): ParsedReceipt {
+  return {
+    total: extractTotal(text),
+    date: extractDate(text),
+    vendor: extractVendor(text),
+  };
+}
