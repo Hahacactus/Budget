@@ -65,7 +65,7 @@ export default function ScanPage() {
     } catch (e: any) {
       console.error(e);
       setError(t("scan.ocrError"));
-      setOcr({ rawText: "", amount: null, date: null, vendor: null });
+      setOcr({ rawText: "", amount: null, date: null, vendor: null, engine: "tesseract" });
       setStage("form");
     } finally {
       setRunning(false);
@@ -400,6 +400,17 @@ function FormStage({
           />
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
             <Badge variant="primary">OCR</Badge>
+            {ocr ? (
+              <Badge
+                variant="outline"
+                title={t("scan.engineTitle")}
+                className="text-[10px]"
+              >
+                {ocr.engine === "vision"
+                  ? t("scan.engineVision")
+                  : t("scan.engineTesseract")}
+              </Badge>
+            ) : null}
             {ocr?.amount ? (
               <Badge variant="income">
                 {t("scan.totalBadge", { x: formatMoney(ocr.amount) })}

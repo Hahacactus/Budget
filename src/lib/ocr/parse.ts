@@ -117,32 +117,55 @@ export function extractTotal(text: string): number | null {
 
 const DATE_RE = /\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})\b/g;
 
-/** Estrae la data (yyyy-mm-dd). Preferisce la prima data PLAUSIBILE (giorno
- *  1-31, mese 1-12, anno ragionevole). Formato italiano gg/mm/aaaa. */
-export function extractDate(text: string): string | null {
+function isoIfValid(day: number, month: number, year: number): string | null {
   const currentYear = new Date().getFullYear();
+  if (month < 1 || month > 12) return null;
+  if (day < 1 || day > 31) return null;
+  if (year < 2000 || year > currentYear + 1) return null;
+  const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  return Number.isNaN(new Date(iso).getTime()) ? null : iso;
+}
+
+/** Data stampata in chiaro (gg/mm/aaaa con `/ . -`). */
+function printedDate(text: string): string | null {
   let m: RegExpExecArray | null;
   DATE_RE.lastIndex = 0;
-  const found: string[] = [];
   while ((m = DATE_RE.exec(text)) !== null) {
-    let [, dd, mm, yy] = m;
-    let day = Number(dd);
-    let month = Number(mm);
-    let year = Number(yy);
-    if (yy.length === 2) year = (year > 70 ? 1900 : 2000) + year;
-    // Alcuni layout scrivono aaaa/mm/gg: se il "giorno" è >31 e l'anno <=31, scambia.
+    let day = Number(m[1]);
+    let month = Number(m[2]);
+    let year = Number(m[3]);
+    if (m[3].length === 2) year = (year > 70 ? 1900 : 2000) + year;
+    // Layout aaaa/mm/gg: se "giorno" > 31 e "anno" <= 31, scambia.
     if (day > 31 && year <= 31) {
       const t = day; day = year; year = t;
     }
-    if (month < 1 || month > 12) continue;
-    if (day < 1 || day > 31) continue;
-    if (year < 2000 || year > currentYear + 1) continue;
-    const iso = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) continue;
-    found.push(iso);
+    const iso = isoIfValid(day, month, year);
+    if (iso) return iso;
   }
-  return found[0] ?? null;
+  return null;
+}
+
+/** Data ricavata dal NUMERO DOCUMENTO fiscale (es. Esselunga:
+ *  `1036 290625 …` → 29/06/25), quando non c'è una data stampata leggibile.
+ *  Cerca un ggmmaa PLAUSIBILE dentro una sequenza lunga di cifre (≥10). */
+function fiscalDate(text: string): string | null {
+  const runs = text.match(/\d{10,}/g) ?? [];
+  for (const run of runs) {
+    for (let i = 0; i + 6 <= run.length; i++) {
+      const day = Number(run.slice(i, i + 2));
+      const month = Number(run.slice(i + 2, i + 4));
+      const year = 2000 + Number(run.slice(i + 4, i + 6));
+      const iso = isoIfValid(day, month, year);
+      if (iso) return iso;
+    }
+  }
+  return null;
+}
+
+/** Estrae la data (yyyy-mm-dd): prima la data stampata, poi (fallback) il
+ *  ggmmaa dentro il numero documento fiscale. */
+export function extractDate(text: string): string | null {
+  return printedDate(text) ?? fiscalDate(text);
 }
 
 // --- Esercente -------------------------------------------------------------

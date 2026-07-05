@@ -8,6 +8,8 @@ export interface OcrResult {
   amount: number | null;
   date: string | null; // yyyy-mm-dd
   vendor: string | null;
+  /** Motore OCR usato: "vision" (Apple, nativo) o "tesseract" (fallback web). */
+  engine: "vision" | "tesseract";
 }
 
 export type { ParsedReceipt } from "./parse";
@@ -22,11 +24,16 @@ export { suggestFromReceipt, type ReceiptSuggestion } from "./suggest";
  */
 export async function runOcr(image: Blob | string): Promise<OcrResult> {
   let text: string | null = null;
+  let engine: "vision" | "tesseract" = "tesseract";
 
   // 1) OCR NATIVO (Apple Vision) su iOS: più preciso, offline. null se non
   //    nativo o in errore → si passa a Tesseract.
   if (typeof image === "string") {
-    text = await nativeRecognize(image);
+    const native = await nativeRecognize(image);
+    if (native != null) {
+      text = native;
+      engine = "vision";
+    }
   }
 
   // 2) Fallback web/nativo: Tesseract.js (con pre-elaborazione immagine).
@@ -35,6 +42,7 @@ export async function runOcr(image: Blob | string): Promise<OcrResult> {
     const { default: Tesseract } = await import("tesseract.js");
     const { data } = await Tesseract.recognize(src, "ita+eng");
     text = data.text ?? "";
+    engine = "tesseract";
   }
 
   const parsed = parseReceipt(text);
@@ -43,6 +51,7 @@ export async function runOcr(image: Blob | string): Promise<OcrResult> {
     amount: parsed.total,
     date: parsed.date,
     vendor: parsed.vendor,
+    engine,
   };
 }
 
