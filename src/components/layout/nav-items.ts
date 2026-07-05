@@ -9,6 +9,7 @@ import {
   Landmark,
   LineChart,
   Upload,
+  Users,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -32,6 +33,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/accounts", key: "nav.accounts", label: "Conti", icon: Landmark, short: "Conti" },
   { href: "/categories", key: "nav.categories", label: "Categorie", icon: FolderKanban, short: "Cat." },
   { href: "/vendors", key: "nav.vendors", label: "Fornitori", icon: Store, short: "Forn." },
+  { href: "/family", key: "nav.family", label: "Famiglia", icon: Users, short: "Fam." },
   { href: "/import", key: "nav.import", label: "Importa", icon: Upload, short: "Imp." },
   { href: "/settings", key: "nav.settings", label: "Impostazioni", icon: Settings, short: "Impost." },
 ];

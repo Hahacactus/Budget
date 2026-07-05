@@ -261,5 +261,15 @@ returns setof public.vendors language sql stable security definer set search_pat
   );
 $$;
 
+-- Membri di un gruppo (con email da auth.users), visibili a chi è nel gruppo.
+create or replace function public.fv_group_members(p_group_id uuid)
+returns table(user_id uuid, role text, joined_at timestamptz, email text)
+language sql stable security definer set search_path = public as $$
+  select gm.user_id, gm.role, gm.joined_at, u.email::text
+  from public.group_members gm
+  join auth.users u on u.id = gm.user_id
+  where public.fv_is_group_member(p_group_id, auth.uid());
+$$;
+
 -- --- Reload schema cache PostgREST -------------------------------------------
 notify pgrst, 'reload schema';

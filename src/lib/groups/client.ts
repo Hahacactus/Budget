@@ -1,0 +1,91 @@
+import { createClient } from "@/lib/supabase/client";
+
+// Accesso ai "Gruppi" (nucleo famigliare). Le mutazioni passano da funzioni SQL
+// SECURITY DEFINER (fv_*), la lettura dei gruppi/membri dalle RLS. Vale web +
+// nativo (supabase-js): sono chiamate online (i gruppi non entrano nel sync
+// offline-first). Vedi supabase_groups.sql.
+
+export interface Group {
+  id: string;
+  name: string;
+  created_by: string;
+  invite_code: string;
+  created_at: string;
+}
+
+export interface GroupMember {
+  user_id: string;
+  role: "owner" | "member";
+  joined_at: string;
+  email: string;
+}
+
+function client() {
+  return createClient();
+}
+
+/** Gruppi di cui sono membro (RLS: vedo solo i miei). */
+export async function listMyGroups(): Promise<Group[]> {
+  const { data, error } = await client()
+    .from("groups")
+    .select("id,name,created_by,invite_code,created_at")
+    .order("created_at", { ascending: true });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Group[];
+}
+
+/** Membri di un gruppo (con email), via funzione SECURITY DEFINER. */
+export async function listMembers(groupId: string): Promise<GroupMember[]> {
+  const { data, error } = await client().rpc("fv_group_members", {
+    p_group_id: groupId,
+  });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as GroupMember[];
+}
+
+/** Crea un gruppo (io divento owner). Ritorna il gruppo. */
+export async function createGroup(name: string): Promise<Group> {
+  const { data, error } = await client().rpc("fv_create_group", {
+    p_name: name,
+  });
+  if (error) throw new Error(error.message);
+  return data as Group;
+}
+
+/** Mi unisco a un gruppo tramite codice invito. */
+export async function joinGroup(code: string): Promise<Group> {
+  const { data, error } = await client().rpc("fv_join_group", {
+    p_code: code.trim(),
+  });
+  if (error) throw new Error(error.message);
+  return data as Group;
+}
+
+/** Esco da un gruppo. */
+export async function leaveGroup(groupId: string): Promise<void> {
+  const { error } = await client().rpc("fv_leave_group", {
+    p_group_id: groupId,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** (Owner) Rimuovo un membro dal gruppo. */
+export async function removeMember(
+  groupId: string,
+  userId: string
+): Promise<void> {
+  const { error } = await client().rpc("fv_remove_member", {
+    p_group_id: groupId,
+    p_user: userId,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** (Owner) Rigenero il codice invito (invalida il precedente). Ritorna il nuovo. */
+export async function regenerateInvite(groupId: string): Promise<string> {
+  const { data, error } = await client().rpc("fv_regenerate_invite", {
+    p_group_id: groupId,
+  });
+  if (error) throw new Error(error.message);
+  return data as string;
+}
