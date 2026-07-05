@@ -232,28 +232,33 @@ returns setof public.transactions language sql stable security definer set searc
     );
 $$;
 
--- Categorie/fornitori dei co-membri che condividono almeno una cosa nel gruppo
--- (decisione: condividiamo TUTTE le categorie/fornitori di chi condivide).
+-- Categorie/fornitori: SOLO quelli referenziati dai movimenti EFFETTIVAMENTE
+-- visibili (fv_group_transactions). Così una categoria ESCLUSA — che non ha
+-- movimenti visibili — non compare affatto (nome incluso). Per le categorie si
+-- includono anche i genitori delle categorie referenziate (per l'albero).
 create or replace function public.fv_group_categories(p_group_id uuid)
 returns setof public.categories language sql stable security definer set search_path = public as $$
+  with ref as (
+    select distinct category_id as cid
+    from public.fv_group_transactions(p_group_id)
+    where category_id is not null
+  )
   select c.* from public.categories c
-  where public.fv_is_group_member(p_group_id, auth.uid())
-    and c.user_id <> auth.uid()
-    and exists (
-      select 1 from public.group_shares gs
-      where gs.group_id = p_group_id and gs.owner_user_id = c.user_id
-    );
+  where c.id in (select cid from ref)
+     or c.id in (
+       select parent_id from public.categories
+       where id in (select cid from ref) and parent_id is not null
+     );
 $$;
 
 create or replace function public.fv_group_vendors(p_group_id uuid)
 returns setof public.vendors language sql stable security definer set search_path = public as $$
   select v.* from public.vendors v
-  where public.fv_is_group_member(p_group_id, auth.uid())
-    and v.user_id <> auth.uid()
-    and exists (
-      select 1 from public.group_shares gs
-      where gs.group_id = p_group_id and gs.owner_user_id = v.user_id
-    );
+  where v.id in (
+    select distinct vendor_id
+    from public.fv_group_transactions(p_group_id)
+    where vendor_id is not null
+  );
 $$;
 
 -- --- Reload schema cache PostgREST -------------------------------------------
