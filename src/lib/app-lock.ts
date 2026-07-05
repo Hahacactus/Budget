@@ -1,20 +1,48 @@
 // =============================================================================
 // app-lock.ts — blocco biometrico (Face ID / Touch ID) dell'app NATIVA
 // =============================================================================
-// Funzione nativa concreta per un'app di finanza: all'apertura e al ritorno
-// dal background l'app resta bloccata finché non si verifica l'identità con
-// Face ID/Touch ID. Migliora la privacy E rafforza il caso App Store 4.2
-// (l'app non è "solo un sito impacchettato": ha integrazione biometrica nativa).
+// Funzione nativa per un'app di finanza: all'apertura e al ritorno dal
+// background l'app resta bloccata finché non si verifica l'identità con
+// Face ID/Touch ID.
 //
 // Solo NATIVO: sul web tutte le funzioni sono no-op/false.
-// La preferenza on/off è persistita in Capacitor Preferences (UserDefaults iOS).
+//
+// La preferenza on/off è PER-UTENTE (`fv.applock.enabled.<uid>`): un altro
+// account che accede sullo stesso dispositivo NON eredita il blocco di un
+// altro. (Bug storico: la vecchia chiave globale `fv.applock.enabled`
+// bloccava chiunque; la rimuoviamo — vedi LEGACY_GLOBAL_KEY.)
 // =============================================================================
 
 import { Preferences } from "@capacitor/preferences";
 import { NativeBiometric } from "@capgo/capacitor-native-biometric";
 import { isNative } from "./native";
+import { createClient } from "./supabase/client";
 
-const LOCK_PREF_KEY = "fv.applock.enabled";
+// Vecchia chiave device-level: causava il blocco per QUALUNQUE account e non
+// veniva mai pulita. La rimuoviamo a ogni check per sbloccare i dispositivi
+// rimasti incastrati.
+const LEGACY_GLOBAL_KEY = "fv.applock.enabled";
+
+/** Chiave preferenza per l'utente corrente, o null se non c'è sessione. */
+async function prefKey(): Promise<string | null> {
+  try {
+    const {
+      data: { session },
+    } = await createClient().auth.getSession();
+    const uid = session?.user?.id;
+    return uid ? `fv.applock.enabled.${uid}` : null;
+  } catch {
+    return null;
+  }
+}
+
+async function clearLegacyGlobal(): Promise<void> {
+  try {
+    await Preferences.remove({ key: LEGACY_GLOBAL_KEY });
+  } catch {
+    /* best-effort */
+  }
+}
 
 /** true se il dispositivo ha una biometria utilizzabile (Face ID / Touch ID). */
 export async function biometricAvailable(): Promise<boolean> {
@@ -27,32 +55,39 @@ export async function biometricAvailable(): Promise<boolean> {
   }
 }
 
-/** L'utente ha attivato il blocco biometrico? (persistito) */
+/** L'utente CORRENTE ha attivato il blocco biometrico? (persistito per-utente) */
 export async function isLockEnabled(): Promise<boolean> {
   if (!isNative()) return false;
+  // Sblocca i dispositivi rimasti incastrati con la vecchia chiave globale.
+  await clearLegacyGlobal();
+  const key = await prefKey();
+  if (!key) return false;
   try {
-    const { value } = await Preferences.get({ key: LOCK_PREF_KEY });
+    const { value } = await Preferences.get({ key });
     return value === "1";
   } catch {
     return false;
   }
 }
 
-/** Attiva/disattiva il blocco. Attivandolo, richiede subito una verifica
- *  (così non si abilita un lock che poi non funziona). Ritorna lo stato finale. */
+/** Attiva/disattiva il blocco per l'utente corrente. Richiede una verifica
+ *  biometrica (così non si abilita/disabilita un lock che non funziona).
+ *  Ritorna lo stato finale. */
 export async function setLockEnabled(enabled: boolean): Promise<boolean> {
   if (!isNative()) return false;
+  const key = await prefKey();
+  if (!key) return false;
   if (enabled) {
     const ok = await verifyBiometric();
     if (!ok) return false; // verifica fallita/annullata → non abilitare
-    await Preferences.set({ key: LOCK_PREF_KEY, value: "1" });
+    await Preferences.set({ key, value: "1" });
     return true;
   }
-  // Per DISattivare, chiediamo comunque una verifica (evita che qualcuno che
-  // ha in mano il telefono sbloccato tolga il lock a nostra insaputa).
+  // Per DISattivare chiediamo comunque una verifica (evita che qualcuno che ha
+  // in mano il telefono sbloccato tolga il lock a nostra insaputa).
   const ok = await verifyBiometric();
   if (!ok) return true; // resta abilitato
-  await Preferences.set({ key: LOCK_PREF_KEY, value: "0" });
+  await Preferences.set({ key, value: "0" });
   return false;
 }
 
