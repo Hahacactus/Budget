@@ -29,7 +29,7 @@ import { useT } from "@/lib/i18n/locale-context";
 import { getCurrency } from "@/lib/i18n/runtime";
 import { formatMoney } from "@/lib/utils";
 import { getSystemVendorId, localizedVendorName } from "@/lib/seed";
-import { searchAssets, getHistory } from "@/lib/market/client";
+import { searchAssets, getHistory, resolveIsin } from "@/lib/market/client";
 import type { AssetSearchResult } from "@/lib/market/types";
 import type {
   Account,
@@ -95,6 +95,21 @@ interface Props {
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const NONE = "__none__";
+const ISIN_RE = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
+
+// Borse USA: lì prezzo/grafico arrivano da Twelve Data (nessun ISIN richiesto);
+// per i titoli europei serve invece l'ISIN (justETF).
+const US_EXCHANGES = new Set(
+  ["NASDAQ", "NYSE", "NYSE American", "NYSE Arca", "AMEX", "ARCA", "OTC", "IEX", "BATS"].map(
+    (s) => s.toUpperCase()
+  )
+);
+const isUsExchange = (exchange?: string | null) =>
+  !!exchange && US_EXCHANGES.has(exchange.toUpperCase());
+
+// Prezzo "sul momento" formattato con 2 decimali (valuta mostrata a parte).
+const fmtPrice = (n: number) =>
+  n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function InvestmentForm(props: Props) {
   const {
@@ -129,6 +144,8 @@ export function InvestmentForm(props: Props) {
   const [categoryId, setCategoryId] = React.useState<string | null>(null);
   const [vendorId, setVendorId] = React.useState<string>(systemVendorId);
   const [busy, setBusy] = React.useState(false);
+  const [isinInput, setIsinInput] = React.useState("");
+  const [resolvingIsin, setResolvingIsin] = React.useState(false);
 
   // Reset alla riapertura.
   React.useEffect(() => {
@@ -145,6 +162,8 @@ export function InvestmentForm(props: Props) {
       setAccountId(defaultAccountId);
       setCategoryId(null);
       setVendorId(systemVendorId);
+      setIsinInput("");
+      setResolvingIsin(false);
     }
   }, [open, defaultAccountId, systemVendorId]);
 
@@ -167,25 +186,66 @@ export function InvestmentForm(props: Props) {
     // La valuta arriva già dalla ricerca (specifica per borsa): impostiamo
     // subito l'asset, così il form reagisce anche se lo storico (prezzo) tarda
     // o manca la chiave API. Il prezzo live è best-effort.
+    let isin = r.isin ?? null;
     setAsset({
       symbol: r.symbol,
       name: r.name,
       currency: r.currency ?? "USD",
       assetType: r.type,
       exchange: r.exchange,
-      isin: r.isin,
-      livePrice: null,
+      isin,
+      livePrice: r.price ?? null,
     });
+    setIsinInput(isin ?? "");
     setResults([]);
     setQuery(`${r.name} (${r.symbol})`);
     setFxRate("1");
-    // isin + valuta → fallback justETF per i titoli europei.
-    const hist = await getHistory(r.symbol, "1mo", "1d", r.isin, r.currency);
+    // Il prezzo dalla ricerca è già un buon default.
+    if (r.price != null) setPrice(String(r.price));
+
+    // Storico/prezzo: justETF se ISIN, Twelve Data se USA.
+    let hist = await getHistory(r.symbol, "1mo", "1d", isin, r.currency);
+
+    // Titolo EUROPEO senza ISIN e senza prezzo → prova a risolvere l'ISIN da
+    // solo (una volta), così grafico e prezzo partono senza inserirlo a mano.
+    if ((!hist || hist.price == null) && !isin && !isUsExchange(r.exchange)) {
+      setResolvingIsin(true);
+      const resolved = await resolveIsin(r.symbol, r.exchange, r.currency);
+      setResolvingIsin(false);
+      if (resolved.isin) {
+        isin = resolved.isin;
+        setIsinInput(isin);
+        setAsset((a) => (a && a.symbol === r.symbol ? { ...a, isin } : a));
+        hist = await getHistory(r.symbol, "1mo", "1d", isin, r.currency);
+      }
+    }
+
     if (hist?.price != null) {
       setPrice(String(hist.price));
       setAsset((a) =>
-        a && a.symbol === r.symbol ? { ...a, livePrice: hist.price } : a
+        a && a.symbol === r.symbol ? { ...a, isin, livePrice: hist!.price } : a
       );
+    }
+  };
+
+  // Campo ISIN modificabile: alla scrittura di un ISIN valido, ricarica
+  // prezzo/grafico via justETF (titoli europei) e lo tiene per il salvataggio.
+  const applyIsin = async (value: string) => {
+    setIsinInput(value);
+    if (!asset) return;
+    const v = value.trim().toUpperCase();
+    const isin = ISIN_RE.test(v) ? v : null;
+    setAsset((a) => (a ? { ...a, isin } : a));
+    if (isin) {
+      const hist = await getHistory(asset.symbol, "1mo", "1d", isin, asset.currency);
+      if (hist?.price != null) {
+        setPrice(String(hist.price));
+        setAsset((a) =>
+          a && a.symbol === asset.symbol
+            ? { ...a, isin, livePrice: hist.price }
+            : a
+        );
+      }
     }
   };
 
@@ -321,11 +381,18 @@ export function InvestmentForm(props: Props) {
                             <span className="truncate text-sm font-medium">
                               {r.name}
                             </span>
-                            {r.currency ? (
-                              <span className="ml-auto shrink-0 rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                                {r.currency}
-                              </span>
-                            ) : null}
+                            <span className="ml-auto flex shrink-0 items-center gap-1.5">
+                              {r.price != null ? (
+                                <span className="font-numeric text-sm font-semibold tabular-nums">
+                                  {fmtPrice(r.price)}
+                                </span>
+                              ) : null}
+                              {r.currency ? (
+                                <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                  {r.currency}
+                                </span>
+                              ) : null}
+                            </span>
                           </div>
                           <div className="mt-0.5 text-xs text-muted-foreground truncate">
                             {r.symbol}
@@ -340,6 +407,31 @@ export function InvestmentForm(props: Props) {
               ) : null}
             </div>
           </div>
+
+          {/* ISIN del titolo selezionato — abilita prezzo/grafico EU (justETF).
+              Precompilato quando risolto in automatico; sempre modificabile. */}
+          {asset ? (
+            <div className="space-y-1.5">
+              <Label>{t("investments.isinLabel")}</Label>
+              <Input
+                value={isinInput}
+                placeholder={t("investments.isinPlaceholder")}
+                onChange={(e) => applyIsin(e.target.value)}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+              />
+              {resolvingIsin ? (
+                <p className="text-xs text-muted-foreground">
+                  {t("investments.isinResolving")}
+                </p>
+              ) : !asset.isin && !isUsExchange(asset.exchange) ? (
+                <p className="text-xs text-muted-foreground">
+                  {t("investments.isinEuHint")}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
 
           {/* Tipo operazione */}
           <div className="grid grid-cols-2 gap-2">

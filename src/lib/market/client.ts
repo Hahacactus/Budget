@@ -37,3 +37,22 @@ export async function getQuotes(symbols: string[]): Promise<Quote[]> {
   const json = await res.json();
   return json.quotes ?? [];
 }
+
+/** Risolve l'ISIN di un titolo (per il grafico/prezzo EU) alla selezione.
+ *  Ritorna `{ isin: null }` se il resolver automatico non è configurato. */
+export async function resolveIsin(
+  symbol: string,
+  mic?: string | null,
+  currency?: string | null
+): Promise<{ isin: string | null; price?: number | null }> {
+  const params = new URLSearchParams({ symbol });
+  if (mic) params.set("mic", mic);
+  if (currency) params.set("currency", currency);
+  try {
+    const res = await fetch(apiUrl(`/api/market/resolve?${params.toString()}`));
+    if (!res.ok) return { isin: null };
+    return await res.json();
+  } catch {
+    return { isin: null };
+  }
+}
