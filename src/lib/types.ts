@@ -30,6 +30,9 @@ export interface InvestmentAsset {
   /** Override manuale del prezzo (fallback esplicito, ha priorità). */
   manualPrice?: number | null;
   manualPriceAt?: string | null;
+  /** ISIN (codice univoco internazionale). Abilita prezzo+grafico via justETF
+   *  per i titoli europei (dove Twelve Data free non copre lo storico). */
+  isin?: string | null;
   createdAt: string;
   /** Ora dell'ultima modifica (ISO) — LWW per-riga del sync multi-dispositivo. */
   updatedAt: string;

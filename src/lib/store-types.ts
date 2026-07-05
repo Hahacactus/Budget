@@ -131,7 +131,7 @@ export interface StoreContextValue extends AppState {
    *  collegato (BUY=expense, SELL=income). Ritorna il trade creato. */
   addInvestmentTransaction: (input: {
     portfolioId: string;
-    asset: { symbol: string; name: string; currency: string; assetType?: string | null; exchange?: string | null; livePrice?: number | null };
+    asset: { symbol: string; name: string; currency: string; assetType?: string | null; exchange?: string | null; isin?: string | null; livePrice?: number | null };
     side: InvestmentSide;
     date: string;
     quantity: number;
@@ -145,6 +145,8 @@ export interface StoreContextValue extends AppState {
   }) => Promise<InvestmentTransaction>;
   deleteInvestmentTransaction: (id: string) => Promise<void>;
   setManualPrice: (assetId: string, price: number | null) => Promise<void>;
+  /** Aggiorna i campi dell'asset (es. ISIN) — edit utente, timbra updatedAt. */
+  updateInvestmentAsset: (asset: InvestmentAsset) => Promise<void>;
   /** Aggiorna last_price degli asset dai prezzi passati (recuperati dal proxy). */
   applyQuotes: (quotes: Array<{ symbol: string; price: number }>) => Promise<void>;
   // helpers

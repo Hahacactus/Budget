@@ -46,6 +46,7 @@ interface SelectedAsset {
   currency: string;
   assetType?: string | null;
   exchange?: string | null;
+  isin?: string | null;
   livePrice?: number | null;
 }
 
@@ -172,12 +173,14 @@ export function InvestmentForm(props: Props) {
       currency: r.currency ?? "USD",
       assetType: r.type,
       exchange: r.exchange,
+      isin: r.isin,
       livePrice: null,
     });
     setResults([]);
     setQuery(`${r.name} (${r.symbol})`);
     setFxRate("1");
-    const hist = await getHistory(r.symbol, "1mo", "1d");
+    // isin + valuta → fallback justETF per i titoli europei.
+    const hist = await getHistory(r.symbol, "1mo", "1d", r.isin, r.currency);
     if (hist?.price != null) {
       setPrice(String(hist.price));
       setAsset((a) =>
@@ -287,7 +290,16 @@ export function InvestmentForm(props: Props) {
                 autoComplete="off"
               />
               {query.trim() && !asset ? (
-                <ul className="absolute z-50 mt-1 w-full rounded-xl border border-border bg-popover text-popover-foreground shadow-soft-lg max-h-60 overflow-y-auto">
+                <ul
+                  // Scroll col dito su iOS dentro il Dialog: overscroll-contain
+                  // evita lo scroll-chaining, touch-action/webkit abilitano il
+                  // pan verticale (senza, la lista risultava bloccata).
+                  className="absolute z-50 mt-1 w-full rounded-xl border border-border bg-popover text-popover-foreground shadow-soft-lg max-h-72 overflow-y-auto overscroll-contain"
+                  style={{
+                    WebkitOverflowScrolling: "touch",
+                    touchAction: "pan-y",
+                  }}
+                >
                   {searching && results.length === 0 ? (
                     <li className="px-3 py-2 text-sm text-muted-foreground">
                       {t("common.loading")}
@@ -298,19 +310,28 @@ export function InvestmentForm(props: Props) {
                     </li>
                   ) : (
                     results.map((r) => (
-                      <li key={r.symbol}>
+                      // Stesso simbolo su più borse → chiave symbol@exchange.
+                      <li key={`${r.symbol}@${r.exchange ?? ""}`}>
                         <button
                           type="button"
                           onClick={() => pickAsset(r)}
-                          className="w-full text-left px-3 py-2 hover:bg-secondary/70 text-sm flex items-baseline gap-2"
+                          className="w-full text-left px-3 py-2.5 hover:bg-secondary/70 active:bg-secondary"
                         >
-                          <span className="font-medium shrink-0">{r.symbol}</span>
-                          <span className="truncate">{r.name}</span>
-                          {r.exchange ? (
-                            <span className="text-muted-foreground text-xs ml-auto shrink-0">
-                              {r.exchange}
+                          <div className="flex items-center gap-2">
+                            <span className="truncate text-sm font-medium">
+                              {r.name}
                             </span>
-                          ) : null}
+                            {r.currency ? (
+                              <span className="ml-auto shrink-0 rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                {r.currency}
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="mt-0.5 text-xs text-muted-foreground truncate">
+                            {r.symbol}
+                            {r.exchange ? ` · ${r.exchange}` : ""}
+                            {r.isin ? ` · ${r.isin}` : ""}
+                          </div>
                         </button>
                       </li>
                     ))

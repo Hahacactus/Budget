@@ -173,6 +173,7 @@ export const fromAssetRow = (r: any): InvestmentAsset => ({
   lastPriceAt: r.last_price_at ?? null,
   manualPrice: r.manual_price != null ? Number(r.manual_price) : null,
   manualPriceAt: r.manual_price_at ?? null,
+  isin: r.isin ?? null,
   createdAt: r.created_at,
   updatedAt: r.updated_at ?? r.created_at,
 });
@@ -188,6 +189,7 @@ export const toAssetRow = (a: InvestmentAsset) => ({
   last_price_at: a.lastPriceAt ?? null,
   manual_price: a.manualPrice ?? null,
   manual_price_at: a.manualPriceAt ?? null,
+  isin: a.isin ?? null,
   created_at: a.createdAt,
   updated_at: a.updatedAt,
 });
