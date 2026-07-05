@@ -147,24 +147,40 @@ export function extractDate(text: string): string | null {
 
 // --- Esercente -------------------------------------------------------------
 
-// Righe che NON sono il nome dell'esercente (intestazioni/anagrafica fiscale).
+// Righe che NON sono il nome dell'esercente: anagrafica fiscale, indirizzi, e
+// soprattutto intestazioni BANCA/CIRCUITO degli scontrini POS (dove l'esercente
+// vero è più sotto, es. "INTESA SANPAOLO … PATENTANDO SRL" → vendor = Patentando).
 const VENDOR_SKIP =
-  /(scontrino|documento\s*commerciale|documento\s*gestionale|non\s*fiscale|^\*+|codice\s*fiscale|part(?:\.|ita)?\s*iva|\bp\.?\s*iva\b|\bvia\b|\bv\.le\b|\bviale\b|\bcorso\b|\bc\.so\b|\bpiazza\b|\bp\.zza\b|\blargo\b|\btel\b|telefono|\bcap\b|www\.|https?:|@|operatore|cassa|addetto|grazie|arrivederci|documento\s*n)/i;
+  /(scontrino|documento\s*commerciale|documento\s*gestionale|non\s*fiscale|^\*+|codice\s*fiscale|part(?:\.|ita)?\s*iva|\bp\.?\s*iva\b|\bvia\b|\bv\.le\b|\bviale\b|\bcorso\b|\bc\.so\b|\bpiazza\b|\bp\.zza\b|\blargo\b|\btel\b|telefono|\bcap\b|www\.|https?:|@|operatore|\bcassa\b|addetto|grazie|arrivederci|documento\s*n|intesa|sanpaolo|unicredit|\bbnl\b|\bbper\b|\bvisa\b|mastercard|maestro|contactless|bancomat|pagobancomat|\bpos\b|acquisto|transazione|autorizzat|terminale|esercente|circuito)/i;
 
-/** Nome dell'esercente: prima riga "sostanziale" in cima allo scontrino che
- *  sembri un nome (non anagrafica fiscale/indirizzo). */
+const VOWEL = /[aeiouàèéìòù]/i;
+
+/** Una riga "sembra un nome" se ha almeno un token di ≥4 lettere con una vocale
+ *  (filtra il rumore OCR tipo "i I TT IHL THT" / "opt è"). */
+function looksLikeName(line: string): boolean {
+  return line.split(/\s+/).some((tok) => {
+    const letters = tok.replace(/[^A-Za-zÀ-ÿ]/g, "");
+    return letters.length >= 4 && VOWEL.test(letters);
+  });
+}
+
+/** Nome dell'esercente: prima riga in cima che sembri un nome reale (non
+ *  anagrafica/indirizzo/banca, non rumore OCR). */
 export function extractVendor(text: string): string | null {
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  for (const line of lines.slice(0, 8)) {
+  for (const line of lines.slice(0, 10)) {
     if (VENDOR_SKIP.test(line)) continue;
     const letters = line.replace(/[^A-Za-zÀ-ÿ]/g, "");
-    if (letters.length < 3) continue; // troppo poche lettere → non è un nome
-    // Scarta righe fatte quasi solo di cifre/importi.
+    if (letters.length < 3) continue;
     const digits = line.replace(/[^\d]/g, "").length;
-    if (digits > letters.length) continue;
+    if (digits > letters.length) continue; // riga fatta quasi solo di cifre
+    if (!looksLikeName(line)) continue; // rumore OCR
     return cleanVendor(line);
   }
-  return cleanVendor(lines[0] ?? "") || null;
+  for (const line of lines.slice(0, 10)) {
+    if (looksLikeName(line)) return cleanVendor(line);
+  }
+  return null;
 }
 
 function cleanVendor(s: string): string {

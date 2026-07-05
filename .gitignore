@@ -46,3 +46,6 @@ next-env.d.ts
 /ios/App/App.xcodeproj/project.xcworkspace/xcuserdata
 /ios/App/App.xcodeproj/xcuserdata
 /ios/DerivedData
+
+# Tesseract language files (scaricati a runtime dai test OCR)
+*.traineddata

@@ -412,7 +412,7 @@ function FormStage({
                 {t("scan.dateBadge", { x: ocr.date })}
               </Badge>
             ) : null}
-            {ocr?.vendor ? (
+            {suggestion.vendorName ? (
               <Badge
                 variant={
                   ocrVendorId === systemVendorId ? "warn" : "outline"
@@ -424,7 +424,7 @@ function FormStage({
                     : t("scan.vendorRecognized")
                 }
               >
-                {ocr.vendor}
+                {suggestion.vendorName}
                 {ocrVendorId === systemVendorId ? t("scan.toCreate") : ""}
               </Badge>
             ) : null}
@@ -461,7 +461,7 @@ function FormStage({
               amount: ocr?.amount ?? 0,
               date: ocr?.date ?? new Date().toISOString().slice(0, 10),
               vendorId: ocrVendorId,
-              vendor: ocr?.vendor ?? "",
+              vendor: suggestion.vendorName ?? ocr?.vendor ?? "",
               notes: "",
               categoryId: suggestion.categoryId ?? null,
               checked: false,
