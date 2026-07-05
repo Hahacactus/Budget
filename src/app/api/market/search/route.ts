@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { searchSymbols } from "@/lib/market/twelvedata";
+import { searchWithPrices } from "@/lib/market/search";
 import { nativeCorsHeaders } from "@/lib/cors";
 
 export const runtime = "nodejs";
@@ -17,7 +17,7 @@ export async function GET(req: Request) {
     );
   }
   try {
-    const results = await searchSymbols(q);
+    const results = await searchWithPrices(q);
     return NextResponse.json({ results }, { headers: cors });
   } catch (e) {
     return NextResponse.json(
