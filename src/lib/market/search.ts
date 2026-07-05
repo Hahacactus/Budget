@@ -2,6 +2,7 @@ import "server-only";
 import type { AssetSearchResult } from "./types";
 import { searchSymbols, getQuotes } from "./twelvedata";
 import { getQuoteByIsin } from "./justetf";
+import { curatedIsin } from "./isin-resolver";
 
 // Composizione della ricerca: simboli da Twelve Data + arricchimento con il
 // PREZZO "sul momento" accanto a ogni risultato (richiesta utente: "così uno
@@ -33,6 +34,16 @@ function isUsExchange(exchange: string | null): boolean {
 
 async function enrichPrices(results: AssetSearchResult[]): Promise<void> {
   const capped = results.slice(0, PRICE_CAP);
+
+  // 0) ISIN da mappa curata per i risultati EU senza ISIN (gratis, sincrono):
+  //    così anche i ticker EU ambigui noti (es. SLVR.MI → WisdomTree Silver)
+  //    mostrano il prezzo IN LISTA e arrivano già con l'ISIN alla selezione.
+  for (const r of capped) {
+    if (!r.isin && !isUsExchange(r.exchange)) {
+      const c = curatedIsin(r.symbol, r.exchange);
+      if (c) r.isin = c;
+    }
+  }
 
   // 1) ISIN → justETF (in parallelo).
   const isinJobs = capped
