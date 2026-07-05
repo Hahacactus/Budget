@@ -5,6 +5,9 @@ export interface AssetSearchResult {
   exchange: string | null;
   /** Valuta di quotazione dello strumento (es. "USD", "EUR"). */
   currency: string | null;
+  /** ISIN se la ricerca è avvenuta per codice ISIN (o se la fonte lo espone).
+   *  Serve al fallback prezzi/grafico EU (justETF) per i titoli europei. */
+  isin: string | null;
 }
 
 export interface HistoryPoint {

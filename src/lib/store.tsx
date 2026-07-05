@@ -775,6 +775,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         lastPriceAt: input.asset.livePrice != null ? now : null,
         manualPrice: null,
         manualPriceAt: null,
+        isin: input.asset.isin ?? null,
         createdAt: now,
         updatedAt: now,
       };
@@ -870,6 +871,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const updateInvestmentAsset: StoreContextValue["updateInvestmentAsset"] = async (
+    asset
+  ) => {
+    // Edit utente (es. ISIN): timbra updatedAt (LWW multi-dispositivo).
+    const next = { ...asset, updatedAt: new Date().toISOString() };
+    await repo.upsertInvestmentAsset(next);
+    setState((s) => ({
+      ...s,
+      investmentAssets: s.investmentAssets.map((a) => (a.id === next.id ? next : a)),
+    }));
+  };
+
   const applyQuotes: StoreContextValue["applyQuotes"] = async (quotes) => {
     const now = new Date().toISOString();
     const bySymbol = new Map(quotes.map((q) => [q.symbol.toLowerCase(), q.price]));
@@ -922,6 +935,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     addInvestmentTransaction,
     deleteInvestmentTransaction,
     setManualPrice,
+    updateInvestmentAsset,
     applyQuotes,
     defaultAccountId,
   };

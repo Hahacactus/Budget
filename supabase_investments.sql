@@ -31,6 +31,9 @@ create table if not exists public.investment_assets (
   manual_price_at timestamptz,
   created_at timestamptz not null default now()
 );
+-- ISIN (additivo): abilita il fallback prezzi/grafico via justETF per i titoli
+-- europei. Idempotente.
+alter table public.investment_assets add column if not exists isin text;
 
 create table if not exists public.investment_transactions (
   id uuid primary key,

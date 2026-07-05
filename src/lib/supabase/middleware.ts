@@ -62,7 +62,14 @@ export async function updateSession(request: NextRequest) {
     path === "/privacy" ||
     path === "/cookie" ||
     path === "/termini" ||
-    path === "/delete-account";
+    path === "/delete-account" ||
+    // Proxy dati di mercato (search/history/quote): SOLO dati pubblici di borsa,
+    // nessun dato utente né segreto (la chiave Twelve Data resta server-side).
+    // DEVONO essere raggiungibili senza sessione perché l'app NATIVA (Capacitor)
+    // li chiama cross-origin senza cookie. La CORS allowlist (src/lib/cors.ts)
+    // limita comunque le origin. È l'unico prefix-match, su un namespace
+    // read-only controllato.
+    path.startsWith("/api/market/");
 
   // Non autenticato e su rotta privata → manda al login.
   // Eccezione: il dominio nudo "/" porta alla landing pubblica di

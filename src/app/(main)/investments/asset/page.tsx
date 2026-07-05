@@ -70,11 +70,14 @@ function AssetDetail() {
   );
 
   const symbol = asset?.symbol;
+  const isin = asset?.isin ?? null;
+  const assetCurrency = asset?.currency ?? null;
   React.useEffect(() => {
     if (!symbol) return;
     let cancelled = false;
     setLoading(true);
-    getHistory(symbol, range, "1d")
+    // isin + valuta abilitano il fallback justETF (titoli europei) lato server.
+    getHistory(symbol, range, "1d", isin, assetCurrency)
       .then((h) => {
         if (cancelled) return;
         setHist(h);
@@ -88,7 +91,7 @@ function AssetDetail() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbol, range]);
+  }, [symbol, range, isin, assetCurrency]);
 
   if (!asset) {
     return (
@@ -132,6 +135,17 @@ function AssetDetail() {
     const v = Number(raw);
     if (!Number.isFinite(v) || v <= 0) return;
     store.setManualPrice(asset.id, v);
+  };
+
+  const editIsin = () => {
+    const raw = window.prompt(t("investments.isinPrompt"), asset.isin ?? "");
+    if (raw == null) return;
+    const v = raw.trim().toUpperCase();
+    if (v && !/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(v)) {
+      toast.error(t("investments.isinInvalid"));
+      return;
+    }
+    void store.updateInvestmentAsset({ ...asset, isin: v || null });
   };
 
   const deleteTrade = async (id: string) => {
@@ -200,8 +214,23 @@ function AssetDetail() {
           {hist && hist.series.length > 0 ? (
             <AssetPriceChart series={hist.series} markers={markers} />
           ) : (
-            <div className="h-[280px] flex items-center justify-center text-sm text-muted-foreground">
-              {loading ? t("common.loading") : t("investments.noPrice")}
+            <div className="h-[280px] flex flex-col items-center justify-center gap-3 text-center px-6">
+              {loading ? (
+                <span className="text-sm text-muted-foreground">
+                  {t("common.loading")}
+                </span>
+              ) : (
+                <>
+                  <span className="text-sm text-muted-foreground max-w-xs">
+                    {t("investments.noChartHint")}
+                  </span>
+                  <Button size="sm" variant="outline" onClick={editIsin}>
+                    {asset.isin
+                      ? `${t("investments.editIsin")} · ${asset.isin}`
+                      : t("investments.addIsin")}
+                  </Button>
+                </>
+              )}
             </div>
           )}
         </CardContent>

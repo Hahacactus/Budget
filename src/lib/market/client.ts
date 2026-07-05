@@ -12,12 +12,18 @@ export async function searchAssets(q: string): Promise<AssetSearchResult[]> {
   return json.results ?? [];
 }
 
-export async function getHistory(symbol: string, range = "1y", interval = "1d"): Promise<HistoryResult | null> {
-  const res = await fetch(
-    apiUrl(
-      `/api/market/history?symbol=${encodeURIComponent(symbol)}&range=${range}&interval=${interval}`
-    )
-  );
+export async function getHistory(
+  symbol: string,
+  range = "1y",
+  interval = "1d",
+  isin?: string | null,
+  currency?: string | null
+): Promise<HistoryResult | null> {
+  const params = new URLSearchParams({ symbol, range, interval });
+  // ISIN + valuta abilitano il fallback justETF (titoli europei) lato server.
+  if (isin) params.set("isin", isin);
+  if (currency) params.set("currency", currency);
+  const res = await fetch(apiUrl(`/api/market/history?${params.toString()}`));
   if (!res.ok) return null;
   return res.json();
 }
