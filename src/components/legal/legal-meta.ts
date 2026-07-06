@@ -1,0 +1,42 @@
+// =============================================================================
+// legal-meta.ts — costanti condivise dei documenti legali (privacy/cookie/termini)
+// =============================================================================
+// Usate sia dalle pagine web (public) sia dal viewer legale IN-APP. Un solo
+// punto di verità per contatto, Titolare, data di aggiornamento e titoli.
+// =============================================================================
+
+export type LegalDoc = "privacy" | "cookie" | "termini";
+export type LegalLocale = "it" | "en";
+
+/** Email di contatto legale (privacy/GDPR + supporto). */
+export const LEGAL_EMAIL = "lollofilipetta@gmail.com";
+
+/** Titolare del trattamento (persona fisica residente in Italia). */
+export const LEGAL_CONTROLLER = "Lorenzo Filipetta";
+
+/** Data ultimo aggiornamento dei documenti. */
+export const LEGAL_UPDATED: Record<LegalLocale, string> = {
+  it: "6 luglio 2026",
+  en: "July 6, 2026",
+};
+
+export const LEGAL_TITLES: Record<LegalDoc, Record<LegalLocale, string>> = {
+  privacy: { it: "Privacy Policy", en: "Privacy Policy" },
+  cookie: { it: "Cookie Policy", en: "Cookie Policy" },
+  termini: { it: "Termini e Condizioni", en: "Terms & Conditions" },
+};
+
+export const LEGAL_INTRO: Record<LegalDoc, Record<LegalLocale, string>> = {
+  privacy: {
+    it: "La presente informativa descrive come iVault tratta i tuoi dati personali, ai sensi degli artt. 13 e 14 del Regolamento (UE) 2016/679 (GDPR).",
+    en: "This policy explains how iVault processes your personal data, pursuant to Articles 13 and 14 of Regulation (EU) 2016/679 (GDPR).",
+  },
+  cookie: {
+    it: "Questa Cookie Policy spiega quali cookie e tecnologie di archiviazione locale utilizza iVault e perché.",
+    en: "This Cookie Policy explains which cookies and local-storage technologies iVault uses and why.",
+  },
+  termini: {
+    it: "I presenti Termini regolano l'uso dell'app e del sito iVault. Utilizzando il servizio accetti questi Termini.",
+    en: "These Terms govern the use of the iVault app and website. By using the service you accept these Terms.",
+  },
+};

@@ -1,0 +1,511 @@
+import * as React from "react";
+import { LEGAL_EMAIL, LEGAL_CONTROLLER, type LegalLocale } from "./legal-meta";
+
+// Corpo della Privacy Policy (contenuto `.legal-prose`), condiviso tra la pagina
+// web pubblica e il viewer legale in-app. Riceve solo la lingua; il wrapper
+// (titolo/data/intro) è fornito da chi lo renderizza.
+export function PrivacyBody({ locale }: { locale: LegalLocale }) {
+  return locale === "en" ? <PrivacyEn /> : <PrivacyIt />;
+}
+
+const mail = <a href={`mailto:${LEGAL_EMAIL}`}>{LEGAL_EMAIL}</a>;
+
+function PrivacyIt() {
+  return (
+    <>
+      <h2>1. Titolare del trattamento</h2>
+      <p>
+        iVault è un progetto personale, senza scopo di lucro, gestito da{" "}
+        <strong>{LEGAL_CONTROLLER}</strong>, persona fisica residente in Italia
+        («il Titolare»). Per qualsiasi questione relativa ai dati personali è
+        possibile contattare il Titolare all’indirizzo {mail}.
+      </p>
+
+      <h2>2. Tipologie di dati trattati</h2>
+      <ul>
+        <li>
+          <strong>Dati di registrazione:</strong> indirizzo email e password. La
+          password è conservata in forma cifrata («hashed») dal sistema di
+          autenticazione; il Titolare non vi ha mai accesso in chiaro.
+        </li>
+        <li>
+          <strong>Dati inseriti dall’utente nell’app:</strong> conti, categorie,
+          fornitori, movimenti (importi, date, descrizioni e note), budget
+          pianificati, eventuali immagini di scontrini caricate o scansionate e
+          i dati della sezione <strong>Investimenti</strong> (portafogli, titoli
+          seguiti, operazioni di acquisto/vendita e relativi importi).
+        </li>
+        <li>
+          <strong>Dati di condivisione (funzione «Famiglia»):</strong> se
+          l’utente crea o si unisce a un gruppo, i dati dei conti/portafogli che
+          <strong> sceglie espressamente</strong> di condividere diventano
+          visibili agli altri membri del gruppo (vedi § 8).
+        </li>
+        <li>
+          <strong>Dati tecnici e di navigazione:</strong> indirizzo IP, data e
+          ora di accesso, tipo di browser e dispositivo, e log tecnici generati
+          automaticamente dall’infrastruttura, per finalità di sicurezza e
+          funzionamento del servizio.
+        </li>
+        <li>
+          <strong>Cookie tecnici e archiviazione locale:</strong> come descritto
+          nella Cookie Policy.
+        </li>
+      </ul>
+      <p>
+        <strong>Scansione scontrini (OCR):</strong> il riconoscimento ottico del
+        testo avviene <strong>interamente sul dispositivo</strong> dell’utente —
+        tramite Apple Vision nell’app nativa iOS, oppure tramite un motore OCR
+        eseguito nel browser (i cui modelli sono scaricati da CDN pubbliche come
+        asset statici). L’immagine dello scontrino <strong>non</strong> viene
+        trasmessa a server di terzi per l’elaborazione del testo.
+      </p>
+      <p>
+        <strong>Sblocco biometrico (Face ID / Touch ID):</strong> se attivato,
+        la verifica biometrica è gestita <strong>dal sistema operativo</strong>{" "}
+        del dispositivo. L’app riceve unicamente l’esito (riuscito/non riuscito)
+        e <strong>non tratta né conserva</strong> alcun dato biometrico.
+      </p>
+
+      <h2>3. Finalità del trattamento e basi giuridiche</h2>
+      <p>
+        I dati sono trattati esclusivamente per le finalità di seguito indicate,
+        ai sensi dell’art. 6 del GDPR:
+      </p>
+      <ul>
+        <li>
+          <strong>Erogazione del servizio</strong> (creazione account,
+          salvataggio e visualizzazione dei dati, sincronizzazione tra i
+          dispositivi dell’utente, condivisione con un gruppo quando richiesta
+          dall’utente): esecuzione del servizio richiesto / misure
+          precontrattuali (art. 6, par. 1, lett. b GDPR).
+        </li>
+        <li>
+          <strong>Sicurezza, prevenzione di abusi e frodi</strong> e corretto
+          funzionamento tecnico (log di sistema): legittimo interesse del
+          Titolare (art. 6, par. 1, lett. f GDPR).
+        </li>
+        <li>
+          <strong>Adempimento di obblighi di legge</strong> eventualmente
+          applicabili: art. 6, par. 1, lett. c GDPR.
+        </li>
+      </ul>
+      <p>
+        La sezione <strong>Investimenti</strong> mostra quotazioni e grafici a
+        scopo puramente <strong>informativo</strong> e non costituisce
+        consulenza finanziaria (vedi i Termini di Servizio).
+      </p>
+      <p>
+        <strong>
+          Nessun dato viene trattato per finalità di marketing, pubblicità o
+          profilazione commerciale.
+        </strong>
+      </p>
+
+      <h2>4. Modalità del trattamento e sicurezza</h2>
+      <p>
+        I dati sono trattati con strumenti informatici, adottando misure di
+        sicurezza adeguate al rischio, tra cui: connessione cifrata (HTTPS/TLS),
+        isolamento dei dati per singolo utente tramite regole a livello di
+        database (Row Level Security — RLS), protezione delle password tramite
+        hashing crittografico, intestazioni di sicurezza HTTP (security headers)
+        e accessi limitati ai soli sistemi necessari. L’app nativa consente
+        inoltre un <strong>blocco biometrico opzionale</strong> come ulteriore
+        protezione locale dell’accesso.
+      </p>
+
+      <h2>5. Luogo del trattamento e responsabili del trattamento</h2>
+      <p>
+        I dati sono trattati tramite i seguenti fornitori, che agiscono in
+        qualità di responsabili o destinatari ai sensi dell’art. 28 GDPR:
+      </p>
+      <ul>
+        <li>
+          <strong>Supabase</strong> — database, autenticazione, archiviazione e
+          sincronizzazione in tempo reale dei dati dell’app, con server ubicati
+          nell’Unione Europea.
+        </li>
+        <li>
+          <strong>Vercel</strong> — hosting e distribuzione (CDN) del sito e
+          delle funzioni server; può trattare dati tecnici quali l’indirizzo IP
+          e i log di accesso.
+        </li>
+        <li>
+          <strong>Fornitori di dati di mercato</strong> (per la sola sezione
+          Investimenti): <strong>Twelve Data</strong>, <strong>justETF</strong>,{" "}
+          <strong>EODHD</strong> e <strong>OpenFIGI</strong>. A questi provider
+          viene inviato unicamente il <strong>simbolo o codice ISIN</strong> del
+          titolo cercato, al fine di ottenere quotazioni e grafici; non vengono
+          trasmessi dati personali identificativi né il portafoglio dell’utente.
+        </li>
+      </ul>
+
+      <h2>6. Trasferimenti di dati extra-UE</h2>
+      <p>
+        I dati dell’app risiedono nell’Unione Europea (Supabase). Alcuni
+        fornitori, come Vercel e alcuni provider di dati di mercato, possono
+        avere sede negli Stati Uniti d’America: in tali casi il trasferimento
+        avviene nel rispetto di garanzie adeguate previste dal GDPR, in
+        particolare mediante le Clausole Contrattuali Standard (SCC) adottate
+        dalla Commissione europea. Verso i provider di dati di mercato viene
+        comunque inviato solo il simbolo/ISIN cercato, non dati personali.
+      </p>
+
+      <h2>7. Periodo di conservazione</h2>
+      <p>
+        I dati sono conservati per il tempo in cui l’account risulta attivo. In
+        caso di cancellazione dell’account, i dati associati vengono eliminati,
+        fatto salvo il breve periodo tecnico di conservazione nei backup
+        automatici e il rispetto di eventuali obblighi di legge.
+      </p>
+
+      <h2>8. Condivisione tra utenti (funzione «Famiglia»)</h2>
+      <p>
+        L’utente può creare un gruppo o unirsi a uno tramite un codice di invito
+        e decidere, in autonomia, quali <strong>conti e portafogli</strong>{" "}
+        rendere visibili agli altri membri, con permesso di sola lettura o di
+        modifica, potendo inoltre escludere singole categorie. Solo i dati
+        <strong> espressamente condivisi</strong> diventano visibili agli altri
+        membri; tutto il resto rimane privato. La condivisione è{" "}
+        <strong>revocabile in qualsiasi momento</strong> e ciascun utente resta
+        titolare dei propri dati. Invitando altre persone in un gruppo, l’utente
+        è responsabile di farlo nel rispetto della loro riservatezza.
+      </p>
+
+      <h2>9. App nativa, archiviazione locale e sincronizzazione</h2>
+      <p>
+        Nell’app nativa i dati sono salvati anche <strong>localmente sul
+        dispositivo</strong> (per il funzionamento offline) e sincronizzati con
+        il cloud (Supabase) quando il dispositivo è online, con aggiornamento in
+        tempo reale tra i dispositivi dell’utente. Alcune preferenze operative
+        (ad es. conto attivo, lingua, impostazioni dell’interfaccia e stato del
+        tutorial) sono salvate sul dispositivo. Disinstallando l’app o
+        cancellando i dati dell’applicazione, la copia locale viene rimossa dal
+        dispositivo.
+      </p>
+
+      <h2>10. Diritti dell’interessato</h2>
+      <p>Ai sensi degli artt. 15–22 del GDPR, l’utente ha il diritto di:</p>
+      <ul>
+        <li>
+          <strong>Accesso</strong> — ottenere conferma del trattamento e una
+          copia dei dati che lo riguardano.
+        </li>
+        <li>
+          <strong>Rettifica</strong> — richiedere la correzione di dati inesatti
+          o incompleti.
+        </li>
+        <li>
+          <strong>Cancellazione («diritto all’oblio»)</strong> — richiedere
+          l’eliminazione dei dati al verificarsi di determinate condizioni.
+        </li>
+        <li>
+          <strong>Limitazione</strong> e <strong>Opposizione</strong> — nei casi
+          previsti, anche rispetto ai trattamenti basati sul legittimo
+          interesse.
+        </li>
+        <li>
+          <strong>Portabilità</strong> — ricevere i propri dati in formato
+          strutturato e machine-readable.
+        </li>
+        <li>
+          <strong>Revoca del consenso</strong> — ove il trattamento si fondi sul
+          consenso, revocarlo in qualsiasi momento senza pregiudizio per la
+          liceità del trattamento precedente.
+        </li>
+      </ul>
+      <p>
+        Molti di questi diritti sono esercitabili direttamente nell’app: è
+        possibile modificare ed eliminare i propri dati, esportarli in formato
+        Excel e cancellare l’account dalle impostazioni. Per qualsiasi altra
+        richiesta scrivere a {mail}.
+      </p>
+
+      <h2>11. Reclamo all’Autorità di controllo</h2>
+      <p>
+        L’interessato ha il diritto di proporre reclamo al{" "}
+        <a
+          href="https://www.garanteprivacy.it"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Garante per la protezione dei dati personali
+        </a>{" "}
+        (Piazza Venezia 11, 00187 Roma), senza pregiudizio per altri ricorsi
+        giurisdizionali o amministrativi.
+      </p>
+
+      <h2>12. Minori</h2>
+      <p>
+        Il servizio non è destinato a minori di 14 anni, età del consenso
+        digitale in Italia ai sensi dell’art. 2‑quinquies del Codice Privacy
+        (d.lgs. 196/2003, come modificato dal d.lgs. 101/2018). Il Titolare non
+        raccoglie consapevolmente dati di minori di tale età; qualora ne venisse
+        a conoscenza, procederà alla tempestiva cancellazione.
+      </p>
+
+      <h2>13. Modifiche alla presente informativa</h2>
+      <p>
+        Il Titolare si riserva di aggiornare la presente informativa per
+        adeguarla a modifiche normative o tecniche. Le modifiche saranno
+        pubblicate con indicazione della nuova data di aggiornamento, in cima al
+        documento.
+      </p>
+
+      <h2>14. Contatti</h2>
+      <p>
+        Per qualsiasi richiesta relativa al trattamento dei dati personali:{" "}
+        {mail}.
+      </p>
+
+      <h2>15. Lingua</h2>
+      <p>
+        La presente informativa è pubblicata in italiano e in inglese; in caso
+        di discrepanza tra le due versioni, prevale la versione italiana.
+      </p>
+    </>
+  );
+}
+
+function PrivacyEn() {
+  return (
+    <>
+      <h2>1. Data Controller</h2>
+      <p>
+        iVault is a personal, non-profit project run by{" "}
+        <strong>{LEGAL_CONTROLLER}</strong>, a natural person resident in Italy
+        (the “Controller”). For any matter relating to personal data you can
+        contact the Controller at {mail}.
+      </p>
+
+      <h2>2. Types of data processed</h2>
+      <ul>
+        <li>
+          <strong>Registration data:</strong> email address and password. The
+          password is stored in hashed form by the authentication system; the
+          Controller never has access to it in plain text.
+        </li>
+        <li>
+          <strong>Data you enter in the app:</strong> accounts, categories,
+          vendors, transactions (amounts, dates, descriptions and notes),
+          planned budgets, any receipt images, and the data in the{" "}
+          <strong>Investments</strong> section (portfolios, tracked assets,
+          buy/sell operations and their amounts).
+        </li>
+        <li>
+          <strong>Sharing data (“Family” feature):</strong> if you create or
+          join a group, the accounts/portfolios you <strong>explicitly choose</strong>{" "}
+          to share become visible to the other group members (see § 8).
+        </li>
+        <li>
+          <strong>Technical and usage data:</strong> IP address, date and time
+          of access, browser and device type, and technical logs automatically
+          generated by the infrastructure, for security and service-operation
+          purposes.
+        </li>
+        <li>
+          <strong>Essential technical cookies and local storage:</strong> as
+          described in the Cookie Policy.
+        </li>
+      </ul>
+      <p>
+        <strong>Receipt scanning (OCR):</strong> optical text recognition
+        happens <strong>entirely on your device</strong> — via Apple Vision in
+        the native iOS app, or via an OCR engine running in the browser (whose
+        models are downloaded from public CDNs as static assets). The receipt
+        image is <strong>not</strong> transmitted to any third-party server for
+        text processing.
+      </p>
+      <p>
+        <strong>Biometric unlock (Face ID / Touch ID):</strong> if enabled, the
+        biometric check is handled <strong>by the device operating system</strong>.
+        The app only receives the result (success/failure) and{" "}
+        <strong>does not process or store</strong> any biometric data.
+      </p>
+
+      <h2>3. Purposes of processing and legal bases</h2>
+      <p>Data is processed solely for the following purposes (Art. 6 GDPR):</p>
+      <ul>
+        <li>
+          <strong>Providing the service</strong> (account creation, saving and
+          displaying data, syncing across your devices, and sharing with a group
+          when you request it): performance of the service requested /
+          pre-contractual measures (Art. 6(1)(b) GDPR).
+        </li>
+        <li>
+          <strong>Security, prevention of abuse and fraud</strong>, and proper
+          technical operation (system logs): the Controller’s legitimate
+          interest (Art. 6(1)(f) GDPR).
+        </li>
+        <li>
+          <strong>Compliance with any applicable legal obligations:</strong>{" "}
+          Art. 6(1)(c) GDPR.
+        </li>
+      </ul>
+      <p>
+        The <strong>Investments</strong> section shows prices and charts for{" "}
+        <strong>informational purposes only</strong> and does not constitute
+        financial advice (see the Terms of Service).
+      </p>
+      <p>
+        <strong>
+          No data is processed for marketing, advertising or commercial
+          profiling purposes.
+        </strong>
+      </p>
+
+      <h2>4. Processing methods and security</h2>
+      <p>
+        Data is processed with IT tools, adopting security measures appropriate
+        to the risk, including: an encrypted connection (HTTPS/TLS), per-user
+        data isolation via database-level rules (Row Level Security — RLS),
+        password protection through cryptographic hashing, HTTP security
+        headers, and access limited to the systems strictly needed. The native
+        app additionally offers an <strong>optional biometric lock</strong> as a
+        further local access protection.
+      </p>
+
+      <h2>5. Place of processing and data processors</h2>
+      <p>
+        Data is processed through the following providers, acting as processors
+        or recipients pursuant to Article 28 GDPR:
+      </p>
+      <ul>
+        <li>
+          <strong>Supabase</strong> — database, authentication, storage and
+          real-time synchronization of the app’s data, with servers located in
+          the European Union.
+        </li>
+        <li>
+          <strong>Vercel</strong> — hosting and delivery (CDN) of the website
+          and server functions; may process technical data such as the IP
+          address and access logs.
+        </li>
+        <li>
+          <strong>Market-data providers</strong> (for the Investments section
+          only): <strong>Twelve Data</strong>, <strong>justETF</strong>,{" "}
+          <strong>EODHD</strong> and <strong>OpenFIGI</strong>. These providers
+          receive only the <strong>symbol or ISIN</strong> of the asset you
+          search for, in order to return prices and charts; no identifying
+          personal data and no portfolio information is transmitted.
+        </li>
+      </ul>
+
+      <h2>6. Transfers of data outside the EU</h2>
+      <p>
+        The app’s data resides in the European Union (Supabase). Some providers,
+        such as Vercel and certain market-data providers, may be based in the
+        United States: in such cases the transfer takes place under appropriate
+        safeguards provided by the GDPR, in particular the Standard Contractual
+        Clauses (SCC). Only the searched symbol/ISIN — not personal data — is
+        ever sent to market-data providers.
+      </p>
+
+      <h2>7. Retention period</h2>
+      <p>
+        Data is retained for as long as the account is active. If the account is
+        deleted, the associated data is removed, subject to a short technical
+        retention period in automatic backups and to any legal obligations.
+      </p>
+
+      <h2>8. Sharing between users (the “Family” feature)</h2>
+      <p>
+        You can create a group or join one via an invite code and decide, on
+        your own, which <strong>accounts and portfolios</strong> to make visible
+        to other members, with read-only or edit permission, and you may also
+        exclude specific categories. Only the data you{" "}
+        <strong>explicitly share</strong> becomes visible to other members;
+        everything else stays private. Sharing can be{" "}
+        <strong>revoked at any time</strong> and each user remains the controller
+        of their own data. When inviting others to a group, you are responsible
+        for doing so respecting their privacy.
+      </p>
+
+      <h2>9. Native app, local storage and synchronization</h2>
+      <p>
+        In the native app, data is also stored <strong>locally on the device</strong>{" "}
+        (for offline use) and synced with the cloud (Supabase) when online, with
+        real-time updates across your devices. Some operational preferences
+        (e.g. active account, language, interface settings and tutorial state)
+        are stored on the device. Uninstalling the app or clearing its data
+        removes the local copy from the device.
+      </p>
+
+      <h2>10. Your rights as a data subject</h2>
+      <p>Pursuant to Articles 15–22 of the GDPR, you have the right to:</p>
+      <ul>
+        <li>
+          <strong>Access</strong> — obtain confirmation of processing and a copy
+          of the data concerning you.
+        </li>
+        <li>
+          <strong>Rectification</strong> — request the correction of inaccurate
+          or incomplete data.
+        </li>
+        <li>
+          <strong>Erasure (“right to be forgotten”)</strong> — request deletion
+          where certain conditions apply.
+        </li>
+        <li>
+          <strong>Restriction</strong> and <strong>Objection</strong> — in the
+          cases provided, including processing based on legitimate interest.
+        </li>
+        <li>
+          <strong>Portability</strong> — receive your data in a structured,
+          machine-readable format.
+        </li>
+        <li>
+          <strong>Withdrawal of consent</strong> — where processing is based on
+          consent, withdraw it at any time without affecting prior lawfulness.
+        </li>
+      </ul>
+      <p>
+        Many of these rights can be exercised directly in the app: you can edit
+        and delete your data, export it to Excel, and delete your account from
+        the settings. For any other request, write to {mail}.
+      </p>
+
+      <h2>11. Complaint to the supervisory authority</h2>
+      <p>
+        You have the right to lodge a complaint with the Italian Data Protection
+        Authority (
+        <a
+          href="https://www.garanteprivacy.it"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Garante per la protezione dei dati personali
+        </a>
+        , Piazza Venezia 11, 00187 Rome, Italy), without prejudice to any other
+        remedy.
+      </p>
+
+      <h2>12. Minors</h2>
+      <p>
+        The service is not intended for children under 14, the age of digital
+        consent in Italy (Art. 2-quinquies of the Italian Privacy Code, Legislative
+        Decree 196/2003 as amended by Legislative Decree 101/2018). The
+        Controller does not knowingly collect data from children below that age;
+        should it become aware of any, it will promptly delete the data.
+      </p>
+
+      <h2>13. Changes to this policy</h2>
+      <p>
+        The Controller may update this policy to reflect legal or technical
+        changes. Changes will be published with the new update date shown at the
+        top of the document.
+      </p>
+
+      <h2>14. Contact</h2>
+      <p>
+        For any request relating to the processing of personal data: {mail}.
+      </p>
+
+      <h2>15. Language</h2>
+      <p>
+        This policy is published in Italian and English; in case of any
+        discrepancy, the Italian version prevails.
+      </p>
+    </>
+  );
+}
