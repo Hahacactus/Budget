@@ -1,0 +1,114 @@
+"use client";
+
+// =============================================================================
+// legal-modal.tsx — viewer legale IN-APP (privacy / cookie / termini).
+// =============================================================================
+// Overlay a schermo intero che apre i documenti DENTRO l'app (come nelle app
+// comuni), invece di rimandare a un URL esterno. Ha una barra per passare tra i
+// tre documenti. Usa i corpi condivisi (gli stessi delle pagine web pubbliche).
+// Non dipende dal LocaleProvider: riceve la lingua come prop (così funziona anche
+// sul /login, dove il provider non è montato).
+// =============================================================================
+
+import * as React from "react";
+import { X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { PrivacyBody } from "./privacy-body";
+import { TermsBody } from "./terms-body";
+import { CookieBody } from "./cookie-body";
+import {
+  LEGAL_TITLES,
+  LEGAL_UPDATED,
+  LEGAL_INTRO,
+  type LegalDoc,
+  type LegalLocale,
+} from "./legal-meta";
+
+const ORDER: LegalDoc[] = ["privacy", "cookie", "termini"];
+
+export function LegalModal({
+  doc,
+  locale,
+  onClose,
+}: {
+  doc: LegalDoc | null;
+  locale: LegalLocale;
+  onClose: () => void;
+}) {
+  const [current, setCurrent] = React.useState<LegalDoc>(doc ?? "privacy");
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => setMounted(true), []);
+  React.useEffect(() => {
+    if (doc) setCurrent(doc);
+  }, [doc]);
+  React.useEffect(() => {
+    if (!doc) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [doc, onClose]);
+
+  if (!doc || !mounted) return null;
+
+  const Body =
+    current === "privacy"
+      ? PrivacyBody
+      : current === "termini"
+        ? TermsBody
+        : CookieBody;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex flex-col bg-background">
+      <div className="flex items-center gap-2 border-b border-border/60 px-4 py-3">
+        <h2 className="flex-1 truncate text-base font-semibold">
+          {LEGAL_TITLES[current][locale]}
+        </h2>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={locale === "en" ? "Close" : "Chiudi"}
+          className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+
+      <div className="flex gap-1 overflow-x-auto border-b border-border/60 px-3 py-2">
+        {ORDER.map((d) => (
+          <button
+            key={d}
+            type="button"
+            onClick={() => setCurrent(d)}
+            className={
+              "shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors " +
+              (current === d
+                ? "bg-secondary text-foreground"
+                : "text-muted-foreground hover:bg-secondary/60")
+            }
+          >
+            {LEGAL_TITLES[d][locale]}
+          </button>
+        ))}
+      </div>
+
+      <div className="flex-1 overflow-y-auto px-5 py-6">
+        <div className="mx-auto max-w-2xl">
+          <p className="text-xs text-muted-foreground">
+            {locale === "en" ? "Last updated:" : "Ultimo aggiornamento:"}{" "}
+            {LEGAL_UPDATED[locale]}
+          </p>
+          <p className="mb-6 mt-2 text-sm text-muted-foreground">
+            {LEGAL_INTRO[current][locale]}
+          </p>
+          <div className="legal-prose">
+            <Body locale={locale} />
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}

@@ -4,14 +4,16 @@
 // welcome-slides.tsx — benvenuto nativo: 2-3 slide + consenso + CTA.
 // =============================================================================
 // Reso solo dal WelcomeGate nel nativo al primo avvio. Fuori dal LocaleProvider
-// → usa il `t` di MODULO. I link legali aprono le pagine (public) sul deployment
-// remoto (nel bundle nativo (public) non c'è) via REMOTE_BASE.
+// → usa il `t` di MODULO. I link legali aprono i documenti IN-APP (LegalModal),
+// non un URL esterno.
 // =============================================================================
 
 import * as React from "react";
-import { REMOTE_BASE } from "@/lib/native";
 import { recordConsent, setWelcomeSeen } from "@/lib/onboarding/flags";
 import { t } from "@/lib/i18n/dictionaries";
+import { getLocale } from "@/lib/i18n/runtime";
+import { LegalModal } from "@/components/legal/legal-modal";
+import type { LegalDoc } from "@/components/legal/legal-meta";
 
 const SLIDES = [
   { icon: "📊", titleKey: "onboarding.welcome.s1.title", bodyKey: "onboarding.welcome.s1.body" },
@@ -28,8 +30,7 @@ export function WelcomeSlides({
   const [accepted, setAccepted] = React.useState(false);
   const last = i === SLIDES.length - 1;
 
-  const openLegal = (path: string) =>
-    window.open(`${REMOTE_BASE}${path}`, "_blank");
+  const [legalDoc, setLegalDoc] = React.useState<LegalDoc | null>(null);
 
   const finish = async (mode: "signup" | "signin") => {
     await recordConsent({ terms: "v1", cookie: "v1" });
@@ -79,7 +80,7 @@ export function WelcomeSlides({
                 {t("onboarding.welcome.consentPre")}{" "}
                 <button
                   type="button"
-                  onClick={() => openLegal("/termini")}
+                  onClick={() => setLegalDoc("termini")}
                   className="text-primary underline"
                 >
                   {t("onboarding.welcome.terms")}
@@ -87,7 +88,7 @@ export function WelcomeSlides({
                 {t("common.and")}{" "}
                 <button
                   type="button"
-                  onClick={() => openLegal("/privacy")}
+                  onClick={() => setLegalDoc("privacy")}
                   className="text-primary underline"
                 >
                   {t("onboarding.welcome.privacy")}
@@ -122,6 +123,11 @@ export function WelcomeSlides({
           </button>
         )}
       </div>
+      <LegalModal
+        doc={legalDoc}
+        locale={getLocale() === "en" ? "en" : "it"}
+        onClose={() => setLegalDoc(null)}
+      />
     </div>
   );
 }

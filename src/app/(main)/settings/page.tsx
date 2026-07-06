@@ -33,10 +33,12 @@ import { useStore } from "@/lib/store";
 import { useToast } from "@/components/ui/toaster";
 import { exportWorkbook } from "@/lib/export";
 import { createClient } from "@/lib/supabase/client";
-import { apiUrl, clearLoginMarker, isNative, REMOTE_BASE } from "@/lib/native";
+import { apiUrl, clearLoginMarker, isNative } from "@/lib/native";
 import { useSyncStatus, syncNow } from "@/lib/use-sync-status";
 import { AppLockSetting } from "@/components/native/app-lock-setting";
 import { TutorialSetting } from "@/components/onboarding/tutorial-setting";
+import { LegalModal } from "@/components/legal/legal-modal";
+import type { LegalDoc } from "@/components/legal/legal-meta";
 import { purgeLocalData } from "@/lib/storage/sync";
 import { useLocale, useT } from "@/lib/i18n/locale-context";
 import {
@@ -59,6 +61,7 @@ export default function SettingsPage() {
   const [refreshing, setRefreshing] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
+  const [legalDoc, setLegalDoc] = React.useState<LegalDoc | null>(null);
   const [confirmText, setConfirmText] = React.useState("");
   const confirmWord = t("settings.deleteConfirmWord");
 
@@ -409,29 +412,26 @@ export default function SettingsPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex flex-wrap gap-2">
-              <Button variant="ghost" size="sm" asChild>
-                <Link
-                  href={isNative() ? `${REMOTE_BASE}/privacy` : "/privacy"}
-                  target={isNative() ? "_blank" : undefined}
-                >
-                  <FileText className="h-3.5 w-3.5" /> {t("settings.privacy")}
-                </Link>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setLegalDoc("privacy")}
+              >
+                <FileText className="h-3.5 w-3.5" /> {t("settings.privacy")}
               </Button>
-              <Button variant="ghost" size="sm" asChild>
-                <Link
-                  href={isNative() ? `${REMOTE_BASE}/cookie` : "/cookie"}
-                  target={isNative() ? "_blank" : undefined}
-                >
-                  <FileText className="h-3.5 w-3.5" /> {t("settings.cookie")}
-                </Link>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setLegalDoc("cookie")}
+              >
+                <FileText className="h-3.5 w-3.5" /> {t("settings.cookie")}
               </Button>
-              <Button variant="ghost" size="sm" asChild>
-                <Link
-                  href={isNative() ? `${REMOTE_BASE}/termini` : "/termini"}
-                  target={isNative() ? "_blank" : undefined}
-                >
-                  <FileText className="h-3.5 w-3.5" /> {t("settings.terms")}
-                </Link>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setLegalDoc("termini")}
+              >
+                <FileText className="h-3.5 w-3.5" /> {t("settings.terms")}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
@@ -439,6 +439,12 @@ export default function SettingsPage() {
             </p>
           </CardContent>
         </Card>
+
+        <LegalModal
+          doc={legalDoc}
+          locale={locale === "en" ? "en" : "it"}
+          onClose={() => setLegalDoc(null)}
+        />
 
         {/* Zona pericolosa — eliminazione account (richiesta App Store/Play) */}
         <Card className="border-expense/40">
