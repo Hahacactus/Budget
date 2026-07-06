@@ -3,13 +3,129 @@ import type {
   BudgetEntry,
   Category,
   InvestmentAsset,
+  InvestmentSide,
   InvestmentTransaction,
   Portfolio,
   Transaction,
+  TransactionKind,
   Vendor,
 } from "../types";
 
-export const fromAccountRow = (r: any): Account => ({
+// =============================================================================
+// Tipi RIGA (contratto di lettura da PostgREST).
+// =============================================================================
+// I campi assegnati DIRETTAMENTE nei mapper sono fidati (NOT NULL nello schema)
+// e tipizzati come l'entità; quelli difesi con `??`/`Number()` sono dichiarati
+// laschi (colonne additive di migrazioni successive, numerici che PostgREST
+// può restituire come stringa). Così un typo sul nome colonna è un errore di
+// compilazione, senza cambiare di una virgola il comportamento runtime.
+// =============================================================================
+
+interface AccountRow {
+  id: string;
+  name: string;
+  color: string;
+  initial_balance?: number | string | null;
+  created_at: string;
+  updated_at?: string | null;
+}
+
+interface CategoryRow {
+  id: string;
+  name: string;
+  kind: TransactionKind;
+  parent_id?: string | null;
+  color?: string | null;
+  icon?: string | null;
+  created_at: string;
+  updated_at?: string | null;
+}
+
+interface VendorRow {
+  id: string;
+  name: string;
+  color?: string | null;
+  icon?: string | null;
+  notes?: string | null;
+  is_system?: boolean | null;
+  created_at: string;
+  updated_at?: string | null;
+}
+
+interface TxRow {
+  id: string;
+  date: string;
+  kind: TransactionKind;
+  account_id?: string | null;
+  category_id: string | null;
+  vendor_id?: string | null;
+  vendor?: string | null;
+  amount: number | string;
+  notes?: string | null;
+  checked: boolean;
+  receipt_image?: string | null;
+  planned?: boolean | null;
+  series_id?: string | null;
+  investment_tx_id?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface BudgetRow {
+  id: string;
+  month_key: string;
+  period?: string | null;
+  account_id?: string | null;
+  category_id: string;
+  amount: number | string;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+interface PortfolioRow {
+  id: string;
+  name: string;
+  note?: string | null;
+  color?: string | null;
+  created_at: string;
+  updated_at?: string | null;
+}
+
+interface AssetRow {
+  id: string;
+  symbol: string;
+  name: string;
+  asset_type?: string | null;
+  currency: string;
+  exchange?: string | null;
+  last_price?: number | string | null;
+  last_price_at?: string | null;
+  manual_price?: number | string | null;
+  manual_price_at?: string | null;
+  isin?: string | null;
+  created_at: string;
+  updated_at?: string | null;
+}
+
+interface InvestmentTxRow {
+  id: string;
+  portfolio_id: string;
+  asset_id: string;
+  side: InvestmentSide;
+  date: string;
+  quantity: number | string;
+  price: number | string;
+  fees?: number | string | null;
+  fx_rate?: number | string | null;
+  account_id: string;
+  category_id?: string | null;
+  vendor_id?: string | null;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export const fromAccountRow = (r: AccountRow): Account => ({
   id: r.id,
   name: r.name,
   color: r.color,
@@ -27,7 +143,7 @@ export const toAccountRow = (a: Account) => ({
   updated_at: a.updatedAt,
 });
 
-export const fromCategoryRow = (r: any): Category => ({
+export const fromCategoryRow = (r: CategoryRow): Category => ({
   id: r.id,
   name: r.name,
   kind: r.kind,
@@ -49,7 +165,7 @@ export const toCategoryRow = (c: Category) => ({
   updated_at: c.updatedAt,
 });
 
-export const fromVendorRow = (r: any): Vendor => ({
+export const fromVendorRow = (r: VendorRow): Vendor => ({
   id: r.id,
   name: r.name,
   color: r.color ?? null,
@@ -71,7 +187,7 @@ export const toVendorRow = (v: Vendor) => ({
   updated_at: v.updatedAt,
 });
 
-export const fromTxRow = (r: any): Transaction => ({
+export const fromTxRow = (r: TxRow): Transaction => ({
   id: r.id,
   date: r.date,
   kind: r.kind,
@@ -122,7 +238,7 @@ export const toTxRow = (t: Transaction) => ({
   updated_at: t.updatedAt,
 });
 
-export const fromBudgetRow = (r: any): BudgetEntry => ({
+export const fromBudgetRow = (r: BudgetRow): BudgetEntry => ({
   id: r.id,
   monthKey: r.month_key,
   period: (r.period ?? "monthly") as BudgetEntry["period"],
@@ -144,7 +260,7 @@ export const toBudgetRow = (b: BudgetEntry) => ({
   updated_at: b.updatedAt,
 });
 
-export const fromPortfolioRow = (r: any): Portfolio => ({
+export const fromPortfolioRow = (r: PortfolioRow): Portfolio => ({
   id: r.id,
   name: r.name,
   note: r.note ?? null,
@@ -162,7 +278,7 @@ export const toPortfolioRow = (p: Portfolio) => ({
   updated_at: p.updatedAt,
 });
 
-export const fromAssetRow = (r: any): InvestmentAsset => ({
+export const fromAssetRow = (r: AssetRow): InvestmentAsset => ({
   id: r.id,
   symbol: r.symbol,
   name: r.name,
@@ -194,7 +310,7 @@ export const toAssetRow = (a: InvestmentAsset) => ({
   updated_at: a.updatedAt,
 });
 
-export const fromInvestmentTxRow = (r: any): InvestmentTransaction => ({
+export const fromInvestmentTxRow = (r: InvestmentTxRow): InvestmentTransaction => ({
   id: r.id,
   portfolioId: r.portfolio_id,
   assetId: r.asset_id,
