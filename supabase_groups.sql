@@ -312,5 +312,79 @@ returns setof public.investment_assets language sql stable security definer set 
   );
 $$;
 
+-- =============================================================================
+-- MODIFICA sui conti condivisi (permesso 'edit'). Un co-membro con permesso
+-- 'edit' su un conto può aggiungere/modificare/eliminare movimenti in quel
+-- conto. I movimenti restano di proprietà del PROPRIETARIO del conto
+-- (user_id = owner), così lo storico resta coerente. Verifica centralizzata
+-- in fv_can_edit_account (io ≠ proprietario, entrambi nel gruppo, share 'edit').
+-- =============================================================================
+create or replace function public.fv_can_edit_account(p_group_id uuid, p_owner uuid, p_account uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null and auth.uid() <> p_owner
+    and public.fv_is_group_member(p_group_id, auth.uid())
+    and public.fv_is_group_member(p_group_id, p_owner)
+    and exists (
+      select 1 from public.group_shares gs
+      where gs.group_id = p_group_id and gs.owner_user_id = p_owner and gs.permission = 'edit'
+        and (gs.scope = 'all' or (gs.scope = 'account' and gs.account_id = p_account))
+    );
+$$;
+
+create or replace function public.fv_group_add_transaction(
+  p_group_id uuid, p_account_id uuid, p_kind text, p_amount numeric, p_date date,
+  p_category_id uuid default null, p_vendor_id uuid default null, p_notes text default null
+) returns uuid language plpgsql security definer set search_path = public as $$
+declare owner uuid; new_id uuid := gen_random_uuid();
+begin
+  select user_id into owner from public.accounts where id = p_account_id;
+  if owner is null then raise exception 'account not found'; end if;
+  if not public.fv_can_edit_account(p_group_id, owner, p_account_id) then
+    raise exception 'no edit permission'; end if;
+  insert into public.transactions
+    (id, user_id, account_id, kind, amount, date, category_id, vendor_id, vendor, notes, updated_at)
+  values
+    (new_id, owner, p_account_id, p_kind, p_amount, p_date, p_category_id, p_vendor_id,
+     (select name from public.vendors where id = p_vendor_id), p_notes, now());
+  return new_id;
+end $$;
+
+create or replace function public.fv_group_update_transaction(
+  p_group_id uuid, p_tx_id uuid, p_kind text, p_amount numeric, p_date date,
+  p_category_id uuid default null, p_vendor_id uuid default null, p_notes text default null
+) returns void language plpgsql security definer set search_path = public as $$
+declare owner uuid; acct uuid;
+begin
+  select user_id, account_id into owner, acct from public.transactions where id = p_tx_id;
+  if owner is null then raise exception 'transaction not found'; end if;
+  if not public.fv_can_edit_account(p_group_id, owner, acct) then
+    raise exception 'no edit permission'; end if;
+  update public.transactions set
+    kind = p_kind, amount = p_amount, date = p_date, category_id = p_category_id,
+    vendor_id = p_vendor_id, vendor = (select name from public.vendors where id = p_vendor_id),
+    notes = p_notes, updated_at = now()
+  where id = p_tx_id;
+end $$;
+
+create or replace function public.fv_group_delete_transaction(p_group_id uuid, p_tx_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare owner uuid; acct uuid;
+begin
+  select user_id, account_id into owner, acct from public.transactions where id = p_tx_id;
+  if owner is null then return; end if;
+  if not public.fv_can_edit_account(p_group_id, owner, acct) then
+    raise exception 'no edit permission'; end if;
+  delete from public.transactions where id = p_tx_id;
+end $$;
+
+-- Id dei conti condivisi che POSSO modificare (per abilitare la UI di edit).
+create or replace function public.fv_group_editable_account_ids(p_group_id uuid)
+returns setof uuid language sql stable security definer set search_path = public as $$
+  select a.id from public.accounts a
+  where public.fv_is_group_member(p_group_id, auth.uid())
+    and a.user_id <> auth.uid()
+    and public.fv_can_edit_account(p_group_id, a.user_id, a.id);
+$$;
+
 -- --- Reload schema cache PostgREST -------------------------------------------
 notify pgrst, 'reload schema';
