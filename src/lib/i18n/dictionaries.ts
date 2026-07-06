@@ -1076,6 +1076,19 @@ const it: Dict = {
   "onboarding.welcome.createAccount": "Crea account",
   "onboarding.welcome.haveAccount": "Ho già un account",
   "common.and": "e",
+  // --- onboarding: tip per-pagina ------------------------------------------
+  "onboarding.tip.budget.title": "Imposta i tuoi budget",
+  "onboarding.tip.budget.body": "Definisci un tetto di spesa per categoria (mensile, trimestrale o annuale) e monitora quanto ne resta.",
+  "onboarding.tip.reports.title": "Analizza le tue spese",
+  "onboarding.tip.reports.body": "Report annuali e mese-per-mese con drill-down per categoria e conto.",
+  "onboarding.tip.investments.title": "Segui i tuoi investimenti",
+  "onboarding.tip.investments.body": "Crea portafogli, cerca i titoli e registra acquisti e vendite con il movimento di cassa collegato.",
+  "onboarding.tip.vendors.title": "I tuoi fornitori",
+  "onboarding.tip.vendors.body": "Gestisci i fornitori e assegnali ai movimenti per analizzare dove spendi.",
+  "onboarding.tip.import.title": "Importa da Excel",
+  "onboarding.tip.import.body": "Carica movimenti, categorie o fornitori da un file Excel/CSV. Il template è scaricabile.",
+  "onboarding.tip.family.title": "Collega la famiglia",
+  "onboarding.tip.family.body": "Crea un gruppo e scegli quali conti e portafogli condividere, con permesso di sola vista o modifica.",
 };
 
 const en: Dict = {
@@ -2121,6 +2134,19 @@ const en: Dict = {
   "onboarding.welcome.createAccount": "Create account",
   "onboarding.welcome.haveAccount": "I already have an account",
   "common.and": "and",
+  // --- onboarding: per-page tips -------------------------------------------
+  "onboarding.tip.budget.title": "Set your budgets",
+  "onboarding.tip.budget.body": "Define a spending cap per category (monthly, quarterly or yearly) and track what's left.",
+  "onboarding.tip.reports.title": "Analyze your spending",
+  "onboarding.tip.reports.body": "Yearly and month-by-month reports with drill-down by category and account.",
+  "onboarding.tip.investments.title": "Track your investments",
+  "onboarding.tip.investments.body": "Create portfolios, search assets and record buys and sells with a linked cash transaction.",
+  "onboarding.tip.vendors.title": "Your vendors",
+  "onboarding.tip.vendors.body": "Manage vendors and assign them to transactions to see where you spend.",
+  "onboarding.tip.import.title": "Import from Excel",
+  "onboarding.tip.import.body": "Load transactions, categories or vendors from an Excel/CSV file. A template is available.",
+  "onboarding.tip.family.title": "Link your family",
+  "onboarding.tip.family.body": "Create a group and choose which accounts and portfolios to share, with view or edit permission.",
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { it, en };

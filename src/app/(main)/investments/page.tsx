@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus, LineChart } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { PageTip } from "@/components/onboarding/page-tip";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -73,6 +74,7 @@ export default function InvestmentsPage() {
           </Button>
         }
       />
+      <PageTip pageKey="investments" titleKey="onboarding.tip.investments.title" bodyKey="onboarding.tip.investments.body" />
 
       {store.portfolios.length > 0 ? (
         <section className="grid gap-4 sm:grid-cols-3 mb-6">
