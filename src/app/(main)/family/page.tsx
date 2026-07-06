@@ -21,10 +21,14 @@ import {
   type Group,
   type GroupMember,
 } from "@/lib/groups/client";
+import { useStore } from "@/lib/store";
+import { ShareConfig } from "@/components/family/share-config";
+import { GroupView } from "@/components/family/group-view";
 
 export default function FamilyPage() {
   const t = useT();
   const toast = useToast();
+  const store = useStore();
   const [uid, setUid] = React.useState<string | null>(null);
   const [groups, setGroups] = React.useState<Group[]>([]);
   const [members, setMembers] = React.useState<GroupMember[]>([]);
@@ -268,11 +272,13 @@ export default function FamilyPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardContent className="p-4 text-sm text-muted-foreground">
-              {t("family.sharingComingSoon")}
-            </CardContent>
-          </Card>
+          <ShareConfig
+            groupId={group.id}
+            accounts={store.accounts}
+            categories={store.categories}
+          />
+
+          <GroupView groupId={group.id} />
         </div>
       )}
     </div>

@@ -35,7 +35,7 @@ create table if not exists public.group_members (
 create table if not exists public.group_shares (
   id uuid primary key default gen_random_uuid(),
   group_id uuid not null references public.groups(id) on delete cascade,
-  owner_user_id uuid not null references auth.users(id) on delete cascade,
+  owner_user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   scope text not null check (scope in ('all','account','portfolio')),
   account_id uuid references public.accounts(id) on delete cascade,
   portfolio_id uuid references public.investment_portfolios(id) on delete cascade,
