@@ -38,8 +38,6 @@ export const REQUIRED_HEADERS = [
 ] as const;
 export const OPTIONAL_HEADERS = ["Note", "Categoria padre"] as const;
 
-export type RequiredHeader = (typeof REQUIRED_HEADERS)[number];
-
 /** Alias di intestazione accettati per ogni colonna canonica (case-insensitive).
  *  Così un file in INGLESE (Date/Type/Account/Category/Vendor/Amount/Notes/
  *  Parent category) viene letto senza dover rinominare le colonne in italiano.

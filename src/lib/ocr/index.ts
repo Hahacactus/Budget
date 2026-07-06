@@ -1,4 +1,3 @@
-import type { TransactionKind } from "../types";
 import { parseReceipt } from "./parse";
 import { preprocessImage } from "./preprocess";
 import { nativeRecognize } from "./native-ocr";
@@ -55,9 +54,3 @@ export async function runOcr(image: Blob | string): Promise<OcrResult> {
   };
 }
 
-/** Euristica entrata/uscita (non usata dal flusso scan, che è sempre "expense"). */
-export function inferKind(text: string): TransactionKind {
-  return /(stipendio|bonifico in entrata|accredito|rimborso)/i.test(text)
-    ? "income"
-    : "expense";
-}

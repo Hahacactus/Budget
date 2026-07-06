@@ -113,7 +113,3 @@ export async function resolveIsin(
   }
 }
 
-/** true se il resolver automatico è configurato (EODHD key presente). */
-export function isIsinResolverEnabled(): boolean {
-  return !!process.env.EODHD_API_KEY;
-}
