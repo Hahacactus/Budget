@@ -1048,6 +1048,20 @@ const it: Dict = {
   "export.balanceToday": "Saldo a oggi",
   "export.createdOn": "Creato il",
   "export.colPeriod": "Periodo",
+  // --- onboarding: tour guidato --------------------------------------------
+  "onboarding.tour.accounts.title": "I tuoi conti",
+  "onboarding.tour.accounts.body": "Qui trovi il conto Principale e da questo pulsante ne aggiungi altri. Tocca «Avanti».",
+  "onboarding.tour.categories.title": "Le categorie",
+  "onboarding.tour.categories.body": "Le categorie organizzano le spese: ogni categoria può avere sotto-categorie e fornitori. Tocca «Avanti».",
+  "onboarding.tour.transaction.title": "Aggiungi il primo movimento",
+  "onboarding.tour.transaction.body": "Tocca «Nuovo movimento», inserisci importo, categoria e conto, poi salva: il tutorial prosegue da solo.",
+  "onboarding.tour.scan.title": "Scansiona uno scontrino",
+  "onboarding.tour.scan.body": "Puoi compilare un movimento fotografando lo scontrino. Provala ora o salta questo passo.",
+  "onboarding.tour.next": "Avanti",
+  "onboarding.tour.tryNow": "Prova ora",
+  "onboarding.tour.skipStep": "Salta questo passo",
+  "onboarding.tour.waiting": "In attesa del salvataggio…",
+  "onboarding.tour.exit": "Esci dal tutorial",
 };
 
 const en: Dict = {
@@ -2065,6 +2079,20 @@ const en: Dict = {
   "export.balanceToday": "Balance today",
   "export.createdOn": "Created on",
   "export.colPeriod": "Period",
+  // --- onboarding: guided tour ---------------------------------------------
+  "onboarding.tour.accounts.title": "Your accounts",
+  "onboarding.tour.accounts.body": "Here is your Main account; use this button to add more. Tap “Next”.",
+  "onboarding.tour.categories.title": "Categories",
+  "onboarding.tour.categories.body": "Categories organize your spending: each can have sub-categories and vendors. Tap “Next”.",
+  "onboarding.tour.transaction.title": "Add your first transaction",
+  "onboarding.tour.transaction.body": "Tap “New transaction”, enter amount, category and account, then save: the tutorial continues automatically.",
+  "onboarding.tour.scan.title": "Scan a receipt",
+  "onboarding.tour.scan.body": "You can fill a transaction by photographing the receipt. Try it now or skip this step.",
+  "onboarding.tour.next": "Next",
+  "onboarding.tour.tryNow": "Try now",
+  "onboarding.tour.skipStep": "Skip this step",
+  "onboarding.tour.waiting": "Waiting for save…",
+  "onboarding.tour.exit": "Exit tutorial",
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { it, en };

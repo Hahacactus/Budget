@@ -690,6 +690,7 @@ function TransactionsPageInner() {
             </Button>
             <Button
               size="default"
+              data-tour="new-transaction"
               onClick={() => {
                 setEditing(null);
                 setOpen(true);

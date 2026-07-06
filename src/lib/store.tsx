@@ -19,6 +19,7 @@ import type {
   Vendor,
 } from "./types";
 import type { StoreContextValue } from "./store-types";
+import { emitTourAction } from "@/lib/onboarding/steps";
 
 const StoreContext = React.createContext<StoreContextValue | null>(null);
 
@@ -498,6 +499,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
     await repo.upsertTransaction(t);
     setState((s) => ({ ...s, transactions: [t, ...s.transactions] }));
+    emitTourAction("tx-created");
     return t;
   };
 

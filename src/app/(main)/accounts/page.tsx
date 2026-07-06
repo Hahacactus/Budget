@@ -148,7 +148,7 @@ export default function AccountsPage() {
         title={t("accounts.title")}
         description={t("accounts.description")}
         actions={
-          <Button onClick={openNew}>
+          <Button data-tour="page-accounts-add" onClick={openNew}>
             <Plus className="h-4 w-4" />
             {t("accounts.new")}
           </Button>

@@ -291,7 +291,7 @@ export default function CategoriesPage() {
               <Upload className="h-4 w-4" />
               {t("common.importExcel")}
             </Button>
-            <Button onClick={() => openNew()}>
+            <Button data-tour="page-categories-add" onClick={() => openNew()}>
               <Plus className="h-4 w-4" />
               {t("categories.new")}
             </Button>
