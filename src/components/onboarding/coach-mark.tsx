@@ -1,17 +1,23 @@
 "use client";
 
 // =============================================================================
-// coach-mark.tsx — overlay spotlight + fumetto (presentazione pura).
+// coach-mark.tsx — overlay spotlight "da gioco" + fumetto (presentazione pura).
 // =============================================================================
-// Trova l'elemento [data-tour="..."], lo evidenzia con 4 pannelli scuri attorno
-// (il "buco" sul target resta cliccabile) e mostra un fumetto con l'istruzione.
-// Solo il target è cliccabile: il contenitore è pointer-events-none, i pannelli
-// e il fumetto sono pointer-events-auto. Z-index 40 (sotto i Dialog Radix a 50,
-// sotto AppLockGate a 100). Se il target non compare → fumetto centrato.
+// Evidenzia l'elemento [data-tour="..."] con: un dim LEGGERO attorno (solo in
+// modalità `blocking`), un ANELLO che pulsa (ring + effetto ping) e una FRECCIA
+// che rimbalza puntata sul target, più un fumetto con l'istruzione.
+//  - blocking=true  → dim leggero attorno al buco; solo il target è cliccabile.
+//  - blocking=false → nessun dim: pura evidenziazione (per non bloccare un dialog
+//    che si aprirà, es. "Nuovo movimento").
+// Traccia il target di continuo (rAF) così l'anello segue elementi che si
+// muovono (drawer che scorre, cambi pagina). Se il target non è visibile a
+// schermo → fumetto centrato senza anello.
+// z-[55]: sopra il drawer mobile (z-50), sotto l'AppLockGate (z-100).
 // =============================================================================
 
 import * as React from "react";
 import { createPortal } from "react-dom";
+import { ArrowDown, ArrowUp } from "lucide-react";
 
 interface Rect {
   top: number;
@@ -24,59 +30,66 @@ interface CoachMarkProps {
   targetSelector: string;
   title: string;
   body: string;
-  footer: React.ReactNode;
-  onExit: () => void;
-  exitLabel: string;
+  footer?: React.ReactNode;
+  /** true (default): dim leggero attorno, solo il target cliccabile. false: nessun dim. */
+  blocking?: boolean;
+  /** deprecati (uscita rimossa) — mantenuti opzionali per compatibilità. */
+  onExit?: () => void;
+  exitLabel?: string;
 }
 
 const PADDING = 8;
-const TOOLTIP_W = 320;
+const TOOLTIP_W = 300;
+const ARROW = 30;
+
+function sameRect(a: Rect | null, b: Rect | null): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height
+  );
+}
 
 export function CoachMark({
   targetSelector,
   title,
   body,
   footer,
-  onExit,
-  exitLabel,
+  blocking = true,
 }: CoachMarkProps) {
   const [rect, setRect] = React.useState<Rect | null>(null);
   const [mounted, setMounted] = React.useState(false);
 
   React.useEffect(() => setMounted(true), []);
 
+  // Tracciamento continuo: il target può muoversi (drawer che scorre, cambi
+  // pagina). rAF rimisura ogni frame e azzera quando esce dallo schermo.
   React.useEffect(() => {
-    let timer = 0;
-    let tries = 0;
+    let raf = 0;
     let stopped = false;
-
-    const measure = (): boolean => {
+    const loop = () => {
+      if (stopped) return;
       const el = document.querySelector(targetSelector) as HTMLElement | null;
+      let next: Rect | null = null;
       if (el) {
         const r = el.getBoundingClientRect();
-        setRect({ top: r.top, left: r.left, width: r.width, height: r.height });
-        return true;
+        const onScreen =
+          r.width > 0 &&
+          r.height > 0 &&
+          r.left >= 0 &&
+          r.left < window.innerWidth &&
+          r.bottom > 0 &&
+          r.top < window.innerHeight;
+        if (onScreen)
+          next = { top: r.top, left: r.left, width: r.width, height: r.height };
       }
-      return false;
+      setRect((prev) => (sameRect(prev, next) ? prev : next));
+      raf = requestAnimationFrame(loop);
     };
-
-    const poll = () => {
-      if (stopped) return;
-      if (measure()) return;
-      tries += 1;
-      if (tries < 20) timer = window.setTimeout(poll, 150);
-      else setRect(null); // fallback centrato
-    };
-    poll();
-
-    const onReflow = () => measure();
-    window.addEventListener("resize", onReflow);
-    window.addEventListener("scroll", onReflow, true);
+    raf = requestAnimationFrame(loop);
     return () => {
       stopped = true;
-      window.clearTimeout(timer);
-      window.removeEventListener("resize", onReflow);
-      window.removeEventListener("scroll", onReflow, true);
+      cancelAnimationFrame(raf);
     };
   }, [targetSelector]);
 
@@ -88,11 +101,25 @@ export function CoachMark({
   const holeLeft = rect ? rect.left - PADDING : 0;
   const holeW = rect ? rect.width + PADDING * 2 : 0;
   const holeH = rect ? rect.height + PADDING * 2 : 0;
+  const holeBox: React.CSSProperties = {
+    top: holeTop,
+    left: holeLeft,
+    width: holeW,
+    height: holeH,
+  };
+
+  const arrowAbove = holeTop - ARROW - 2 > 8;
+  const arrowStyle: React.CSSProperties = {
+    position: "fixed",
+    left: Math.min(Math.max(8, holeLeft + holeW / 2 - ARROW / 2), vw - ARROW - 8),
+    top: arrowAbove ? holeTop - ARROW - 2 : holeTop + holeH + 2,
+  };
+  const ArrowIcon = arrowAbove ? ArrowDown : ArrowUp;
 
   const tooltipStyle: React.CSSProperties = rect
     ? (() => {
-        const below = holeTop + holeH + 12;
-        const top = vh - below > 180 ? below : Math.max(12, holeTop - 172);
+        const below = holeTop + holeH + ARROW + 8;
+        const top = vh - below > 160 ? below : Math.max(12, holeTop - 176);
         const left = Math.min(Math.max(12, holeLeft), vw - TOOLTIP_W - 12);
         return {
           position: "fixed",
@@ -112,50 +139,65 @@ export function CoachMark({
       };
 
   return createPortal(
-    <div className="fixed inset-0 z-40 pointer-events-none" aria-live="polite">
-      {rect ? (
+    <div className="fixed inset-0 z-[55] pointer-events-none" aria-live="polite">
+      {/* Dim LEGGERO (solo in modalità blocking). */}
+      {blocking && rect ? (
         <>
           <div
-            className="fixed bg-black/50 pointer-events-auto"
+            className="fixed bg-black/25 pointer-events-auto"
             style={{ top: 0, left: 0, right: 0, height: Math.max(0, holeTop) }}
           />
           <div
-            className="fixed bg-black/50 pointer-events-auto"
+            className="fixed bg-black/25 pointer-events-auto"
             style={{ top: holeTop + holeH, left: 0, right: 0, bottom: 0 }}
           />
           <div
-            className="fixed bg-black/50 pointer-events-auto"
+            className="fixed bg-black/25 pointer-events-auto"
             style={{ top: holeTop, left: 0, width: Math.max(0, holeLeft), height: holeH }}
           />
           <div
-            className="fixed bg-black/50 pointer-events-auto"
+            className="fixed bg-black/25 pointer-events-auto"
             style={{ top: holeTop, left: holeLeft + holeW, right: 0, height: holeH }}
           />
-          <div
-            className="fixed rounded-xl ring-2 ring-primary pointer-events-none"
-            style={{ top: holeTop, left: holeLeft, width: holeW, height: holeH }}
-          />
         </>
-      ) : (
-        <div className="fixed inset-0 bg-black/50 pointer-events-auto" />
-      )}
+      ) : null}
+      {blocking && !rect ? (
+        <div className="fixed inset-0 bg-black/25 pointer-events-auto" />
+      ) : null}
 
+      {/* Anello che pulsa + freccia che rimbalza sul target. */}
+      {rect ? (
+        <>
+          <div
+            className="fixed rounded-xl ring-4 ring-primary/60 animate-ping pointer-events-none"
+            style={holeBox}
+          />
+          <div
+            className="fixed rounded-xl ring-2 ring-primary shadow-[0_0_0_9999px_rgba(0,0,0,0)] pointer-events-none"
+            style={holeBox}
+          />
+          <div
+            className="fixed animate-bounce text-primary drop-shadow-md pointer-events-none"
+            style={arrowStyle}
+            aria-hidden
+          >
+            <ArrowIcon size={ARROW} strokeWidth={3} />
+          </div>
+        </>
+      ) : null}
+
+      {/* Fumetto: contenitore non-bloccante, solo il footer è cliccabile. */}
       <div
-        className="rounded-2xl bg-card text-card-foreground shadow-soft-lg border border-border/60 p-4 pointer-events-auto"
+        className="rounded-2xl bg-card text-card-foreground shadow-soft-lg border border-border/60 p-4 pointer-events-none"
         style={tooltipStyle}
       >
         <p className="text-sm font-semibold">{title}</p>
         <p className="mt-1 text-sm text-muted-foreground">{body}</p>
-        <div className="mt-4 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={onExit}
-            className="text-xs text-muted-foreground underline underline-offset-4"
-          >
-            {exitLabel}
-          </button>
-          <div className="flex items-center gap-2">{footer}</div>
-        </div>
+        {footer ? (
+          <div className="mt-4 flex items-center justify-end gap-2 pointer-events-auto">
+            {footer}
+          </div>
+        ) : null}
       </div>
     </div>,
     document.body
