@@ -3,7 +3,7 @@
 > **Stato:** ✅ APPROVATA (2026-07-05). In implementazione a tappe.
 > **Data:** 2026-07-05
 >
-> **Decisioni approvate:** (1) **Approccio B** (accesso condiviso isolato via funzioni SQL, RLS strict invariata). (2) **Budget NON condivisi** in v1. (3) **Audit "chi ha modificato" NO** per ora. (4) **Categorie e fornitori del proprietario: condivisi TUTTI** (più semplice). (5) **Ordine tappe OK** (v1 = sola lettura conti, poi portafogli/modifica). Review sicurezza prima del merge.
+> **Decisioni approvate:** (1) **Approccio B** (accesso condiviso isolato via funzioni SQL, RLS strict invariata). (2) **Budget NON condivisi** in v1. (3) **Audit "chi ha modificato" NO** per ora. (4) **Categorie e fornitori: solo quelli referenziati dai movimenti VISIBILI** (una categoria esclusa sparisce del tutto, nome incluso — aggiornato 2026-07-05 su richiesta utente). (5) **Ordine tappe OK** (v1 = sola lettura conti, poi portafogli/modifica). Review sicurezza prima del merge.
 
 ## 1. Obiettivo
 
