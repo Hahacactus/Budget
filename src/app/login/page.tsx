@@ -16,14 +16,17 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { safeNext } from "@/lib/safe-redirect";
 import { isNative, setLoginMarker } from "@/lib/native";
+import { WelcomeGate } from "@/components/onboarding/welcome-gate";
 import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
   // useSearchParams richiede di essere wrapped in Suspense in Next 14.
   return (
-    <Suspense fallback={null}>
-      <LoginPageInner />
-    </Suspense>
+    <WelcomeGate>
+      <Suspense fallback={null}>
+        <LoginPageInner />
+      </Suspense>
+    </WelcomeGate>
   );
 }
 

@@ -1062,6 +1062,20 @@ const it: Dict = {
   "onboarding.tour.skipStep": "Salta questo passo",
   "onboarding.tour.waiting": "In attesa del salvataggio…",
   "onboarding.tour.exit": "Esci dal tutorial",
+  // --- onboarding: benvenuto (solo nativo) ---------------------------------
+  "onboarding.welcome.s1.title": "Tieni tutto sotto controllo",
+  "onboarding.welcome.s1.body": "Registra entrate e uscite, imposta budget e vedi dove vanno i tuoi soldi.",
+  "onboarding.welcome.s2.title": "Scansiona e investi",
+  "onboarding.welcome.s2.body": "Fotografa gli scontrini per compilare i movimenti e segui i tuoi investimenti.",
+  "onboarding.welcome.s3.title": "Condividi con la famiglia",
+  "onboarding.welcome.s3.body": "Collega altre persone e scegli cosa condividere. Proteggi l'app con il Face ID.",
+  "onboarding.welcome.next": "Avanti",
+  "onboarding.welcome.consentPre": "Accetto i",
+  "onboarding.welcome.terms": "Termini",
+  "onboarding.welcome.privacy": "Privacy & Cookie",
+  "onboarding.welcome.createAccount": "Crea account",
+  "onboarding.welcome.haveAccount": "Ho già un account",
+  "common.and": "e",
 };
 
 const en: Dict = {
@@ -2093,6 +2107,20 @@ const en: Dict = {
   "onboarding.tour.skipStep": "Skip this step",
   "onboarding.tour.waiting": "Waiting for save…",
   "onboarding.tour.exit": "Exit tutorial",
+  // --- onboarding: welcome (native only) -----------------------------------
+  "onboarding.welcome.s1.title": "Stay in control",
+  "onboarding.welcome.s1.body": "Track income and expenses, set budgets and see where your money goes.",
+  "onboarding.welcome.s2.title": "Scan and invest",
+  "onboarding.welcome.s2.body": "Photograph receipts to fill transactions and track your investments.",
+  "onboarding.welcome.s3.title": "Share with your family",
+  "onboarding.welcome.s3.body": "Link other people and choose what to share. Protect the app with Face ID.",
+  "onboarding.welcome.next": "Next",
+  "onboarding.welcome.consentPre": "I accept the",
+  "onboarding.welcome.terms": "Terms",
+  "onboarding.welcome.privacy": "Privacy & Cookies",
+  "onboarding.welcome.createAccount": "Create account",
+  "onboarding.welcome.haveAccount": "I already have an account",
+  "common.and": "and",
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { it, en };
