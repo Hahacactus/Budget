@@ -8,6 +8,8 @@ import { StoreProvider } from "@/lib/store";
 import { AccountProvider } from "@/lib/account-context";
 import { UIStateProvider } from "@/lib/ui-state-context";
 import { LocaleProvider } from "@/lib/i18n/locale-context";
+import { TourProvider } from "@/components/onboarding/tour-provider";
+import { NavVisitedProvider } from "@/components/onboarding/nav-visited-provider";
 
 export default function MainLayout({
   children,
@@ -33,6 +35,8 @@ export default function MainLayout({
       <AccountProvider>
         <UIStateProvider>
           <LocaleProvider>
+            <TourProvider>
+            <NavVisitedProvider>
             <AppLockGate>
             <div className="min-h-dvh flex bg-background text-foreground">
               <Sidebar />
@@ -48,6 +52,8 @@ export default function MainLayout({
               <InstallPrompt />
             </div>
             </AppLockGate>
+            </NavVisitedProvider>
+            </TourProvider>
           </LocaleProvider>
         </UIStateProvider>
       </AccountProvider>

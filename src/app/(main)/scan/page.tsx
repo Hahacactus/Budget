@@ -249,7 +249,12 @@ function CaptureStage({
             {t("scan.captureDesc")}
           </p>
           <div className="mt-6 flex flex-col sm:flex-row gap-2">
-            <Button size="xl" onClick={onCameraClick} className="min-w-[180px]">
+            <Button
+              size="xl"
+              data-tour="page-scan-cta"
+              onClick={onCameraClick}
+              className="min-w-[180px]"
+            >
               <Camera className="h-5 w-5" />
               {t("scan.openCamera")}
             </Button>

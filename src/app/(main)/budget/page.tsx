@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Copy, Wallet, Layers } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { PageTip } from "@/components/onboarding/page-tip";
 import { AccountSwitcher } from "@/components/layout/account-switcher";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -237,6 +238,7 @@ export default function BudgetPage() {
           </>
         }
       />
+      <PageTip pageKey="budget" titleKey="onboarding.tip.budget.title" bodyKey="onboarding.tip.budget.body" />
 
       <Tabs
         value={kind}

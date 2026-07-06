@@ -12,6 +12,7 @@ import {
   CalendarClock,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { PageTip } from "@/components/onboarding/page-tip";
 import { AccountSwitcher } from "@/components/layout/account-switcher";
 import { Button } from "@/components/ui/button";
 import { exportWorkbook } from "@/lib/export";
@@ -559,6 +560,7 @@ export default function ReportsPage() {
           </Button>
         }
       />
+      <PageTip pageKey="reports" titleKey="onboarding.tip.reports.title" bodyKey="onboarding.tip.reports.body" />
 
       <Tabs
         value={reportsUI.tab}

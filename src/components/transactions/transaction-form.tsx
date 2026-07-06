@@ -740,6 +740,7 @@ export function TransactionForm({
         ) : null}
         <Button
           type="submit"
+          data-tour="tx-save"
           disabled={submitting || !canSubmit}
           variant="default"
           size="lg"

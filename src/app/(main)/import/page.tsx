@@ -18,6 +18,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { PageTip } from "@/components/onboarding/page-tip";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -547,6 +548,7 @@ export default function ImportPage() {
           </>
         }
       />
+      <PageTip pageKey="import" titleKey="onboarding.tip.import.title" bodyKey="onboarding.tip.import.body" />
 
       {/* SPECIFICA DEL FORMATO */}
       <Card className="mb-4">

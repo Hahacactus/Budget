@@ -18,6 +18,7 @@ import {
   Eraser,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { PageTip } from "@/components/onboarding/page-tip";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -275,6 +276,7 @@ export default function VendorsPage() {
           </>
         }
       />
+      <PageTip pageKey="vendors" titleKey="onboarding.tip.vendors.title" bodyKey="onboarding.tip.vendors.body" />
 
       <Card className="mb-4">
         <CardContent className="p-3 md:p-4">

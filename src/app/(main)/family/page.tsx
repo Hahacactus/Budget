@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Users, Copy, Link as LinkIcon, RefreshCw, LogOut, UserMinus, Crown, Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { PageTip } from "@/components/onboarding/page-tip";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -147,6 +148,7 @@ export default function FamilyPage() {
   return (
     <div>
       <PageHeader title={t("family.title")} description={t("family.description")} />
+      <PageTip pageKey="family" titleKey="onboarding.tip.family.title" bodyKey="onboarding.tip.family.body" />
 
       {loading ? (
         <Card>

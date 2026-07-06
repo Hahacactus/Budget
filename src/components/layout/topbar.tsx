@@ -21,6 +21,11 @@ export function Topbar() {
   const [signingOut, setSigningOut] = React.useState(false);
   const [navOpen, setNavOpen] = React.useState(false);
 
+  // Segnala al tour guidato l'apertura/chiusura del menu (per spostare lo spot).
+  React.useEffect(() => {
+    window.dispatchEvent(new CustomEvent("ivault:drawer", { detail: navOpen }));
+  }, [navOpen]);
+
   // Apri il menu con uno swipe dal bordo sinistro verso destra.
   React.useEffect(() => {
     let startX = 0;
@@ -78,6 +83,7 @@ export function Topbar() {
       <div className="flex items-center gap-2">
         <button
           type="button"
+          data-tour="nav-menu"
           onClick={() => setNavOpen(true)}
           aria-label={t("chrome.openMenu")}
           className="flex h-9 w-9 items-center justify-center rounded-xl text-foreground hover:bg-secondary shrink-0 -ml-1"

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "./nav-items";
 import { useT } from "@/lib/i18n/locale-context";
 import { useStore } from "@/lib/store";
+import { useNavVisited } from "@/components/onboarding/nav-visited-provider";
 import { ThemeToggle } from "./theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 
@@ -30,6 +31,7 @@ export function MobileDrawer({
   const router = useRouter();
   const t = useT();
   const { isRemote } = useStore();
+  const { visited } = useNavVisited();
   const [signingOut, setSigningOut] = React.useState(false);
   const [email, setEmail] = React.useState<string | null>(null);
 
@@ -143,6 +145,7 @@ export function MobileDrawer({
                 key={item.href}
                 href={item.href}
                 onClick={onClose}
+                data-tour={`drawer-nav-${item.href}`}
                 className={cn(
                   "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                   active
@@ -157,7 +160,13 @@ export function MobileDrawer({
                   )}
                   strokeWidth={2}
                 />
-                {t(item.key)}
+                <span className="flex-1 truncate">{t(item.key)}</span>
+                {visited.has(item.href) ? null : (
+                  <span className="relative flex h-2 w-2 shrink-0" aria-hidden>
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+                  </span>
+                )}
               </Link>
             );
           })}
