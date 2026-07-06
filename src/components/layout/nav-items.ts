@@ -23,6 +23,14 @@ export interface NavItem {
   short?: string;
 }
 
+/** Una voce di nav è "attiva" per questo pathname? Stessa regola OVUNQUE
+ *  (sidebar, drawer, topbar, pallini "mai visitato"): match esatto, oppure
+ *  prefisso per le rotte non-root — copre anche il trailing slash della build
+ *  nativa (es. "/accounts/"). */
+export function isNavActive(pathname: string, href: string): boolean {
+  return pathname === href || (href !== "/" && pathname.startsWith(href));
+}
+
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", key: "nav.dashboard", label: "Dashboard", icon: LayoutDashboard, short: "Home" },
   { href: "/transactions", key: "nav.transactions", label: "Movimenti", icon: ListChecks, short: "Movim." },

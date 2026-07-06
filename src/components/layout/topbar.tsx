@@ -1,14 +1,14 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { LogOut, Menu } from "lucide-react";
 import * as React from "react";
-import { NAV_ITEMS } from "./nav-items";
+import { NAV_ITEMS, isNavActive } from "./nav-items";
 import { useT } from "@/lib/i18n/locale-context";
 import { AccountSwitcher } from "./account-switcher";
 import { ThemeToggle } from "./theme-toggle";
 import { MobileDrawer } from "./mobile-drawer";
-import { createClient } from "@/lib/supabase/client";
+import { useSignOut } from "./nav-common";
 
 // Pagine in cui ha senso poter scegliere il conto. Su Categorie e Scan il
 // selettore non ha utilità, lo nascondiamo.
@@ -16,9 +16,8 @@ const ACCOUNT_AWARE = ["/", "/transactions", "/budget", "/reports"];
 
 export function Topbar() {
   const pathname = usePathname();
-  const router = useRouter();
   const t = useT();
-  const [signingOut, setSigningOut] = React.useState(false);
+  const { signingOut, signOut } = useSignOut();
   const [navOpen, setNavOpen] = React.useState(false);
 
   // Segnala al tour guidato l'apertura/chiusura del menu (per spostare lo spot).
@@ -62,20 +61,9 @@ export function Topbar() {
   }, []);
 
   const current =
-    NAV_ITEMS.find(
-      (i) =>
-        pathname === i.href || (i.href !== "/" && pathname.startsWith(i.href))
-    ) ?? NAV_ITEMS[0];
+    NAV_ITEMS.find((i) => isNavActive(pathname, i.href)) ?? NAV_ITEMS[0];
 
   const showAccount = ACCOUNT_AWARE.includes(pathname);
-
-  const handleSignOut = async () => {
-    setSigningOut(true);
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.replace("/login");
-    router.refresh();
-  };
 
   return (
     <>
@@ -101,7 +89,7 @@ export function Topbar() {
         <ThemeToggle variant="icon" className="shrink-0" />
         <button
           type="button"
-          onClick={handleSignOut}
+          onClick={() => void signOut()}
           disabled={signingOut}
           className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary disabled:opacity-60"
           aria-label={t("settings.signOut")}
