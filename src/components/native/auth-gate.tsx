@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { purgeLocalData } from "@/lib/storage/sync";
 import {
   isNative,
+  IS_NATIVE_BUILD,
   setLoginMarker,
   hasLoginMarker,
   clearLoginMarker,
@@ -33,7 +34,10 @@ import {
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   // Sul web si parte subito "pronti"; nel nativo si attende il check.
-  const [ready, setReady] = React.useState(() => !isNative());
+  // IS_NATIVE_BUILD (costante di build) e NON isNative(): il primo render deve
+  // combaciare con l'HTML pre-renderizzato del bundle → niente hydration
+  // mismatch (React #418/#423 all'avvio nativo).
+  const [ready, setReady] = React.useState(() => !IS_NATIVE_BUILD);
 
   React.useEffect(() => {
     if (!isNative()) return;
