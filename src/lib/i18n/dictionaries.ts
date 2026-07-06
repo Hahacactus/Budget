@@ -94,6 +94,10 @@ const it: Dict = {
   "family.sharedMovements": "Movimenti condivisi",
   "family.portfolios": "Portafogli",
   "family.sharedPortfolios": "Portafogli condivisi",
+  "family.addMovementTo": "Aggiungi movimento a",
+  "family.movementAdded": "Movimento aggiunto",
+  "family.deleteMovement": "Elimina movimento",
+  "family.confirmDeleteMovement": "Eliminare questo movimento condiviso?",
   "family.movement": "Movimento",
   "nav.settings": "Impostazioni",
 
@@ -1126,6 +1130,10 @@ const en: Dict = {
   "family.sharedMovements": "Shared movements",
   "family.portfolios": "Portfolios",
   "family.sharedPortfolios": "Shared portfolios",
+  "family.addMovementTo": "Add movement to",
+  "family.movementAdded": "Movement added",
+  "family.deleteMovement": "Delete movement",
+  "family.confirmDeleteMovement": "Delete this shared movement?",
   "family.movement": "Movement",
   "nav.settings": "Settings",
 

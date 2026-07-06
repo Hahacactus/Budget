@@ -386,5 +386,15 @@ returns setof uuid language sql stable security definer set search_path = public
     and public.fv_can_edit_account(p_group_id, a.user_id, a.id);
 $$;
 
+-- Categorie del PROPRIETARIO di un conto condiviso, se posso modificarlo
+-- (servono a categorizzare i movimenti che aggiungo su quel conto).
+create or replace function public.fv_group_account_categories(p_group_id uuid, p_account_id uuid)
+returns setof public.categories language sql stable security definer set search_path = public as $$
+  select c.* from public.categories c
+  join public.accounts a on a.id = p_account_id
+  where c.user_id = a.user_id
+    and public.fv_can_edit_account(p_group_id, a.user_id, p_account_id);
+$$;
+
 -- --- Reload schema cache PostgREST -------------------------------------------
 notify pgrst, 'reload schema';
