@@ -9,7 +9,7 @@ import { GraduationCap, RotateCcw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useTour } from "@/components/onboarding/tour-provider";
-import { resetTips } from "@/lib/onboarding/flags";
+import { resetTips, resetNavVisited } from "@/lib/onboarding/flags";
 import { useToast } from "@/components/ui/toaster";
 import { useT } from "@/lib/i18n/locale-context";
 
@@ -37,6 +37,8 @@ export function TutorialSetting() {
             variant="outline"
             onClick={() => {
               void resetTips();
+              void resetNavVisited();
+              window.dispatchEvent(new Event("ivault:nav-reset"));
               toast.success(t("onboarding.settings.tipsReset"));
             }}
           >

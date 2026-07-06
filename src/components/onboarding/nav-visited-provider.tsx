@@ -45,6 +45,17 @@ export function NavVisitedProvider({ children }: { children: React.ReactNode }) 
     };
   }, []);
 
+  // Reset dai Settings: svuota subito (mantenendo la pagina corrente marcata)
+  // così i pallini ricompaiono senza ricaricare l'app.
+  React.useEffect(() => {
+    const handler = () => {
+      const href = matchHref(window.location.pathname);
+      setVisited(href ? new Set([href]) : new Set());
+    };
+    window.addEventListener("ivault:nav-reset", handler);
+    return () => window.removeEventListener("ivault:nav-reset", handler);
+  }, []);
+
   // Marca la pagina corrente come visitata.
   React.useEffect(() => {
     const href = matchHref(pathname);
