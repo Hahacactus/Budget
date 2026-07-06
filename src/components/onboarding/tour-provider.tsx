@@ -141,7 +141,12 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   if (step) {
     const navItem = NAV_ITEMS.find((i) => i.href === step.route);
     const page = navItem ? t(navItem.key) : step.route;
-    const onPage = pathname === step.route;
+    // La build nativa ha trailingSlash: true → pathname è "/accounts/". Match
+    // tollerante (esatto, con slash finale, o sotto-rotta) come la nav dell'app.
+    const onPage =
+      pathname === step.route ||
+      pathname === `${step.route}/` ||
+      pathname.startsWith(`${step.route}/`);
 
     if (!onPage) {
       // Fase navigazione: mostra dove cliccare per cambiare pagina.
