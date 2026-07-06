@@ -36,6 +36,7 @@ import { createClient } from "@/lib/supabase/client";
 import { apiUrl, clearLoginMarker, isNative, REMOTE_BASE } from "@/lib/native";
 import { useSyncStatus, syncNow } from "@/lib/use-sync-status";
 import { AppLockSetting } from "@/components/native/app-lock-setting";
+import { TutorialSetting } from "@/components/onboarding/tutorial-setting";
 import { purgeLocalData } from "@/lib/storage/sync";
 import { useLocale, useT } from "@/lib/i18n/locale-context";
 import {
@@ -359,6 +360,9 @@ export default function SettingsPage() {
 
         {/* Blocco biometrico (solo nativo + biometria disponibile) */}
         <AppLockSetting />
+
+        {/* Tutorial e suggerimenti */}
+        <TutorialSetting />
 
         {/* Conti */}
         <Card>

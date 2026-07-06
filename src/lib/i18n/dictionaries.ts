@@ -1089,6 +1089,13 @@ const it: Dict = {
   "onboarding.tip.import.body": "Carica movimenti, categorie o fornitori da un file Excel/CSV. Il template è scaricabile.",
   "onboarding.tip.family.title": "Collega la famiglia",
   "onboarding.tip.family.body": "Crea un gruppo e scegli quali conti e portafogli condividere, con permesso di sola vista o modifica.",
+
+  // --- onboarding: impostazioni --------------------------------------------
+  "onboarding.settings.title": "Tutorial e suggerimenti",
+  "onboarding.settings.desc": "Rivedi la guida iniziale o fai ricomparire i suggerimenti delle pagine.",
+  "onboarding.settings.replayTour": "Rivedi il tutorial",
+  "onboarding.settings.resetTips": "Reimposta i suggerimenti",
+  "onboarding.settings.tipsReset": "Suggerimenti reimpostati",
 };
 
 const en: Dict = {
@@ -2147,6 +2154,13 @@ const en: Dict = {
   "onboarding.tip.import.body": "Load transactions, categories or vendors from an Excel/CSV file. A template is available.",
   "onboarding.tip.family.title": "Link your family",
   "onboarding.tip.family.body": "Create a group and choose which accounts and portfolios to share, with view or edit permission.",
+
+  // --- onboarding: settings ------------------------------------------------
+  "onboarding.settings.title": "Tutorial and tips",
+  "onboarding.settings.desc": "Replay the initial guide or bring back the per-page tips.",
+  "onboarding.settings.replayTour": "Replay tutorial",
+  "onboarding.settings.resetTips": "Reset tips",
+  "onboarding.settings.tipsReset": "Tips reset",
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { it, en };
