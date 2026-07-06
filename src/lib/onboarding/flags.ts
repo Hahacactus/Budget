@@ -133,3 +133,29 @@ export async function resetTips(): Promise<void> {
   if (!uid) return;
   await removeRaw(`fv.pagetips.${uid}`);
 }
+
+// --- Pagine visitate (pallino "mai visitato" nella nav) ----------------------
+export async function getVisitedNav(): Promise<string[]> {
+  const uid = await currentUid();
+  if (!uid) return [];
+  const raw = await readRaw(`fv.navseen.${uid}`);
+  if (!raw) return [];
+  try {
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+export async function markNavVisited(href: string): Promise<void> {
+  const uid = await currentUid();
+  if (!uid) return;
+  const seen = await getVisitedNav();
+  if (seen.includes(href)) return;
+  await writeRaw(`fv.navseen.${uid}`, JSON.stringify([...seen, href]));
+}
+export async function resetNavVisited(): Promise<void> {
+  const uid = await currentUid();
+  if (!uid) return;
+  await removeRaw(`fv.navseen.${uid}`);
+}
