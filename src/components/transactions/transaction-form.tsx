@@ -301,7 +301,8 @@ export function TransactionForm({
         color: v.color ?? undefined,
         sublabel: v.isSystem ? `(${t("vendors.system")})` : undefined,
       })),
-    [sortedVendors]
+    // `t` è la funzione di modulo (riferimento stabile): dep inerte, zitta il lint.
+    [sortedVendors, t]
   );
 
   return (

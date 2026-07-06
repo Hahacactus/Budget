@@ -86,16 +86,9 @@ const nextConfig = {
         trailingSlash: true,
       }
     : {}),
-  // ESLint NON deve bloccare la build di produzione. In locale
-  // `eslint-config-next` non si carica ("Failed to load config
-  // next/core-web-vitals") → il lint viene saltato in locale ma girava su
-  // Vercel, rendendo le build NON deterministiche: una regola cosmetica
-  // (react/no-unescaped-entities) ha fatto fallire un deploy pur passando in
-  // locale. I tipi restano comunque verificati durante la build (`tsc`).
-  // Il lint può essere eseguito separatamente con `npm run lint`.
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+  // Lint IN BUILD riattivato (Fase 7, 2026-07-06): eslint-config-next torna a
+  // caricarsi in locale, il codebase è lint-clean (0 errori/0 warning), quindi
+  // build locale e Vercel sono di nuovo deterministiche E il lint fa da gate.
   // Niente remotePatterns per next/image: evita CVE-2024-46982 (Image Optimizer
   // DoS via remote URLs) e limita la superficie d'attacco. Tutte le immagini
   // sono locali (icone, scontrini OCR che restano nel client come data URL).

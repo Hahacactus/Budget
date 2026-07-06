@@ -214,7 +214,8 @@ function TransactionsPageInner() {
   // di un padre diverso che non c'entra più).
   React.useEffect(() => {
     setCategoryChildFilter("all");
-  }, [categoryParentFilter]);
+    // setter stabile (useCallback su setter useState): dep inerte, zitta il lint.
+  }, [categoryParentFilter, setCategoryChildFilter]);
 
   const sortedVendors = React.useMemo(() => {
     const list = store.vendors.slice();

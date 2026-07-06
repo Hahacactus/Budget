@@ -417,7 +417,8 @@ export default function ImportPage() {
         setPendingImport(null);
       }
     },
-    [store, toast, validatedRows]
+    // `t` è la funzione di modulo (riferimento stabile): dep inerte, zitta il lint.
+    [store, toast, validatedRows, t]
   );
 
   const handleImport = async (onlyValid = false) => {
