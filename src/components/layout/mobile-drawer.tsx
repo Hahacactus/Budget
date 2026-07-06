@@ -143,6 +143,7 @@ export function MobileDrawer({
                 key={item.href}
                 href={item.href}
                 onClick={onClose}
+                data-tour={`drawer-nav-${item.href}`}
                 className={cn(
                   "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
                   active

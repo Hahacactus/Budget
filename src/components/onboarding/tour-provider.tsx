@@ -1,18 +1,23 @@
 "use client";
 
 // =============================================================================
-// tour-provider.tsx — macchina a stati del tour guidato + Context useTour.
+// tour-provider.tsx — tour guidato "da gioco": mostra i CLICK per navigare.
 // =============================================================================
-// Montato nel layout (main). All'avvio (store pronto) decide se partire/riprendere.
-// Naviga da sé alla pagina di ogni passo e mostra il CoachMark sulla CTA. Il
-// passo "transaction" avanza sull'evento reale tx-created; gli altri con "Avanti"
-// (scan: "Prova ora"/"Salta"). Uscita di sicurezza sempre disponibile.
+// Montato nel layout (main). NON teletrasporta più: guida l'utente a
+//  - aprire il menu (mobile) → toccare la voce → arrivare sulla pagina,
+//  - oppure cliccare la voce nella sidebar (desktop),
+// e poi evidenzia la CTA della pagina. Lo "spot" corrente è una funzione pura di
+// (passo, pathname, mobile?, drawer aperto?): appena l'utente naviga davvero, lo
+// spot passa da "voce di menu" a "CTA della pagina". Il passo movimento avanza
+// sull'evento reale tx-created. Nessun bottone di uscita (tutorial obbligatorio);
+// ripresa da flag per-utente; auto-completa chi ha già movimenti.
 // =============================================================================
 
 import * as React from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n/locale-context";
+import { NAV_ITEMS } from "@/components/layout/nav-items";
 import {
   TOUR_STEPS,
   initialStepId,
@@ -42,12 +47,22 @@ export function useTour() {
   return React.useContext(TourContext);
 }
 
+interface Spot {
+  key: string;
+  target: string;
+  title: string;
+  body: string;
+  blocking: boolean;
+  footer: React.ReactNode;
+}
+
 export function TourProvider({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
   const pathname = usePathname();
   const store = useStore();
   const t = useT();
   const [stepId, setStepId] = React.useState<TourStepId | null>(null);
+  const [isMobile, setIsMobile] = React.useState(false);
+  const [drawerOpen, setDrawerOpen] = React.useState(false);
   const startedRef = React.useRef(false);
 
   // Avvio/ripresa una volta che lo store è pronto.
@@ -67,10 +82,21 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     })();
   }, [store.ready, store.transactions.length]);
 
-  const goTo = React.useCallback((id: TourStepId | null) => {
-    setStepId(id);
-    void setTutorialStep(id);
-    if (id === null) void setTutorialCompleted();
+  // Breakpoint: mobile = nav nel drawer; desktop = sidebar.
+  React.useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  // Stato del drawer mobile (la Topbar emette 'ivault:drawer' a ogni cambio).
+  React.useEffect(() => {
+    const handler = (e: Event) =>
+      setDrawerOpen(!!(e as CustomEvent<boolean>).detail);
+    window.addEventListener("ivault:drawer", handler);
+    return () => window.removeEventListener("ivault:drawer", handler);
   }, []);
 
   const advance = React.useCallback(() => {
@@ -82,89 +108,137 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const complete = React.useCallback(() => {
+    setStepId(null);
+    void setTutorialCompleted();
+  }, []);
+
   const startTour = React.useCallback(() => {
     void (async () => {
       await resetTutorial();
-      goTo(TOUR_STEPS[0].id);
+      setStepId(TOUR_STEPS[0].id);
+      void setTutorialStep(TOUR_STEPS[0].id);
     })();
-  }, [goTo]);
+  }, []);
 
   const step: TourStep | null = stepId ? stepById(stepId) : null;
 
-  // Navigazione automatica alla pagina del passo attivo.
+  // Il passo movimento avanza sull'azione reale (movimento salvato).
   React.useEffect(() => {
-    if (step && pathname !== step.route) router.push(step.route);
-  }, [step, pathname, router]);
-
-  // Ascolta l'azione tx-created per il passo transaction.
-  React.useEffect(() => {
-    if (!step || step.advance.on !== "action") return;
-    const wanted = step.advance.action;
+    if (stepId !== "transaction") return;
     return onTourAction((a) => {
-      if (a === wanted) advance();
+      if (a === "tx-created") advance();
     });
-  }, [step, advance]);
+  }, [stepId, advance]);
 
   const value = React.useMemo<TourContextValue>(
     () => ({ active: step !== null, startTour }),
     [step, startTour]
   );
 
-  let footer: React.ReactNode = null;
+  // ---- Calcolo dello spot corrente (puro) ----------------------------------
+  let spot: Spot | null = null;
   if (step) {
-    if (step.id === "scan") {
-      footer = (
-        <>
-          <button
-            type="button"
-            onClick={() => {
-              router.push("/scan");
-              advance();
-            }}
-            className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
-          >
-            {t("onboarding.tour.tryNow")}
-          </button>
-          <button
-            type="button"
-            onClick={advance}
-            className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium"
-          >
-            {t("onboarding.tour.skipStep")}
-          </button>
-        </>
-      );
-    } else if (step.advance.on === "manual") {
-      footer = (
-        <button
-          type="button"
-          onClick={advance}
-          className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
-        >
-          {t("onboarding.tour.next")}
-        </button>
-      );
+    const navItem = NAV_ITEMS.find((i) => i.href === step.route);
+    const page = navItem ? t(navItem.key) : step.route;
+    const onPage = pathname === step.route;
+
+    if (!onPage) {
+      // Fase navigazione: mostra dove cliccare per cambiare pagina.
+      if (isMobile && !drawerOpen) {
+        spot = {
+          key: `${step.id}-menu`,
+          target: `[data-tour="nav-menu"]`,
+          title: t("onboarding.tour.goto", { page }),
+          body: t("onboarding.tour.openMenu"),
+          blocking: false,
+          footer: null,
+        };
+      } else if (isMobile) {
+        spot = {
+          key: `${step.id}-draweritem`,
+          target: `[data-tour="drawer-nav-${step.route}"]`,
+          title: t("onboarding.tour.goto", { page }),
+          body: t("onboarding.tour.tapHere", { page }),
+          blocking: false,
+          footer: null,
+        };
+      } else {
+        spot = {
+          key: `${step.id}-sideitem`,
+          target: `[data-tour="side-nav-${step.route}"]`,
+          title: t("onboarding.tour.goto", { page }),
+          body: t("onboarding.tour.clickHere", { page }),
+          blocking: false,
+          footer: null,
+        };
+      }
     } else {
-      footer = (
-        <span className="text-xs text-muted-foreground">
-          {t("onboarding.tour.waiting")}
-        </span>
-      );
+      // Fase pagina: evidenzia la CTA.
+      const target = `[data-tour="${step.target}"]`;
+      const title = t(step.titleKey);
+      const body = t(step.bodyKey);
+      if (step.id === "transaction") {
+        // Non-bloccante: il dialog "Nuovo movimento" deve restare usabile.
+        spot = { key: `${step.id}-cta`, target, title, body, blocking: false, footer: null };
+      } else if (step.id === "scan") {
+        spot = {
+          key: `${step.id}-cta`,
+          target,
+          title,
+          body,
+          blocking: true,
+          footer: (
+            <>
+              <button
+                type="button"
+                onClick={complete}
+                className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
+              >
+                {t("onboarding.tour.tryNow")}
+              </button>
+              <button
+                type="button"
+                onClick={complete}
+                className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium"
+              >
+                {t("onboarding.tour.skipStep")}
+              </button>
+            </>
+          ),
+        };
+      } else {
+        spot = {
+          key: `${step.id}-cta`,
+          target,
+          title,
+          body,
+          blocking: true,
+          footer: (
+            <button
+              type="button"
+              onClick={advance}
+              className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
+            >
+              {t("onboarding.tour.next")}
+            </button>
+          ),
+        };
+      }
     }
   }
 
   return (
     <TourContext.Provider value={value}>
       {children}
-      {step ? (
+      {spot ? (
         <CoachMark
-          key={step.id}
-          targetSelector={`[data-tour="${step.target}"]`}
-          title={t(step.titleKey)}
-          body={t(step.bodyKey)}
-          footer={footer}
-          onExit={() => goTo(null)}
-          exitLabel={t("onboarding.tour.exit")}
+          key={spot.key}
+          targetSelector={spot.target}
+          title={spot.title}
+          body={spot.body}
+          blocking={spot.blocking}
+          footer={spot.footer}
         />
       ) : null}
     </TourContext.Provider>
