@@ -276,6 +276,7 @@ export default function FamilyPage() {
             groupId={group.id}
             accounts={store.accounts}
             categories={store.categories}
+            portfolios={store.portfolios}
           />
 
           <GroupView groupId={group.id} />

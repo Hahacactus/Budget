@@ -271,5 +271,46 @@ language sql stable security definer set search_path = public as $$
   where public.fv_is_group_member(p_group_id, auth.uid());
 $$;
 
+-- --- Investimenti condivisi (portafogli) ------------------------------------
+-- Un portafoglio è condiviso col gruppo dal proprietario (scope 'all' o 'portfolio').
+create or replace function public.fv_portfolio_shared(p_group_id uuid, p_owner uuid, p_portfolio uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.group_shares gs
+    where gs.group_id = p_group_id and gs.owner_user_id = p_owner
+      and (gs.scope = 'all' or (gs.scope = 'portfolio' and gs.portfolio_id = p_portfolio))
+  );
+$$;
+
+create or replace function public.fv_group_portfolios(p_group_id uuid)
+returns setof public.investment_portfolios language sql stable security definer set search_path = public as $$
+  select p.* from public.investment_portfolios p
+  where public.fv_is_group_member(p_group_id, auth.uid())
+    and p.user_id <> auth.uid()
+    and public.fv_is_group_member(p_group_id, p.user_id)
+    and public.fv_portfolio_shared(p_group_id, p.user_id, p.id);
+$$;
+
+create or replace function public.fv_group_investment_transactions(p_group_id uuid)
+returns setof public.investment_transactions language sql stable security definer set search_path = public as $$
+  select t.* from public.investment_transactions t
+  where public.fv_is_group_member(p_group_id, auth.uid())
+    and t.user_id <> auth.uid()
+    and public.fv_is_group_member(p_group_id, t.user_id)
+    and public.fv_portfolio_shared(p_group_id, t.user_id, t.portfolio_id);
+$$;
+
+-- Asset referenziati dalle operazioni condivise (come per categorie: solo i
+-- necessari, così un asset non condiviso non trapela).
+create or replace function public.fv_group_assets(p_group_id uuid)
+returns setof public.investment_assets language sql stable security definer set search_path = public as $$
+  select a.* from public.investment_assets a
+  where a.id in (
+    select distinct asset_id
+    from public.fv_group_investment_transactions(p_group_id)
+    where asset_id is not null
+  );
+$$;
+
 -- --- Reload schema cache PostgREST -------------------------------------------
 notify pgrst, 'reload schema';

@@ -4,8 +4,15 @@ import {
   fromTxRow,
   fromCategoryRow,
   fromVendorRow,
+  fromPortfolioRow,
 } from "@/lib/storage/supabase-mappers";
-import type { Account, Category, Transaction, Vendor } from "@/lib/types";
+import type {
+  Account,
+  Category,
+  Transaction,
+  Vendor,
+  Portfolio,
+} from "@/lib/types";
 
 // Vista COMBINATA: legge i dati che gli ALTRI membri hanno condiviso col gruppo,
 // tramite le funzioni SQL fv_group_* (che applicano le regole di sharing).
@@ -21,11 +28,17 @@ export interface SharedTx {
   ownerUid: string;
   ownerLabel: string;
 }
+export interface SharedPortfolio {
+  portfolio: Portfolio;
+  ownerUid: string;
+  ownerLabel: string;
+}
 export interface GroupSharedData {
   accounts: SharedAccount[];
   transactions: SharedTx[];
   categories: Category[];
   vendors: Vendor[];
+  portfolios: SharedPortfolio[];
 }
 
 async function rpcRows(fn: string, groupId: string): Promise<any[]> {
@@ -35,12 +48,13 @@ async function rpcRows(fn: string, groupId: string): Promise<any[]> {
 }
 
 export async function fetchGroupSharedData(groupId: string): Promise<GroupSharedData> {
-  const [members, accRows, txRows, catRows, venRows] = await Promise.all([
+  const [members, accRows, txRows, catRows, venRows, pfRows] = await Promise.all([
     rpcRows("fv_group_members", groupId),
     rpcRows("fv_group_accounts", groupId),
     rpcRows("fv_group_transactions", groupId),
     rpcRows("fv_group_categories", groupId),
     rpcRows("fv_group_vendors", groupId),
+    rpcRows("fv_group_portfolios", groupId),
   ]);
 
   const ownerByUid = new Map<string, string>();
@@ -60,5 +74,10 @@ export async function fetchGroupSharedData(groupId: string): Promise<GroupShared
     })),
     categories: catRows.map(fromCategoryRow),
     vendors: venRows.map(fromVendorRow),
+    portfolios: pfRows.map((r) => ({
+      portfolio: fromPortfolioRow(r),
+      ownerUid: r.user_id,
+      ownerLabel: label(r.user_id),
+    })),
   };
 }

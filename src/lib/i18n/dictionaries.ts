@@ -92,6 +92,8 @@ const it: Dict = {
   "family.groupViewEmpty": "Nessun altro membro sta condividendo dati, per ora.",
   "family.sharedAccounts": "Conti condivisi",
   "family.sharedMovements": "Movimenti condivisi",
+  "family.portfolios": "Portafogli",
+  "family.sharedPortfolios": "Portafogli condivisi",
   "family.movement": "Movimento",
   "nav.settings": "Impostazioni",
 
@@ -1122,6 +1124,8 @@ const en: Dict = {
   "family.groupViewEmpty": "No other member is sharing data yet.",
   "family.sharedAccounts": "Shared accounts",
   "family.sharedMovements": "Shared movements",
+  "family.portfolios": "Portfolios",
+  "family.sharedPortfolios": "Shared portfolios",
   "family.movement": "Movement",
   "nav.settings": "Settings",
 

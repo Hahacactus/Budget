@@ -94,3 +94,38 @@ export async function setShareExclusions(
     if (error) throw new Error(error.message);
   }
 }
+
+/** Le mie condivisioni di PORTAFOGLI nel gruppo. */
+export async function listMyPortfolioShares(
+  groupId: string
+): Promise<PortfolioShare[]> {
+  const { data, error } = await sb()
+    .from("group_shares")
+    .select("id, portfolio_id, permission")
+    .eq("group_id", groupId)
+    .eq("scope", "portfolio");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((r: any) => ({
+    id: r.id,
+    portfolioId: r.portfolio_id,
+    permission: r.permission,
+  }));
+}
+
+/** Condivido un portafoglio col gruppo. Ritorna l'id della condivisione. */
+export async function sharePortfolio(
+  groupId: string,
+  portfolioId: string,
+  permission: "view" | "edit" = "view"
+): Promise<string> {
+  const id = uuid();
+  const { error } = await sb().from("group_shares").insert({
+    id,
+    group_id: groupId,
+    scope: "portfolio",
+    portfolio_id: portfolioId,
+    permission,
+  });
+  if (error) throw new Error(error.message);
+  return id;
+}

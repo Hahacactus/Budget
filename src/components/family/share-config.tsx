@@ -19,35 +19,45 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toaster";
 import { useT } from "@/lib/i18n/locale-context";
-import type { Account, Category } from "@/lib/types";
+import type { Account, Category, Portfolio } from "@/lib/types";
 import {
   listMyAccountShares,
   shareAccount,
   unshareAccount,
   setSharePermission,
   setShareExclusions,
+  listMyPortfolioShares,
+  sharePortfolio,
   type AccountShare,
+  type PortfolioShare,
 } from "@/lib/groups/shares";
 
 interface Props {
   groupId: string;
   accounts: Account[];
   categories: Category[];
+  portfolios: Portfolio[];
 }
 
 /** "Cosa condivido": scelgo quali miei conti condividere col gruppo, con quale
  *  permesso (view/edit) e quali categorie nascondere. */
-export function ShareConfig({ groupId, accounts, categories }: Props) {
+export function ShareConfig({ groupId, accounts, categories, portfolios }: Props) {
   const t = useT();
   const toast = useToast();
   const [shares, setShares] = React.useState<AccountShare[]>([]);
+  const [pShares, setPShares] = React.useState<PortfolioShare[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [exclFor, setExclFor] = React.useState<AccountShare | null>(null);
 
   const refresh = React.useCallback(async () => {
     try {
-      setShares(await listMyAccountShares(groupId));
+      const [as, ps] = await Promise.all([
+        listMyAccountShares(groupId),
+        listMyPortfolioShares(groupId),
+      ]);
+      setShares(as);
+      setPShares(ps);
     } catch (e) {
       toast.error(t("family.loadError"), String((e as Error)?.message ?? e));
     } finally {
@@ -80,6 +90,40 @@ export function ShareConfig({ groupId, accounts, categories }: Props) {
 
   const changePermission = async (share: AccountShare, permission: "view" | "edit") => {
     setBusy(share.accountId);
+    try {
+      await setSharePermission(share.id, permission);
+      await refresh();
+    } catch (e) {
+      toast.error(t("common.saveFailed"), String((e as Error)?.message ?? e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const pShareByPortfolio = React.useMemo(() => {
+    const m = new Map<string, PortfolioShare>();
+    for (const s of pShares) m.set(s.portfolioId, s);
+    return m;
+  }, [pShares]);
+
+  const togglePortfolioShare = async (portfolioId: string) => {
+    setBusy("p:" + portfolioId);
+    try {
+      const existing = pShareByPortfolio.get(portfolioId);
+      if (existing) await unshareAccount(existing.id);
+      else await sharePortfolio(groupId, portfolioId, "view");
+      await refresh();
+    } catch (e) {
+      toast.error(t("common.saveFailed"), String((e as Error)?.message ?? e));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const changePortfolioPermission = async (
+    share: PortfolioShare,
+    permission: "view" | "edit"
+  ) => {
+    setBusy("p:" + share.portfolioId);
     try {
       await setSharePermission(share.id, permission);
       await refresh();
@@ -169,6 +213,65 @@ export function ShareConfig({ groupId, accounts, categories }: Props) {
             })}
           </ul>
         )}
+
+        {!loading && portfolios.length > 0 ? (
+          <div className="mt-5">
+            <p className="text-xs font-medium text-muted-foreground">
+              {t("family.portfolios")}
+            </p>
+            <ul className="mt-2 space-y-2">
+              {portfolios.map((p) => {
+                const share = pShareByPortfolio.get(p.id);
+                return (
+                  <li key={p.id} className="rounded-xl border border-border p-3">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ background: p.color ?? "var(--primary)" }}
+                      />
+                      <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                        {p.name}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant={share ? "default" : "outline"}
+                        disabled={busy === "p:" + p.id}
+                        onClick={() => togglePortfolioShare(p.id)}
+                      >
+                        {share ? (
+                          <>
+                            <Check className="h-4 w-4" />
+                            {t("family.shared")}
+                          </>
+                        ) : (
+                          t("family.share")
+                        )}
+                      </Button>
+                    </div>
+                    {share ? (
+                      <div className="mt-2 pl-4">
+                        <Select
+                          value={share.permission}
+                          onValueChange={(v) =>
+                            changePortfolioPermission(share, v as "view" | "edit")
+                          }
+                        >
+                          <SelectTrigger className="h-8 w-auto text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="view">{t("family.permView")}</SelectItem>
+                            <SelectItem value="edit">{t("family.permEdit")}</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
       </CardContent>
 
       <ExclusionsDialog
