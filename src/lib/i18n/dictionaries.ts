@@ -1066,6 +1066,7 @@ const it: Dict = {
   "onboarding.tour.openMenu": "Apri il menu (in alto a sinistra).",
   "onboarding.tour.tapHere": "Tocca «{page}».",
   "onboarding.tour.clickHere": "Clicca «{page}».",
+  "onboarding.tour.transaction.fill": "Compila importo, categoria e conto, poi tocca «Salva».",
   // --- onboarding: benvenuto (solo nativo) ---------------------------------
   "onboarding.welcome.s1.title": "Tieni tutto sotto controllo",
   "onboarding.welcome.s1.body": "Registra entrate e uscite, imposta budget e vedi dove vanno i tuoi soldi.",
@@ -2135,6 +2136,7 @@ const en: Dict = {
   "onboarding.tour.openMenu": "Open the menu (top left).",
   "onboarding.tour.tapHere": "Tap “{page}”.",
   "onboarding.tour.clickHere": "Click “{page}”.",
+  "onboarding.tour.transaction.fill": "Enter amount, category and account, then tap “Save”.",
   // --- onboarding: welcome (native only) -----------------------------------
   "onboarding.welcome.s1.title": "Stay in control",
   "onboarding.welcome.s1.body": "Track income and expenses, set budgets and see where your money goes.",

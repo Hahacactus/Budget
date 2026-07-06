@@ -63,6 +63,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   const [stepId, setStepId] = React.useState<TourStepId | null>(null);
   const [isMobile, setIsMobile] = React.useState(false);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  const [dialogOpen, setDialogOpen] = React.useState(false);
   const startedRef = React.useRef(false);
 
   // Avvio/ripresa una volta che lo store è pronto.
@@ -98,6 +99,31 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener("ivault:drawer", handler);
     return () => window.removeEventListener("ivault:drawer", handler);
   }, []);
+
+  // È aperto un dialog modale (es. "Nuovo movimento")? Escludiamo il drawer di
+  // navigazione. Serve a non ingombrare il dialog col coach-mark e, per il
+  // movimento, a spostare la freccia sul bottone Salva DENTRO il dialog.
+  React.useEffect(() => {
+    if (!stepId) {
+      setDialogOpen(false);
+      return;
+    }
+    const check = () =>
+      setDialogOpen(
+        Array.from(
+          document.querySelectorAll('[role="dialog"][data-state="open"]')
+        ).some((d) => d.getAttribute("aria-label") !== "Menu di navigazione")
+      );
+    check();
+    const mo = new MutationObserver(check);
+    mo.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-state"],
+    });
+    return () => mo.disconnect();
+  }, [stepId]);
 
   const advance = React.useCallback(() => {
     setStepId((cur) => {
@@ -184,8 +210,25 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       const title = t(step.titleKey);
       const body = t(step.bodyKey);
       if (step.id === "transaction") {
-        // Non-bloccante: il dialog "Nuovo movimento" deve restare usabile.
-        spot = { key: `${step.id}-cta`, target, title, body, blocking: false, footer: null };
+        // Dialog aperto → freccia sul bottone "Salva" DENTRO il dialog; chiuso →
+        // indica "Nuovo movimento". Sempre non-bloccante (dialog usabile).
+        spot = dialogOpen
+          ? {
+              key: `${step.id}-save`,
+              target: `[data-tour="tx-save"]`,
+              title,
+              body: t("onboarding.tour.transaction.fill"),
+              blocking: false,
+              footer: null,
+            }
+          : {
+              key: `${step.id}-cta`,
+              target,
+              title,
+              body,
+              blocking: false,
+              footer: null,
+            };
       } else if (step.id === "scan") {
         spot = {
           key: `${step.id}-cta`,
@@ -212,6 +255,9 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
             </>
           ),
         };
+      } else if (dialogOpen) {
+        // Conto/categoria: se l'utente apre il dialog, non ingombrarlo.
+        spot = null;
       } else {
         spot = {
           key: `${step.id}-cta`,
