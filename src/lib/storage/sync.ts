@@ -44,9 +44,16 @@ import type {
   Transaction,
   Vendor,
 } from "../types";
+import { App } from "@capacitor/app";
+import { isNative } from "@/lib/native";
 import { LocalRepository, LOCAL_STATE_KEY } from "./local";
 import type { SupabaseRepository } from "./supabase";
-import { hydrateFromDurable, mirrorDurable, removeDurable } from "./driver";
+import {
+  flushDurableMirror,
+  hydrateFromDurable,
+  mirrorDurable,
+  removeDurable,
+} from "./driver";
 
 const QUEUE_KEY = "familyvault.syncqueue.v1";
 
@@ -184,6 +191,16 @@ export class SyncRepository implements Repository {
       window.setInterval(() => {
         if (this.queue.length > 0 && isOnline()) void this.flush();
       }, IDLE_FLUSH_INTERVAL_MS);
+    }
+
+    // NATIVO: al passaggio in BACKGROUND flush immediato del mirror durevole
+    // (il write-through è debounced a 800ms: senza questo, iOS può sospendere
+    // o terminare l'app prima che l'ultima scrittura arrivi su file). Finding
+    // Fase 7: flushDurableMirror esisteva ma non era mai cablata.
+    if (isNative()) {
+      void App.addListener("appStateChange", ({ isActive }) => {
+        if (!isActive) void flushDurableMirror();
+      });
     }
   }
 

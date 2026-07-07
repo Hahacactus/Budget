@@ -43,7 +43,7 @@ import {
   OPTIONAL_HEADERS,
   type StrictRow,
 } from "@/lib/import-strict";
-import { formatMoney, formatDate } from "@/lib/utils";
+import { errorMessage, formatMoney, formatDate } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
 import {
   analyzeBatchForDuplicates,
@@ -212,7 +212,7 @@ export default function ImportPage() {
         );
       }
     } catch (e) {
-      toast.error(t("import.readFailed"), String(e));
+      toast.error(t("import.readFailed"), errorMessage(e));
     }
   };
 
@@ -411,7 +411,7 @@ export default function ImportPage() {
           setValidatedRows(null);
         }
       } catch (e) {
-        toast.error(t("import.failed"), String(e));
+        toast.error(t("import.failed"), errorMessage(e));
       } finally {
         setImporting(false);
         setPendingImport(null);
@@ -668,7 +668,7 @@ export default function ImportPage() {
                       onClick={() =>
                         goToError(errorCursor < 0 ? 0 : errorCursor)
                       }
-                      title="Vai al primo errore (clicca per navigare)"
+                      title={t("import.goFirstError")}
                       className="rounded-full focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1"
                     >
                       <Badge
@@ -686,7 +686,7 @@ export default function ImportPage() {
                         goToError((errorCursor < 0 ? 0 : errorCursor) - 1)
                       }
                       disabled={errorCursor <= 0}
-                      title="Errore precedente"
+                      title={t("import.prevError")}
                       className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border/60 text-muted-foreground hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <ChevronUp className="h-3.5 w-3.5" />
@@ -702,7 +702,7 @@ export default function ImportPage() {
                         errorCursor >= 0 &&
                         errorCursor >= errorRowIndexes.length - 1
                       }
-                      title="Errore successivo"
+                      title={t("import.nextError")}
                       className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-border/60 text-muted-foreground hover:bg-secondary disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <ChevronDown className="h-3.5 w-3.5" />
@@ -976,7 +976,7 @@ export default function ImportPage() {
                     {t("import.rowN", { n: p.rowIndex + 1 })}
                   </span>
                   <span className="col-span-2 text-xs text-muted-foreground">
-                    {p.field}
+                    {t(HEADER_KEY[p.field] ?? p.field)}
                   </span>
                   <span className="col-span-3 text-xs text-expense line-through truncate">
                     {p.from || "—"}
@@ -997,7 +997,10 @@ export default function ImportPage() {
                         updateCorrectionTarget(i, name, parentName)
                       }
                       currentLabel={currentLabel}
-                      label={`Modifica target Categoria riga ${p.rowIndex + 1}`}
+                      label={t("import.editTargetAria", {
+                        field: t(HEADER_KEY[p.field] ?? p.field),
+                        n: p.rowIndex + 1,
+                      })}
                     />
                   ) : (
                     <NameSelect
@@ -1008,7 +1011,10 @@ export default function ImportPage() {
                       }
                       value={p.to}
                       onChange={(v) => updateCorrectionTarget(i, v)}
-                      label={`Modifica target ${p.field} riga ${p.rowIndex + 1}`}
+                      label={t("import.editTargetAria", {
+                        field: t(HEADER_KEY[p.field] ?? p.field),
+                        n: p.rowIndex + 1,
+                      })}
                     />
                   )}
                   {/* Elimina questa correzione: la riga corrispondente non
@@ -1017,8 +1023,10 @@ export default function ImportPage() {
                   <button
                     type="button"
                     onClick={() => removeCorrection(i)}
-                    aria-label={`Elimina correzione riga ${p.rowIndex + 1}`}
-                    title="Salta questa correzione"
+                    aria-label={t("import.removeCorrectionAria", {
+                      n: p.rowIndex + 1,
+                    })}
+                    title={t("import.skipCorrection")}
                     className="col-span-1 inline-flex h-8 w-8 items-center justify-center rounded-md border border-border/60 text-muted-foreground hover:text-expense hover:bg-expense-soft/50 transition-colors"
                   >
                     <Trash2 className="h-3.5 w-3.5" />

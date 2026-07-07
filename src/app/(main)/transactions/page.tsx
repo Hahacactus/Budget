@@ -53,7 +53,7 @@ import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
 import { isPending } from "@/lib/analytics";
 import { localizedVendorName } from "@/lib/seed";
-import { formatDate, formatMoney, monthKey, monthName, yearKey } from "@/lib/utils";
+import { errorMessage, formatDate, formatMoney, monthKey, monthName, yearKey } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
 import type { Category, Transaction, TransactionKind } from "@/lib/types";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
@@ -486,7 +486,7 @@ function TransactionsPageInner() {
       setOpen(false);
       setEditing(null);
     } catch (e) {
-      toast.error(t("common.saveFailed"), String(e));
+      toast.error(t("common.saveFailed"), errorMessage(e));
     }
   };
 
@@ -544,7 +544,7 @@ function TransactionsPageInner() {
       setOpen(false);
       setEditing(null);
     } catch (e) {
-      toast.error(t("common.saveFailed"), String(e));
+      toast.error(t("common.saveFailed"), errorMessage(e));
     }
   };
 
@@ -566,7 +566,7 @@ function TransactionsPageInner() {
       clearSelection();
       toast.success(t("tx.bulkDeleted", { n: removed }));
     } catch (e) {
-      toast.error(t("tx.bulkDeleteFailed"), String((e as Error)?.message ?? e));
+      toast.error(t("tx.bulkDeleteFailed"), errorMessage(e));
     }
   };
 
@@ -588,7 +588,7 @@ function TransactionsPageInner() {
     } catch (e) {
       toast.error(
         t("common.bulkEditFailed"),
-        String((e as Error)?.message ?? e)
+        errorMessage(e)
       );
     }
   };

@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toaster";
+import { errorMessage } from "@/lib/utils";
 import { pickColor } from "@/components/charts/colors";
 import { useT } from "@/lib/i18n/locale-context";
 import type { Account, Category, Portfolio } from "@/lib/types";
@@ -60,7 +61,7 @@ export function ShareConfig({ groupId, accounts, categories, portfolios }: Props
       setShares(as);
       setPShares(ps);
     } catch (e) {
-      toast.error(t("family.loadError"), String((e as Error)?.message ?? e));
+      toast.error(t("family.loadError"), errorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -83,7 +84,7 @@ export function ShareConfig({ groupId, accounts, categories, portfolios }: Props
       else await shareAccount(groupId, accountId, "view");
       await refresh();
     } catch (e) {
-      toast.error(t("common.saveFailed"), String((e as Error)?.message ?? e));
+      toast.error(t("common.saveFailed"), errorMessage(e));
     } finally {
       setBusy(null);
     }
@@ -95,7 +96,7 @@ export function ShareConfig({ groupId, accounts, categories, portfolios }: Props
       await setSharePermission(share.id, permission);
       await refresh();
     } catch (e) {
-      toast.error(t("common.saveFailed"), String((e as Error)?.message ?? e));
+      toast.error(t("common.saveFailed"), errorMessage(e));
     } finally {
       setBusy(null);
     }
@@ -115,7 +116,7 @@ export function ShareConfig({ groupId, accounts, categories, portfolios }: Props
       else await sharePortfolio(groupId, portfolioId, "view");
       await refresh();
     } catch (e) {
-      toast.error(t("common.saveFailed"), String((e as Error)?.message ?? e));
+      toast.error(t("common.saveFailed"), errorMessage(e));
     } finally {
       setBusy(null);
     }
@@ -129,7 +130,7 @@ export function ShareConfig({ groupId, accounts, categories, portfolios }: Props
       await setSharePermission(share.id, permission);
       await refresh();
     } catch (e) {
-      toast.error(t("common.saveFailed"), String((e as Error)?.message ?? e));
+      toast.error(t("common.saveFailed"), errorMessage(e));
     } finally {
       setBusy(null);
     }
@@ -322,7 +323,7 @@ function ExclusionsDialog({
       await onSaved();
       onClose();
     } catch (e) {
-      toast.error(t("common.saveFailed"), String((e as Error)?.message ?? e));
+      toast.error(t("common.saveFailed"), errorMessage(e));
     } finally {
       setBusy(false);
     }

@@ -61,6 +61,7 @@ import {
   prettyPeriodLabel,
 } from "@/lib/analytics";
 import {
+  errorMessage,
   monthName,
   formatMoney,
   monthKey,
@@ -216,7 +217,7 @@ export default function ReportsPage() {
       );
       toast.success(t("reports.exportDone"), t("reports.exportDoneDesc"));
     } catch (e) {
-      toast.error(t("reports.exportFailed"), String(e));
+      toast.error(t("reports.exportFailed"), errorMessage(e));
     }
   };
 

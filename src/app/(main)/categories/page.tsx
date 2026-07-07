@@ -30,6 +30,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { useStore } from "@/lib/store";
 import { useToast } from "@/components/ui/toaster";
+import { errorMessage } from "@/lib/utils";
 import {
   parseCategoriesFile,
   downloadCategoriesTemplate,
@@ -143,7 +144,7 @@ export default function CategoriesPage() {
     } catch (e) {
       toast.error(
         t("common.bulkEditFailed"),
-        String((e as Error)?.message ?? e)
+        errorMessage(e)
       );
     }
   };
@@ -172,7 +173,7 @@ export default function CategoriesPage() {
       }
       setPreview(rows);
     } catch (e) {
-      toast.error(t("common.importFailed"), String(e));
+      toast.error(t("common.importFailed"), errorMessage(e));
     }
   };
 

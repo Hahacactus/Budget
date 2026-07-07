@@ -23,7 +23,7 @@ import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
 import { runOcr, suggestFromReceipt, type OcrResult } from "@/lib/ocr";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn, errorMessage, formatMoney } from "@/lib/utils";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 import { getSystemVendorId } from "@/lib/seed";
 import { useT } from "@/lib/i18n/locale-context";
@@ -91,7 +91,7 @@ export default function ScanPage() {
       toast.success(t("scan.saved"));
       setStage("saved");
     } catch (e) {
-      toast.error(t("common.saveFailed"), String(e));
+      toast.error(t("common.saveFailed"), errorMessage(e));
     }
   };
 

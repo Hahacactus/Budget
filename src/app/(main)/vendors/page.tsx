@@ -51,7 +51,7 @@ import {
 } from "@/lib/import";
 import { exportVendors } from "@/lib/export";
 import { useT } from "@/lib/i18n/locale-context";
-import { cn } from "@/lib/utils";
+import { cn, errorMessage } from "@/lib/utils";
 
 export default function VendorsPage() {
   const store = useStore();
@@ -110,7 +110,7 @@ export default function VendorsPage() {
     } catch (e) {
       toast.error(
         t("common.bulkEditFailed"),
-        String((e as Error)?.message ?? e)
+        errorMessage(e)
       );
     }
   };
@@ -158,7 +158,7 @@ export default function VendorsPage() {
       }
       setPreview(rows);
     } catch (e) {
-      toast.error(t("common.importFailed"), String(e));
+      toast.error(t("common.importFailed"), errorMessage(e));
     }
   };
 
