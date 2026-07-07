@@ -4,6 +4,7 @@ import * as React from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { pickColor } from "@/components/charts/colors";
 import { formatMoney, formatDate } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
 import { txInPeriod, type CategoryHierarchyNode } from "@/lib/analytics";
@@ -215,8 +216,10 @@ export function CategoryHierarchyList({
                             <span
                               className="h-1.5 w-1.5 rounded-full shrink-0"
                               style={{
-                                background:
-                                  child.category.color ?? "currentColor",
+                                background: pickColor(
+                                  child.category.id,
+                                  child.category.color ?? undefined
+                                ),
                               }}
                             />
                             <span className="text-xs flex-1 truncate">

@@ -14,6 +14,7 @@ import {
   type SearchPickerItemBase,
 } from "@/components/ui/search-picker";
 import { nextAvailableColor } from "@/lib/color-picker";
+import { pickColor } from "@/components/charts/colors";
 import { IconPicker } from "@/components/ui/icon-picker";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -434,7 +435,10 @@ export function TransactionForm({
                     <span
                       className="h-2 w-2 rounded-full"
                       style={{
-                        background: selectedCategory.color ?? "currentColor",
+                        background: pickColor(
+                          selectedCategory.id,
+                          selectedCategory.color ?? undefined
+                        ),
                       }}
                     />
                     {selectedCategoryParent ? (
@@ -464,7 +468,7 @@ export function TransactionForm({
                       ) : null}
                       <span
                         className="h-2 w-2 rounded-full"
-                        style={{ background: c.color ?? "currentColor" }}
+                        style={{ background: pickColor(c.id, c.color ?? undefined) }}
                       />
                       {c.name}
                     </span>
@@ -525,7 +529,10 @@ export function TransactionForm({
                     <span
                       className="h-2 w-2 rounded-full"
                       style={{
-                        background: selectedVendor.color ?? "currentColor",
+                        background: pickColor(
+                          selectedVendor.id,
+                          selectedVendor.color ?? undefined
+                        ),
                       }}
                     />
                     {localizedVendorName(selectedVendor.name)}
@@ -544,7 +551,7 @@ export function TransactionForm({
                     <span className="flex items-center gap-2">
                       <span
                         className="h-2 w-2 rounded-full"
-                        style={{ background: v.color ?? "currentColor" }}
+                        style={{ background: pickColor(v.id, v.color ?? undefined) }}
                       />
                       {localizedVendorName(v.name)}
                       {v.isSystem ? (
@@ -997,7 +1004,7 @@ export function QuickCreateCategoryButton({
                         <span className="flex items-center gap-2">
                           <span
                             className="h-2 w-2 rounded-full"
-                            style={{ background: p.color ?? "currentColor" }}
+                            style={{ background: pickColor(p.id, p.color ?? undefined) }}
                           />
                           {p.name}
                         </span>

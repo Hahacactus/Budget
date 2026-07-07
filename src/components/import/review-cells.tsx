@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Wand2, ArrowRight } from "lucide-react";
+import { pickColor } from "@/components/charts/colors";
 
 // =============================================================================
 // FieldCell — mostra una cella con stato OK / errore + suggestion clickabile
@@ -44,7 +45,8 @@ export function FieldCell({
       <span className="flex items-center gap-1.5">
         <span
           className="h-2 w-2 rounded-full shrink-0"
-          style={{ background: color ?? "currentColor" }}
+          // Niente id in scope: il nome risolto fa da chiave hash (deterministico).
+          style={{ background: pickColor(resolved ?? raw, color ?? undefined) }}
         />
         <span className="truncate max-w-[180px]" title={resolvedLabel}>
           {resolvedLabel}

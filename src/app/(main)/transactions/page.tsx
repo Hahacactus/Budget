@@ -39,6 +39,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TransactionRow } from "@/components/transactions/transaction-row";
+import { pickColor } from "@/components/charts/colors";
 import { TransactionForm } from "@/components/transactions/transaction-form";
 import { BulkEditDialog } from "@/components/transactions/bulk-edit-dialog";
 import {
@@ -889,7 +890,7 @@ function TransactionsPageInner() {
                       <span className="flex items-center gap-2">
                         <span
                           className="h-2 w-2 rounded-full"
-                          style={{ background: c.color ?? "currentColor" }}
+                          style={{ background: pickColor(c.id, c.color ?? undefined) }}
                         />
                         {c.name}
                       </span>
@@ -925,7 +926,7 @@ function TransactionsPageInner() {
                       <span className="flex items-center gap-2">
                         <span
                           className="h-2 w-2 rounded-full"
-                          style={{ background: c.color ?? "currentColor" }}
+                          style={{ background: pickColor(c.id, c.color ?? undefined) }}
                         />
                         ↳ {c.name}
                       </span>
@@ -946,7 +947,7 @@ function TransactionsPageInner() {
                       <span className="flex items-center gap-2">
                         <span
                           className="h-2 w-2 rounded-full"
-                          style={{ background: v.color ?? "currentColor" }}
+                          style={{ background: pickColor(v.id, v.color ?? undefined) }}
                         />
                         {localizedVendorName(v.name)}
                         {v.isSystem ? (

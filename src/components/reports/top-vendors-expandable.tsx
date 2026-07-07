@@ -4,6 +4,7 @@ import * as React from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { pickColor } from "@/components/charts/colors";
 import { formatMoney, formatDate } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
 import { localizedVendorName } from "@/lib/seed";
@@ -139,7 +140,7 @@ export function TopVendorsExpandable({
                           >
                             <span
                               className="h-1.5 w-1.5 rounded-full"
-                              style={{ background: cat.color ?? "currentColor" }}
+                              style={{ background: pickColor(cat.id, cat.color ?? undefined) }}
                             />
                             {cat.name}
                           </Badge>
