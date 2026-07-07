@@ -110,7 +110,11 @@ export function StatCard({
   );
 
   return href ? (
-    <Link href={href} className={className} aria-label={`${label} — vedi report`}>
+    <Link
+      href={href}
+      className={className}
+      aria-label={t("dashboard.seeReportAria", { label })}
+    >
       {inner}
     </Link>
   ) : (

@@ -1088,6 +1088,18 @@ const it: Dict = {
   "onboarding.settings.replayTour": "Rivedi il tutorial",
   "onboarding.settings.resetTips": "Reimposta i suggerimenti",
   "onboarding.settings.tipsReset": "Suggerimenti reimpostati",
+
+  // --- Fase 6: stringhe prima hardcoded in italiano --------------------------
+  "settings.reloaded": "Dati ricaricati",
+  "settings.reloadFailed": "Ricarica non riuscita",
+  "import.goFirstError": "Vai al primo errore (clicca per navigare)",
+  "import.prevError": "Errore precedente",
+  "import.nextError": "Errore successivo",
+  "import.skipCorrection": "Salta questa correzione",
+  "import.removeCorrectionAria": "Elimina correzione riga {n}",
+  "import.editTargetAria": "Modifica target {field} riga {n}",
+  "import.applySuggestionTitle": "Correggi: \"{from}\" → \"{to}\"",
+  "dashboard.seeReportAria": "{label} — vedi report",
 };
 
 const en: Dict = {
@@ -2145,6 +2157,18 @@ const en: Dict = {
   "onboarding.settings.replayTour": "Replay tutorial",
   "onboarding.settings.resetTips": "Reset tips",
   "onboarding.settings.tipsReset": "Tips reset",
+
+  // --- Fase 6: previously hardcoded Italian strings ---------------------------
+  "settings.reloaded": "Data reloaded",
+  "settings.reloadFailed": "Reload failed",
+  "import.goFirstError": "Go to the first error (click to navigate)",
+  "import.prevError": "Previous error",
+  "import.nextError": "Next error",
+  "import.skipCorrection": "Skip this correction",
+  "import.removeCorrectionAria": "Remove correction for row {n}",
+  "import.editTargetAria": "Edit {field} target for row {n}",
+  "import.applySuggestionTitle": "Fix: \"{from}\" → \"{to}\"",
+  "dashboard.seeReportAria": "{label} — see report",
 };
 
 const DICTIONARIES: Record<Locale, Dict> = { it, en };

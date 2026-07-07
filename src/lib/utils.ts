@@ -16,8 +16,20 @@ export function formatMoney(value: number, currency?: string) {
   }).format(value);
 }
 
+/** Parse SICURO di una data ISO `yyyy-mm-dd` come MEZZANOTTE LOCALE.
+ *  `new Date("yyyy-mm-dd")` la interpreta come mezzanotte UTC: nei fusi a
+ *  OVEST di UTC i getter locali (`getFullYear`/`getMonth`/`getDate`) tornano
+ *  il giorno/mese/anno PRECEDENTE — bug reale per gli utenti UTC− (in Italia
+ *  non si vede). Stesso idioma già usato in recurrence.ts. Le stringhe con
+ *  orario (ISO completo) passano dal parse nativo. */
+export function parseIsoDate(value: string): Date {
+  const m = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return new Date(value);
+}
+
 export function formatDate(value: string | Date, opts?: Intl.DateTimeFormatOptions) {
-  const d = typeof value === "string" ? new Date(value) : value;
+  const d = typeof value === "string" ? parseIsoDate(value) : value;
   return new Intl.DateTimeFormat(getIntlLocale(), {
     day: "2-digit",
     month: "short",
@@ -27,12 +39,19 @@ export function formatDate(value: string | Date, opts?: Intl.DateTimeFormatOptio
 }
 
 export function monthKey(date: string | Date) {
-  const d = typeof date === "string" ? new Date(date) : date;
+  // Fast-path esatto per le stringhe ISO: niente Date, niente fuso.
+  if (typeof date === "string" && /^\d{4}-\d{2}/.test(date)) {
+    return date.slice(0, 7);
+  }
+  const d = typeof date === "string" ? parseIsoDate(date) : date;
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
 export function yearKey(date: string | Date) {
-  const d = typeof date === "string" ? new Date(date) : date;
+  if (typeof date === "string" && /^\d{4}-/.test(date)) {
+    return date.slice(0, 4);
+  }
+  const d = typeof date === "string" ? parseIsoDate(date) : date;
   return String(d.getFullYear());
 }
 

@@ -23,6 +23,7 @@ import {
   type GroupMember,
 } from "@/lib/groups/client";
 import { useStore } from "@/lib/store";
+import { errorMessage } from "@/lib/utils";
 import { ShareConfig } from "@/components/family/share-config";
 import { GroupView } from "@/components/family/group-view";
 
@@ -48,7 +49,7 @@ export default function FamilyPage() {
       setGroups(gs);
       setMembers(gs[0] ? await listMembers(gs[0].id) : []);
     } catch (e) {
-      toast.error(t("family.loadError"), String((e as Error)?.message ?? e));
+      toast.error(t("family.loadError"), errorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -71,7 +72,7 @@ export default function FamilyPage() {
       toast.success(t("family.created"));
       await refresh();
     } catch (e) {
-      toast.error(t("family.createError"), String((e as Error)?.message ?? e));
+      toast.error(t("family.createError"), errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -100,7 +101,7 @@ export default function FamilyPage() {
       toast.success(t("family.left"));
       await refresh();
     } catch (e) {
-      toast.error(t("common.saveFailed"), String((e as Error)?.message ?? e));
+      toast.error(t("common.saveFailed"), errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -113,7 +114,7 @@ export default function FamilyPage() {
       await removeMember(group.id, userId);
       await refresh();
     } catch (e) {
-      toast.error(t("common.saveFailed"), String((e as Error)?.message ?? e));
+      toast.error(t("common.saveFailed"), errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -127,7 +128,7 @@ export default function FamilyPage() {
       toast.success(t("family.codeRegenerated"));
       await refresh();
     } catch (e) {
-      toast.error(t("common.saveFailed"), String((e as Error)?.message ?? e));
+      toast.error(t("common.saveFailed"), errorMessage(e));
     } finally {
       setBusy(false);
     }

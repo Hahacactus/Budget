@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toaster";
 import { useT } from "@/lib/i18n/locale-context";
-import { cn, formatMoney, formatDate } from "@/lib/utils";
+import { cn, errorMessage, formatMoney, formatDate } from "@/lib/utils";
 import {
   fetchGroupSharedData,
   type GroupSharedData,
@@ -57,7 +57,7 @@ export function GroupView({ groupId }: { groupId: string }) {
       setData(d);
       setEditableIds(new Set(ids));
     } catch (e) {
-      toast.error(t("family.loadError"), String((e as Error)?.message ?? e));
+      toast.error(t("family.loadError"), errorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -86,7 +86,7 @@ export function GroupView({ groupId }: { groupId: string }) {
       await deleteSharedTransaction(groupId, txId);
       await refresh();
     } catch (e) {
-      toast.error(t("common.saveFailed"), String((e as Error)?.message ?? e));
+      toast.error(t("common.saveFailed"), errorMessage(e));
     }
   };
 
@@ -311,7 +311,7 @@ function AddSharedTxDialog({
       await onSaved();
       onClose();
     } catch (e) {
-      toast.error(t("common.saveFailed"), String((e as Error)?.message ?? e));
+      toast.error(t("common.saveFailed"), errorMessage(e));
     } finally {
       setBusy(false);
     }

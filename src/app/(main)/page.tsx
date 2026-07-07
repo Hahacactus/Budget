@@ -42,7 +42,7 @@ import {
   isRealized,
 } from "@/lib/analytics";
 import { globalTotals } from "@/lib/investments/holdings";
-import { monthKey, monthName, formatMoney } from "@/lib/utils";
+import { monthKey, monthName, formatMoney, yearKey } from "@/lib/utils";
 import { useDashboardUIState } from "@/lib/ui-state-context";
 import { useT } from "@/lib/i18n/locale-context";
 
@@ -87,7 +87,8 @@ export default function DashboardPage() {
     // configurare manualmente quando arriva un nuovo anno: si aggiunge da solo.
     const cur = today.getFullYear();
     const set = new Set<number>([cur, cur + 1]);
-    store.transactions.forEach((t) => set.add(new Date(t.date).getFullYear()));
+    // yearKey: TZ-safe (new Date("yyyy-mm-dd") è UTC → anno sbagliato in UTC−)
+    store.transactions.forEach((t) => set.add(Number(yearKey(t.date))));
     return Array.from(set).sort((a, b) => b - a);
   }, [store.transactions, today]);
 
@@ -150,7 +151,7 @@ export default function DashboardPage() {
     const movement = store.transactions
       .filter((t) => isRealized(t))
       .filter((t) => !selectedAccountId || t.accountId === selectedAccountId)
-      .filter((t) => new Date(t.date).getFullYear() === selectedYear)
+      .filter((t) => Number(yearKey(t.date)) === selectedYear)
       .reduce(
         (s, t) => s + (t.kind === "income" ? t.amount : -t.amount),
         0
@@ -525,7 +526,7 @@ export default function DashboardPage() {
                     .filter((t) => isRealized(t))
                     .filter((t) => t.accountId === a.id)
                     .filter(
-                      (t) => new Date(t.date).getFullYear() === selectedYear
+                      (t) => Number(yearKey(t.date)) === selectedYear
                     )
                     .reduce(
                       (s, t) =>

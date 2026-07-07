@@ -47,7 +47,7 @@ import {
   type CurrencyCode,
   type Locale,
 } from "@/lib/i18n/config";
-import { formatMoney } from "@/lib/utils";
+import { errorMessage, formatMoney } from "@/lib/utils";
 import { Languages, CloudOff } from "lucide-react";
 
 export default function SettingsPage() {
@@ -85,9 +85,9 @@ export default function SettingsPage() {
         transactions: store.transactions,
         budgets: store.budgets,
       });
-      toast.success("Export completato", "File .xlsx scaricato.");
+      toast.success(t("reports.exportDone"), t("reports.exportDoneDesc"));
     } catch (e) {
-      toast.error("Export non riuscito", String((e as Error)?.message ?? e));
+      toast.error(t("reports.exportFailed"), errorMessage(e));
     }
   };
 
@@ -95,9 +95,9 @@ export default function SettingsPage() {
     setRefreshing(true);
     try {
       await store.refresh();
-      toast.success("Dati ricaricati");
+      toast.success(t("settings.reloaded"));
     } catch (e) {
-      toast.error("Ricarica non riuscita", String((e as Error)?.message ?? e));
+      toast.error(t("settings.reloadFailed"), errorMessage(e));
     } finally {
       setRefreshing(false);
     }
@@ -159,10 +159,7 @@ export default function SettingsPage() {
         toast.error(t("settings.deleteFailed"));
       }
     } catch (e) {
-      toast.error(
-        t("settings.deleteFailed"),
-        String((e as Error)?.message ?? e)
-      );
+      toast.error(t("settings.deleteFailed"), errorMessage(e));
     } finally {
       setDeleting(false);
     }

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Wand2, ArrowRight } from "lucide-react";
 import { pickColor } from "@/components/charts/colors";
+import { useT } from "@/lib/i18n/locale-context";
 
 // =============================================================================
 // FieldCell — mostra una cella con stato OK / errore + suggestion clickabile
@@ -36,6 +37,7 @@ export function FieldCell({
   };
   onApply: () => void;
 }) {
+  const t = useT();
   const rawLabel = rawParent ? `${rawParent} > ${raw}` : raw;
   const resolvedLabel = resolvedParent
     ? `${resolvedParent} > ${resolved}`
@@ -67,7 +69,10 @@ export function FieldCell({
           type="button"
           onClick={onApply}
           className="inline-flex items-center gap-1 rounded-lg border border-warn/40 bg-warn-soft px-1.5 py-0.5 text-[10px] font-medium text-foreground/80 hover:bg-warn-soft/80 transition-colors"
-          title={`Correggi: "${suggestion.from}" → "${suggestionLabel}"`}
+          title={t("import.applySuggestionTitle", {
+            from: suggestion.from,
+            to: suggestionLabel,
+          })}
         >
           <Wand2 className="h-2.5 w-2.5" />
           {suggestion.from}

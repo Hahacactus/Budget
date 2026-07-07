@@ -53,7 +53,7 @@ import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
 import { isPending } from "@/lib/analytics";
 import { localizedVendorName } from "@/lib/seed";
-import { formatDate, formatMoney, monthKey, monthName } from "@/lib/utils";
+import { errorMessage, formatDate, formatMoney, monthKey, monthName, yearKey } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
 import type { Category, Transaction, TransactionKind } from "@/lib/types";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
@@ -194,7 +194,8 @@ function TransactionsPageInner() {
   const years = React.useMemo(() => {
     const set = new Set<number>();
     store.transactions.forEach((t) =>
-      set.add(new Date(t.date).getFullYear())
+      // yearKey: TZ-safe (new Date("yyyy-mm-dd") è UTC → anno sbagliato in UTC−)
+      set.add(Number(yearKey(t.date)))
     );
     // Sempre presente l'anno corrente, anche se DB vuoto
     set.add(new Date().getFullYear());
@@ -294,11 +295,7 @@ function TransactionsPageInner() {
         if (!t.categoryId || !allowedCategoryIds.has(t.categoryId)) continue;
       }
       if (vendorFilter !== "all" && t.vendorId !== vendorFilter) continue;
-      if (
-        yearFilter !== "all" &&
-        new Date(t.date).getFullYear().toString() !== yearFilter
-      )
-        continue;
+      if (yearFilter !== "all" && yearKey(t.date) !== yearFilter) continue;
       if (monthFilter !== "all" && monthKey(t.date) !== monthFilter) continue;
       if (statusFilter === "checked" && !t.checked) continue;
       if (statusFilter === "pending" && t.checked) continue;
@@ -489,7 +486,7 @@ function TransactionsPageInner() {
       setOpen(false);
       setEditing(null);
     } catch (e) {
-      toast.error(t("common.saveFailed"), String(e));
+      toast.error(t("common.saveFailed"), errorMessage(e));
     }
   };
 
@@ -547,7 +544,7 @@ function TransactionsPageInner() {
       setOpen(false);
       setEditing(null);
     } catch (e) {
-      toast.error(t("common.saveFailed"), String(e));
+      toast.error(t("common.saveFailed"), errorMessage(e));
     }
   };
 
@@ -569,7 +566,7 @@ function TransactionsPageInner() {
       clearSelection();
       toast.success(t("tx.bulkDeleted", { n: removed }));
     } catch (e) {
-      toast.error(t("tx.bulkDeleteFailed"), String((e as Error)?.message ?? e));
+      toast.error(t("tx.bulkDeleteFailed"), errorMessage(e));
     }
   };
 
@@ -591,7 +588,7 @@ function TransactionsPageInner() {
     } catch (e) {
       toast.error(
         t("common.bulkEditFailed"),
-        String((e as Error)?.message ?? e)
+        errorMessage(e)
       );
     }
   };

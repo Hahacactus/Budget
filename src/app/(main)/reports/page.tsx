@@ -60,7 +60,16 @@ import {
   isPending,
   prettyPeriodLabel,
 } from "@/lib/analytics";
-import { monthName, formatMoney, monthKey } from "@/lib/utils";
+import {
+  errorMessage,
+  monthName,
+  formatMoney,
+  monthKey,
+  parseIsoDate,
+  // alias: nel componente esiste già `const yearKey = String(year)` (chiave
+  // del periodo annuale) — senza alias l'import verrebbe oscurato.
+  yearKey as isoYear,
+} from "@/lib/utils";
 import { useReportsUIState } from "@/lib/ui-state-context";
 import { useT } from "@/lib/i18n/locale-context";
 import type { BudgetPeriod, TransactionKind } from "@/lib/types";
@@ -208,7 +217,7 @@ export default function ReportsPage() {
       );
       toast.success(t("reports.exportDone"), t("reports.exportDoneDesc"));
     } catch (e) {
-      toast.error(t("reports.exportFailed"), String(e));
+      toast.error(t("reports.exportFailed"), errorMessage(e));
     }
   };
 
@@ -512,7 +521,8 @@ export default function ReportsPage() {
   const years = React.useMemo(() => {
     const cur = today.getFullYear();
     const set = new Set<number>([cur, cur + 1]);
-    store.transactions.forEach((t) => set.add(new Date(t.date).getFullYear()));
+    // isoYear: TZ-safe (new Date("yyyy-mm-dd") è UTC → anno sbagliato in UTC−)
+    store.transactions.forEach((t) => set.add(Number(isoYear(t.date))));
     return Array.from(set).sort((a, b) => b - a);
   }, [store.transactions, today]);
 
@@ -526,7 +536,7 @@ export default function ReportsPage() {
       set.add(`${d.getFullYear()}-Q${q}`);
     }
     store.transactions.forEach((t) => {
-      const d = new Date(t.date);
+      const d = parseIsoDate(t.date); // TZ-safe
       const q = Math.ceil((d.getMonth() + 1) / 3);
       set.add(`${d.getFullYear()}-Q${q}`);
     });

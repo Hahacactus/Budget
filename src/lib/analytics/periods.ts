@@ -1,5 +1,5 @@
 import type { BudgetPeriod } from "../types";
-import { monthName, monthKey } from "../utils";
+import { monthName, monthKey, parseIsoDate } from "../utils";
 
 // -----------------------------------------------------------------------------
 // Helpers periodo (mensile / trimestrale / annuale)
@@ -13,7 +13,9 @@ export function getPeriodKey(
   date: string | Date,
   period: BudgetPeriod
 ): string {
-  const d = typeof date === "string" ? new Date(date) : date;
+  // parseIsoDate: mezzanotte LOCALE (new Date("yyyy-mm-dd") è UTC → nei fusi
+  // UTC− i getter locali tornerebbero il periodo precedente).
+  const d = typeof date === "string" ? parseIsoDate(date) : date;
   const y = d.getFullYear();
   const m = d.getMonth() + 1;
   if (period === "yearly") return String(y);
@@ -28,7 +30,7 @@ export function txInPeriod(
   key: string
 ): boolean {
   if (period === "monthly") return monthKey(txDate) === key;
-  const d = new Date(txDate);
+  const d = parseIsoDate(txDate);
   const y = d.getFullYear();
   if (period === "yearly") return String(y) === key;
   // quarterly
