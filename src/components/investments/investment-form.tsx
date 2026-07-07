@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { pickColor } from "@/components/charts/colors";
 import {
   Select,
   SelectContent,
@@ -550,7 +551,10 @@ export function InvestmentForm(props: Props) {
                         <span
                           className="h-2 w-2 rounded-full"
                           style={{
-                            background: selectedCategory.color ?? "currentColor",
+                            background: pickColor(
+                              selectedCategory.id,
+                              selectedCategory.color ?? undefined
+                            ),
                           }}
                         />
                         {selectedCategory.name}
@@ -567,7 +571,7 @@ export function InvestmentForm(props: Props) {
                       <span className="flex items-center gap-2">
                         <span
                           className="h-2 w-2 rounded-full"
-                          style={{ background: c.color ?? "currentColor" }}
+                          style={{ background: pickColor(c.id, c.color ?? undefined) }}
                         />
                         {c.name}
                       </span>
@@ -607,7 +611,10 @@ export function InvestmentForm(props: Props) {
                         <span
                           className="h-2 w-2 rounded-full"
                           style={{
-                            background: selectedVendor.color ?? "currentColor",
+                            background: pickColor(
+                              selectedVendor.id,
+                              selectedVendor.color ?? undefined
+                            ),
                           }}
                         />
                         {localizedVendorName(selectedVendor.name)}
@@ -621,7 +628,7 @@ export function InvestmentForm(props: Props) {
                       <span className="flex items-center gap-2">
                         <span
                           className="h-2 w-2 rounded-full"
-                          style={{ background: v.color ?? "currentColor" }}
+                          style={{ background: pickColor(v.id, v.color ?? undefined) }}
                         />
                         {localizedVendorName(v.name)}
                         {v.isSystem ? (

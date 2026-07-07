@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useStore } from "@/lib/store";
+import { pickColor } from "@/components/charts/colors";
 import { localizedVendorName } from "@/lib/seed";
 import { useT } from "@/lib/i18n/locale-context";
 import type { Category } from "@/lib/types";
@@ -130,7 +131,7 @@ export function BulkEditDialog({
                       ) : null}
                       <span
                         className="h-2 w-2 rounded-full"
-                        style={{ background: c.color ?? "currentColor" }}
+                        style={{ background: pickColor(c.id, c.color ?? undefined) }}
                       />
                       {c.name}
                     </span>
@@ -152,7 +153,7 @@ export function BulkEditDialog({
                     <span className="flex items-center gap-2">
                       <span
                         className="h-2 w-2 rounded-full"
-                        style={{ background: v.color ?? "currentColor" }}
+                        style={{ background: pickColor(v.id, v.color ?? undefined) }}
                       />
                       {localizedVendorName(v.name)}
                     </span>

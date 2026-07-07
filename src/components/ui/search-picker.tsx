@@ -4,6 +4,7 @@ import * as React from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { Search, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { pickColor } from "@/components/charts/colors";
 import { cn } from "@/lib/utils";
 
 // -----------------------------------------------------------------------------
@@ -187,7 +188,7 @@ export function SearchPicker({
                           ) : null}
                           <span
                             className="h-2 w-2 rounded-full shrink-0"
-                            style={{ background: it.color ?? "currentColor" }}
+                            style={{ background: pickColor(it.id, it.color) }}
                           />
                           {it.parentName ? (
                             <span className="text-muted-foreground/80 inline-flex items-center gap-0.5">

@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toaster";
+import { pickColor } from "@/components/charts/colors";
 import { useT } from "@/lib/i18n/locale-context";
 import type { Account, Category, Portfolio } from "@/lib/types";
 import {
@@ -345,7 +346,7 @@ function ExclusionsDialog({
                 />
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{ background: c.color ?? "currentColor" }}
+                  style={{ background: pickColor(c.id, c.color ?? undefined) }}
                 />
                 <span className="text-sm">{c.name}</span>
               </label>
