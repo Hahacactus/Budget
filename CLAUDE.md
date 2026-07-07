@@ -130,19 +130,16 @@ Comandi standard:
 ```bash
 cd /Users/lollo/Desktop/Budget_Famiglia
 npm run dev        # http://localhost:3000
-npm run build      # production build (NON esegue lint — vedi nota sotto)
-npm run lint       # ⚠️ ROTTO in locale (eslint-config-next non si carica)
-node_modules/.bin/tsc --noEmit -p .   # type check standalone — USA QUESTO
+npm run build      # production build (esegue ANCHE il lint — gate attivo)
+npm run lint       # funziona di nuovo (Fase 7); il codebase è lint-clean
+node_modules/.bin/tsc --noEmit -p .   # type check standalone
 ```
 
-> ⚠️ **Lint & build (importante)**: in locale `eslint-config-next` non si
-> carica ("Failed to load config next/core-web-vitals"), quindi `npm run lint`
-> non funziona e `npm run build` non lintava in locale. Su Vercel invece il
-> lint girava e faceva **fallire il deploy** su regole cosmetiche (es.
-> `react/no-unescaped-entities` sugli apostrofi non-escaped). Perciò in
-> `next.config.mjs` è impostato `eslint: { ignoreDuringBuilds: true }`: build
-> locale e Vercel ora coincidono. **Valida sempre con `tsc --noEmit`** prima
-> del push (i tipi restano controllati anche in build).
+> **Lint & build**: da Fase 7 (2026-07-06) `eslint-config-next` torna a
+> caricarsi in locale, il codebase è **lint-clean** (0 errori/0 warning) e
+> `eslint.ignoreDuringBuilds` è stato RIMOSSO: il lint è di nuovo un gate di
+> build, identico in locale e su Vercel. Valida con `tsc --noEmit` + `npm run
+> build` prima del push.
 
 ---
 
@@ -629,6 +626,7 @@ la storia per chi deploya da zero.
 | 2026-07-06 | **Fase 4 — Onboarding & Tutorial** | **Branch `feature/onboarding-tutorial`**. Benvenuto **solo-nativo** (2-3 slide + accettazione termini/cookie, `WelcomeGate` sul `/login`; link legali via `REMOTE_BASE` perché `build:native` esclude `(public)`) + **tutorial guidato** al primo accesso (coach-mark `src/components/onboarding/coach-mark.tsx` che **naviga da sé** alla pagina di ogni passo — **Conti→Categorie→Movimento→Scansiona** — e ne evidenzia la CTA; il passo movimento avanza sull'evento reale **`tx-created`** emesso da `store.addTransaction`; **ripresa** da flag per-utente; **auto-completa in silenzio** chi ha già movimenti; uscita di sicurezza). **Tip per-pagina** prima visita (`PageTip`, soppresso durante il tour) su budget/report/investimenti/fornitori/importa/famiglia. Sezione **Impostazioni** "Tutorial e suggerimenti" (rivedi/reimposta). Modello puro **`src/lib/onboarding/steps.ts`** (+ fixture `scripts/test-onboarding-steps.ts`, Node 25 strip-types) + flag **`flags.ts`** (Preferences/localStorage, per-utente). i18n `onboarding.*` IT/EN. Verificato: fixture + `tsc` + `build` + `build:native` verdi. Nota: la decisione "l'utente tocca il menu" è stata ribaltata in **auto-navigazione** perché nel nativo la nav è in un drawer chiuso (`MobileDrawer`). |
 | 2026-07-06 | **Fase 4b — Onboarding v2 (feedback su device)** | Dopo test reale: **il tour ora GUIDA i click di navigazione** (niente più auto-`router.push` che disorientava) — il coach-mark indica **menu → voce → CTA** (mobile: hamburger `nav-menu` + voce `drawer-nav-*`; desktop: `side-nav-*`) e avanza quando l'utente naviga davvero; la Topbar emette `ivault:drawer` per far spostare lo spot all'apertura del menu. **Stile "gioco gratuito"**: dim molto più leggero (nero 25%), **anello che pulsa** (`animate-ping`) + **freccia che rimbalza** sul target; il coach-mark traccia il target in continuo (rAF) e ha modalità `blocking`/non-bloccante (il passo movimento è non-bloccante così il dialog "Nuovo movimento" resta usabile). **Rimosso** il bottone "Esci dal tutorial". **Pallino che pulsa** accanto alle voci di nav mai visitate (`NavVisitedProvider` + `fv.navseen.<uid>`, marcate a ogni navigazione; "Reimposta i suggerimenti" li ripristina subito via evento). Verificato: fixture + `tsc` + `build` + `build:native`. |
 | 2026-07-06 | **Fase 5 — Revisione policy/legale** | Testi legali estratti in **moduli condivisi client-renderable** (`src/components/legal/*`: `legal-meta`, `privacy-body`, `terms-body`, `cookie-body`) — un solo punto di verità per web e app. **Contenuti aggiornati** alle funzioni reali: Investimenti + **provider dati di mercato** (Twelve Data/justETF/EODHD/OpenFIGI, ricevono solo simbolo/ISIN), **condivisione Famiglia**, **biometria** (gestita dall'OS, nessun dato biometrico trattato dall'app), **app nativa/offline/sync Realtime** + archiviazione locale (Capacitor Preferences), **OCR on-device** (Apple Vision), stato onboarding. **Titolare: Lorenzo Filipetta**; contatto `lollofilipetta@gmail.com`; data 6 lug 2026. **Viewer legale IN-APP** (`legal-modal.tsx`, barra Privacy/Cookie/Termini): Welcome e Impostazioni aprono i documenti dentro l'app, non più via URL esterno (`REMOTE_BASE`). Verificato tsc+build+build:native. |
+| 2026-07-06 | **Fase 7 — Review codice (R1–R4)** | **Branch `feature/code-review`**. Diagnosi log Xcode (docx utente): rumore WebKit benigno + 2 errori veri, risolti. **R1**: React #418/#423 = hydration mismatch dei gate (`isNative()` nello stato iniziale ≠ pre-render) → nuova costante di build **`IS_NATIVE_BUILD`** (`NEXT_PUBLIC_BUILD_TARGET` da build-native.mjs) in AuthGate/WelcomeGate — il bundle nativo pre-renderizza lo splash (verificato `aria-busy` in out/); ERROR syncqueue al 1° avvio → `readdir` memoizzato in driver.ts (niente plugin-call rifiutate). **R2**: DRY navigazione — `isNavActive` unica in nav-items.ts + `nav-common.tsx` (NavLinks/NavFooter/useSignOut/useSessionEmail); Sidebar 140→40, Drawer 200→116. **R3**: 13 chiavi i18n orfane rimosse (×2 lingue, verificate anche contro `t(\`...\`)` dinamici) + factory `userStringSet` in flags.ts. **R4**: **ESLint funziona di nuovo** → 5 finding fixati (2 apostrofi + 3 exhaustive-deps con deps PROVATE stabili) → **`ignoreDuringBuilds` RIMOSSO, lint di nuovo gate di build**. Regola d'oro: zero modifiche funzionali; ogni batch verificato tsc+build(+native). **R5**: scansioni sistematiche — zero console.log residui; **9 simboli morti rimossi** (PERIOD_* soppiantate dall'i18n, inferKind, startOfMonth/endOfMonth, RepoEvent…); **ZERO `any` nel codebase** (35→0): row-interface esportate dai mapper e riusate da supabase.ts + RPC gruppi (`Owned<T>`), interfacce minime per i JSON esterni (TdSymbol/TdBar/JePoint/EodhdHit — il tipo ha scovato subito un campo non dichiarato), helper `errorMessage()` in utils per i 6 `catch` fotocopia, `TransactionFormValues` nello scan. Verifica finale: fixture+tsc+lint+build+build:native verdi; errori Xcode confermati spariti su device dall'utente. |
 
 ---
 
@@ -640,14 +638,16 @@ la storia per chi deploya da zero.
   ma andrebbe).
 - L'OCR (`scan/page.tsx`) usa Tesseract lato client: lento, ~3-5s per
   scontrino. Non funziona offline al primo caricamento (scarica i modelli).
-- `accounts/page.tsx:172` ha `const isPrimary = a.id === PRIMARY_ACCOUNT_ID`
-  che è dead-code (il branch usa `isPrimary ? "Elimina" : "Elimina"`). Non
-  rompere lasciandolo, può essere rimosso al prossimo refactor del file.
-- **ESLint non si carica in locale** (`eslint-config-next` → "Failed to load
-  config next/core-web-vitals"): `npm run lint` non funziona, perciò
-  `next.config.mjs` ha `eslint.ignoreDuringBuilds: true` (build locale = Vercel,
-  ma il lint NON è più un gate). Valida con `tsc --noEmit`. Se sistemi la config
-  ESLint puoi togliere `ignoreDuringBuilds` e riattivare il lint.
+- ~~`accounts/page.tsx` dead-code `isPrimary`~~: già rimosso (verificato in
+  Fase 7: nessuna occorrenza di `isPrimary`/`PRIMARY_ACCOUNT_ID` nel file).
+- ~~**ESLint non si carica in locale**~~: RISOLTO (Fase 7, 2026-07-06). Il lint
+  funziona, il codebase è lint-clean e `ignoreDuringBuilds` è stato rimosso —
+  il lint è di nuovo un gate di build (vedi §2).
+- **`flushDurableMirror` (driver.ts) è scritta ma MAI cablata** (finding Fase 7):
+  doveva flushare il mirror durevole prima del passaggio in background
+  (`appStateChange`), ma nessuno la chiama — il mirror si affida al solo
+  debounce da 800ms. Candidata per la **Fase 6 (bugfixing)**: cablarla a un
+  listener `App.addListener("appStateChange")` o rimuoverla consapevolmente.
 - **Rinominare la cartella `Budget_Famiglia`** (es. in `iVault`) scollega il
   worktree git e i tool "perdono" i file finché non torna al nome originale.
   Rinominala solo a progetto fermo.

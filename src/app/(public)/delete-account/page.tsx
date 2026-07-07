@@ -61,9 +61,9 @@ function DeleteEn() {
 
       <h2>Prefer that we do it for you?</h2>
       <p>
-        If you can't sign in, email us at{" "}
+        If you can&apos;t sign in, email us at{" "}
         <a href={`mailto:${EMAIL}`}>{EMAIL}</a> from the address associated with
-        your account, and we'll delete your account and data for you.
+        your account, and we&apos;ll delete your account and data for you.
       </p>
 
       <div className="mt-8">

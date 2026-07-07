@@ -88,7 +88,13 @@ try {
   const res = spawnSync("npx", ["next", "build"], {
     cwd: root,
     stdio: "inherit",
-    env: { ...process.env, BUILD_TARGET: "native" },
+    env: {
+      ...process.env,
+      BUILD_TARGET: "native",
+      // Inlined nel bundle client: costante di build per i gate hydration-safe
+      // (vedi IS_NATIVE_BUILD in src/lib/native.ts).
+      NEXT_PUBLIC_BUILD_TARGET: "native",
+    },
   });
   code = res.status ?? 1;
 } finally {

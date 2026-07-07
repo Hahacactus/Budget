@@ -34,6 +34,7 @@ import {
   toAssetRow,
   fromInvestmentTxRow,
   toInvestmentTxRow,
+  type TxRow,
 } from "./supabase-mappers";
 
 /**
@@ -305,13 +306,13 @@ export class SupabaseRepository implements Repository {
    *  Restituisce la stessa shape `{ data, error }` di una query Supabase
    *  così il chiamante può usare lo stesso pattern del Promise.all. */
   private async loadAllTransactionsPaginated(): Promise<{
-    data: any[] | null;
+    data: TxRow[] | null;
     error: { message?: string; code?: string } | null;
   }> {
     const PAGE_SIZE = 1000;
     const MAX_TRANSACTIONS_LOAD = 10000;
     const c = sb();
-    const all: any[] = [];
+    const all: TxRow[] = [];
     for (let from = 0; from < MAX_TRANSACTIONS_LOAD; from += PAGE_SIZE) {
       const to = Math.min(from + PAGE_SIZE - 1, MAX_TRANSACTIONS_LOAD - 1);
       const { data, error } = await c

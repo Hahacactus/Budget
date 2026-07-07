@@ -9,13 +9,16 @@
 // =============================================================================
 
 import * as React from "react";
-import { isNative } from "@/lib/native";
+import { isNative, IS_NATIVE_BUILD } from "@/lib/native";
 import { getWelcomeSeen } from "@/lib/onboarding/flags";
 import { WelcomeSlides } from "./welcome-slides";
 
 export function WelcomeGate({ children }: { children: React.ReactNode }) {
+  // Stato iniziale da IS_NATIVE_BUILD (costante di build), NON da isNative():
+  // il primo render deve combaciare con l'HTML pre-renderizzato → niente
+  // hydration mismatch (React #418/#423) all'avvio nativo.
   const [show, setShow] = React.useState<boolean | null>(() =>
-    isNative() ? null : false
+    IS_NATIVE_BUILD ? null : false
   );
 
   React.useEffect(() => {

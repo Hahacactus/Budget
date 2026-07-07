@@ -73,14 +73,35 @@ export function removeDurable(key: string): void {
 }
 
 /**
+ * Elenco (memoizzato) dei file presenti nella Documents dir all'avvio.
+ * Serve a NON chiamare readFile su file inesistenti: una chiamata plugin
+ * rifiutata viene loggata come ERROR dal bridge Capacitor (rumore a ogni
+ * primo avvio, es. la syncqueue non ancora creata). readdir non fallisce mai
+ * (Documents esiste sempre) → zero errori nei log di Xcode.
+ */
+let durableFilesPromise: Promise<Set<string>> | null = null;
+function listDurableFiles(): Promise<Set<string>> {
+  durableFilesPromise ??= Filesystem.readdir({
+    path: "",
+    directory: Directory.Documents,
+  })
+    .then((r) => new Set(r.files.map((f) => f.name)))
+    .catch(() => new Set<string>());
+  return durableFilesPromise;
+}
+
+/**
  * Se la chiave manca in localStorage ma esiste il file durevole (storage del
  * WebView spurgato da iOS), ri-idrata localStorage dal file. Da chiamare UNA
- * volta all'avvio (SyncRepository.load) PRIMA di leggere lo stato.
+ * volta all'avvio (SyncRepository.load) PRIMA di leggere lo stato — l'elenco
+ * file è quello fotografato all'avvio, coerente con questo uso.
  */
 export async function hydrateFromDurable(key: string): Promise<void> {
   if (!isNative() || typeof window === "undefined") return;
   try {
     if (window.localStorage.getItem(key) != null) return; // già presente
+    const files = await listDurableFiles();
+    if (!files.has(fileFor(key))) return; // primo avvio: nulla da idratare
     const { data } = await Filesystem.readFile({
       path: fileFor(key),
       directory: Directory.Documents,
@@ -90,7 +111,7 @@ export async function hydrateFromDurable(key: string): Promise<void> {
       window.localStorage.setItem(key, data);
     }
   } catch {
-    /* file assente = primo avvio: nulla da idratare */
+    /* best-effort: il cloud resta il backup finale */
   }
 }
 

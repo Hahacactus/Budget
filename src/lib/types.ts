@@ -228,5 +228,3 @@ export interface Repository {
   clearAll(): Promise<void>;
   isRemote: boolean;
 }
-
-export type RepoEvent = { type: "change" };

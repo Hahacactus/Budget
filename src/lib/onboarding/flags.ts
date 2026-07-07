@@ -108,54 +108,49 @@ export async function resetTutorial(): Promise<void> {
   await removeRaw(`fv.tutorial.step.${uid}`);
 }
 
-// --- Tip per-pagina (per-utente) ---------------------------------------------
-export async function getSeenTips(): Promise<string[]> {
-  const uid = await currentUid();
-  if (!uid) return [];
-  const raw = await readRaw(`fv.pagetips.${uid}`);
-  if (!raw) return [];
-  try {
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
-export async function markTipSeen(pageKey: string): Promise<void> {
-  const uid = await currentUid();
-  if (!uid) return;
-  const seen = await getSeenTips();
-  if (seen.includes(pageKey)) return;
-  await writeRaw(`fv.pagetips.${uid}`, JSON.stringify([...seen, pageKey]));
-}
-export async function resetTips(): Promise<void> {
-  const uid = await currentUid();
-  if (!uid) return;
-  await removeRaw(`fv.pagetips.${uid}`);
+// --- Insiemi di stringhe per-utente ------------------------------------------
+// Stesso pattern per "tip di pagina visti" e "voci di nav visitate": un array
+// JSON di stringhe sotto chiave `<prefisso>.<uid>`.
+function userStringSet(keyPrefix: string) {
+  const keyFor = async (): Promise<string | null> => {
+    const uid = await currentUid();
+    return uid ? `${keyPrefix}.${uid}` : null;
+  };
+  const get = async (): Promise<string[]> => {
+    const key = await keyFor();
+    if (!key) return [];
+    const raw = await readRaw(key);
+    if (!raw) return [];
+    try {
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : [];
+    } catch {
+      return [];
+    }
+  };
+  const add = async (value: string): Promise<void> => {
+    const key = await keyFor();
+    if (!key) return;
+    const seen = await get();
+    if (seen.includes(value)) return;
+    await writeRaw(key, JSON.stringify([...seen, value]));
+  };
+  const reset = async (): Promise<void> => {
+    const key = await keyFor();
+    if (!key) return;
+    await removeRaw(key);
+  };
+  return { get, add, reset };
 }
 
-// --- Pagine visitate (pallino "mai visitato" nella nav) ----------------------
-export async function getVisitedNav(): Promise<string[]> {
-  const uid = await currentUid();
-  if (!uid) return [];
-  const raw = await readRaw(`fv.navseen.${uid}`);
-  if (!raw) return [];
-  try {
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : [];
-  } catch {
-    return [];
-  }
-}
-export async function markNavVisited(href: string): Promise<void> {
-  const uid = await currentUid();
-  if (!uid) return;
-  const seen = await getVisitedNav();
-  if (seen.includes(href)) return;
-  await writeRaw(`fv.navseen.${uid}`, JSON.stringify([...seen, href]));
-}
-export async function resetNavVisited(): Promise<void> {
-  const uid = await currentUid();
-  if (!uid) return;
-  await removeRaw(`fv.navseen.${uid}`);
-}
+/** Tip per-pagina già mostrati (per-utente). */
+const pageTips = userStringSet("fv.pagetips");
+export const getSeenTips = pageTips.get;
+export const markTipSeen = pageTips.add;
+export const resetTips = pageTips.reset;
+
+/** Voci di nav già visitate — pallino "mai visitato" (per-utente). */
+const visitedNav = userStringSet("fv.navseen");
+export const getVisitedNav = visitedNav.get;
+export const markNavVisited = visitedNav.add;
+export const resetNavVisited = visitedNav.reset;

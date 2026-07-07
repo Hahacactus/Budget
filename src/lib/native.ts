@@ -23,6 +23,17 @@ export function isNative(): boolean {
 }
 
 /**
+ * true SOLO nel bundle prodotto da `npm run build:native`. A differenza di
+ * isNative() (runtime), è una costante DI BUILD: identica tra il pre-render
+ * (Node) e il primo render sul dispositivo. Va usata per lo STATO INIZIALE dei
+ * gate top-level (AuthGate, WelcomeGate): usare isNative() lì causava un
+ * hydration mismatch (React #418/#423 all'avvio nativo — l'HTML statico
+ * mostrava i children, il device lo splash).
+ */
+export const IS_NATIVE_BUILD =
+  process.env.NEXT_PUBLIC_BUILD_TARGET === "native";
+
+/**
  * Base URL del deployment web per le API server-only chiamate dal nativo.
  * La chiave Twelve Data e la service_role vivono SOLO su Vercel: l'app
  * nativa non contiene segreti (solo la anon key Supabase, pubblica by design).

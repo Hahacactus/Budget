@@ -24,7 +24,7 @@ import { NewPortfolioDialog } from "@/components/investments/new-portfolio-dialo
 import { useStore } from "@/lib/store";
 import { useToast } from "@/components/ui/toaster";
 import { useT } from "@/lib/i18n/locale-context";
-import { formatMoney } from "@/lib/utils";
+import { errorMessage, formatMoney } from "@/lib/utils";
 import { deriveHoldings, portfolioTotals } from "@/lib/investments/holdings";
 import { getQuotes } from "@/lib/market/client";
 
@@ -118,8 +118,8 @@ function PortfolioDetail() {
       await store.deletePortfolio(portfolio.id);
       toast.success(t("investments.deletePortfolio"));
       router.push("/investments");
-    } catch (err: any) {
-      toast.error(t("common.deleteFailed"), String(err?.message ?? err));
+    } catch (err) {
+      toast.error(t("common.deleteFailed"), errorMessage(err));
     }
   };
 
@@ -221,8 +221,8 @@ function PortfolioDetail() {
           try {
             await store.addInvestmentTransaction(input);
             toast.success(t("investments.registerOp"));
-          } catch (err: any) {
-            toast.error(t("common.saveFailed"), String(err?.message ?? err));
+          } catch (err) {
+            toast.error(t("common.saveFailed"), errorMessage(err));
             throw err;
           }
         }}

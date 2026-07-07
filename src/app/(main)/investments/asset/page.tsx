@@ -27,6 +27,7 @@ import { computeHolding, unrealized, type Trade } from "@/lib/investments/pnl";
 import { resolveCurrentPrice } from "@/lib/investments/holdings";
 import { getHistory } from "@/lib/market/client";
 import type { HistoryResult } from "@/lib/market/types";
+import { errorMessage } from "@/lib/utils";
 
 const RANGES: Array<{ key: string; label: string }> = [
   { key: "1mo", label: "1M" },
@@ -153,8 +154,8 @@ function AssetDetail() {
     try {
       await store.deleteInvestmentTransaction(id);
       toast.success(t("investments.deleteOp"));
-    } catch (err: any) {
-      toast.error(t("common.deleteFailed"), String(err?.message ?? err));
+    } catch (err) {
+      toast.error(t("common.deleteFailed"), errorMessage(err));
     }
   };
 

@@ -5,6 +5,11 @@ import {
   fromCategoryRow,
   fromVendorRow,
   fromPortfolioRow,
+  type AccountRow,
+  type TxRow,
+  type CategoryRow,
+  type VendorRow,
+  type PortfolioRow,
 } from "@/lib/storage/supabase-mappers";
 import type {
   Account,
@@ -41,20 +46,30 @@ export interface GroupSharedData {
   portfolios: SharedPortfolio[];
 }
 
-async function rpcRows(fn: string, groupId: string): Promise<any[]> {
+/** Riga restituita dalle fv_group_* per le tabelle dati: la shape della
+ *  tabella (riusiamo i tipi riga dei mapper) + la colonna user_id del
+ *  proprietario, che qui serve per l'etichetta. */
+type Owned<T> = T & { user_id: string };
+
+interface MemberRow {
+  user_id: string;
+  email: string;
+}
+
+async function rpcRows<T>(fn: string, groupId: string): Promise<T[]> {
   const { data, error } = await createClient().rpc(fn, { p_group_id: groupId });
   if (error) throw new Error(error.message);
-  return (data ?? []) as any[];
+  return (data ?? []) as T[];
 }
 
 export async function fetchGroupSharedData(groupId: string): Promise<GroupSharedData> {
   const [members, accRows, txRows, catRows, venRows, pfRows] = await Promise.all([
-    rpcRows("fv_group_members", groupId),
-    rpcRows("fv_group_accounts", groupId),
-    rpcRows("fv_group_transactions", groupId),
-    rpcRows("fv_group_categories", groupId),
-    rpcRows("fv_group_vendors", groupId),
-    rpcRows("fv_group_portfolios", groupId),
+    rpcRows<MemberRow>("fv_group_members", groupId),
+    rpcRows<Owned<AccountRow>>("fv_group_accounts", groupId),
+    rpcRows<Owned<TxRow>>("fv_group_transactions", groupId),
+    rpcRows<CategoryRow>("fv_group_categories", groupId),
+    rpcRows<VendorRow>("fv_group_vendors", groupId),
+    rpcRows<Owned<PortfolioRow>>("fv_group_portfolios", groupId),
   ]);
 
   const ownerByUid = new Map<string, string>();

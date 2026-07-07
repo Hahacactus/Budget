@@ -40,6 +40,12 @@ function rangeToDays(range: string): number {
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
+/** Punto della performance-chart di justETF (solo i campi che leggiamo). */
+interface JePoint {
+  date: string;
+  value?: { raw?: number | string | null } | null;
+}
+
 /** Storico prezzi per ISIN (ETF/ETC EU). Valuta = quella richiesta (default EUR). */
 export async function getHistoryByIsin(
   isin: string,
@@ -62,7 +68,7 @@ export async function getHistoryByIsin(
     `/${encodeURIComponent(isin)}/performance-chart?${params.toString()}`,
     600
   );
-  const raw: any[] = json?.series ?? [];
+  const raw: JePoint[] = json?.series ?? [];
   const series: HistoryPoint[] = raw
     .map((p) => ({
       t: Math.floor(new Date(p?.date).getTime() / 1000),

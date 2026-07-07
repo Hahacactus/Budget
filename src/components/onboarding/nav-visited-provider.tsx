@@ -8,7 +8,7 @@
 
 import * as React from "react";
 import { usePathname } from "next/navigation";
-import { NAV_ITEMS } from "@/components/layout/nav-items";
+import { NAV_ITEMS, isNavActive } from "@/components/layout/nav-items";
 import { getVisitedNav, markNavVisited } from "@/lib/onboarding/flags";
 
 interface NavVisitedValue {
@@ -21,12 +21,9 @@ export function useNavVisited() {
   return React.useContext(NavVisitedContext);
 }
 
-/** La voce di nav che corrisponde al path corrente (stessa logica di sidebar). */
+/** La voce di nav che corrisponde al path corrente (stessa regola condivisa). */
 function matchHref(pathname: string): string | null {
-  const item = NAV_ITEMS.find(
-    (i) => pathname === i.href || (i.href !== "/" && pathname.startsWith(i.href))
-  );
-  return item?.href ?? null;
+  return NAV_ITEMS.find((i) => isNavActive(pathname, i.href))?.href ?? null;
 }
 
 export function NavVisitedProvider({ children }: { children: React.ReactNode }) {

@@ -13,7 +13,7 @@ import { NewPortfolioDialog } from "@/components/investments/new-portfolio-dialo
 import { useStore } from "@/lib/store";
 import { useToast } from "@/components/ui/toaster";
 import { useT } from "@/lib/i18n/locale-context";
-import { formatMoney } from "@/lib/utils";
+import { errorMessage, formatMoney } from "@/lib/utils";
 import {
   deriveHoldings,
   portfolioTotals,
@@ -162,8 +162,8 @@ export default function InvestmentsPage() {
             // Flusso "crea + aggiungi": apri subito il form operazioni sul nuovo
             // portafoglio (senza doverlo prima creare e poi riaprire).
             router.push(`/investments/portfolio?id=${p.id}&add=1`);
-          } catch (err: any) {
-            toast.error(t("common.saveFailed"), String(err?.message ?? err));
+          } catch (err) {
+            toast.error(t("common.saveFailed"), errorMessage(err));
           }
         }}
       />

@@ -15,7 +15,7 @@ export async function listEditableAccountIds(groupId: string): Promise<string[]>
     p_group_id: groupId,
   });
   if (error) throw new Error(error.message);
-  return (data ?? []).map((r: any) =>
+  return (data ?? []).map((r: string | Record<string, unknown>) =>
     typeof r === "string" ? r : (Object.values(r)[0] as string)
   );
 }

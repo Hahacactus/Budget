@@ -21,6 +21,21 @@ function sb() {
   return createClient();
 }
 
+/** Riga di group_shares (scope account, con exclusions annidate). */
+interface AccountShareRow {
+  id: string;
+  account_id: string;
+  permission: "view" | "edit";
+  group_share_category_exclusions?: { category_id: string }[] | null;
+}
+
+/** Riga di group_shares (scope portfolio). */
+interface PortfolioShareRow {
+  id: string;
+  portfolio_id: string;
+  permission: "view" | "edit";
+}
+
 /** Le mie condivisioni di CONTI nel gruppo (con categorie escluse). */
 export async function listMyAccountShares(groupId: string): Promise<AccountShare[]> {
   const { data, error } = await sb()
@@ -29,12 +44,12 @@ export async function listMyAccountShares(groupId: string): Promise<AccountShare
     .eq("group_id", groupId)
     .eq("scope", "account");
   if (error) throw new Error(error.message);
-  return (data ?? []).map((r: any) => ({
+  return (data ?? []).map((r: AccountShareRow) => ({
     id: r.id,
     accountId: r.account_id,
     permission: r.permission,
     excludedCategoryIds: (r.group_share_category_exclusions ?? []).map(
-      (e: any) => e.category_id
+      (e) => e.category_id
     ),
   }));
 }
@@ -105,7 +120,7 @@ export async function listMyPortfolioShares(
     .eq("group_id", groupId)
     .eq("scope", "portfolio");
   if (error) throw new Error(error.message);
-  return (data ?? []).map((r: any) => ({
+  return (data ?? []).map((r: PortfolioShareRow) => ({
     id: r.id,
     portfolioId: r.portfolio_id,
     permission: r.permission,

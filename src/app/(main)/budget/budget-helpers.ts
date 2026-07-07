@@ -43,24 +43,6 @@ export function previousPeriodKey(key: string, period: BudgetPeriod): string {
   return String(Number(key) - 1);
 }
 
-export const PERIOD_LABEL: Record<BudgetPeriod, string> = {
-  monthly: "Mensile",
-  quarterly: "Trimestrale",
-  yearly: "Annuale",
-};
-
-export const PERIOD_COPY_LABEL: Record<BudgetPeriod, string> = {
-  monthly: "Copia mese precedente",
-  quarterly: "Copia trimestre precedente",
-  yearly: "Copia anno precedente",
-};
-
-export const PERIOD_DERIVE_LABEL: Record<BudgetPeriod, string> = {
-  monthly: "mensile",
-  quarterly: "trimestrale",
-  yearly: "annuale",
-};
-
 // Helper di colorazione tint comune a padre e figli — usato per il colore della
 // Progress. `kind`-aware: per le USCITE sforare è negativo (rosso oltre 100%,
 // giallo > 85%); per le ENTRATE è invertito (raggiungere/superare il target è
