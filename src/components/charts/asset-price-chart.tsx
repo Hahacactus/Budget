@@ -46,7 +46,7 @@ export function AssetPriceChart({ series, markers }: Props) {
         />
         <Tooltip
           labelFormatter={(v) => new Date(Number(v) * 1000).toLocaleDateString()}
-          formatter={(val: any) => Number(val).toFixed(2)}
+          formatter={(val: unknown) => Number(val).toFixed(2)}
           contentStyle={{
             background: "hsl(var(--card))",
             border: "1px solid hsl(var(--border))",

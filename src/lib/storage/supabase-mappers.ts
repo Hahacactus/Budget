@@ -21,7 +21,7 @@ import type {
 // compilazione, senza cambiare di una virgola il comportamento runtime.
 // =============================================================================
 
-interface AccountRow {
+export interface AccountRow {
   id: string;
   name: string;
   color: string;
@@ -30,7 +30,7 @@ interface AccountRow {
   updated_at?: string | null;
 }
 
-interface CategoryRow {
+export interface CategoryRow {
   id: string;
   name: string;
   kind: TransactionKind;
@@ -41,7 +41,7 @@ interface CategoryRow {
   updated_at?: string | null;
 }
 
-interface VendorRow {
+export interface VendorRow {
   id: string;
   name: string;
   color?: string | null;
@@ -52,7 +52,7 @@ interface VendorRow {
   updated_at?: string | null;
 }
 
-interface TxRow {
+export interface TxRow {
   id: string;
   date: string;
   kind: TransactionKind;
@@ -82,7 +82,7 @@ interface BudgetRow {
   updated_at?: string | null;
 }
 
-interface PortfolioRow {
+export interface PortfolioRow {
   id: string;
   name: string;
   note?: string | null;

@@ -72,7 +72,23 @@ export function looksLikeIsin(q: string): boolean {
   return ISIN_RE.test(q.trim().toUpperCase());
 }
 
-function matchesExchange(x: any, wanted: string[]): boolean {
+/** Voce di /symbol_search di Twelve Data (solo i campi che leggiamo). */
+interface TdSymbol {
+  symbol?: string | null;
+  instrument_name?: string | null;
+  instrument_type?: string | null;
+  exchange?: string | null;
+  mic_code?: string | null;
+  currency?: string | null;
+}
+
+/** Barra di /time_series di Twelve Data (solo i campi che leggiamo). */
+interface TdBar {
+  datetime: string;
+  close: number | string;
+}
+
+function matchesExchange(x: TdSymbol, wanted: string[]): boolean {
   const ex = String(x?.exchange ?? "").toUpperCase();
   const mic = String(x?.mic_code ?? "").toUpperCase();
   return wanted.some((w) => {
@@ -81,7 +97,7 @@ function matchesExchange(x: any, wanted: string[]): boolean {
   });
 }
 
-function toResult(x: any, isin: string | null): AssetSearchResult {
+function toResult(x: TdSymbol, isin: string | null): AssetSearchResult {
   return {
     symbol: String(x.symbol),
     name: String(x.instrument_name ?? x.symbol),
@@ -92,7 +108,7 @@ function toResult(x: any, isin: string | null): AssetSearchResult {
   };
 }
 
-function dedupCap(data: any[], isin: string | null): AssetSearchResult[] {
+function dedupCap(data: TdSymbol[], isin: string | null): AssetSearchResult[] {
   const seen = new Set<string>();
   const out: AssetSearchResult[] = [];
   for (const x of data) {
@@ -114,7 +130,7 @@ export async function searchSymbols(q: string): Promise<AssetSearchResult[]> {
   // 1) ISIN → UN solo risultato (raggruppa le varie borse dello stesso titolo).
   if (looksLikeIsin(query)) {
     const json = await td("/symbol_search", { symbol: query, outputsize: "30" }, 300);
-    const data: any[] = json?.data ?? [];
+    const data: TdSymbol[] = json?.data ?? [];
     if (!data.length) return [];
     const isin = query.toUpperCase();
     const pick =
@@ -131,7 +147,7 @@ export async function searchSymbols(q: string): Promise<AssetSearchResult[]> {
     const base = suf[1];
     const wanted = YAHOO_SUFFIX[suf[2].toUpperCase()];
     const json = await td("/symbol_search", { symbol: base, outputsize: "30" }, 300);
-    const data: any[] = json?.data ?? [];
+    const data: TdSymbol[] = json?.data ?? [];
     const filtered = data.filter((x) => matchesExchange(x, wanted));
     return dedupCap(filtered.length ? filtered : data, null);
   }
@@ -166,7 +182,7 @@ export async function getHistory(
     { symbol, interval: "1day", outputsize: String(rangeToOutputsize(range)) },
     600
   );
-  const values: any[] = json?.values ?? [];
+  const values: TdBar[] = json?.values ?? [];
   const currency = json?.meta?.currency ?? null;
   // Twelve Data restituisce i valori dal più recente al più vecchio → invertiamo.
   const series: HistoryPoint[] = values

@@ -26,7 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
-import { formatMoney } from "@/lib/utils";
+import { errorMessage, formatMoney } from "@/lib/utils";
 import { getCurrency } from "@/lib/i18n/runtime";
 import { useT } from "@/lib/i18n/locale-context";
 import type { Account } from "@/lib/types";
@@ -121,8 +121,8 @@ export default function AccountsPage() {
         setSelectedAccountId(created.id);
       }
       setOpen(false);
-    } catch (err: any) {
-      toast.error(t("common.saveFailed"), String(err?.message ?? err));
+    } catch (err) {
+      toast.error(t("common.saveFailed"), errorMessage(err));
     }
   };
 
@@ -137,8 +137,8 @@ export default function AccountsPage() {
       // Se stavamo guardando il conto eliminato, torna a complessivo
       if (selectedAccountId === a.id) setSelectedAccountId(null);
       toast.success(t("accounts.deleted"));
-    } catch (err: any) {
-      toast.error(t("common.deleteFailed"), String(err?.message ?? err));
+    } catch (err) {
+      toast.error(t("common.deleteFailed"), errorMessage(err));
     }
   };
 

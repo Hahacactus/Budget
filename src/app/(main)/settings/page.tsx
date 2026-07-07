@@ -139,7 +139,7 @@ export default function SettingsPage() {
           // Preferences e marker login; poi si torna al login.
           purgeLocalData();
           try {
-            await createClient().auth.signOut({ scope: "local" } as any);
+            await createClient().auth.signOut({ scope: "local" });
           } catch {}
           await clearLoginMarker();
           window.location.assign("/login/");

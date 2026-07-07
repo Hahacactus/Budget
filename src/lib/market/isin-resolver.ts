@@ -42,6 +42,13 @@ export function curatedIsin(symbol: string, mic?: string | null): string | null 
 
 const cache = new Map<string, string | null>();
 
+/** Voce di search-EODHD (solo i campi che leggiamo). */
+interface EodhdHit {
+  Code?: string | null;
+  ISIN?: string | null;
+  Currency?: string | null;
+}
+
 /** ISIN da (symbol[, mic]). `null` se non risolvibile con sicurezza. */
 export async function resolveIsin(
   symbol: string,
@@ -80,7 +87,7 @@ export async function resolveIsin(
       cache.set(cacheKey, null);
       return null;
     }
-    const arr: any[] = await res.json();
+    const arr: EodhdHit[] = await res.json();
     const up = sym.toUpperCase();
     // Match ESATTI del ticker con ISIN.
     const exact = (Array.isArray(arr) ? arr : []).filter(

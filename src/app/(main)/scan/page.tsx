@@ -15,7 +15,10 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { TransactionForm } from "@/components/transactions/transaction-form";
+import {
+  TransactionForm,
+  type TransactionFormValues,
+} from "@/components/transactions/transaction-form";
 import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
@@ -62,7 +65,7 @@ export default function ScanPage() {
       const result = await runOcr(imageData);
       setOcr(result);
       setStage("form");
-    } catch (e: any) {
+    } catch (e) {
       console.error(e);
       setError(t("scan.ocrError"));
       setOcr({ rawText: "", amount: null, date: null, vendor: null, engine: "tesseract" });
@@ -78,7 +81,7 @@ export default function ScanPage() {
     setStage("capture");
   };
 
-  const onSave = async (values: any) => {
+  const onSave = async (values: TransactionFormValues) => {
     try {
       // values contiene già accountId (dal form). Aggiungiamo solo l'immagine.
       await store.addTransaction({
@@ -357,7 +360,7 @@ function FormStage({
   ocr: OcrResult | null;
   error: string | null;
   onRetake: () => void;
-  onSave: (values: any) => Promise<void> | void;
+  onSave: (values: TransactionFormValues) => Promise<void> | void;
   categories: ReturnType<typeof useStore>["categories"];
   accounts: ReturnType<typeof useStore>["accounts"];
   vendors: ReturnType<typeof useStore>["vendors"];

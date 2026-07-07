@@ -40,6 +40,16 @@ export function clamp(n: number, min: number, max: number) {
   return Math.max(min, Math.min(max, n));
 }
 
+/** Messaggio leggibile da un errore `unknown` (catch strict-safe).
+ *  Replica esattamente il vecchio idioma `String(err?.message ?? err)`. */
+export function errorMessage(e: unknown): string {
+  const m =
+    typeof e === "object" && e !== null
+      ? (e as { message?: unknown }).message
+      : undefined;
+  return String(m ?? e);
+}
+
 export const MONTHS_IT = [
   "Gennaio",
   "Febbraio",
