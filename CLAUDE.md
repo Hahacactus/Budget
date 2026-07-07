@@ -628,6 +628,7 @@ la storia per chi deploya da zero.
 | 2026-07-06 | **Fase 5 — Revisione policy/legale** | Testi legali estratti in **moduli condivisi client-renderable** (`src/components/legal/*`: `legal-meta`, `privacy-body`, `terms-body`, `cookie-body`) — un solo punto di verità per web e app. **Contenuti aggiornati** alle funzioni reali: Investimenti + **provider dati di mercato** (Twelve Data/justETF/EODHD/OpenFIGI, ricevono solo simbolo/ISIN), **condivisione Famiglia**, **biometria** (gestita dall'OS, nessun dato biometrico trattato dall'app), **app nativa/offline/sync Realtime** + archiviazione locale (Capacitor Preferences), **OCR on-device** (Apple Vision), stato onboarding. **Titolare: Lorenzo Filipetta**; contatto `lollofilipetta@gmail.com`; data 6 lug 2026. **Viewer legale IN-APP** (`legal-modal.tsx`, barra Privacy/Cookie/Termini): Welcome e Impostazioni aprono i documenti dentro l'app, non più via URL esterno (`REMOTE_BASE`). Verificato tsc+build+build:native. |
 | 2026-07-06 | **Fase 7 — Review codice (R1–R4)** | **Branch `feature/code-review`**. Diagnosi log Xcode (docx utente): rumore WebKit benigno + 2 errori veri, risolti. **R1**: React #418/#423 = hydration mismatch dei gate (`isNative()` nello stato iniziale ≠ pre-render) → nuova costante di build **`IS_NATIVE_BUILD`** (`NEXT_PUBLIC_BUILD_TARGET` da build-native.mjs) in AuthGate/WelcomeGate — il bundle nativo pre-renderizza lo splash (verificato `aria-busy` in out/); ERROR syncqueue al 1° avvio → `readdir` memoizzato in driver.ts (niente plugin-call rifiutate). **R2**: DRY navigazione — `isNavActive` unica in nav-items.ts + `nav-common.tsx` (NavLinks/NavFooter/useSignOut/useSessionEmail); Sidebar 140→40, Drawer 200→116. **R3**: 13 chiavi i18n orfane rimosse (×2 lingue, verificate anche contro `t(\`...\`)` dinamici) + factory `userStringSet` in flags.ts. **R4**: **ESLint funziona di nuovo** → 5 finding fixati (2 apostrofi + 3 exhaustive-deps con deps PROVATE stabili) → **`ignoreDuringBuilds` RIMOSSO, lint di nuovo gate di build**. Regola d'oro: zero modifiche funzionali; ogni batch verificato tsc+build(+native). **R5**: scansioni sistematiche — zero console.log residui; **9 simboli morti rimossi** (PERIOD_* soppiantate dall'i18n, inferKind, startOfMonth/endOfMonth, RepoEvent…); **ZERO `any` nel codebase** (35→0): row-interface esportate dai mapper e riusate da supabase.ts + RPC gruppi (`Owned<T>`), interfacce minime per i JSON esterni (TdSymbol/TdBar/JePoint/EodhdHit — il tipo ha scovato subito un campo non dichiarato), helper `errorMessage()` in utils per i 6 `catch` fotocopia, `TransactionFormValues` nello scan. Verifica finale: fixture+tsc+lint+build+build:native verdi; errori Xcode confermati spariti su device dall'utente. |
 | 2026-07-07 | **Fase 7b — Lettura integrale delle grandi pagine** | **Branch `feature/code-review-pages`**. Su richiesta utente: lettura umana riga-per-riga dei 4 hotspot — **reports (1583), transactions (1403), transaction-form (1390), import (1165)** → tutti **promossi** (decomposizione di giugno solida, logica corretta, i18n completa; nessuna ristrutturazione necessaria). **Finding vero e FIXATO**: la regola §8/§10.6 (`pickColor`, mai `color ?? "currentColor"` — pallini bianchi/invisibili in dark mode) era violata in **18 punti** su 10 file (filtri movimenti, transaction-form ×5, search-picker, bulk-edit, share-config, review-cells, category-breakdown, top-vendors, investment-form ×4) → tutti a `pickColor(id, color ?? undefined)`; in review-cells (niente id in scope) chiave hash = nome risolto. **Log Xcode "unsafeForcedSync … Swift Concurrent context"**: diagnostico di WebKit/framework Apple su iOS 18+, il nostro Swift non usa Swift Concurrency (solo GCD) → benigno, nessuna azione. Findings per Fase 6 in §12 (i18n attributi). Verificato fixture+tsc+lint+build+build:native. |
+| 2026-07-07 | **Fase 6 — Bug-fixing autonomo** | **Branch `feature/bugfix-fase6`**. **(1) BUG TIMEZONE (il più serio)**: `new Date("yyyy-mm-dd")` è mezzanotte UTC ma i getter usati erano LOCALI → per utenti a ovest di UTC il 1° marzo finiva in febbraio (monthKey/yearKey/formatDate/getPeriodKey/txInPeriod + siti in dashboard/transactions/reports). Nuovo **`parseIsoDate`** (mezzanotte locale, idioma di recurrence.ts) + fast-path a slice; **PROVATO sui moduli reali compilati** con `scripts/test-date-helpers.sh` → 11/11 in New_York/Rome/Auckland; in Italia comportamento invariato. Il grafico asset resta in base UTC (coerente con le serie API). **(2) `flushDurableMirror` CABLATA** (finding Fase 7): flush del mirror durevole su `appStateChange`→background nel costruttore di SyncRepository (il debounce 800ms poteva perdere l'ultima scrittura alla sospensione iOS). **(3) i18n completata**: toast di settings (export/ricarica) + 5 title/aria dell'import + campo `{p.field}` nella modale correzioni + aria stat-card + title review-cells → tutti `t()` con chiavi IT+EN nuove/riusate. **(4) Errori uniformi**: 25+ siti `String(e)`/`String((e as Error)?.message ?? e)` → `errorMessage(e)`. **Caccia pattern estesa senza altri finding**: sort su array locali ✓, JSON.parse tutti try-guarded ✓, parseInt sempre con radix ✓, uuid legacy solo nel fallback documentato di local.ts ✓, SW network-first sulle navigazioni ✓. Verificato: 2 fixture + tsc + lint + build + build:native. |
 
 ---
 
@@ -644,25 +645,22 @@ la storia per chi deploya da zero.
 - ~~**ESLint non si carica in locale**~~: RISOLTO (Fase 7, 2026-07-06). Il lint
   funziona, il codebase è lint-clean e `ignoreDuringBuilds` è stato rimosso —
   il lint è di nuovo un gate di build (vedi §2).
-- **`flushDurableMirror` (driver.ts) è scritta ma MAI cablata** (finding Fase 7):
-  doveva flushare il mirror durevole prima del passaggio in background
-  (`appStateChange`), ma nessuno la chiama — il mirror si affida al solo
-  debounce da 800ms. Candidata per la **Fase 6 (bugfixing)**: cablarla a un
-  listener `App.addListener("appStateChange")` o rimuoverla consapevolmente.
+- ~~**`flushDurableMirror` è scritta ma MAI cablata**~~: RISOLTO (Fase 6,
+  2026-07-07) — cablata a `App.addListener("appStateChange")` nel costruttore
+  di `SyncRepository` (solo nativo): flush immediato del mirror durevole al
+  passaggio in background.
 - **Rinominare la cartella `Budget_Famiglia`** (es. in `iVault`) scollega il
   worktree git e i tool "perdono" i file finché non torna al nome originale.
   Rinominala solo a progetto fermo.
 - **Deploy/verifica**: progetto Vercel `budget` (team `hahacactus-projects`).
   Si controlla con `vercel ls budget` / `vercel inspect <url> --logs` (la CLI
   NON funziona in background: solo foreground). URL prod: `budget-sooty-theta.vercel.app`.
-- **Toast hardcoded in italiano** in `settings/page.tsx` (`handleExport`/
-  `handleRefresh`: "Export completato", "Dati ricaricati", ecc.): piccola lacuna
-  i18n — usano stringhe letterali invece di `t()`. Da sistemare quando si tocca il file.
-- **i18n attributi hardcoded IT** (finding Fase 7b, per la Fase 6): ~7 stringhe
-  in `title`/`aria-label` non passano da `t()` — `import/page.tsx` (×5: "Errore
-  precedente/successivo", "Vai al primo errore…", "Salta questa correzione",
-  "Elimina correzione riga N"), `dashboard/stat-card.tsx` ("— vedi report"),
-  `import/review-cells.tsx` ("Correggi: …"). ⚠️ NON tradurre l'aria-label
+- ~~**Toast hardcoded in italiano** in `settings/page.tsx`~~: RISOLTO (Fase 6,
+  2026-07-07) — ora `t()` (chiavi `reports.export*` riusate + `settings.reloaded`/
+  `reloadFailed`).
+- ~~**i18n attributi hardcoded IT**~~: RISOLTO (Fase 6, 2026-07-07) — import
+  (title/aria ×5 + campo `{p.field}` tradotto via HEADER_KEY), stat-card,
+  review-cells → tutti `t()`. ⚠️ Resta valido: NON tradurre l'aria-label
   "Menu di navigazione" del `mobile-drawer` senza aggiornare in coppia il filtro
   in `tour-provider.tsx` che lo usa per distinguere il drawer dai dialog.
 - **Vercel Preview** non ha `SUPABASE_SERVICE_ROLE_KEY` (la CLI dava errore
