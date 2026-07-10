@@ -21,7 +21,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { HoldingRow } from "@/components/investments/holding-row";
 import { InvestmentForm } from "@/components/investments/investment-form";
 import { NewPortfolioDialog } from "@/components/investments/new-portfolio-dialog";
-import { useStore } from "@/lib/store";
+import { useScopedStore } from "@/lib/groups/scope-context";
 import { useToast } from "@/components/ui/toaster";
 import { useT } from "@/lib/i18n/locale-context";
 import { errorMessage, formatMoney } from "@/lib/utils";
@@ -37,7 +37,8 @@ export default function PortfolioDetailPage() {
 }
 
 function PortfolioDetail() {
-  const store = useStore();
+  // Store SCOPED: dataset dello scope attivo ([I miei | <nome> | Insieme]).
+  const store = useScopedStore();
   const t = useT();
   const toast = useToast();
   const router = useRouter();
@@ -46,9 +47,10 @@ function PortfolioDetail() {
   const [formOpen, setFormOpen] = React.useState(false);
   const [renameOpen, setRenameOpen] = React.useState(false);
 
-  // Flusso "crea + aggiungi": se arrivo con &add=1, apro subito il form operazioni.
+  // Flusso "crea + aggiungi": se arrivo con &add=1, apro subito il form
+  // operazioni (solo sui MIEI portafogli: negli scope condivisi niente form).
   React.useEffect(() => {
-    if (searchParams.get("add") === "1") {
+    if (searchParams.get("add") === "1" && store.scope === "mine") {
       setFormOpen(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -88,7 +90,9 @@ function PortfolioDetail() {
     [holdings]
   );
   React.useEffect(() => {
-    if (!symbolsKey) return;
+    // Solo sui MIEI asset (negli scope condivisi valgono i prezzi cachati
+    // dal proprietario; applyQuotes lì è comunque no-op).
+    if (!symbolsKey || store.scope !== "mine") return;
     let cancelled = false;
     getQuotes(symbolsKey.split(","))
       .then((quotes) => {
@@ -99,7 +103,7 @@ function PortfolioDetail() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbolsKey]);
+  }, [symbolsKey, store.scope]);
 
   if (!portfolio) {
     return (
@@ -149,24 +153,27 @@ function PortfolioDetail() {
         title={portfolio.name}
         description={`${holdings.length} ${t("investments.assets")}`}
         actions={
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setFormOpen(true)}>
-              <Plus className="h-4 w-4" />
-              {t("investments.registerOp")}
-            </Button>
-            <Button variant="outline" onClick={() => setRenameOpen(true)}>
-              <Pencil className="h-3.5 w-3.5" />
-              {t("investments.rename")}
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={handleDelete}
-              className="text-expense hover:bg-expense-soft hover:text-expense-foreground"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              {t("common.delete")}
-            </Button>
-          </div>
+          // Portafoglio di un altro membro (scope condiviso) = sola lettura.
+          store.scope === "mine" ? (
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => setFormOpen(true)}>
+                <Plus className="h-4 w-4" />
+                {t("investments.registerOp")}
+              </Button>
+              <Button variant="outline" onClick={() => setRenameOpen(true)}>
+                <Pencil className="h-3.5 w-3.5" />
+                {t("investments.rename")}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={handleDelete}
+                className="text-expense hover:bg-expense-soft hover:text-expense-foreground"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {t("common.delete")}
+              </Button>
+            </div>
+          ) : null
         }
       />
 

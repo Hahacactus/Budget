@@ -43,7 +43,8 @@ import { YearMonthsExpandable } from "@/components/reports/year-months";
 import { MobileCollapsibleCard } from "@/components/reports/mobile-collapsible-card";
 import { DeltaCard, Row } from "@/components/reports/summary-cards";
 import { TopVendorsExpandable } from "@/components/reports/top-vendors-expandable";
-import { useStore } from "@/lib/store";
+import { useScopedStore } from "@/lib/groups/scope-context";
+import { PersonSwitcher } from "@/components/sharing/person-switcher";
 import { useAccount } from "@/lib/account-context";
 import {
   getBudgetVsActualTree,
@@ -75,7 +76,8 @@ import { useT } from "@/lib/i18n/locale-context";
 import type { BudgetPeriod, TransactionKind } from "@/lib/types";
 
 export default function ReportsPage() {
-  const store = useStore();
+  // Store SCOPED: i report si ricalcolano sul dataset dello scope attivo.
+  const store = useScopedStore();
   const { selectedAccountId, selectedLabel } = useAccount();
   const toast = useToast();
   const t = useT();
@@ -564,12 +566,17 @@ export default function ReportsPage() {
         description={t("reports.description", { label: selectedLabel })}
         accountSwitcher={<AccountSwitcher />}
         actions={
-          <Button variant="outline" onClick={handleExport}>
-            <Download className="h-4 w-4" />
-            {t("settings.exportExcel")}
-          </Button>
+          // Export solo sui dati MIEI: il file è ri-importabile e un export
+          // della vista condivisa reimportato duplicherebbe dati altrui.
+          store.scope === "mine" ? (
+            <Button variant="outline" onClick={handleExport}>
+              <Download className="h-4 w-4" />
+              {t("settings.exportExcel")}
+            </Button>
+          ) : null
         }
       />
+      <PersonSwitcher />
       <PageTip pageKey="reports" titleKey="onboarding.tip.reports.title" bodyKey="onboarding.tip.reports.body" />
 
       <Tabs

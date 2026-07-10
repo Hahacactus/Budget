@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Users, Copy, Link as LinkIcon, RefreshCw, LogOut, UserMinus, Crown, Loader2 } from "lucide-react";
+import { Users, Copy, Link as LinkIcon, RefreshCw, LogOut, UserMinus, Crown, Loader2, Eye } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTip } from "@/components/onboarding/page-tip";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,73 +10,61 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toaster";
 import { useT } from "@/lib/i18n/locale-context";
-import { createClient } from "@/lib/supabase/client";
 import {
-  listMyGroups,
-  listMembers,
   createGroup,
   joinGroup,
   leaveGroup,
   removeMember,
   regenerateInvite,
-  type Group,
-  type GroupMember,
 } from "@/lib/groups/client";
+import { useSharedScope } from "@/lib/groups/scope-context";
 import { useStore } from "@/lib/store";
 import { errorMessage } from "@/lib/utils";
 import { ShareConfig } from "@/components/sharing/share-config";
-import { GroupView } from "@/components/sharing/group-view";
 
-export default function FamilyPage() {
+// =============================================================================
+// CONDIVISIONE — solo GESTIONE: collegare gli account (invito/membri) e
+// scegliere cosa condividere. I DATI condivisi si guardano nelle pagine
+// normali (Dashboard/Movimenti/Report/Investimenti) con il selettore
+// [I miei | <nome> | Insieme]. Gruppo e membri arrivano dal Provider di scope
+// (Realtime: chi si collega compare senza riaprire l'app).
+// =============================================================================
+
+export default function SharingPage() {
   const t = useT();
   const toast = useToast();
   const store = useStore();
-  const [uid, setUid] = React.useState<string | null>(null);
-  const [groups, setGroups] = React.useState<Group[]>([]);
-  const [members, setMembers] = React.useState<GroupMember[]>([]);
-  const [loading, setLoading] = React.useState(true);
+  const { group, members, myUid, loadingGroups, refreshMembership } =
+    useSharedScope();
   const [createName, setCreateName] = React.useState("");
   const [joinCode, setJoinCode] = React.useState("");
   const [busy, setBusy] = React.useState(false);
 
-  const group = groups[0] ?? null; // v1: un gruppo principale per utente
-  const isOwner = !!group && uid === group.created_by;
-
-  const refresh = React.useCallback(async () => {
-    setLoading(true);
-    try {
-      const gs = await listMyGroups();
-      setGroups(gs);
-      setMembers(gs[0] ? await listMembers(gs[0].id) : []);
-    } catch (e) {
-      toast.error(t("sharing.loadError"), errorMessage(e));
-    } finally {
-      setLoading(false);
-    }
-  }, [t, toast]);
+  const isOwner = !!group && myUid === group.created_by;
 
   React.useEffect(() => {
-    createClient()
-      .auth.getUser()
-      .then(({ data }) => setUid(data.user?.id ?? null));
     const j = new URLSearchParams(window.location.search).get("join");
     if (j) setJoinCode(j);
-    refresh();
-  }, [refresh]);
+  }, []);
 
-  const handleCreate = async () => {
+  const run = async (fn: () => Promise<unknown>, okMsg?: string) => {
     setBusy(true);
     try {
-      await createGroup(createName.trim());
-      setCreateName("");
-      toast.success(t("sharing.created"));
-      await refresh();
+      await fn();
+      if (okMsg) toast.success(okMsg);
+      await refreshMembership();
     } catch (e) {
-      toast.error(t("sharing.createError"), errorMessage(e));
+      toast.error(t("common.saveFailed"), errorMessage(e));
     } finally {
       setBusy(false);
     }
   };
+
+  const handleCreate = () =>
+    run(async () => {
+      await createGroup(createName.trim());
+      setCreateName("");
+    }, t("sharing.created"));
 
   const handleJoin = async () => {
     setBusy(true);
@@ -84,54 +72,18 @@ export default function FamilyPage() {
       await joinGroup(joinCode.trim());
       setJoinCode("");
       toast.success(t("sharing.joined"));
-      await refresh();
-    } catch (e) {
+      await refreshMembership();
+    } catch {
       toast.error(t("sharing.joinError"), t("sharing.joinErrorHint"));
     } finally {
       setBusy(false);
     }
   };
 
-  const handleLeave = async () => {
+  const handleLeave = () => {
     if (!group) return;
     if (!window.confirm(t("sharing.confirmLeave"))) return;
-    setBusy(true);
-    try {
-      await leaveGroup(group.id);
-      toast.success(t("sharing.left"));
-      await refresh();
-    } catch (e) {
-      toast.error(t("common.saveFailed"), errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleRemove = async (userId: string) => {
-    if (!group) return;
-    setBusy(true);
-    try {
-      await removeMember(group.id, userId);
-      await refresh();
-    } catch (e) {
-      toast.error(t("common.saveFailed"), errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleRegenerate = async () => {
-    if (!group) return;
-    setBusy(true);
-    try {
-      await regenerateInvite(group.id);
-      toast.success(t("sharing.codeRegenerated"));
-      await refresh();
-    } catch (e) {
-      toast.error(t("common.saveFailed"), errorMessage(e));
-    } finally {
-      setBusy(false);
-    }
+    void run(() => leaveGroup(group.id), t("sharing.left"));
   };
 
   const copy = async (text: string, msg: string) => {
@@ -151,7 +103,7 @@ export default function FamilyPage() {
       <PageHeader title={t("sharing.title")} description={t("sharing.description")} />
       <PageTip pageKey="sharing" titleKey="onboarding.tip.sharing.title" bodyKey="onboarding.tip.sharing.body" />
 
-      {loading ? (
+      {loadingGroups ? (
         <Card>
           <CardContent className="p-8 flex items-center justify-center text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" />
@@ -214,6 +166,12 @@ export default function FamilyPage() {
                 <h2 className="text-lg font-semibold">{group.name}</h2>
               </div>
 
+              {/* Dove si vedono i dati: nelle pagine, col selettore persona. */}
+              <p className="mt-3 flex items-start gap-2 rounded-xl bg-secondary/40 px-3 py-2.5 text-sm text-muted-foreground">
+                <Eye className="mt-0.5 h-4 w-4 shrink-0" />
+                {t("sharing.whereToLook")}
+              </p>
+
               {/* Codice invito */}
               <div className="mt-4 rounded-xl bg-muted/40 p-3">
                 <Label className="text-xs">{t("sharing.inviteCode")}</Label>
@@ -231,7 +189,8 @@ export default function FamilyPage() {
                   </Button>
                   {isOwner ? (
                     <Button size="icon" variant="outline" title={t("sharing.regenerate")}
-                      onClick={handleRegenerate} disabled={busy}>
+                      onClick={() => run(() => regenerateInvite(group.id), t("sharing.codeRegenerated"))}
+                      disabled={busy}>
                       <RefreshCw className="h-4 w-4" />
                     </Button>
                   ) : null}
@@ -239,7 +198,7 @@ export default function FamilyPage() {
                 <p className="mt-2 text-xs text-muted-foreground">{t("sharing.inviteHint")}</p>
               </div>
 
-              {/* Membri */}
+              {/* Membri (aggiornati in tempo reale dal Provider) */}
               <div className="mt-4">
                 <Label className="text-xs">{t("sharing.members")}</Label>
                 <ul className="mt-2 divide-y divide-border rounded-xl border border-border">
@@ -250,14 +209,15 @@ export default function FamilyPage() {
                       </span>
                       <span className="min-w-0 flex-1 truncate text-sm">
                         {m.email}
-                        {m.user_id === uid ? ` (${t("sharing.you")})` : ""}
+                        {m.user_id === myUid ? ` (${t("sharing.you")})` : ""}
                       </span>
                       {m.role === "owner" ? (
                         <span title={t("sharing.owner")}><Crown className="h-4 w-4 text-warn" /></span>
                       ) : null}
-                      {isOwner && m.user_id !== uid ? (
+                      {isOwner && m.user_id !== myUid ? (
                         <Button size="icon" variant="ghost" title={t("sharing.removeMember")}
-                          onClick={() => handleRemove(m.user_id)} disabled={busy}>
+                          onClick={() => run(() => removeMember(group.id, m.user_id))}
+                          disabled={busy}>
                           <UserMinus className="h-4 w-4 text-expense" />
                         </Button>
                       ) : null}
@@ -281,8 +241,6 @@ export default function FamilyPage() {
             categories={store.categories}
             portfolios={store.portfolios}
           />
-
-          <GroupView groupId={group.id} />
         </div>
       )}
     </div>

@@ -20,7 +20,7 @@ import {
   AssetPriceChart,
   type TradeMarker,
 } from "@/components/charts/asset-price-chart";
-import { useStore } from "@/lib/store";
+import { useScopedStore } from "@/lib/groups/scope-context";
 import { useToast } from "@/components/ui/toaster";
 import { useT } from "@/lib/i18n/locale-context";
 import { computeHolding, unrealized, type Trade } from "@/lib/investments/pnl";
@@ -48,7 +48,8 @@ export default function AssetDetailPage() {
 }
 
 function AssetDetail() {
-  const store = useStore();
+  // Store SCOPED: dataset dello scope attivo ([I miei | <nome> | Insieme]).
+  const store = useScopedStore();
   const t = useT();
   const toast = useToast();
   const searchParams = useSearchParams();
@@ -195,7 +196,7 @@ function AssetDetail() {
                   ? `${fmt(currentPrice)} ${ccy}`
                   : t("investments.noPrice")}
               </span>
-              {asset.manualPrice != null ? (
+              {store.scope !== "mine" ? null : asset.manualPrice != null ? (
                 <button
                   className="ml-2 text-xs text-primary hover:underline"
                   onClick={() => store.setManualPrice(asset.id, null)}
@@ -225,11 +226,13 @@ function AssetDetail() {
                   <span className="text-sm text-muted-foreground max-w-xs">
                     {t("investments.noChartHint")}
                   </span>
-                  <Button size="sm" variant="outline" onClick={editIsin}>
-                    {asset.isin
-                      ? `${t("investments.editIsin")} · ${asset.isin}`
-                      : t("investments.addIsin")}
-                  </Button>
+                  {store.scope === "mine" ? (
+                    <Button size="sm" variant="outline" onClick={editIsin}>
+                      {asset.isin
+                        ? `${t("investments.editIsin")} · ${asset.isin}`
+                        : t("investments.addIsin")}
+                    </Button>
+                  ) : null}
                 </>
               )}
             </div>
@@ -282,14 +285,16 @@ function AssetDetail() {
                       {tx.date}
                     </span>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => deleteTrade(tx.id)}
-                    className="text-expense hover:bg-expense-soft"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
+                  {store.scope === "mine" ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => deleteTrade(tx.id)}
+                      className="text-expense hover:bg-expense-soft"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  ) : null}
                 </li>
               ))}
             </ul>

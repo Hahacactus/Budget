@@ -5,15 +5,21 @@ import {
   fromCategoryRow,
   fromVendorRow,
   fromPortfolioRow,
+  fromAssetRow,
+  fromInvestmentTxRow,
   type AccountRow,
   type TxRow,
   type CategoryRow,
   type VendorRow,
   type PortfolioRow,
+  type AssetRow,
+  type InvestmentTxRow,
 } from "@/lib/storage/supabase-mappers";
 import type {
   Account,
   Category,
+  InvestmentAsset,
+  InvestmentTransaction,
   Transaction,
   Vendor,
   Portfolio,
@@ -44,6 +50,11 @@ export interface GroupSharedData {
   categories: Category[];
   vendors: Vendor[];
   portfolios: SharedPortfolio[];
+  /** Operazioni e asset dei portafogli condivisi (per posizioni/P&L read-only). */
+  investmentTransactions: Array<{ tx: InvestmentTransaction; ownerUid: string }>;
+  investmentAssets: InvestmentAsset[];
+  /** Membri del gruppo (uid → email) per le etichette proprietario. */
+  memberLabelByUid: Map<string, string>;
 }
 
 /** Riga restituita dalle fv_group_* per le tabelle dati: la shape della
@@ -91,14 +102,21 @@ async function rpcRowsPaginated<T>(
 }
 
 export async function fetchGroupSharedData(groupId: string): Promise<GroupSharedData> {
-  const [members, accRows, txRows, catRows, venRows, pfRows] = await Promise.all([
-    rpcRows<MemberRow>("fv_group_members", groupId),
-    rpcRows<Owned<AccountRow>>("fv_group_accounts", groupId),
-    rpcRowsPaginated<Owned<TxRow>>("fv_group_transactions", groupId, "date"),
-    rpcRows<CategoryRow>("fv_group_categories", groupId),
-    rpcRows<VendorRow>("fv_group_vendors", groupId),
-    rpcRows<Owned<PortfolioRow>>("fv_group_portfolios", groupId),
-  ]);
+  const [members, accRows, txRows, catRows, venRows, pfRows, itxRows, assetRows] =
+    await Promise.all([
+      rpcRows<MemberRow>("fv_group_members", groupId),
+      rpcRows<Owned<AccountRow>>("fv_group_accounts", groupId),
+      rpcRowsPaginated<Owned<TxRow>>("fv_group_transactions", groupId, "date"),
+      rpcRows<CategoryRow>("fv_group_categories", groupId),
+      rpcRows<VendorRow>("fv_group_vendors", groupId),
+      rpcRows<Owned<PortfolioRow>>("fv_group_portfolios", groupId),
+      rpcRowsPaginated<Owned<InvestmentTxRow>>(
+        "fv_group_investment_transactions",
+        groupId,
+        "date"
+      ),
+      rpcRows<AssetRow>("fv_group_assets", groupId),
+    ]);
 
   const ownerByUid = new Map<string, string>();
   for (const m of members) ownerByUid.set(m.user_id, m.email);
@@ -122,5 +140,11 @@ export async function fetchGroupSharedData(groupId: string): Promise<GroupShared
       ownerUid: r.user_id,
       ownerLabel: label(r.user_id),
     })),
+    investmentTransactions: itxRows.map((r) => ({
+      tx: fromInvestmentTxRow(r),
+      ownerUid: r.user_id,
+    })),
+    investmentAssets: assetRows.map(fromAssetRow),
+    memberLabelByUid: ownerByUid,
   };
 }

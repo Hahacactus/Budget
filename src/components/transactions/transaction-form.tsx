@@ -34,6 +34,7 @@ import { CATEGORY_PALETTE } from "@/components/charts/colors";
 import { getSystemVendorId, localizedVendorName } from "@/lib/seed";
 import { getCurrency } from "@/lib/i18n/runtime";
 import { useT } from "@/lib/i18n/locale-context";
+import { useSharedScope } from "@/lib/groups/scope-context";
 import {
   generateOccurrenceDates,
   countOccurrencesUntil,
@@ -157,6 +158,24 @@ export function TransactionForm({
   );
   const [submitting, setSubmitting] = React.useState(false);
 
+  // Conti CONDIVISI con permesso modifica (dal gruppo): selezionabili solo in
+  // CREAZIONE. Selezionandone uno il form si adatta: categorie del
+  // proprietario (senza le nascoste), niente fornitore/verificato/ricorrenza
+  // (il movimento nasce sul suo conto via RPC — vedi il routing nel chiamante).
+  const shareCtx = useSharedScope();
+  const sharedEditable = React.useMemo(
+    () =>
+      !isEditing && shareCtx.enabled && shareCtx.shared
+        ? shareCtx.shared.accounts.filter((s) =>
+            shareCtx.editableAccountIds.has(s.account.id)
+          )
+        : [],
+    [isEditing, shareCtx]
+  );
+  const isSharedTarget = sharedEditable.some(
+    (s) => s.account.id === values.accountId
+  );
+
   // Ricorrenza — stato locale (non in TransactionFormValues: serve solo a
   // generare le date alla creazione). Visibile solo in creazione e quando il
   // chiamante fornisce `onSubmitPlanned`.
@@ -180,8 +199,17 @@ export function TransactionForm({
     return generateOccurrenceDates(values.date, recurFreq, count);
   }, [values.planned, values.date, recurFreq, endMode, recurCount, recurUntil]);
 
-  const visibleCategories = categories.filter((c) => c.kind === values.kind);
-  const selectedAccount = accounts.find((a) => a.id === values.accountId);
+  // Su un conto condiviso le categorie sono quelle del PROPRIETARIO (già
+  // filtrate dalle nascoste lato server).
+  const sourceCategories = isSharedTarget
+    ? shareCtx.categoriesByEditableAccount.get(values.accountId) ?? []
+    : categories;
+  const visibleCategories = sourceCategories.filter(
+    (c) => c.kind === values.kind
+  );
+  const selectedAccount =
+    accounts.find((a) => a.id === values.accountId) ??
+    sharedEditable.find((s) => s.account.id === values.accountId)?.account;
   const selectedVendor = vendors.find((v) => v.id === values.vendorId);
 
   const groupedCategories = React.useMemo(() => {
@@ -232,10 +260,13 @@ export function TransactionForm({
   }, [values.kind, values.categoryId, visibleCategories]);
 
   React.useEffect(() => {
-    if (!accounts.find((a) => a.id === values.accountId)) {
+    if (
+      !accounts.find((a) => a.id === values.accountId) &&
+      !sharedEditable.find((s) => s.account.id === values.accountId)
+    ) {
       setValues((v) => ({ ...v, accountId: defaultAccountId }));
     }
-  }, [accounts, values.accountId, defaultAccountId]);
+  }, [accounts, sharedEditable, values.accountId, defaultAccountId]);
 
   // Se il vendor selezionato non esiste più (es. eliminato in un'altra tab),
   // ritorniamo sul "Sconosciuto" dell'utente senza bloccare l'utente.
@@ -248,7 +279,8 @@ export function TransactionForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!values.amount || values.amount <= 0) return;
-    if (!values.vendorId) return; // safety: il fornitore è obbligatorio
+    // Sui conti condivisi il fornitore non esiste (è del proprietario).
+    if (!isSharedTarget && !values.vendorId) return; // safety: obbligatorio
     if (!values.categoryId) return; // safety: anche la categoria è obbligatoria
     setSubmitting(true);
     try {
@@ -338,8 +370,8 @@ export function TransactionForm({
         </button>
       </div>
 
-      {/* Conto */}
-      {accounts.length > 1 ? (
+      {/* Conto (inclusi i conti condivisi con permesso modifica) */}
+      {accounts.length > 1 || sharedEditable.length > 0 ? (
         <div className="space-y-1.5">
           <Label>{t("txform.account")}</Label>
           <Select
@@ -375,8 +407,34 @@ export function TransactionForm({
                   </span>
                 </SelectItem>
               ))}
+              {sharedEditable.length > 0 ? (
+                <>
+                  <div className="px-2 pt-2 pb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+                    {t("sharing.sharedAccountGroup")}
+                  </div>
+                  {sharedEditable.map((s) => (
+                    <SelectItem key={s.account.id} value={s.account.id}>
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ background: s.account.color }}
+                        />
+                        {s.account.name}
+                        <span className="text-xs text-muted-foreground">
+                          · {s.ownerLabel.split("@")[0]}
+                        </span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </>
+              ) : null}
             </SelectContent>
           </Select>
+          {isSharedTarget ? (
+            <p className="text-xs text-muted-foreground">
+              {t("sharing.sharedAddNote")}
+            </p>
+          ) : null}
         </div>
       ) : null}
 
@@ -488,7 +546,9 @@ export function TransactionForm({
               setValues((v) => ({ ...v, categoryId: id }))
             }
           />
-          {onCreateCategory ? (
+          {onCreateCategory && !isSharedTarget ? (
+            // Il "+" crea categorie MIE: su un conto condiviso le categorie
+            // sono del proprietario → niente quick-create.
             <QuickCreateCategoryButton
               kind={values.kind}
               categories={categories}
@@ -510,8 +570,9 @@ export function TransactionForm({
         ) : null}
       </div>
 
-      {/* Fornitore — Select obbligatorio */}
-      <div className="space-y-1.5">
+      {/* Fornitore — Select obbligatorio (non sui conti condivisi: i
+          fornitori sono del proprietario, il movimento nasce senza) */}
+      <div className={isSharedTarget ? "hidden" : "space-y-1.5"}>
         <Label>
           {t("txform.vendor")} <span className="text-expense">*</span>
         </Label>
@@ -611,18 +672,20 @@ export function TransactionForm({
         />
       </div>
 
-      <label className="flex items-center gap-3 rounded-xl bg-secondary/50 px-3 py-2.5 cursor-pointer">
-        <Checkbox
-          checked={values.checked}
-          onCheckedChange={(c) =>
-            setValues((v) => ({ ...v, checked: Boolean(c) }))
-          }
-        />
-        <span className="text-sm">{t("txform.verify")}</span>
-      </label>
+      {isSharedTarget ? null : (
+        <label className="flex items-center gap-3 rounded-xl bg-secondary/50 px-3 py-2.5 cursor-pointer">
+          <Checkbox
+            checked={values.checked}
+            onCheckedChange={(c) =>
+              setValues((v) => ({ ...v, checked: Boolean(c) }))
+            }
+          />
+          <span className="text-sm">{t("txform.verify")}</span>
+        </label>
+      )}
 
       {/* Pianificato + ricorrenza — solo in creazione (onSubmitPlanned) */}
-      {showPlanned ? (
+      {showPlanned && !isSharedTarget ? (
         <div className="space-y-3 rounded-xl border border-border/60 bg-secondary/30 p-3">
           <label className="flex items-center gap-3 cursor-pointer">
             <Checkbox
