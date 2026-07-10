@@ -30,11 +30,18 @@ export default function InvestmentsPage() {
   const [open, setOpen] = React.useState(false);
 
   // Aggiorna i prezzi live all'apertura della pagina (live al reload). La chiave
-  // è la lista simboli: cambia solo se aggiungi/togli asset, non ad ogni quote
-  // applicata → nessun loop.
+  // è la lista simboli (formato `SYM~ISIN~CCY`: l'ISIN abilita il fallback
+  // prezzi EU per ETF e fondi): cambia solo se aggiungi/togli asset o ISIN,
+  // non ad ogni quote applicata → nessun loop.
   const symbolsKey = React.useMemo(
     () =>
-      Array.from(new Set(store.investmentAssets.map((a) => a.symbol))).join(","),
+      Array.from(
+        new Set(
+          store.investmentAssets.map((a) =>
+            [a.symbol, a.isin ?? "", a.currency ?? ""].join("~").replace(/~+$/, "")
+          )
+        )
+      ).join(","),
     [store.investmentAssets]
   );
   React.useEffect(() => {

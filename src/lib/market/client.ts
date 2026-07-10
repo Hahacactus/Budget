@@ -28,10 +28,30 @@ export async function getHistory(
   return res.json();
 }
 
-export async function getQuotes(symbols: string[]): Promise<Quote[]> {
-  if (!symbols.length) return [];
+/** Item di richiesta quote: l'ISIN (+valuta) abilita lato server il fallback
+ *  prezzi EU — justETF (ETF/ETC) e EODHD (fondi) — dove Twelve Data non copre. */
+export interface QuoteRequestItem {
+  symbol: string;
+  isin?: string | null;
+  currency?: string | null;
+}
+
+/** Impacchetta un item nel formato della route: `SYM~ISIN~CCY` (una stringa
+ *  passa così com'è, già impacchettata). I `~` finali vuoti vengono omessi. */
+function packQuoteItem(it: string | QuoteRequestItem): string {
+  if (typeof it === "string") return it;
+  return [it.symbol, it.isin ?? "", it.currency ?? ""]
+    .join("~")
+    .replace(/~+$/, "");
+}
+
+export async function getQuotes(
+  items: Array<string | QuoteRequestItem>
+): Promise<Quote[]> {
+  if (!items.length) return [];
+  const packed = items.map(packQuoteItem).join(",");
   const res = await fetch(
-    apiUrl(`/api/market/quote?symbols=${encodeURIComponent(symbols.join(","))}`)
+    apiUrl(`/api/market/quote?symbols=${encodeURIComponent(packed)}`)
   );
   if (!res.ok) return [];
   const json = await res.json();

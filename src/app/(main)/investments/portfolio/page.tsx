@@ -73,8 +73,18 @@ function PortfolioDetail() {
     [holdings]
   );
 
+  // Formato `SYM~ISIN~CCY`: l'ISIN abilita il fallback prezzi EU (ETF/fondi).
   const symbolsKey = React.useMemo(
-    () => Array.from(new Set(holdings.map((h) => h.asset.symbol))).join(","),
+    () =>
+      Array.from(
+        new Set(
+          holdings.map((h) =>
+            [h.asset.symbol, h.asset.isin ?? "", h.asset.currency ?? ""]
+              .join("~")
+              .replace(/~+$/, "")
+          )
+        )
+      ).join(","),
     [holdings]
   );
   React.useEffect(() => {

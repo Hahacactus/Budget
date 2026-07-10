@@ -131,6 +131,15 @@ export function InvestmentForm(props: Props) {
   const base = getCurrency();
   const systemVendorId = getSystemVendorId(vendors);
 
+  // Badge di classe strumento nei risultati: aiuta a distinguere il FONDO
+  // (EODHD) o l'obbligazione/certificato (OpenFIGI) dall'omonimo ETF/azione.
+  const typeBadge = (type?: string | null): string | null => {
+    if (!type) return null;
+    if (/fund/i.test(type)) return t("investments.typeFund");
+    if (/bond/i.test(type)) return t("investments.typeBond");
+    return null;
+  };
+
   const [query, setQuery] = React.useState("");
   const [results, setResults] = React.useState<AssetSearchResult[]>([]);
   const [searching, setSearching] = React.useState(false);
@@ -368,6 +377,9 @@ export function InvestmentForm(props: Props) {
                   ) : results.length === 0 ? (
                     <li className="px-3 py-2 text-sm text-muted-foreground">
                       {t("investments.noResults")}
+                      <span className="mt-1 block text-xs">
+                        {t("investments.noResultsIsinHint")}
+                      </span>
                     </li>
                   ) : (
                     results.map((r) => (
@@ -386,6 +398,11 @@ export function InvestmentForm(props: Props) {
                               {r.price != null ? (
                                 <span className="font-numeric text-sm font-semibold tabular-nums">
                                   {fmtPrice(r.price)}
+                                </span>
+                              ) : null}
+                              {typeBadge(r.type) ? (
+                                <span className="rounded-md bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                                  {typeBadge(r.type)}
                                 </span>
                               ) : null}
                               {r.currency ? (
