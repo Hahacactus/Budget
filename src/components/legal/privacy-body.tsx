@@ -36,7 +36,7 @@ function PrivacyIt() {
           seguiti, operazioni di acquisto/vendita e relativi importi).
         </li>
         <li>
-          <strong>Dati di condivisione (funzione «Famiglia»):</strong> se
+          <strong>Dati di condivisione (funzione «Condivisione»):</strong> se
           l’utente crea o si unisce a un gruppo, i dati dei conti/portafogli che
           <strong> sceglie espressamente</strong> di condividere diventano
           visibili agli altri membri del gruppo (vedi § 8).
@@ -159,7 +159,7 @@ function PrivacyIt() {
         automatici e il rispetto di eventuali obblighi di legge.
       </p>
 
-      <h2>8. Condivisione tra utenti (funzione «Famiglia»)</h2>
+      <h2>8. Condivisione tra utenti (funzione «Condivisione»)</h2>
       <p>
         L’utente può creare un gruppo o unirsi a uno tramite un codice di invito
         e decidere, in autonomia, quali <strong>conti e portafogli</strong>{" "}
@@ -293,7 +293,7 @@ function PrivacyEn() {
           buy/sell operations and their amounts).
         </li>
         <li>
-          <strong>Sharing data (“Family” feature):</strong> if you create or
+          <strong>Sharing data (“Sharing” feature):</strong> if you create or
           join a group, the accounts/portfolios you <strong>explicitly choose</strong>{" "}
           to share become visible to the other group members (see § 8).
         </li>
@@ -408,7 +408,7 @@ function PrivacyEn() {
         retention period in automatic backups and to any legal obligations.
       </p>
 
-      <h2>8. Sharing between users (the “Family” feature)</h2>
+      <h2>8. Sharing between users (the “Sharing” feature)</h2>
       <p>
         You can create a group or join one via an invite code and decide, on
         your own, which <strong>accounts and portfolios</strong> to make visible

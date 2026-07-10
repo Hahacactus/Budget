@@ -5,6 +5,7 @@ import { AuthGate } from "@/components/native/auth-gate";
 import { AppLockGate } from "@/components/native/app-lock-gate";
 import { SyncBanner } from "@/components/native/sync-banner";
 import { StoreProvider } from "@/lib/store";
+import { SharedScopeProvider } from "@/lib/groups/scope-context";
 import { AccountProvider } from "@/lib/account-context";
 import { UIStateProvider } from "@/lib/ui-state-context";
 import { LocaleProvider } from "@/lib/i18n/locale-context";
@@ -32,6 +33,7 @@ export default function MainLayout({
   return (
     <AuthGate>
       <StoreProvider>
+      <SharedScopeProvider>
       <AccountProvider>
         <UIStateProvider>
           <LocaleProvider>
@@ -57,6 +59,7 @@ export default function MainLayout({
           </LocaleProvider>
         </UIStateProvider>
       </AccountProvider>
+      </SharedScopeProvider>
       </StoreProvider>
     </AuthGate>
   );

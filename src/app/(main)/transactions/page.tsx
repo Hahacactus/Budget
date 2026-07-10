@@ -48,7 +48,8 @@ import {
 } from "@/lib/duplicates";
 import type { TransactionFormValues } from "@/components/transactions/transaction-form";
 import { v4 as uuid } from "uuid";
-import { useStore } from "@/lib/store";
+import { useScopedStore, useSharedScope } from "@/lib/groups/scope-context";
+import { PersonSwitcher } from "@/components/sharing/person-switcher";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
 import { isPending } from "@/lib/analytics";
@@ -74,7 +75,11 @@ export default function TransactionsPage() {
 }
 
 function TransactionsPageInner() {
-  const store = useStore();
+  // Store SCOPED ([I miei | <nome> | Insieme]): gli array cambiano con lo
+  // scope; negli scope condivisi le azioni di scrittura sono gated sotto.
+  const store = useScopedStore();
+  const mineScope = store.scope === "mine";
+  const shareCtx = useSharedScope();
   const { selectedAccountId, selectedLabel, accounts } = useAccount();
   const toast = useToast();
   const params = useSearchParams();
@@ -474,11 +479,23 @@ function TransactionsPageInner() {
 
   // Salvataggio effettivo — separato da handleSubmit così possiamo riusarlo
   // sia per il path "nessun duplicato" sia per "utente conferma duplicato".
+  // Un conto CONDIVISO (permesso modifica) instrada sulla RPC di gruppo: il
+  // movimento nasce sul conto del proprietario, non nel mio repo.
   const doSaveTransaction = async (values: TransactionFormValues) => {
     try {
       if (editing) {
         await store.updateTransaction({ ...editing, ...values });
         toast.success(t("tx.updated"));
+      } else if (shareCtx.editableAccountIds.has(values.accountId)) {
+        await shareCtx.addShared({
+          accountId: values.accountId,
+          kind: values.kind,
+          amount: values.amount,
+          date: values.date,
+          categoryId: values.categoryId,
+          notes: values.notes.trim() || null,
+        });
+        toast.success(t("sharing.movementAdded"));
       } else {
         await store.addTransaction(values);
         toast.success(t("tx.added"));
@@ -672,35 +689,41 @@ function TransactionsPageInner() {
         description={t("tx.description", { label: selectedLabel })}
         accountSwitcher={<AccountSwitcher />}
         actions={
-          <>
-            <Button
-              variant="outline"
-              size="default"
-              onClick={() => {
-                setSelectionMode((s) => !s);
-                if (selectionMode) setSelectedIds(new Set());
-              }}
-              title={
-                selectionMode ? t("tx.selectExitTitle") : t("tx.selectTitle")
-              }
-            >
-              <CheckSquare className="h-4 w-4" />
-              {selectionMode ? t("tx.selectExit") : t("common.select")}
-            </Button>
-            <Button
-              size="default"
-              data-tour="new-transaction"
-              onClick={() => {
-                setEditing(null);
-                setOpen(true);
-              }}
-            >
-              <Plus className="h-4 w-4" />
-              {t("dashboard.newTransaction")}
-            </Button>
-          </>
+          // Selezione multipla e nuovo movimento operano sui dati MIEI:
+          // nascosti negli scope condivisi (le righe altrui sono read-only,
+          // salvo eliminazione sui conti con permesso di modifica).
+          mineScope ? (
+            <>
+              <Button
+                variant="outline"
+                size="default"
+                onClick={() => {
+                  setSelectionMode((s) => !s);
+                  if (selectionMode) setSelectedIds(new Set());
+                }}
+                title={
+                  selectionMode ? t("tx.selectExitTitle") : t("tx.selectTitle")
+                }
+              >
+                <CheckSquare className="h-4 w-4" />
+                {selectionMode ? t("tx.selectExit") : t("common.select")}
+              </Button>
+              <Button
+                size="default"
+                data-tour="new-transaction"
+                onClick={() => {
+                  setEditing(null);
+                  setOpen(true);
+                }}
+              >
+                <Plus className="h-4 w-4" />
+                {t("dashboard.newTransaction")}
+              </Button>
+            </>
+          ) : null
         }
       />
+      <PersonSwitcher />
 
       {/* BULK ACTION BAR — solo se selezione attiva con almeno 1 elemento */}
       {selectionMode && selectedIds.size > 0 ? (
@@ -1141,20 +1164,28 @@ function TransactionsPageInner() {
                         category={cat ?? undefined}
                         parentCategory={parent}
                         account={accountById.get(tx.accountId)}
-                        onToggle={() => store.toggleCheck(tx.id)}
-                        selectable={selectionMode}
+                        onToggle={
+                          store.isMineTx(tx)
+                            ? () => store.toggleCheck(tx.id)
+                            : undefined
+                        }
+                        selectable={mineScope && selectionMode}
                         selected={selectedIds.has(tx.id)}
                         onToggleSelect={() => toggleSelect(tx.id)}
-                        onEdit={() => {
-                          // Multiselezione attiva → modifica IN BLOCCO di tutti i selezionati.
-                          if (selectionMode && selectedIds.size >= 2) {
-                            setBulkEditOpen(true);
-                            return;
-                          }
-                          setEditing(tx);
-                          setOpen(true);
-                        }}
-                        onDelete={async () => {
+                        onEdit={
+                          store.isMineTx(tx)
+                            ? () => {
+                                // Multiselezione attiva → modifica IN BLOCCO dei selezionati.
+                                if (selectionMode && selectedIds.size >= 2) {
+                                  setBulkEditOpen(true);
+                                  return;
+                                }
+                                setEditing(tx);
+                                setOpen(true);
+                              }
+                            : undefined
+                        }
+                        onDelete={store.canEditTx(tx) ? async () => {
                           // Se fa parte di una serie ricorrente → dialog 3 scelte.
                           if (tx.seriesId) {
                             const futureIds = store.transactions
@@ -1176,7 +1207,7 @@ function TransactionsPageInner() {
                             await store.deleteTransaction(tx.id);
                             toast.success(t("tx.deleted"));
                           }
-                        }}
+                        } : undefined}
                       />
                     </div>
                   );

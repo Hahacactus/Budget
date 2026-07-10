@@ -61,7 +61,7 @@ export function ShareConfig({ groupId, accounts, categories, portfolios }: Props
       setShares(as);
       setPShares(ps);
     } catch (e) {
-      toast.error(t("family.loadError"), errorMessage(e));
+      toast.error(t("sharing.loadError"), errorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -144,15 +144,15 @@ export function ShareConfig({ groupId, accounts, categories, portfolios }: Props
   return (
     <Card>
       <CardContent className="p-5 md:p-6">
-        <h2 className="text-lg font-semibold">{t("family.shareTitle")}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{t("family.shareDesc")}</p>
+        <h2 className="text-lg font-semibold">{t("sharing.shareTitle")}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{t("sharing.shareDesc")}</p>
 
         {loading ? (
           <div className="mt-4 flex justify-center">
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
           </div>
         ) : accounts.length === 0 ? (
-          <p className="mt-4 text-sm text-muted-foreground">{t("family.noAccounts")}</p>
+          <p className="mt-4 text-sm text-muted-foreground">{t("sharing.noAccounts")}</p>
         ) : (
           <ul className="mt-4 space-y-2">
             {accounts.map((a) => {
@@ -176,10 +176,10 @@ export function ShareConfig({ groupId, accounts, categories, portfolios }: Props
                       {share ? (
                         <>
                           <Check className="h-4 w-4" />
-                          {t("family.shared")}
+                          {t("sharing.shared")}
                         </>
                       ) : (
-                        t("family.share")
+                        t("sharing.share")
                       )}
                     </Button>
                   </div>
@@ -193,8 +193,8 @@ export function ShareConfig({ groupId, accounts, categories, portfolios }: Props
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="view">{t("family.permView")}</SelectItem>
-                          <SelectItem value="edit">{t("family.permEdit")}</SelectItem>
+                          <SelectItem value="view">{t("sharing.permView")}</SelectItem>
+                          <SelectItem value="edit">{t("sharing.permEdit")}</SelectItem>
                         </SelectContent>
                       </Select>
                       <Button
@@ -205,8 +205,8 @@ export function ShareConfig({ groupId, accounts, categories, portfolios }: Props
                       >
                         <EyeOff className="h-3.5 w-3.5" />
                         {share.excludedCategoryIds.length
-                          ? t("family.hiddenCatsN", { n: share.excludedCategoryIds.length })
-                          : t("family.hideCats")}
+                          ? t("sharing.hiddenCatsN", { n: share.excludedCategoryIds.length })
+                          : t("sharing.hideCats")}
                       </Button>
                     </div>
                   ) : null}
@@ -219,7 +219,7 @@ export function ShareConfig({ groupId, accounts, categories, portfolios }: Props
         {!loading && portfolios.length > 0 ? (
           <div className="mt-5">
             <p className="text-xs font-medium text-muted-foreground">
-              {t("family.portfolios")}
+              {t("sharing.portfolios")}
             </p>
             <ul className="mt-2 space-y-2">
               {portfolios.map((p) => {
@@ -243,10 +243,10 @@ export function ShareConfig({ groupId, accounts, categories, portfolios }: Props
                         {share ? (
                           <>
                             <Check className="h-4 w-4" />
-                            {t("family.shared")}
+                            {t("sharing.shared")}
                           </>
                         ) : (
-                          t("family.share")
+                          t("sharing.share")
                         )}
                       </Button>
                     </div>
@@ -262,8 +262,8 @@ export function ShareConfig({ groupId, accounts, categories, portfolios }: Props
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="view">{t("family.permView")}</SelectItem>
-                            <SelectItem value="edit">{t("family.permEdit")}</SelectItem>
+                            <SelectItem value="view">{t("sharing.permView")}</SelectItem>
+                            <SelectItem value="edit">{t("sharing.permEdit")}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -333,9 +333,9 @@ function ExclusionsDialog({
     <Dialog open={!!share} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("family.hideCatsTitle")}</DialogTitle>
+          <DialogTitle>{t("sharing.hideCatsTitle")}</DialogTitle>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">{t("family.hideCatsDesc")}</p>
+        <p className="text-sm text-muted-foreground">{t("sharing.hideCatsDesc")}</p>
         <ul className="mt-2 max-h-72 space-y-1 overflow-y-auto">
           {categories.map((c) => (
             <li key={c.id}>

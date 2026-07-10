@@ -31,7 +31,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useStore } from "@/lib/store";
+import { useScopedStore } from "@/lib/groups/scope-context";
+import { PersonSwitcher } from "@/components/sharing/person-switcher";
 import { useAccount } from "@/lib/account-context";
 import {
   getMonthSummary,
@@ -47,7 +48,9 @@ import { useDashboardUIState } from "@/lib/ui-state-context";
 import { useT } from "@/lib/i18n/locale-context";
 
 export default function DashboardPage() {
-  const store = useStore();
+  // Store SCOPED: con lo switcher [I miei | <nome> | Insieme] gli array
+  // (transactions/accounts/…) cambiano da soli e la pagina si ricalcola.
+  const store = useScopedStore();
   const t = useT();
   const { selectedAccountId, selectedAccount, selectedLabel } = useAccount();
   const today = React.useMemo(() => new Date(), []);
@@ -221,22 +224,27 @@ export default function DashboardPage() {
         description={t("dashboard.overviewFor", { label: selectedLabel })}
         accountSwitcher={<AccountSwitcher />}
         actions={
-          <>
-            <Link href="/scan">
-              <Button variant="outline" size="default">
-                <ScanLine className="h-4 w-4" />
-                {t("dashboard.scanReceipt")}
-              </Button>
-            </Link>
-            <Link href="/transactions?new=1">
-              <Button size="default">
-                <Plus className="h-4 w-4" />
-                {t("dashboard.newTransaction")}
-              </Button>
-            </Link>
-          </>
+          // Le azioni rapide creano dati MIEI: nascoste negli scope condivisi
+          // (sul conto dell'altro si aggiunge dal form, scope "I miei").
+          store.scope === "mine" ? (
+            <>
+              <Link href="/scan">
+                <Button variant="outline" size="default">
+                  <ScanLine className="h-4 w-4" />
+                  {t("dashboard.scanReceipt")}
+                </Button>
+              </Link>
+              <Link href="/transactions?new=1">
+                <Button size="default">
+                  <Plus className="h-4 w-4" />
+                  {t("dashboard.newTransaction")}
+                </Button>
+              </Link>
+            </>
+          ) : null
         }
       />
+      <PersonSwitcher />
 
       {/* Saldo a oggi — bandone in primo piano */}
       <Card className="mb-4 overflow-hidden border-border/60 relative">
@@ -598,7 +606,9 @@ export default function DashboardPage() {
                       undefined
                     }
                     account={store.accounts.find((a) => a.id === t.accountId)}
-                    onToggle={() => store.toggleCheck(t.id)}
+                    onToggle={
+                      store.isMineTx(t) ? () => store.toggleCheck(t.id) : undefined
+                    }
                     compact
                   />
                 ))}

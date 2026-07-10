@@ -146,6 +146,13 @@ const nextConfig = {
             destination: "/reports/month?key=:key",
             permanent: false,
           },
+          // Rebrand sezione: "Famiglia" → "Condivisione" (link d'invito storici
+          // /family?join=… inclusi: la query string viene preservata).
+          {
+            source: "/family",
+            destination: "/sharing",
+            permanent: false,
+          },
         ],
       }),
 };

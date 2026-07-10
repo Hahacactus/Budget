@@ -10,7 +10,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { NewPortfolioDialog } from "@/components/investments/new-portfolio-dialog";
-import { useStore } from "@/lib/store";
+import { useScopedStore } from "@/lib/groups/scope-context";
+import { PersonSwitcher } from "@/components/sharing/person-switcher";
 import { useToast } from "@/components/ui/toaster";
 import { useT } from "@/lib/i18n/locale-context";
 import { errorMessage, formatMoney } from "@/lib/utils";
@@ -23,7 +24,8 @@ import { getQuotes } from "@/lib/market/client";
 import { pickColor } from "@/components/charts/colors";
 
 export default function InvestmentsPage() {
-  const store = useStore();
+  // Store SCOPED: dataset dello scope attivo ([I miei | <nome> | Insieme]).
+  const store = useScopedStore();
   const t = useT();
   const toast = useToast();
   const router = useRouter();
@@ -45,7 +47,9 @@ export default function InvestmentsPage() {
     [store.investmentAssets]
   );
   React.useEffect(() => {
-    if (!symbolsKey) return;
+    // Solo sui MIEI asset: negli scope condivisi i prezzi restano quelli
+    // cachati dal proprietario (applyQuotes lì è comunque un no-op).
+    if (!symbolsKey || store.scope !== "mine") return;
     let cancelled = false;
     getQuotes(symbolsKey.split(","))
       .then((quotes) => {
@@ -56,7 +60,7 @@ export default function InvestmentsPage() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbolsKey]);
+  }, [symbolsKey, store.scope]);
 
   const totals = React.useMemo(
     () =>
@@ -75,12 +79,15 @@ export default function InvestmentsPage() {
         title={t("investments.title")}
         description={t("investments.subtitle")}
         actions={
-          <Button onClick={() => setOpen(true)}>
-            <Plus className="h-4 w-4" />
-            {t("investments.newPortfolio")}
-          </Button>
+          store.scope === "mine" ? (
+            <Button onClick={() => setOpen(true)}>
+              <Plus className="h-4 w-4" />
+              {t("investments.newPortfolio")}
+            </Button>
+          ) : null
         }
       />
+      <PersonSwitcher />
       <PageTip pageKey="investments" titleKey="onboarding.tip.investments.title" bodyKey="onboarding.tip.investments.body" />
 
       {store.portfolios.length > 0 ? (

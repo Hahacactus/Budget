@@ -91,7 +91,7 @@ export interface PortfolioRow {
   updated_at?: string | null;
 }
 
-interface AssetRow {
+export interface AssetRow {
   id: string;
   symbol: string;
   name: string;
@@ -107,7 +107,7 @@ interface AssetRow {
   updated_at?: string | null;
 }
 
-interface InvestmentTxRow {
+export interface InvestmentTxRow {
   id: string;
   portfolio_id: string;
   asset_id: string;

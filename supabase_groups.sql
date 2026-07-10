@@ -133,7 +133,7 @@ declare g public.groups;
 begin
   if auth.uid() is null then raise exception 'not authenticated'; end if;
   insert into public.groups (id, name, created_by, invite_code)
-  values (gen_random_uuid(), coalesce(nullif(trim(p_name),''),'Famiglia'), auth.uid(),
+  values (gen_random_uuid(), coalesce(nullif(trim(p_name),''),'Gruppo'), auth.uid(),
           replace(gen_random_uuid()::text, '-', ''))
   returning * into g;
   insert into public.group_members (group_id, user_id, role) values (g.id, auth.uid(), 'owner');
@@ -331,6 +331,28 @@ returns boolean language sql stable security definer set search_path = public as
     );
 $$;
 
+-- Vero se `p_category` è utilizzabile dal co-membro sul conto condiviso:
+-- null oppure (del PROPRIETARIO ∧ NON esclusa dalla share che copre il conto).
+-- Senza questa guardia un co-membro poteva vedere/usare le categorie nascoste.
+create or replace function public.fv_category_allowed(
+  p_group_id uuid, p_owner uuid, p_account uuid, p_category uuid
+) returns boolean language sql stable security definer set search_path = public as $$
+  select p_category is null
+    or (
+      exists (
+        select 1 from public.categories c
+        where c.id = p_category and c.user_id = p_owner
+      )
+      and not exists (
+        select 1 from public.group_shares gs
+        join public.group_share_category_exclusions e on e.share_id = gs.id
+        where gs.group_id = p_group_id and gs.owner_user_id = p_owner
+          and (gs.scope = 'all' or (gs.scope = 'account' and gs.account_id = p_account))
+          and e.category_id = p_category
+      )
+    );
+$$;
+
 create or replace function public.fv_group_add_transaction(
   p_group_id uuid, p_account_id uuid, p_kind text, p_amount numeric, p_date date,
   p_category_id uuid default null, p_vendor_id uuid default null, p_notes text default null
@@ -341,6 +363,12 @@ begin
   if owner is null then raise exception 'account not found'; end if;
   if not public.fv_can_edit_account(p_group_id, owner, p_account_id) then
     raise exception 'no edit permission'; end if;
+  -- Categoria: del proprietario e non nascosta. Fornitore: del proprietario.
+  if not public.fv_category_allowed(p_group_id, owner, p_account_id, p_category_id) then
+    raise exception 'category not allowed'; end if;
+  if p_vendor_id is not null and not exists (
+    select 1 from public.vendors v where v.id = p_vendor_id and v.user_id = owner
+  ) then raise exception 'vendor not allowed'; end if;
   insert into public.transactions
     (id, user_id, account_id, kind, amount, date, category_id, vendor_id, vendor, notes, updated_at)
   values
@@ -359,6 +387,11 @@ begin
   if owner is null then raise exception 'transaction not found'; end if;
   if not public.fv_can_edit_account(p_group_id, owner, acct) then
     raise exception 'no edit permission'; end if;
+  if not public.fv_category_allowed(p_group_id, owner, acct, p_category_id) then
+    raise exception 'category not allowed'; end if;
+  if p_vendor_id is not null and not exists (
+    select 1 from public.vendors v where v.id = p_vendor_id and v.user_id = owner
+  ) then raise exception 'vendor not allowed'; end if;
   update public.transactions set
     kind = p_kind, amount = p_amount, date = p_date, category_id = p_category_id,
     vendor_id = p_vendor_id, vendor = (select name from public.vendors where id = p_vendor_id),
@@ -388,13 +421,32 @@ $$;
 
 -- Categorie del PROPRIETARIO di un conto condiviso, se posso modificarlo
 -- (servono a categorizzare i movimenti che aggiungo su quel conto).
+-- ESCLUSE le categorie nascoste dalla share che copre il conto: un co-membro
+-- non deve nemmeno vederne il nome (fix 2026-07-10).
 create or replace function public.fv_group_account_categories(p_group_id uuid, p_account_id uuid)
 returns setof public.categories language sql stable security definer set search_path = public as $$
   select c.* from public.categories c
   join public.accounts a on a.id = p_account_id
   where c.user_id = a.user_id
-    and public.fv_can_edit_account(p_group_id, a.user_id, p_account_id);
+    and public.fv_can_edit_account(p_group_id, a.user_id, p_account_id)
+    and public.fv_category_allowed(p_group_id, a.user_id, p_account_id, c.id);
 $$;
+
+-- --- Realtime sulle tabelle gruppo (fix "collegamento non istantaneo") -------
+-- Chi invita vede il nuovo membro comparire senza riaprire l'app: le tabelle
+-- entrano nella publication `supabase_realtime` e il client si iscrive ai
+-- postgres_changes (consegna filtrata dalle RLS: solo i membri del gruppo).
+do $$
+declare t text;
+begin
+  foreach t in array array['groups','group_members','group_shares','group_share_category_exclusions']
+  loop
+    begin
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    exception when duplicate_object then null; -- già nella publication
+    end;
+  end loop;
+end $$;
 
 -- --- Hardening: le funzioni fv_* NON eseguibili da anon ----------------------
 -- Sono già guardate da auth.uid() (un non-loggato non ottiene nulla), ma

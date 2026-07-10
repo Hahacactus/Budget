@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useStore } from "./store";
+import { useScopedStore } from "./groups/scope-context";
 import { deriveAccountTheme } from "./color-utils";
 import { t } from "./i18n/dictionaries";
 import type { Account } from "./types";
@@ -24,7 +24,10 @@ interface AccountContextValue {
 const AccountContext = React.createContext<AccountContextValue | null>(null);
 
 export function AccountProvider({ children }: { children: React.ReactNode }) {
-  const store = useStore();
+  // Store SCOPED: nello scope condiviso ([nome]/Insieme) il selettore conti
+  // mostra i conti di quello scope e l'auto-correzione sotto resetta la
+  // selezione se il conto scelto non appartiene allo scope corrente.
+  const store = useScopedStore();
 
   // Inizializzazione lazy: leggo la preferenza da localStorage solo lato client.
   const [selectedAccountId, setSelectedAccountIdState] = React.useState<

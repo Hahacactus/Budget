@@ -15,7 +15,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { useStore } from "@/lib/store";
+import { useScopedStore } from "@/lib/groups/scope-context";
 import { TransactionRow } from "@/components/transactions/transaction-row";
 import { CategoryDonut } from "@/components/charts/category-donut";
 import {
@@ -55,7 +55,8 @@ export default function MonthDetailPage() {
 
 function MonthDetail() {
   const searchParams = useSearchParams();
-  const store = useStore();
+  // Store SCOPED: dataset dello scope attivo ([I miei | <nome> | Insieme]).
+  const store = useScopedStore();
   const t = useT();
 
   // key è del tipo "2026-04" (URL-safe). Validiamo e parsi-amo.
