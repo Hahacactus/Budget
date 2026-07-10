@@ -93,7 +93,7 @@ function TermsIt() {
         eventi al di fuori del suo controllo.
       </p>
 
-      <h2>6. Condivisione tra utenti (funzione «Famiglia»)</h2>
+      <h2>6. Condivisione tra utenti (funzione «Condivisione»)</h2>
       <p>
         Il Servizio consente di creare o unirsi a un gruppo e di condividere con
         gli altri membri, in modo <strong>selettivo e volontario</strong>,
@@ -255,7 +255,7 @@ function TermsEn() {
         discontinuation of the Service, or other events beyond its control.
       </p>
 
-      <h2>6. Sharing between users (the “Family” feature)</h2>
+      <h2>6. Sharing between users (the “Sharing” feature)</h2>
       <p>
         The Service lets you create or join a group and share, in a{" "}
         <strong>selective and voluntary</strong> way, specific accounts and

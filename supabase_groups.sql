@@ -133,7 +133,7 @@ declare g public.groups;
 begin
   if auth.uid() is null then raise exception 'not authenticated'; end if;
   insert into public.groups (id, name, created_by, invite_code)
-  values (gen_random_uuid(), coalesce(nullif(trim(p_name),''),'Famiglia'), auth.uid(),
+  values (gen_random_uuid(), coalesce(nullif(trim(p_name),''),'Gruppo'), auth.uid(),
           replace(gen_random_uuid()::text, '-', ''))
   returning * into g;
   insert into public.group_members (group_id, user_id, role) values (g.id, auth.uid(), 'owner');

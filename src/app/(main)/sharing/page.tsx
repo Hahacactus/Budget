@@ -24,8 +24,8 @@ import {
 } from "@/lib/groups/client";
 import { useStore } from "@/lib/store";
 import { errorMessage } from "@/lib/utils";
-import { ShareConfig } from "@/components/family/share-config";
-import { GroupView } from "@/components/family/group-view";
+import { ShareConfig } from "@/components/sharing/share-config";
+import { GroupView } from "@/components/sharing/group-view";
 
 export default function FamilyPage() {
   const t = useT();
@@ -49,7 +49,7 @@ export default function FamilyPage() {
       setGroups(gs);
       setMembers(gs[0] ? await listMembers(gs[0].id) : []);
     } catch (e) {
-      toast.error(t("family.loadError"), errorMessage(e));
+      toast.error(t("sharing.loadError"), errorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -69,10 +69,10 @@ export default function FamilyPage() {
     try {
       await createGroup(createName.trim());
       setCreateName("");
-      toast.success(t("family.created"));
+      toast.success(t("sharing.created"));
       await refresh();
     } catch (e) {
-      toast.error(t("family.createError"), errorMessage(e));
+      toast.error(t("sharing.createError"), errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -83,10 +83,10 @@ export default function FamilyPage() {
     try {
       await joinGroup(joinCode.trim());
       setJoinCode("");
-      toast.success(t("family.joined"));
+      toast.success(t("sharing.joined"));
       await refresh();
     } catch (e) {
-      toast.error(t("family.joinError"), t("family.joinErrorHint"));
+      toast.error(t("sharing.joinError"), t("sharing.joinErrorHint"));
     } finally {
       setBusy(false);
     }
@@ -94,11 +94,11 @@ export default function FamilyPage() {
 
   const handleLeave = async () => {
     if (!group) return;
-    if (!window.confirm(t("family.confirmLeave"))) return;
+    if (!window.confirm(t("sharing.confirmLeave"))) return;
     setBusy(true);
     try {
       await leaveGroup(group.id);
-      toast.success(t("family.left"));
+      toast.success(t("sharing.left"));
       await refresh();
     } catch (e) {
       toast.error(t("common.saveFailed"), errorMessage(e));
@@ -125,7 +125,7 @@ export default function FamilyPage() {
     setBusy(true);
     try {
       await regenerateInvite(group.id);
-      toast.success(t("family.codeRegenerated"));
+      toast.success(t("sharing.codeRegenerated"));
       await refresh();
     } catch (e) {
       toast.error(t("common.saveFailed"), errorMessage(e));
@@ -143,13 +143,13 @@ export default function FamilyPage() {
     }
   };
   const inviteLink = group
-    ? `${window.location.origin}/family?join=${group.invite_code}`
+    ? `${window.location.origin}/sharing?join=${group.invite_code}`
     : "";
 
   return (
     <div>
-      <PageHeader title={t("family.title")} description={t("family.description")} />
-      <PageTip pageKey="family" titleKey="onboarding.tip.family.title" bodyKey="onboarding.tip.family.body" />
+      <PageHeader title={t("sharing.title")} description={t("sharing.description")} />
+      <PageTip pageKey="sharing" titleKey="onboarding.tip.sharing.title" bodyKey="onboarding.tip.sharing.body" />
 
       {loading ? (
         <Card>
@@ -164,18 +164,18 @@ export default function FamilyPage() {
             <CardContent className="p-5 md:p-6">
               <div className="flex items-center gap-2">
                 <Users className="h-5 w-5 text-primary" />
-                <h2 className="text-lg font-semibold">{t("family.createTitle")}</h2>
+                <h2 className="text-lg font-semibold">{t("sharing.createTitle")}</h2>
               </div>
-              <p className="mt-1 text-sm text-muted-foreground">{t("family.createDesc")}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t("sharing.createDesc")}</p>
               <div className="mt-4 space-y-2">
-                <Label>{t("family.groupName")}</Label>
+                <Label>{t("sharing.groupName")}</Label>
                 <Input
                   value={createName}
-                  placeholder={t("family.groupNamePlaceholder")}
+                  placeholder={t("sharing.groupNamePlaceholder")}
                   onChange={(e) => setCreateName(e.target.value)}
                 />
                 <Button className="w-full" onClick={handleCreate} disabled={busy}>
-                  {t("family.createBtn")}
+                  {t("sharing.createBtn")}
                 </Button>
               </div>
             </CardContent>
@@ -186,19 +186,19 @@ export default function FamilyPage() {
             <CardContent className="p-5 md:p-6">
               <div className="flex items-center gap-2">
                 <LinkIcon className="h-5 w-5 text-primary" />
-                <h2 className="text-lg font-semibold">{t("family.joinTitle")}</h2>
+                <h2 className="text-lg font-semibold">{t("sharing.joinTitle")}</h2>
               </div>
-              <p className="mt-1 text-sm text-muted-foreground">{t("family.joinDesc")}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t("sharing.joinDesc")}</p>
               <div className="mt-4 space-y-2">
-                <Label>{t("family.inviteCode")}</Label>
+                <Label>{t("sharing.inviteCode")}</Label>
                 <Input
                   value={joinCode}
-                  placeholder={t("family.inviteCodePlaceholder")}
+                  placeholder={t("sharing.inviteCodePlaceholder")}
                   onChange={(e) => setJoinCode(e.target.value)}
                   autoComplete="off"
                 />
                 <Button className="w-full" variant="outline" onClick={handleJoin} disabled={busy || !joinCode.trim()}>
-                  {t("family.joinBtn")}
+                  {t("sharing.joinBtn")}
                 </Button>
               </div>
             </CardContent>
@@ -216,32 +216,32 @@ export default function FamilyPage() {
 
               {/* Codice invito */}
               <div className="mt-4 rounded-xl bg-muted/40 p-3">
-                <Label className="text-xs">{t("family.inviteCode")}</Label>
+                <Label className="text-xs">{t("sharing.inviteCode")}</Label>
                 <div className="mt-1 flex items-center gap-2">
                   <code className="flex-1 truncate rounded-md bg-background px-2 py-1.5 text-sm font-mono">
                     {group.invite_code}
                   </code>
-                  <Button size="icon" variant="outline" title={t("family.copyCode")}
-                    onClick={() => copy(group.invite_code, t("family.codeCopied"))}>
+                  <Button size="icon" variant="outline" title={t("sharing.copyCode")}
+                    onClick={() => copy(group.invite_code, t("sharing.codeCopied"))}>
                     <Copy className="h-4 w-4" />
                   </Button>
-                  <Button size="icon" variant="outline" title={t("family.copyLink")}
-                    onClick={() => copy(inviteLink, t("family.linkCopied"))}>
+                  <Button size="icon" variant="outline" title={t("sharing.copyLink")}
+                    onClick={() => copy(inviteLink, t("sharing.linkCopied"))}>
                     <LinkIcon className="h-4 w-4" />
                   </Button>
                   {isOwner ? (
-                    <Button size="icon" variant="outline" title={t("family.regenerate")}
+                    <Button size="icon" variant="outline" title={t("sharing.regenerate")}
                       onClick={handleRegenerate} disabled={busy}>
                       <RefreshCw className="h-4 w-4" />
                     </Button>
                   ) : null}
                 </div>
-                <p className="mt-2 text-xs text-muted-foreground">{t("family.inviteHint")}</p>
+                <p className="mt-2 text-xs text-muted-foreground">{t("sharing.inviteHint")}</p>
               </div>
 
               {/* Membri */}
               <div className="mt-4">
-                <Label className="text-xs">{t("family.members")}</Label>
+                <Label className="text-xs">{t("sharing.members")}</Label>
                 <ul className="mt-2 divide-y divide-border rounded-xl border border-border">
                   {members.map((m) => (
                     <li key={m.user_id} className="flex items-center gap-2 px-3 py-2.5">
@@ -250,13 +250,13 @@ export default function FamilyPage() {
                       </span>
                       <span className="min-w-0 flex-1 truncate text-sm">
                         {m.email}
-                        {m.user_id === uid ? ` (${t("family.you")})` : ""}
+                        {m.user_id === uid ? ` (${t("sharing.you")})` : ""}
                       </span>
                       {m.role === "owner" ? (
-                        <span title={t("family.owner")}><Crown className="h-4 w-4 text-warn" /></span>
+                        <span title={t("sharing.owner")}><Crown className="h-4 w-4 text-warn" /></span>
                       ) : null}
                       {isOwner && m.user_id !== uid ? (
-                        <Button size="icon" variant="ghost" title={t("family.removeMember")}
+                        <Button size="icon" variant="ghost" title={t("sharing.removeMember")}
                           onClick={() => handleRemove(m.user_id)} disabled={busy}>
                           <UserMinus className="h-4 w-4 text-expense" />
                         </Button>
@@ -269,7 +269,7 @@ export default function FamilyPage() {
               <div className="mt-5">
                 <Button variant="outline" onClick={handleLeave} disabled={busy}>
                   <LogOut className="h-4 w-4" />
-                  {t("family.leave")}
+                  {t("sharing.leave")}
                 </Button>
               </div>
             </CardContent>

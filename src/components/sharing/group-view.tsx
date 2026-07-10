@@ -57,7 +57,7 @@ export function GroupView({ groupId }: { groupId: string }) {
       setData(d);
       setEditableIds(new Set(ids));
     } catch (e) {
-      toast.error(t("family.loadError"), errorMessage(e));
+      toast.error(t("sharing.loadError"), errorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -81,7 +81,7 @@ export function GroupView({ groupId }: { groupId: string }) {
   const shortOwner = (label: string) => label.split("@")[0];
 
   const handleDelete = async (txId: string) => {
-    if (!window.confirm(t("family.confirmDeleteMovement"))) return;
+    if (!window.confirm(t("sharing.confirmDeleteMovement"))) return;
     try {
       await deleteSharedTransaction(groupId, txId);
       await refresh();
@@ -104,10 +104,10 @@ export function GroupView({ groupId }: { groupId: string }) {
       <CardContent className="p-5 md:p-6">
         <div className="flex items-center gap-2">
           <Users className="h-5 w-5 text-primary" />
-          <h2 className="text-lg font-semibold">{t("family.groupViewTitle")}</h2>
+          <h2 className="text-lg font-semibold">{t("sharing.groupViewTitle")}</h2>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          {t("family.groupViewDesc")}
+          {t("sharing.groupViewDesc")}
         </p>
 
         {loading ? (
@@ -116,7 +116,7 @@ export function GroupView({ groupId }: { groupId: string }) {
           </div>
         ) : isEmpty ? (
           <p className="mt-4 text-sm text-muted-foreground">
-            {t("family.groupViewEmpty")}
+            {t("sharing.groupViewEmpty")}
           </p>
         ) : (
           <>
@@ -124,7 +124,7 @@ export function GroupView({ groupId }: { groupId: string }) {
             {data!.accounts.length > 0 ? (
               <div className="mt-4">
                 <p className="text-xs font-medium text-muted-foreground">
-                  {t("family.sharedAccounts")}
+                  {t("sharing.sharedAccounts")}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {data!.accounts.map((s) => (
@@ -167,7 +167,7 @@ export function GroupView({ groupId }: { groupId: string }) {
             {data!.portfolios.length > 0 ? (
               <div className="mt-4">
                 <p className="text-xs font-medium text-muted-foreground">
-                  {t("family.sharedPortfolios")}
+                  {t("sharing.sharedPortfolios")}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {data!.portfolios.map((s) => (
@@ -193,7 +193,7 @@ export function GroupView({ groupId }: { groupId: string }) {
             {data!.transactions.length > 0 ? (
               <div className="mt-4">
                 <p className="text-xs font-medium text-muted-foreground">
-                  {t("family.sharedMovements")}
+                  {t("sharing.sharedMovements")}
                 </p>
                 <ul className="mt-2 divide-y divide-border rounded-xl border border-border">
                   {data!.transactions.slice(0, 60).map((s) => (
@@ -203,7 +203,7 @@ export function GroupView({ groupId }: { groupId: string }) {
                           {(s.tx.vendorId && venById.get(s.tx.vendorId)) ||
                             s.tx.vendor ||
                             (s.tx.categoryId && catById.get(s.tx.categoryId)) ||
-                            t("family.movement")}
+                            t("sharing.movement")}
                         </div>
                         <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                           <span>{formatDate(s.tx.date)}</span>
@@ -231,7 +231,7 @@ export function GroupView({ groupId }: { groupId: string }) {
                           size="icon"
                           variant="ghost"
                           className="h-8 w-8"
-                          title={t("family.deleteMovement")}
+                          title={t("sharing.deleteMovement")}
                           onClick={() => handleDelete(s.tx.id)}
                         >
                           <Trash2 className="h-4 w-4 text-expense" />
@@ -307,7 +307,7 @@ function AddSharedTxDialog({
         categoryId: categoryId === "__none__" ? null : categoryId,
         notes: notes.trim() || null,
       });
-      toast.success(t("family.movementAdded"));
+      toast.success(t("sharing.movementAdded"));
       await onSaved();
       onClose();
     } catch (e) {
@@ -322,7 +322,7 @@ function AddSharedTxDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {t("family.addMovementTo")} {shared?.account.name}
+            {t("sharing.addMovementTo")} {shared?.account.name}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
