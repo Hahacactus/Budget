@@ -62,11 +62,39 @@ async function rpcRows<T>(fn: string, groupId: string): Promise<T[]> {
   return (data ?? []) as T[];
 }
 
+// PostgREST cappa OGNI risposta (RPC incluse) a db-max-rows=1000: senza
+// paginazione i movimenti condivisi oltre i primi 1000 sparivano in silenzio
+// (stesso limite già risolto per i propri in SupabaseRepository.load()).
+// Pagine da 1000 con ordinamento stabile (date desc, id) e cap client 10k.
+const PAGE = 1000;
+const MAX_ROWS = 10_000;
+
+async function rpcRowsPaginated<T>(
+  fn: string,
+  groupId: string,
+  orderCol: string
+): Promise<T[]> {
+  const sb = createClient();
+  const out: T[] = [];
+  for (let from = 0; from < MAX_ROWS; from += PAGE) {
+    const { data, error } = await sb
+      .rpc(fn, { p_group_id: groupId })
+      .order(orderCol, { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    const rows = (data ?? []) as T[];
+    out.push(...rows);
+    if (rows.length < PAGE) break; // pagina corta = fine dati
+  }
+  return out;
+}
+
 export async function fetchGroupSharedData(groupId: string): Promise<GroupSharedData> {
   const [members, accRows, txRows, catRows, venRows, pfRows] = await Promise.all([
     rpcRows<MemberRow>("fv_group_members", groupId),
     rpcRows<Owned<AccountRow>>("fv_group_accounts", groupId),
-    rpcRows<Owned<TxRow>>("fv_group_transactions", groupId),
+    rpcRowsPaginated<Owned<TxRow>>("fv_group_transactions", groupId, "date"),
     rpcRows<CategoryRow>("fv_group_categories", groupId),
     rpcRows<VendorRow>("fv_group_vendors", groupId),
     rpcRows<Owned<PortfolioRow>>("fv_group_portfolios", groupId),
