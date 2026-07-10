@@ -782,12 +782,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         updatedAt: now,
       };
       asset = await repo.upsertInvestmentAsset(asset);
-    } else if (input.asset.livePrice != null) {
-      asset = await repo.upsertInvestmentAsset({
-        ...asset,
-        lastPrice: input.asset.livePrice,
-        lastPriceAt: now,
-      });
+    } else {
+      // Self-heal dell'asset esistente: prezzo live fresco (cache, niente bump
+      // updatedAt — stessa semantica di applyQuotes) e ISIN se prima mancava
+      // (edit vero → bump updatedAt per il LWW multi-dispositivo).
+      const heal: Partial<InvestmentAsset> = {};
+      if (input.asset.livePrice != null) {
+        heal.lastPrice = input.asset.livePrice;
+        heal.lastPriceAt = now;
+      }
+      if (input.asset.isin && !asset.isin) {
+        heal.isin = input.asset.isin;
+        heal.updatedAt = now;
+      }
+      if (Object.keys(heal).length) {
+        asset = await repo.upsertInvestmentAsset({ ...asset, ...heal });
+      }
     }
 
     // 2) Costruisci il trade

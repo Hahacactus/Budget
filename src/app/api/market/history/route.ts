@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getHistory } from "@/lib/market/twelvedata";
 import { getHistoryByIsin } from "@/lib/market/justetf";
+import { getFundHistoryByIsin } from "@/lib/market/eodhd";
 import { nativeCorsHeaders } from "@/lib/cors";
 
 export const runtime = "nodejs";
@@ -36,6 +37,16 @@ export async function GET(req: Request) {
   if ((!data || data.series.length === 0) && ISIN_RE.test(isin)) {
     try {
       data = await getHistoryByIsin(isin, range, currency);
+    } catch {
+      /* niente: si prova la fonte successiva */
+    }
+  }
+
+  // 3) Fallback EODHD per ISIN: FONDI COMUNI (`{ISIN}.EUFUND`), che né TD né
+  //    justETF coprono. Cache 6h nel modulo (consuma la quota giornaliera).
+  if ((!data || data.series.length === 0) && ISIN_RE.test(isin)) {
+    try {
+      data = await getFundHistoryByIsin(isin, range, currency);
     } catch {
       /* niente: cade nel ritorno "vuoto" sotto */
     }
