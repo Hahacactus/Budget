@@ -39,11 +39,20 @@ export function WelcomeGate({ children }: { children: React.ReactNode }) {
   if (show) {
     return (
       <WelcomeSlides
-        onDone={(mode) =>
+        onDone={(mode) => {
+          // La tab di destinazione viaggia in localStorage (one-shot, letta dal
+          // login): nel WebView Capacitor la query string di una navigazione
+          // piena non è affidabile con l'export statico. La query resta come
+          // fallback per i vecchi percorsi.
+          try {
+            window.localStorage.setItem("familyvault.login.mode", mode);
+          } catch {
+            /* storage pieno/negato: resta il fallback query */
+          }
           window.location.assign(
             mode === "signup" ? "/login/?mode=signup" : "/login/"
-          )
-        }
+          );
+        }}
       />
     );
   }

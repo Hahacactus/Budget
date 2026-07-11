@@ -79,6 +79,35 @@ function LoginPageInner() {
     params.get("mode") === "signup" ? "signup" : "signin";
   const [mode, setMode] = React.useState<Mode>(initialMode);
   const [email, setEmail] = React.useState(params.get("email") ?? "");
+
+  // NATIVO (export statico): al primo render useSearchParams può essere ancora
+  // vuoto e useState congela "signin" → il bottone "Crea account" del benvenuto
+  // atterrava sulla tab Accedi. Quando i param arrivano, allineiamo la tab
+  // (l'utente può comunque cambiarla dopo).
+  React.useEffect(() => {
+    // 1) Scelta dal benvenuto nativo: arriva in localStorage (one-shot) —
+    //    canale affidabile nel WebView, dove la query di una navigazione piena
+    //    può perdersi con l'export statico.
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem("familyvault.login.mode");
+      if (stored) window.localStorage.removeItem("familyvault.login.mode");
+    } catch {
+      /* storage negato: restano i fallback sotto */
+    }
+    // 2) Fallback: query letta sia da useSearchParams (web) sia direttamente
+    //    da window.location (belt-and-braces per l'export statico).
+    const sp = new URLSearchParams(window.location.search);
+    if (
+      stored === "signup" ||
+      sp.get("mode") === "signup" ||
+      params.get("mode") === "signup"
+    ) {
+      setMode("signup");
+    }
+    const em = sp.get("email") ?? params.get("email");
+    if (em) setEmail((cur) => cur || em);
+  }, [params]);
   const [password, setPassword] = React.useState("");
   const [showPwd, setShowPwd] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
