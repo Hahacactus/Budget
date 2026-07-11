@@ -179,6 +179,14 @@
     text-wrap: balance;
   }
 
+  /* Carosello benvenuto nativo (welcome-slides.tsx): scrollbar nascosta. */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
   /* Grana sottilissima per dare "materia" agli sfondi della landing.
      data: URI → coperto da CSP img-src 'self' data:. */
   .bg-grain {
@@ -293,4 +301,54 @@
 .recharts-surface:focus,
 .recharts-sector:focus {
   outline: none !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Benvenuto nativo (welcome-slides.tsx) — animazioni dei mockup.
+   Usate via Tailwind arbitrary: animate-[fv-float_5s_ease-in-out_infinite].
+   --fv-rot preserva la rotazione della card durante il float.
+--------------------------------------------------------------------------- */
+@keyframes fv-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--fv-rot, 0deg));
+  }
+  50% {
+    transform: translateY(-8px) rotate(var(--fv-rot, 0deg));
+  }
+}
+@keyframes fv-rise {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes fv-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes fv-scan {
+  0%,
+  100% {
+    top: 10%;
+  }
+  50% {
+    top: 86%;
+  }
+}
+@keyframes fv-draw {
+  from {
+    stroke-dashoffset: 320;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
