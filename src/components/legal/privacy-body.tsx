@@ -58,7 +58,12 @@ function PrivacyIt() {
         tramite Apple Vision nell’app nativa iOS, oppure tramite un motore OCR
         eseguito nel browser (i cui modelli sono scaricati da CDN pubbliche come
         asset statici). L’immagine dello scontrino <strong>non</strong> viene
-        trasmessa a server di terzi per l’elaborazione del testo.
+        trasmessa a server di terzi per l’elaborazione del testo. Per
+        pre-compilare le scansioni successive, l’app può memorizzare
+        l’associazione tra l’<strong>identità dell’esercente</strong> (partita
+        IVA o nome) e la categoria/conto scelti al salvataggio: questi dati
+        restano nel tuo account e sono sincronizzati come gli altri movimenti,
+        e <strong>non</strong> includono l’immagine dello scontrino.
       </p>
       <p>
         <strong>Sblocco biometrico (Face ID / Touch ID):</strong> se attivato,
@@ -314,7 +319,11 @@ function PrivacyEn() {
         the native iOS app, or via an OCR engine running in the browser (whose
         models are downloaded from public CDNs as static assets). The receipt
         image is <strong>not</strong> transmitted to any third-party server for
-        text processing.
+        text processing. To pre-fill future scans, the app may store the
+        association between a <strong>merchant’s identity</strong> (VAT number
+        or name) and the category/account you choose on save: this data stays
+        in your account and is synced like your other transactions, and does
+        <strong>not</strong> include the receipt image.
       </p>
       <p>
         <strong>Biometric unlock (Face ID / Touch ID):</strong> if enabled, the
