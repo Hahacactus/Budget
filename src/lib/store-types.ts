@@ -119,6 +119,16 @@ export interface StoreContextValue extends AppState {
     period?: BudgetPeriod
   ) => Promise<void>;
   deleteBudget: (id: string) => Promise<void>;
+  // scan memory (apprendimento scansione scontrini)
+  /** Registra le scelte finali dell'utente per un esercente scansionato
+   *  (una riga per impronta): al prossimo scontrino dello stesso esercente
+   *  il form si precompila con fornitore/categoria/conto appresi. */
+  learnScanChoice: (input: {
+    fingerprints: string[];
+    vendorId: string | null;
+    categoryId: string | null;
+    accountId: string | null;
+  }) => Promise<void>;
   // investments
   addPortfolio: (input: {
     name: string;

@@ -1,13 +1,18 @@
 // Parser dedicato per scontrini ITALIANI (con fallback EN). File PURO: nessun
 // import, così è testabile in isolamento. L'obiettivo #1 è prendere il TOTALE
 // in modo affidabile (mai il subtotale, l'IVA, il resto o il contante), poi la
-// data e il nome dell'esercente. Tutto ciò che estrae è comunque MODIFICABILE
-// dall'utente nel form.
+// data, il nome dell'esercente e la PARTITA IVA (fingerprint stabile per
+// l'apprendimento — vedi suggest.ts). Tutto ciò che estrae è comunque
+// MODIFICABILE dall'utente nel form.
 
 export interface ParsedReceipt {
   total: number | null;
   date: string | null; // yyyy-mm-dd
   vendor: string | null;
+  /** Partita IVA dell'esercente (11 cifre, checksum VERIFICATO — mai cifre
+   *  OCR sbagliate). È stampata su ogni scontrino fiscale italiano: è
+   *  l'impronta più affidabile per riconoscere lo stesso esercente. */
+  piva: string | null;
 }
 
 // --- Importi ---------------------------------------------------------------
@@ -41,12 +46,13 @@ const AMOUNT_RE = /-?\d{1,3}(?:[.\s]?\d{3})*[.,]\d{2}(?!\d)/g;
 
 function amountsOnLine(line: string): number[] {
   const out: number[] = [];
-  const matches = line.match(AMOUNT_RE);
-  if (matches) {
-    for (const m of matches) {
-      const n = parseAmount(m);
-      if (Number.isFinite(n)) out.push(n);
-    }
+  for (const m of line.matchAll(AMOUNT_RE)) {
+    // PERCENTUALI ("10,00 %", "22,00%") = aliquote IVA, MAI importi: era la
+    // causa del bug "totale 10€ perché ha visto il 10% dell'IVA".
+    const after = line.slice((m.index ?? 0) + m[0].length);
+    if (/^\s*%/.test(after)) continue;
+    const n = parseAmount(m[0]);
+    if (Number.isFinite(n)) out.push(n);
   }
   return out;
 }
@@ -55,7 +61,10 @@ function amountsOnLine(line: string): number[] {
 
 // Righe che NON sono mai il totale, anche se contengono "totale".
 const TOTAL_EXCLUDE =
-  /(sub\s*-?\s*totale|parziale|totale\s*iva|di\s*cui\s*iva|^iva\b|imponibile|sconto|sconti|risparmi|resto|contant|carta|bancomat|\bpos\b|pagament|elettronic|non\s*fiscale|non\s*riscoss|arrotond|\bpezzi\b|\barticoli\b|\bn\.?\s*pezzi)/i;
+  /(sub\s*-?\s*totale|parziale|totale\s*iva|di\s*cui\s*iva|^iva\b|imponibile|imposta|\baliq|sconto|sconti|risparmi|resto|contant|carta|bancomat|\bpos\b|pagament|elettronic|non\s*fiscale|non\s*riscoss|arrotond|\bpezzi\b|\barticoli\b|\bn\.?\s*pezzi)/i;
+
+// Righe della tabellina IVA (aliquote): mai candidate, nemmeno nel fallback.
+const VAT_LINE = /%|\baliq|imponibile|\bimposta\b/i;
 
 // Parole-chiave del totale, in ordine di PRIORITÀ (alto = più definitivo).
 const TOTAL_KEYWORDS: { re: RegExp; prio: number }[] = [
@@ -66,15 +75,48 @@ const TOTAL_KEYWORDS: { re: RegExp; prio: number }[] = [
 ];
 
 function totalKeywordPriority(line: string): number {
-  if (TOTAL_EXCLUDE.test(line)) return 0;
+  if (TOTAL_EXCLUDE.test(line) || VAT_LINE.test(line)) return 0;
   for (const k of TOTAL_KEYWORDS) if (k.re.test(line)) return k.prio;
   return 0;
 }
 
-/** Estrae il TOTALE dello scontrino. Strategia: righe con keyword "totale"
- *  (escluse subtotale/iva/resto/contante…), scelta per priorità keyword e poi
- *  importo massimo; se la riga keyword non ha importo si guarda la successiva.
- *  Fallback: importo massimo tra le righe "non-pagamento". */
+// Righe di PAGAMENTO (contante/carta/…): non sono il totale, ma la loro
+// ARITMETICA lo conferma o lo ricava: pagato − resto = totale. La cassa non
+// mente: è il recupero più affidabile quando la keyword "totale" è illeggibile.
+const PAID_RE =
+  /(importo\s*pagato|pagament|contant|cart[ae]|bancomat|pagobancomat|assegn|satispay|elettronic|\bpos\b)/i;
+const CHANGE_RE = /\bresto\b/i;
+
+/** Totale ricavato dalle righe di pagamento: max(pagato) − max(resto).
+ *  ponytail: nel pagamento misto (contante+carta) sottostima — ma in quei
+ *  casi la riga TOTALE è praticamente sempre presente e vince lei. */
+function cashArithmetic(lines: string[]): number | null {
+  let paid: number | null = null;
+  let change: number | null = null;
+  for (const line of lines) {
+    if (VAT_LINE.test(line)) continue;
+    if (CHANGE_RE.test(line)) {
+      const a = amountsOnLine(line).filter((n) => n >= 0);
+      if (a.length) change = Math.max(change ?? 0, ...a);
+      continue;
+    }
+    if (PAID_RE.test(line)) {
+      const a = amountsOnLine(line).filter((n) => n > 0);
+      if (a.length) paid = Math.max(paid ?? 0, ...a);
+    }
+  }
+  if (paid == null) return null;
+  const total = Math.round((paid - (change ?? 0)) * 100) / 100;
+  return total > 0 ? total : null;
+}
+
+/** Estrae il TOTALE dello scontrino. Strategia:
+ *  1. righe con keyword "totale" (escluse subtotale/iva/resto/contante e le
+ *     righe-aliquota con %), scelte per priorità keyword e poi importo max;
+ *  2. incrocio con l'aritmetica di cassa (pagato − resto): conferma la
+ *     keyword, la CORREGGE se è debolissima (prio 1) e diverge, la
+ *     SOSTITUISCE se manca del tutto;
+ *  3. fallback: importo massimo tra le righe "pulite" (no pagamenti, no IVA). */
 export function extractTotal(text: string): number | null {
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
@@ -85,7 +127,10 @@ export function extractTotal(text: string): number | null {
     let amts = amountsOnLine(lines[i]);
     // Importo sulla riga successiva (layout "TOTALE\n  12,34").
     if (!amts.length && i + 1 < lines.length && !totalKeywordPriority(lines[i + 1])) {
-      amts = amountsOnLine(lines[i + 1]);
+      const next = lines[i + 1];
+      if (!TOTAL_EXCLUDE.test(next) && !VAT_LINE.test(next)) {
+        amts = amountsOnLine(next);
+      }
     }
     if (!amts.length) continue;
     const amount = Math.max(...amts);
@@ -97,25 +142,55 @@ export function extractTotal(text: string): number | null {
       best = { prio, amount };
     }
   }
-  if (best) return best.amount;
 
-  // Fallback: massimo importo escludendo le righe di pagamento/resto/iva.
+  const cash = cashArithmetic(lines);
+  if (best && cash != null) {
+    if (Math.abs(best.amount - cash) <= 0.011) return best.amount; // confermato
+    // La cassa corregge SOLO le keyword debolissime ("importo" nudo, prio 1):
+    // una riga "TOTALE …" leggibile resta più affidabile di PAID_RE, che può
+    // agganciare righe-prodotto tipo "CARTA IGIENICA 3,49".
+    return best.prio >= 2 ? best.amount : cash;
+  }
+  if (best) return best.amount;
+  if (cash != null) return cash;
+
+  // Fallback: massimo importo escludendo pagamenti/resto/righe IVA-aliquota.
   const candidates: number[] = [];
   for (const line of lines) {
-    if (TOTAL_EXCLUDE.test(line)) continue;
+    if (TOTAL_EXCLUDE.test(line) || VAT_LINE.test(line)) continue;
     candidates.push(...amountsOnLine(line));
   }
   const positive = candidates.filter((n) => n > 0);
   if (positive.length) return Math.max(...positive);
 
-  // Ultima spiaggia: qualunque importo.
+  // Ultima spiaggia: qualunque importo (le % restano comunque escluse).
   const all = amountsOnLine(lines.join(" ")).filter((n) => n > 0);
   return all.length ? Math.max(...all) : null;
 }
 
 // --- Data ------------------------------------------------------------------
 
-const DATE_RE = /\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})\b/g;
+// Confusioni cifra tipiche dell'OCR (29/O6/25 → 29/06/25).
+const OCR_DIGIT_MAP: Record<string, string> = {
+  O: "0", o: "0", I: "1", l: "1", "|": "1", S: "5", s: "5", B: "8", Z: "2", z: "2",
+};
+const DIGITISH = "[0-9OoIl|SsBZz]";
+// gg/mm/aa(aa) con separatori / . - e cifre possibilmente "confuse".
+const DATE_FUZZY_RE = new RegExp(
+  `\\b(${DIGITISH}{1,2})[\\/.\\-](${DIGITISH}{1,2})[\\/.\\-](${DIGITISH}{2,4})\\b`,
+  "g"
+);
+// "11 LUG 2026" / "3 dicembre '25" (mesi testuali, anche abbreviati).
+const MONTHS_IT: Record<string, number> = {
+  gen: 1, feb: 2, mar: 3, apr: 4, mag: 5, giu: 6,
+  lug: 7, ago: 8, set: 9, ott: 10, nov: 11, dic: 12,
+};
+const DATE_TEXTUAL_RE =
+  /\b(\d{1,2})\s*(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)[a-zà-ú]*\s*'?(\d{2,4})\b/gi;
+
+function deOcrDigits(s: string): string {
+  return s.replace(/[OoIl|SsBZz]/g, (c) => OCR_DIGIT_MAP[c] ?? c);
+}
 
 function isoIfValid(day: number, month: number, year: number): string | null {
   const currentYear = new Date().getFullYear();
@@ -126,46 +201,126 @@ function isoIfValid(day: number, month: number, year: number): string | null {
   return Number.isNaN(new Date(iso).getTime()) ? null : iso;
 }
 
-/** Data stampata in chiaro (gg/mm/aaaa con `/ . -`). */
-function printedDate(text: string): string | null {
-  let m: RegExpExecArray | null;
-  DATE_RE.lastIndex = 0;
-  while ((m = DATE_RE.exec(text)) !== null) {
-    let day = Number(m[1]);
-    let month = Number(m[2]);
-    let year = Number(m[3]);
-    if (m[3].length === 2) year = (year > 70 ? 1900 : 2000) + year;
-    // Layout aaaa/mm/gg: se "giorno" > 31 e "anno" <= 31, scambia.
-    if (day > 31 && year <= 31) {
-      const t = day; day = year; year = t;
-    }
-    const iso = isoIfValid(day, month, year);
-    if (iso) return iso;
-  }
-  return null;
+function isoFromDate(d: Date): string {
+  // Componenti LOCALI (vedi parseIsoDate, Fase 6): niente slittamenti di fuso.
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+
+function expandYear(raw: string): number {
+  const n = Number(raw);
+  return raw.length === 2 ? (n > 70 ? 1900 : 2000) + n : n;
+}
+
+/** Estrae la data (yyyy-mm-dd). Strategia:
+ *  - raccoglie TUTTI i candidati (numerici con correzione confusioni OCR +
+ *    mesi testuali) invece di fermarsi al primo;
+ *  - scarta le date future (> domani): sono scadenze promo ("valido fino
+ *    al…"), non la data dello scontrino;
+ *  - preferisce la data con un ORARIO (hh:mm) sulla stessa riga — gli
+ *    scontrini stampano data e ora insieme — poi la più recente;
+ *  - fallback: ggmmaa dentro il numero documento fiscale (vedi fiscalDate).
+ *  `now` è parametrico solo per i test. */
+export function extractDate(text: string, now: Date = new Date()): string | null {
+  const isoTomorrow = isoFromDate(new Date(now.getTime() + 86_400_000));
+  const candidates: { iso: string; hasTime: boolean }[] = [];
+
+  for (const line of text.split(/\r?\n/)) {
+    const hasTime = /\b\d{1,2}:\d{2}\b/.test(line);
+    for (const m of line.matchAll(DATE_FUZZY_RE)) {
+      let day = Number(deOcrDigits(m[1]));
+      const month = Number(deOcrDigits(m[2]));
+      let year = expandYear(deOcrDigits(m[3]));
+      // Layout aaaa/mm/gg: se "giorno" implausibile e "anno" ≤ 31, scambia.
+      if (day > 31 && year <= 31) {
+        const t = day; day = year; year = t;
+      }
+      const iso = isoIfValid(day, month, year);
+      if (iso) candidates.push({ iso, hasTime });
+    }
+    for (const m of line.matchAll(DATE_TEXTUAL_RE)) {
+      const month = MONTHS_IT[m[2].toLowerCase()];
+      const iso = isoIfValid(Number(m[1]), month, expandYear(m[3]));
+      if (iso) candidates.push({ iso, hasTime });
+    }
+  }
+
+  const plausible = candidates.filter((c) => c.iso <= isoTomorrow);
+  if (plausible.length) {
+    const timed = plausible.filter((c) => c.hasTime);
+    const pool = timed.length ? timed : plausible;
+    return pool.reduce((a, b) => (b.iso > a.iso ? b : a)).iso;
+  }
+  return fiscalDate(text, now);
+}
+
+// Righe di anagrafica/contatti: i loro numeri NON contengono la data.
+const FISCAL_SKIP = /p\.?\s*iva|partita\s*iva|cod\.?\s*fisc|c\.?\s*f\.?[.:\s]|\btel\b|\bfax\b|\bcell\b/i;
 
 /** Data ricavata dal NUMERO DOCUMENTO fiscale (es. Esselunga:
  *  `1036 290625 …` → 29/06/25), quando non c'è una data stampata leggibile.
- *  Cerca un ggmmaa PLAUSIBILE dentro una sequenza lunga di cifre (≥10). */
-function fiscalDate(text: string): string | null {
-  const runs = text.match(/\d{10,}/g) ?? [];
-  for (const run of runs) {
-    for (let i = 0; i + 6 <= run.length; i++) {
-      const day = Number(run.slice(i, i + 2));
-      const month = Number(run.slice(i + 2, i + 4));
-      const year = 2000 + Number(run.slice(i + 4, i + 6));
-      const iso = isoIfValid(day, month, year);
-      if (iso) return iso;
+ *  Cerca un ggmmaa PLAUSIBILE (entro ~13 mesi da oggi: il numero documento
+ *  porta la data dello scontrino, non date remote — così P.IVA e telefoni
+ *  non generano date inventate) dentro sequenze di ≥10 cifre, spazi inclusi. */
+function fiscalDate(text: string, now: Date): string | null {
+  const lo = isoFromDate(new Date(now.getTime() - 396 * 86_400_000));
+  const hi = isoFromDate(new Date(now.getTime() + 86_400_000));
+  for (const line of text.split(/\r?\n/)) {
+    if (FISCAL_SKIP.test(line)) continue;
+    for (const run of line.match(/\d[\d ]{8,}\d/g) ?? []) {
+      const digits = run.replace(/\D/g, "");
+      if (digits.length < 10) continue;
+      for (let i = 0; i + 6 <= digits.length; i++) {
+        const day = Number(digits.slice(i, i + 2));
+        const month = Number(digits.slice(i + 2, i + 4));
+        const year = 2000 + Number(digits.slice(i + 4, i + 6));
+        const iso = isoIfValid(day, month, year);
+        if (iso && iso >= lo && iso <= hi) return iso;
+      }
     }
   }
   return null;
 }
 
-/** Estrae la data (yyyy-mm-dd): prima la data stampata, poi (fallback) il
- *  ggmmaa dentro il numero documento fiscale. */
-export function extractDate(text: string): string | null {
-  return printedDate(text) ?? fiscalDate(text);
+// --- Partita IVA -----------------------------------------------------------
+
+/** Checksum ufficiale della Partita IVA italiana (variante Luhn): somma delle
+ *  cifre in posizione dispari + doppio (−9 se >9) delle pari ≡ 0 (mod 10). */
+export function isValidPartitaIva(piva: string): boolean {
+  if (!/^\d{11}$/.test(piva)) return false;
+  let sum = 0;
+  for (let i = 0; i < 11; i++) {
+    const d = piva.charCodeAt(i) - 48;
+    if (i % 2 === 0) sum += d;
+    else {
+      const x = d * 2;
+      sum += x > 9 ? x - 9 : x;
+    }
+  }
+  return sum % 10 === 0;
+}
+
+const PIVA_LABEL_RE =
+  /(?:partita\s*iva|p(?:art)?\.?\s*iva|p\.?\s*i\.?\s*v\.?\s*a\.?|vat)[^\d]{0,15}(\d[\d\s.\-]{9,18}\d)/gi;
+
+/** Estrae la P.IVA dell'esercente: prima con label esplicita ("P.IVA …"),
+ *  poi come run nudo di 11 cifre — SEMPRE validata col checksum (una cifra
+ *  OCR sbagliata → scarto: mai un fingerprint sbagliato). */
+export function extractPiva(text: string): string | null {
+  for (const m of text.matchAll(PIVA_LABEL_RE)) {
+    const digits = m[1].replace(/\D/g, "");
+    // Finestra scorrevole: gestisce CF+P.IVA concatenati o cifre extra.
+    for (let i = 0; i + 11 <= digits.length; i++) {
+      const cand = digits.slice(i, i + 11);
+      if (isValidPartitaIva(cand)) return cand;
+    }
+  }
+  for (const line of text.split(/\r?\n/)) {
+    if (/\btel\b|\bfax\b|\bcell\b/i.test(line)) continue;
+    for (const run of line.match(/\d+/g) ?? []) {
+      if (run.length === 11 && isValidPartitaIva(run)) return run;
+    }
+  }
+  return null;
 }
 
 // --- Esercente -------------------------------------------------------------
@@ -220,5 +375,6 @@ export function parseReceipt(text: string): ParsedReceipt {
     total: extractTotal(text),
     date: extractDate(text),
     vendor: extractVendor(text),
+    piva: extractPiva(text),
   };
 }

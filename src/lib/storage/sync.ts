@@ -41,6 +41,7 @@ import type {
   InvestmentTransaction,
   Portfolio,
   Repository,
+  ScanMemory,
   Transaction,
   Vendor,
 } from "../types";
@@ -95,6 +96,7 @@ type MutationMethod =
   | "deleteTransactionsByVendor"
   | "upsertBudget"
   | "deleteBudget"
+  | "upsertScanMemory"
   | "upsertPortfolio"
   | "deletePortfolio"
   | "upsertInvestmentAsset"
@@ -485,6 +487,12 @@ export class SyncRepository implements Repository {
   async upsertBudget(b: BudgetEntry) {
     const res = await this.local.upsertBudget(b);
     this.enqueue("upsertBudget", [b]);
+    return res;
+  }
+
+  async upsertScanMemory(m: ScanMemory) {
+    const res = await this.local.upsertScanMemory(m);
+    this.enqueue("upsertScanMemory", [m]);
     return res;
   }
 

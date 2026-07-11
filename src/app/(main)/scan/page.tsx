@@ -10,6 +10,7 @@ import {
   Loader2,
   ScanLine,
   AlertCircle,
+  Sparkles,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,12 @@ import {
 import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
-import { runOcr, suggestFromReceipt, type OcrResult } from "@/lib/ocr";
+import {
+  runOcr,
+  suggestFromReceipt,
+  type OcrResult,
+  type ReceiptSuggestion,
+} from "@/lib/ocr";
 import { cn, errorMessage, formatMoney } from "@/lib/utils";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 import { getSystemVendorId } from "@/lib/seed";
@@ -68,7 +74,14 @@ export default function ScanPage() {
     } catch (e) {
       console.error(e);
       setError(t("scan.ocrError"));
-      setOcr({ rawText: "", amount: null, date: null, vendor: null, engine: "tesseract" });
+      setOcr({
+        rawText: "",
+        amount: null,
+        date: null,
+        vendor: null,
+        piva: null,
+        engine: "tesseract",
+      });
       setStage("form");
     } finally {
       setRunning(false);
@@ -81,6 +94,36 @@ export default function ScanPage() {
     setStage("capture");
   };
 
+  // Suggerimenti incrociati con TUTTI i dati dell'utente: memoria delle
+  // correzioni (scan_memory) → storico del fornitore → regole merceologiche.
+  // Calcolato QUI (non nel FormStage) perché il salvataggio usa le stesse
+  // impronte per l'apprendimento.
+  const suggestion = React.useMemo(
+    () =>
+      suggestFromReceipt(
+        {
+          rawText: ocr?.rawText ?? "",
+          vendor: ocr?.vendor ?? null,
+          piva: ocr?.piva ?? null,
+        },
+        {
+          vendors: store.vendors,
+          categories: store.categories,
+          accounts: store.accounts,
+          transactions: store.transactions,
+          scanMemory: store.scanMemory,
+        }
+      ),
+    [
+      ocr,
+      store.vendors,
+      store.categories,
+      store.accounts,
+      store.transactions,
+      store.scanMemory,
+    ]
+  );
+
   const onSave = async (values: TransactionFormValues) => {
     try {
       // values contiene già accountId (dal form). Aggiungiamo solo l'immagine.
@@ -88,6 +131,23 @@ export default function ScanPage() {
         ...values,
         receiptImage: imageData ?? null,
       });
+      // APPRENDIMENTO (best-effort, non blocca il flusso): memorizza le scelte
+      // FINALI dell'utente per questo esercente — conferme e correzioni
+      // insegnano allo stesso modo, il prossimo scontrino si precompila.
+      if (suggestion.fingerprints.length && values.kind === "expense") {
+        const sysId = getSystemVendorId(store.vendors);
+        store
+          .learnScanChoice({
+            fingerprints: suggestion.fingerprints,
+            vendorId:
+              values.vendorId && values.vendorId !== sysId
+                ? values.vendorId
+                : null,
+            categoryId: values.categoryId ?? null,
+            accountId: values.accountId || null,
+          })
+          .catch((e) => console.warn("[scan] apprendimento non salvato:", e));
+      }
       toast.success(t("scan.saved"));
       setStage("saved");
     } catch (e) {
@@ -123,6 +183,7 @@ export default function ScanPage() {
         <FormStage
           image={imageData}
           ocr={ocr}
+          suggestion={suggestion}
           error={error}
           onRetake={onRetake}
           onSave={onSave}
@@ -130,7 +191,12 @@ export default function ScanPage() {
           accounts={accounts}
           vendors={store.vendors}
           defaultAccountId={
-            selectedAccountId ?? accounts[0]?.id ?? store.defaultAccountId()
+            // Il conto APPRESO/ABITUALE per questo esercente ha priorità sul
+            // conto selezionato in giro per l'app.
+            suggestion.accountId ??
+            selectedAccountId ??
+            accounts[0]?.id ??
+            store.defaultAccountId()
           }
           onCreateCategory={async (input) => {
             try {
@@ -346,6 +412,7 @@ function PreviewStage({
 function FormStage({
   image,
   ocr,
+  suggestion,
   error,
   onRetake,
   onSave,
@@ -358,6 +425,7 @@ function FormStage({
 }: {
   image: string;
   ocr: OcrResult | null;
+  suggestion: ReceiptSuggestion;
   error: string | null;
   onRetake: () => void;
   onSave: (values: TransactionFormValues) => Promise<void> | void;
@@ -371,30 +439,18 @@ function FormStage({
   onCreateVendor: React.ComponentProps<typeof TransactionForm>["onCreateVendor"];
 }) {
   const t = useT();
-  // Match dell'OCR vendor (stringa) con un Vendor esistente (case-insensitive).
-  // Se non trovato, lasciamo il default "Sconosciuto" dell'utente corrente
-  // (multi-tenant: ogni utente ha il suo) e l'utente può cliccare "+" per
-  // crearne uno nuovo con il nome dell'OCR (lo passiamo nel placeholder).
+  // Se il fornitore non è stato riconosciuto resta il default "Sconosciuto"
+  // dell'utente corrente (multi-tenant: ognuno ha il suo) e l'utente può
+  // cliccare "+" per creare il fornitore col nome estratto dall'OCR.
   const systemVendorId = React.useMemo(
     () => getSystemVendorId(vendors),
     [vendors]
   );
-  // Suggerimenti incrociati coi dati DELL'UTENTE: fornitore (match fuzzy sui
-  // vendor esistenti) + categoria (dal tipo di esercente → categoria di spesa
-  // più simile). Tutto pre-compilato ma sempre modificabile nel form sotto.
-  const suggestion = React.useMemo(
-    () =>
-      suggestFromReceipt(
-        ocr?.rawText ?? "",
-        ocr?.vendor ?? null,
-        vendors,
-        categories
-      ),
-    [ocr?.rawText, ocr?.vendor, vendors, categories]
-  );
   const ocrVendorId = suggestion.vendorId ?? systemVendorId;
   const suggestedCategory =
     categories.find((c) => c.id === suggestion.categoryId) ?? null;
+  const suggestedAccount =
+    accounts.find((a) => a.id === suggestion.accountId) ?? null;
 
   return (
     <div className="grid gap-4 lg:grid-cols-5">
@@ -417,6 +473,21 @@ function FormStage({
                 {ocr.engine === "vision"
                   ? t("scan.engineVision")
                   : t("scan.engineTesseract")}
+              </Badge>
+            ) : null}
+            {suggestion.source === "memory" ? (
+              <Badge
+                variant="income"
+                title={t("scan.learnedTitle")}
+                className="gap-1"
+              >
+                <Sparkles className="h-3 w-3" />
+                {t("scan.learned")}
+              </Badge>
+            ) : null}
+            {suggestion.kind ? (
+              <Badge variant="primary" title={t("scan.kindTitle")}>
+                {t(`scan.kind.${suggestion.kind}`)}
               </Badge>
             ) : null}
             {ocr?.amount ? (
@@ -454,6 +525,15 @@ function FormStage({
                 title={t("scan.categorySuggestedTitle")}
               >
                 {suggestedCategory.name}
+              </Badge>
+            ) : null}
+            {suggestedAccount ? (
+              <Badge
+                variant="outline"
+                className="max-w-[220px] truncate"
+                title={t("scan.accountSuggestedTitle")}
+              >
+                {t("scan.accountBadge", { x: suggestedAccount.name })}
               </Badge>
             ) : null}
           </div>

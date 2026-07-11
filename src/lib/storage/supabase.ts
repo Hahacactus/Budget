@@ -10,6 +10,7 @@ import type {
   InvestmentTransaction,
   Portfolio,
   Repository,
+  ScanMemory,
   Transaction,
   Vendor,
 } from "../types";
@@ -34,6 +35,8 @@ import {
   toAssetRow,
   fromInvestmentTxRow,
   toInvestmentTxRow,
+  fromScanMemoryRow,
+  toScanMemoryRow,
   type TxRow,
 } from "./supabase-mappers";
 
@@ -202,7 +205,7 @@ export class SupabaseRepository implements Repository {
     // non venivano cancellati: semplicemente non venivano caricati.
     // loadAllTransactionsPaginated() risolve facendo round-trip multipli
     // di 1000 righe ciascuno, fino a un cap di MAX_TRANSACTIONS_LOAD = 10000.
-    const [accs, cats, vens, txs, bds, pfs, ias, itx] = await Promise.all([
+    const [accs, cats, vens, txs, bds, pfs, ias, itx, smem] = await Promise.all([
       c.from("accounts").select("*").order("created_at"),
       c.from("categories").select("*").order("name"),
       c.from("vendors").select("*").order("name"),
@@ -211,6 +214,7 @@ export class SupabaseRepository implements Repository {
       c.from("investment_portfolios").select("*").order("created_at"),
       c.from("investment_assets").select("*").order("name"),
       c.from("investment_transactions").select("*").order("date", { ascending: false }),
+      c.from("scan_memory").select("*"),
     ]);
     if (accs.error) throw accs.error;
     if (cats.error) throw cats.error;
@@ -227,6 +231,8 @@ export class SupabaseRepository implements Repository {
     const portfolios: Portfolio[] = pfs.error ? [] : (pfs.data ?? []).map(fromPortfolioRow);
     const investmentAssets: InvestmentAsset[] = ias.error ? [] : (ias.data ?? []).map(fromAssetRow);
     const investmentTransactions: InvestmentTransaction[] = itx.error ? [] : (itx.data ?? []).map(fromInvestmentTxRow);
+    // scan_memory può non esistere se la migrazione v9 non è stata applicata.
+    const scanMemory: ScanMemory[] = smem.error ? [] : (smem.data ?? []).map(fromScanMemoryRow);
 
     const accounts = (accs.data ?? []).map(fromAccountRow);
     const categories = (cats.data ?? []).map(fromCategoryRow);
@@ -257,6 +263,7 @@ export class SupabaseRepository implements Repository {
         portfolios: [],
         investmentAssets: [],
         investmentTransactions: [],
+        scanMemory: [],
       };
     }
 
@@ -283,6 +290,7 @@ export class SupabaseRepository implements Repository {
       portfolios,
       investmentAssets,
       investmentTransactions,
+      scanMemory,
     };
   }
 
@@ -639,6 +647,24 @@ export class SupabaseRepository implements Repository {
     if (error) throw error;
   }
 
+  async upsertScanMemory(m: ScanMemory) {
+    const uid = await this.userId();
+    // onConflict sull'UNIQUE (user_id, fingerprint): due dispositivi possono
+    // generare id diversi per lo stesso esercente — vince l'ultima scelta
+    // (LWW via fv_lww_guard), senza duplicati né 23505.
+    const { error } = await sb()
+      .from("scan_memory")
+      .upsert(
+        { ...toScanMemoryRow(m), user_id: uid },
+        { onConflict: "user_id,fingerprint" }
+      );
+    if (error) {
+      console.error("[supabase] upsertScanMemory failed", { error });
+      throw enrichSupabaseError(error, "scan_memory");
+    }
+    return m;
+  }
+
   async upsertPortfolio(p: Portfolio) {
     const uid = await this.userId();
     const { error } = await sb()
@@ -691,6 +717,7 @@ export class SupabaseRepository implements Repository {
     await Promise.all([
       sb().from("transactions").delete().neq("id", ""),
       sb().from("budgets").delete().neq("id", ""),
+      sb().from("scan_memory").delete().neq("id", ""),
       sb().from("categories").delete().neq("id", ""),
       sb().from("vendors").delete().neq("id", ""),
       sb().from("accounts").delete().neq("id", ""),

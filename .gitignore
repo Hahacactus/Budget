@@ -49,3 +49,4 @@ next-env.d.ts
 
 # Tesseract language files (scaricati a runtime dai test OCR)
 *.traineddata
+.claude/

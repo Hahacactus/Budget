@@ -7,6 +7,7 @@ import type {
   InvestmentTransaction,
   Portfolio,
   Repository,
+  ScanMemory,
   Transaction,
   Vendor,
 } from "../types";
@@ -40,6 +41,7 @@ function emptyState(): AppState {
     portfolios: [],
     investmentAssets: [],
     investmentTransactions: [],
+    scanMemory: [],
   };
 }
 
@@ -117,6 +119,7 @@ function migrateToV3(s: AppState): AppState {
     budgets: s.budgets.map(stamp),
     portfolios: s.portfolios.map(stamp),
     investmentAssets: s.investmentAssets.map(stamp),
+    scanMemory: (s.scanMemory ?? []).map(stamp),
   };
 }
 
@@ -158,6 +161,7 @@ function read(): AppState {
         portfolios: [],
         investmentAssets: [],
         investmentTransactions: [],
+        scanMemory: [],
       };
       window.localStorage.setItem(KEY, JSON.stringify(seeded));
       return seeded;
@@ -180,6 +184,7 @@ function read(): AppState {
       portfolios: parsed.portfolios ?? [],
       investmentAssets: parsed.investmentAssets ?? [],
       investmentTransactions: parsed.investmentTransactions ?? [],
+      scanMemory: parsed.scanMemory ?? [],
     };
 
     // Migrazione v2 → v3 se necessario
@@ -231,6 +236,10 @@ export class LocalRepository implements Repository {
     s.budgets = s.budgets.map((b) =>
       b.accountId === id ? { ...b, accountId: fallbackId } : b
     );
+    // Memoria scansione: come il DB (FK ON DELETE SET NULL).
+    s.scanMemory = s.scanMemory.map((m) =>
+      m.accountId === id ? { ...m, accountId: null } : m
+    );
     write(s);
   }
 
@@ -253,6 +262,9 @@ export class LocalRepository implements Repository {
       t.categoryId === id ? { ...t, categoryId: null } : t
     );
     s.budgets = s.budgets.filter((b) => b.categoryId !== id);
+    s.scanMemory = s.scanMemory.map((m) =>
+      m.categoryId === id ? { ...m, categoryId: null } : m
+    );
     write(s);
   }
 
@@ -341,6 +353,9 @@ export class LocalRepository implements Repository {
           : t
       );
     }
+    s.scanMemory = s.scanMemory.map((m) =>
+      m.vendorId === id ? { ...m, vendorId: null } : m
+    );
     write(s);
   }
 
@@ -439,6 +454,18 @@ export class LocalRepository implements Repository {
     const s = read();
     s.budgets = s.budgets.filter((b) => b.id !== id);
     write(s);
+  }
+
+  // ---- Scan memory (apprendimento scansione) ----
+  async upsertScanMemory(m: ScanMemory) {
+    const s = read();
+    const idx = s.scanMemory.findIndex(
+      (x) => x.id === m.id || x.fingerprint === m.fingerprint
+    );
+    if (idx === -1) s.scanMemory.push(m);
+    else s.scanMemory[idx] = { ...m, id: s.scanMemory[idx].id };
+    write(s);
+    return m;
   }
 
   // ---- Investments ----

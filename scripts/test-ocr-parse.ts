@@ -1,0 +1,297 @@
+// scripts/test-ocr-parse.ts — fixture pura per parser scontrini + suggerimenti.
+// Eseguibile con Node 25 (type-stripping nativo): node scripts/test-ocr-parse.ts
+import {
+  extractTotal,
+  extractDate,
+  extractPiva,
+  extractVendor,
+  isValidPartitaIva,
+} from "../src/lib/ocr/parse.ts";
+import {
+  suggestFromReceipt,
+  receiptFingerprints,
+  vendorNameKey,
+} from "../src/lib/ocr/suggest.ts";
+import type {
+  Account,
+  Category,
+  ScanMemory,
+  Transaction,
+  Vendor,
+} from "../src/lib/types.ts";
+
+let failures = 0;
+function eq(label: string, got: unknown, want: unknown) {
+  const ok = JSON.stringify(got) === JSON.stringify(want);
+  if (!ok) {
+    failures++;
+    console.error(`FAIL ${label}: got ${JSON.stringify(got)} want ${JSON.stringify(want)}`);
+  } else {
+    console.log(`ok   ${label}`);
+  }
+}
+
+// Data "oggi" fissa per i test di data (determinismo).
+const NOW = new Date(2026, 6, 11); // 11 luglio 2026 (locale)
+
+// --- TOTALE -----------------------------------------------------------------
+
+// IL BUG ORIGINALE: senza riga TOTALE leggibile, l'aliquota "AL 10,00 %"
+// vinceva il fallback max (10,00 €). Ora: % escluse + aritmetica di cassa.
+eq(
+  "totale: aliquota 10% NON è l'importo (cassa: 10,00−1,50)",
+  extractTotal(
+    "SUPERMERCATO DA MARIO\nPANE 2,50\nLATTE 1,80\nMELE 4,20\nAL 10,00 %\nIMPONIBILE 7,73\nIMPOSTA 0,77\nCONTANTI 10,00\nRESTO 1,50"
+  ),
+  8.5
+);
+eq(
+  "totale: keyword TOTALE vince, aliquota ignorata",
+  extractTotal("PANE 2,50\nTOTALE 8,50\nAL 10,00 %\nIMPONIBILE 7,73"),
+  8.5
+);
+eq(
+  "totale: IVA 22,00% non diventa 22€",
+  extractTotal("CAFFETTERIA ROSSI\nCAFFE 1,20\nIVA 22,00%\nTOTALE 1,20"),
+  1.2
+);
+eq(
+  "totale: keyword forte confermata dalla cassa",
+  extractTotal("TOTALE COMPLESSIVO 45,30\nCONTANTI 50,00\nRESTO 4,70"),
+  45.3
+);
+eq(
+  "totale: solo cassa (contante − resto)",
+  extractTotal("BAR SPORT\nCAFFE 1,20\nCORNETTO 1,30\nCONTANTI 5,00\nRESTO 2,50"),
+  2.5
+);
+eq(
+  "totale: pagamento carta senza keyword",
+  extractTotal("PIZZA MARGHERITA 7,50\nBIBITA 3,00\nPAGAMENTO ELETTRONICO 10,50"),
+  10.5
+);
+eq(
+  "totale: SUBTOTALE non vince su TOTALE",
+  extractTotal("SUBTOTALE 30,00\nSCONTO 2,50\nTOTALE EURO 27,50"),
+  27.5
+);
+eq(
+  "totale: riga prodotto 'CARTA IGIENICA' non scavalca TOTALE",
+  extractTotal("MINIMARKET\nCARTA IGIENICA 3,49\nACQUA 0,50\nTOTALE 25,00"),
+  25
+);
+eq(
+  "totale: importo sulla riga dopo la keyword",
+  extractTotal("TOTALE\n  12,34\nCONTANTI 12,34"),
+  12.34
+);
+eq(
+  "totale: IMPORTO PAGATO (keyword massima)",
+  extractTotal("IMPORTO PAGATO 15,80\nCARTA DI CREDITO 15,80"),
+  15.8
+);
+
+// --- DATA --------------------------------------------------------------------
+
+eq(
+  "data: confusione OCR 29/O6/25 + orario",
+  extractDate("SCONTRINO\n29/O6/25 18:42\nGRAZIE", NOW),
+  "2025-06-29"
+);
+eq(
+  "data: la scadenza promo futura è ignorata",
+  extractDate("11/07/2026 10:15\nPunti validi fino al 31/12/2026", NOW),
+  "2026-07-11"
+);
+eq(
+  "data: con orario batte una data vecchia senza orario",
+  extractDate("Cliente dal 01/01/2020\n11/07/2026 10:15", NOW),
+  "2026-07-11"
+);
+eq(
+  "data: mese testuale",
+  extractDate("Roma, 11 LUG 2026", NOW),
+  "2026-07-11"
+);
+eq(
+  "data: dal numero documento fiscale (Esselunga)",
+  extractDate("DOCUMENTO N. 1036 290625\nGRAZIE E ARRIVEDERCI", NOW),
+  "2025-06-29"
+);
+eq(
+  "data: la P.IVA non genera date inventate",
+  extractDate("P.IVA 04916380159\nGRAZIE", NOW),
+  null
+);
+eq(
+  "data: solo date future → null",
+  extractDate("Offerta valida fino al 01/01/2027", NOW),
+  null
+);
+
+// --- PARTITA IVA ---------------------------------------------------------------
+
+eq("piva: checksum valido", isValidPartitaIva("04916380159"), true);
+eq("piva: cifra sbagliata → invalida", isValidPartitaIva("04916380158"), false);
+eq(
+  "piva: estratta con label",
+  extractPiva("ESSELUNGA S.P.A.\nP.IVA 04916380159\nTOTALE 8,50"),
+  "04916380159"
+);
+eq(
+  "piva: run nudo di 11 cifre valido",
+  extractPiva("ESSELUNGA SPA\n04916380159\nVIA ROMA 1"),
+  "04916380159"
+);
+eq(
+  "piva: OCR sbagliato → null (mai fingerprint errato)",
+  extractPiva("P.IVA 04916380158"),
+  null
+);
+eq("piva: telefono ignorato", extractPiva("TEL 02123456789"), null);
+
+// --- ESERCENTE ------------------------------------------------------------------
+
+eq(
+  "vendor: header banca saltato",
+  extractVendor("INTESA SANPAOLO\nPATENTANDO SRL\nVIA ROMA 1"),
+  "PATENTANDO SRL"
+);
+
+// --- FINGERPRINT -----------------------------------------------------------------
+
+eq("nameKey: suffissi legali via", vendorNameKey("ESSELUNGA S.P.A."), "esselunga");
+eq(
+  "fingerprints: piva prima del nome",
+  receiptFingerprints("04916380159", "ESSELUNGA S.P.A."),
+  ["piva:04916380159", "name:esselunga"]
+);
+eq("fingerprints: nome troppo corto scartato", receiptFingerprints(null, "AB"), []);
+
+// --- SUGGERIMENTI ------------------------------------------------------------------
+
+const nowIso = "2026-07-01T00:00:00.000Z";
+const acc = (id: string, name: string): Account => ({
+  id, name, color: "#000", initialBalance: 0, createdAt: nowIso, updatedAt: nowIso,
+});
+const cat = (id: string, name: string, kind: "income" | "expense" = "expense"): Category => ({
+  id, name, kind, color: "#000", createdAt: nowIso, updatedAt: nowIso,
+});
+const ven = (id: string, name: string, isSystem = false): Vendor => ({
+  id, name, color: null, notes: null, isSystem, createdAt: nowIso, updatedAt: nowIso,
+});
+const tx = (vendorId: string, categoryId: string | null, accountId: string): Transaction => ({
+  id: `t${Math.random()}`, date: "2026-06-01", kind: "expense", accountId,
+  categoryId, vendorId, vendor: "x", amount: 10, notes: "", checked: false,
+  createdAt: nowIso, updatedAt: nowIso,
+});
+const mem = (fingerprint: string, vendorId: string | null, categoryId: string | null, accountId: string | null): ScanMemory => ({
+  id: `m${Math.random()}`, fingerprint, vendorId, categoryId, accountId,
+  createdAt: nowIso, updatedAt: nowIso,
+});
+
+const baseState = {
+  accounts: [acc("a1", "Principale"), acc("a2", "Contanti")],
+  categories: [
+    cat("c-spesa", "Spesa alimentare"),
+    cat("c-salute", "Salute"),
+    cat("c-svago", "Tempo libero"),
+    cat("c-altro", "Altro"),
+  ],
+  vendors: [ven("v-sys", "Sconosciuto", true), ven("v-essel", "Spesa Esselunga"), ven("v-bar", "Bar Centrale")],
+  transactions: [] as Transaction[],
+  scanMemory: [] as ScanMemory[],
+};
+
+// 1) MEMORIA: fingerprint P.IVA → tutto appreso (vendor+categoria+conto).
+{
+  const s = suggestFromReceipt(
+    { rawText: "QUALCOSA SRL\nP.IVA 04916380159\nTOTALE 10,00", vendor: "QUALCOSA SRL", piva: "04916380159" },
+    { ...baseState, scanMemory: [mem("piva:04916380159", "v-essel", "c-spesa", "a2")] }
+  );
+  eq("suggest memoria: vendor", s.vendorId, "v-essel");
+  eq("suggest memoria: categoria", s.categoryId, "c-spesa");
+  eq("suggest memoria: conto", s.accountId, "a2");
+  eq("suggest memoria: source", s.source, "memory");
+}
+
+// 2) STORICO: vendor riconosciuto per nome → categoria/conto dominanti.
+{
+  const s = suggestFromReceipt(
+    { rawText: "ESSELUNGA S.P.A.\nTOTALE 20,00", vendor: "ESSELUNGA S.P.A.", piva: null },
+    {
+      ...baseState,
+      transactions: [
+        tx("v-essel", "c-spesa", "a2"),
+        tx("v-essel", "c-spesa", "a2"),
+        tx("v-essel", "c-altro", "a1"),
+      ],
+    }
+  );
+  eq("suggest storico: vendor (token overlap)", s.vendorId, "v-essel");
+  eq("suggest storico: categoria dominante", s.categoryId, "c-spesa");
+  eq("suggest storico: conto dominante", s.accountId, "a2");
+  eq("suggest storico: source", s.source, "history");
+}
+
+// 3) REGOLE: esercente mai visto → categoria dal tipo (farmacia → Salute).
+{
+  const s = suggestFromReceipt(
+    { rawText: "FARMACIA SAN MARCO\nTOTALE 12,00", vendor: "FARMACIA SAN MARCO", piva: null },
+    baseState
+  );
+  eq("suggest regole: kind", s.kind, "pharmacy");
+  eq("suggest regole: categoria Salute", s.categoryId, "c-salute");
+  eq("suggest regole: nessun vendor", s.vendorId, null);
+  eq("suggest regole: source", s.source, "rules");
+}
+
+// 4) Insegna nota: nome canonico + tipo, anche con testo sporco.
+{
+  const s = suggestFromReceipt(
+    { rawText: "xx yy\nesselunga spa\nTOTALE 5,00", vendor: null, piva: null },
+    { ...baseState, vendors: [ven("v-sys", "Sconosciuto", true)] }
+  );
+  eq("suggest insegna: nome canonico", s.vendorName, "Esselunga");
+  eq("suggest insegna: kind groceries", s.kind, "groceries");
+  eq("suggest insegna: categoria Spesa", s.categoryId, "c-spesa");
+}
+
+// 5) La memoria vince sullo storico e sulle regole.
+{
+  const s = suggestFromReceipt(
+    { rawText: "ESSELUNGA\nP.IVA 04916380159", vendor: "ESSELUNGA", piva: "04916380159" },
+    {
+      ...baseState,
+      transactions: [tx("v-essel", "c-altro", "a1"), tx("v-essel", "c-altro", "a1")],
+      scanMemory: [mem("piva:04916380159", "v-essel", "c-svago", "a2")],
+    }
+  );
+  eq("suggest priorità: memoria batte storico", s.categoryId, "c-svago");
+  eq("suggest priorità: conto dalla memoria", s.accountId, "a2");
+}
+
+// 6) Riferimenti appresi a entità eliminate → ignorati (fallback storia/regole).
+{
+  const s = suggestFromReceipt(
+    { rawText: "ESSELUNGA\nP.IVA 04916380159", vendor: "ESSELUNGA", piva: "04916380159" },
+    { ...baseState, scanMemory: [mem("piva:04916380159", "v-morto", "c-morta", null)] }
+  );
+  eq("suggest memoria orfana: vendor da fuzzy", s.vendorId, "v-essel");
+  eq("suggest memoria orfana: categoria dalle regole", s.categoryId, "c-spesa");
+}
+
+// 7) Vendor "Bar Centrale" con una sola transazione → storico insufficiente,
+//    categoria dalle regole (bar → Tempo libero).
+{
+  const s = suggestFromReceipt(
+    { rawText: "BAR CENTRALE SNC\nCAFFE 1,20\nTOTALE 1,20", vendor: "BAR CENTRALE SNC", piva: null },
+    { ...baseState, transactions: [tx("v-bar", "c-svago", "a1")] }
+  );
+  eq("suggest bar: vendor", s.vendorId, "v-bar");
+  eq("suggest bar: kind", s.kind, "bar");
+  eq("suggest bar: categoria Tempo libero (regole)", s.categoryId, "c-svago");
+}
+
+console.log(failures ? `\n${failures} FAILURES` : "\nAll green ✓");
+process.exit(failures ? 1 : 0);

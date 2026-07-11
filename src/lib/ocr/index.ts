@@ -7,13 +7,30 @@ export interface OcrResult {
   amount: number | null;
   date: string | null; // yyyy-mm-dd
   vendor: string | null;
+  /** Partita IVA dell'esercente (checksum verificato) — impronta per
+   *  l'apprendimento (vedi suggest.ts). */
+  piva: string | null;
   /** Motore OCR usato: "vision" (Apple, nativo) o "tesseract" (fallback web). */
   engine: "vision" | "tesseract";
 }
 
 export type { ParsedReceipt } from "./parse";
-export { parseReceipt, extractTotal, extractDate, extractVendor, parseAmount } from "./parse";
-export { suggestFromReceipt, type ReceiptSuggestion } from "./suggest";
+export {
+  parseReceipt,
+  extractTotal,
+  extractDate,
+  extractVendor,
+  extractPiva,
+  isValidPartitaIva,
+  parseAmount,
+} from "./parse";
+export {
+  suggestFromReceipt,
+  receiptFingerprints,
+  vendorNameKey,
+  type ReceiptSuggestion,
+  type MerchantKind,
+} from "./suggest";
 
 /**
  * OCR di uno scontrino: pre-elabora l'immagine (grigio+contrasto), riconosce il
@@ -50,6 +67,7 @@ export async function runOcr(image: Blob | string): Promise<OcrResult> {
     amount: parsed.total,
     date: parsed.date,
     vendor: parsed.vendor,
+    piva: parsed.piva,
     engine,
   };
 }

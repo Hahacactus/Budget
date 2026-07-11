@@ -1,9 +1,18 @@
-import type { Category, Vendor } from "../types";
+import type { Account, Category, ScanMemory, Transaction, Vendor } from "../types";
 
-// Motore di SUGGERIMENTO categoria + fornitore per gli scontrini. Incrocia il
-// testo OCR con i vendor E le categorie DELL'UTENTE (multi-tenant). Filosofia:
-// suggerire SOLO quando si è ragionevolmente sicuri — un suggerimento sbagliato
-// è peggio di nessun suggerimento (feedback utente). Tutto resta modificabile.
+// Motore di SUGGERIMENTO per gli scontrini: fornitore + categoria + CONTO.
+// Incrocia il testo OCR con TUTTI i dati dell'utente (multi-tenant), in
+// ordine di affidabilità:
+//   1. MEMORIA (scan_memory): le scelte fatte dall'utente l'ultima volta che
+//      ha salvato uno scontrino di QUESTO esercente (impronta = P.IVA o nome
+//      normalizzato). È l'apprendimento: una correzione insegna per sempre.
+//   2. STORICO: categoria/conto DOMINANTI tra i movimenti reali di quel
+//      fornitore — impara gratis da tutto ciò che è stato inserito a mano.
+//   3. REGOLE: dizionario insegne (~80 catene italiane) + tipo di esercente
+//      (bar/ristorante/farmacia/…) → categoria di spesa più simile.
+// Filosofia invariata: suggerire SOLO quando si è ragionevolmente sicuri —
+// un suggerimento sbagliato è peggio di nessun suggerimento. Tutto resta
+// modificabile nel form.
 
 export interface ReceiptSuggestion {
   /** Id di un fornitore ESISTENTE dell'utente, se riconosciuto. */
@@ -12,7 +21,38 @@ export interface ReceiptSuggestion {
   vendorName: string | null;
   /** Id di una categoria di SPESA dell'utente (sottocategoria in priorità). */
   categoryId: string | null;
+  /** Id del conto suggerito (dalla memoria o dallo storico del fornitore). */
+  accountId: string | null;
+  /** Tipo di esercente riconosciuto (badge "Bar", "Supermercato", …). */
+  kind: MerchantKind | null;
+  /** Origine del suggerimento più forte (per il badge "imparato"). */
+  source: "memory" | "history" | "rules" | null;
+  /** Impronte dell'esercente (`piva:…`, `name:…`): la scan page le usa per
+   *  SCRIVERE la memoria al salvataggio con le scelte finali dell'utente. */
+  fingerprints: string[];
 }
+
+export type MerchantKind =
+  | "groceries"
+  | "bar"
+  | "restaurant"
+  | "pharmacy"
+  | "fuel"
+  | "transport"
+  | "utilities"
+  | "home"
+  | "electronics"
+  | "clothing"
+  | "sport"
+  | "children"
+  | "beauty"
+  | "pets"
+  | "books"
+  | "entertainment"
+  | "tobacco"
+  | "parking"
+  | "travel"
+  | "car";
 
 /** Normalizza: minuscolo, senza accenti, punteggiatura → spazi, spazi singoli. */
 function norm(s: string): string {
@@ -24,71 +64,223 @@ function norm(s: string): string {
     .trim();
 }
 
-// --- Insegne note (chain) → nome canonico + concetto merceologico -----------
-// Riconosciute OVUNQUE nel testo (anche se la prima riga è rumore OCR): risolve
-// il nome giusto per MediaWorld ("Mediamarket"), Esselunga, ecc.
+// Suffissi legali/token generici che NON identificano l'esercente.
+const LEGAL_TOKENS = new Set([
+  "spa", "srl", "srls", "snc", "sas", "sapa", "scarl", "scpa", "societa",
+  "soc", "cooperativa", "co", "ss", "sc", "gmbh", "ltd", "inc",
+]);
+
+/** Chiave-nome stabile per il fingerprint: normalizzata, senza suffissi
+ *  legali né token di 1 lettera ("ESSELUNGA S.P.A." → "esselunga"). */
+export function vendorNameKey(name: string): string {
+  const toks = norm(name)
+    .split(" ")
+    .filter((t) => t.length > 1 && !LEGAL_TOKENS.has(t));
+  return toks.join(" ") || norm(name);
+}
+
+/** Impronte dell'esercente, in ordine di affidabilità: la P.IVA (stampata su
+ *  ogni scontrino fiscale, stabile per l'intera catena) poi il nome. */
+export function receiptFingerprints(
+  piva: string | null,
+  canonicalName: string | null
+): string[] {
+  const out: string[] = [];
+  if (piva) out.push(`piva:${piva}`);
+  if (canonicalName) {
+    const key = vendorNameKey(canonicalName);
+    if (key.length >= 3) out.push(`name:${key}`);
+  }
+  return out;
+}
+
+// --- Insegne note (chain) → nome canonico + tipo merceologico ---------------
+// Riconosciute OVUNQUE nel testo NORMALIZZATO (anche se la prima riga è rumore
+// OCR). Le voci più SPECIFICHE stanno prima (plenitude prima di eni, ipercoop
+// gestita dentro coop, …). kind null = categoria non ovvia → nessun
+// suggerimento di categoria (ma il nome canonico resta utile).
 interface Merchant {
   re: RegExp;
   name: string;
-  concept: string | null; // null = categoria non ovvia → nessun suggerimento
+  kind: MerchantKind | null;
 }
 const MERCHANTS: Merchant[] = [
-  { re: /esselunga/, name: "Esselunga", concept: "groceries" },
-  { re: /ipercoop|\bcoop\b/, name: "Coop", concept: "groceries" },
-  { re: /conad/, name: "Conad", concept: "groceries" },
-  { re: /\blidl\b/, name: "Lidl", concept: "groceries" },
-  { re: /carrefour/, name: "Carrefour", concept: "groceries" },
-  { re: /eurospin/, name: "Eurospin", concept: "groceries" },
-  { re: /bennet/, name: "Bennet", concept: "groceries" },
-  { re: /famila/, name: "Famila", concept: "groceries" },
-  { re: /\bpenny\b/, name: "Penny", concept: "groceries" },
-  { re: /tigros/, name: "Tigros", concept: "groceries" },
-  { re: /\bpam\b|panorama/, name: "Pam Panorama", concept: "groceries" },
-  { re: /mediaworld|mediamarket|media world/, name: "MediaWorld", concept: "electronics" },
-  { re: /unieuro/, name: "Unieuro", concept: "electronics" },
-  { re: /euronics/, name: "Euronics", concept: "electronics" },
-  { re: /leroy\s*merlin/, name: "Leroy Merlin", concept: "home" },
-  { re: /bricoman|bricocenter/, name: "Bricoman", concept: "home" },
-  { re: /\bikea\b/, name: "IKEA", concept: "home" },
-  { re: /decathlon/, name: "Decathlon", concept: "sport" },
-  { re: /\bzara\b/, name: "Zara", concept: "clothing" },
-  { re: /\bovs\b/, name: "OVS", concept: "clothing" },
-  { re: /\beni\b|agip/, name: "Eni", concept: "fuel" },
-  { re: /\bq8\b/, name: "Q8", concept: "fuel" },
-  { re: /tamoil/, name: "Tamoil", concept: "fuel" },
-  { re: /\besso\b/, name: "Esso", concept: "fuel" },
-  { re: /trenitalia/, name: "Trenitalia", concept: "transport" },
-  { re: /\bitalo\b/, name: "Italo", concept: "transport" },
-  { re: /amazon/, name: "Amazon", concept: null },
+  // Supermercati e discount
+  { re: /esselunga/, name: "Esselunga", kind: "groceries" },
+  { re: /ipercoop|\bcoop\b/, name: "Coop", kind: "groceries" },
+  { re: /conad/, name: "Conad", kind: "groceries" },
+  { re: /\blidl\b/, name: "Lidl", kind: "groceries" },
+  { re: /carrefour/, name: "Carrefour", kind: "groceries" },
+  { re: /eurospin/, name: "Eurospin", kind: "groceries" },
+  { re: /bennet/, name: "Bennet", kind: "groceries" },
+  { re: /famila/, name: "Famila", kind: "groceries" },
+  { re: /\bpenny\b/, name: "Penny", kind: "groceries" },
+  { re: /tigros/, name: "Tigros", kind: "groceries" },
+  { re: /\bpam\b|panorama/, name: "Pam Panorama", kind: "groceries" },
+  { re: /\bmd\b\s*discount|\bmd\b/, name: "MD", kind: "groceries" },
+  { re: /despar|eurospar|interspar/, name: "Despar", kind: "groceries" },
+  { re: /\bcrai\b/, name: "Crai", kind: "groceries" },
+  { re: /\bsigma\b/, name: "Sigma", kind: "groceries" },
+  { re: /\btodis\b/, name: "Todis", kind: "groceries" },
+  { re: /\bin\s?s\s*mercato/, name: "IN'S Mercato", kind: "groceries" },
+  { re: /\baldi\b/, name: "Aldi", kind: "groceries" },
+  { re: /\bgigante\b/, name: "Il Gigante", kind: "groceries" },
+  { re: /\bbasko\b/, name: "Basko", kind: "groceries" },
+  { re: /\bunes\b/, name: "Unes", kind: "groceries" },
+  { re: /naturasi/, name: "NaturaSì", kind: "groceries" },
+  // Elettronica
+  { re: /mediaworld|mediamarket|media world/, name: "MediaWorld", kind: "electronics" },
+  { re: /unieuro/, name: "Unieuro", kind: "electronics" },
+  { re: /euronics/, name: "Euronics", kind: "electronics" },
+  { re: /\btrony\b/, name: "Trony", kind: "electronics" },
+  { re: /\bexpert\b/, name: "Expert", kind: "electronics" },
+  { re: /\bcomet\b/, name: "Comet", kind: "electronics" },
+  { re: /apple\s*store/, name: "Apple Store", kind: "electronics" },
+  { re: /gamestop/, name: "GameStop", kind: "electronics" },
+  // Casa, brico, arredo
+  { re: /leroy\s*merlin/, name: "Leroy Merlin", kind: "home" },
+  { re: /bricoman|bricocenter|bricofer/, name: "Brico", kind: "home" },
+  { re: /tecnomat/, name: "Tecnomat", kind: "home" },
+  { re: /\bobi\b/, name: "OBI", kind: "home" },
+  { re: /\bikea\b/, name: "IKEA", kind: "home" },
+  { re: /mondo\s*convenienza/, name: "Mondo Convenienza", kind: "home" },
+  { re: /maisons\s*du\s*monde/, name: "Maisons du Monde", kind: "home" },
+  { re: /\bjysk\b/, name: "JYSK", kind: "home" },
+  { re: /kasanova/, name: "Kasanova", kind: "home" },
+  { re: /\bthun\b/, name: "Thun", kind: "home" },
+  // Abbigliamento
+  { re: /\bzara\b/, name: "Zara", kind: "clothing" },
+  { re: /\bovs\b/, name: "OVS", kind: "clothing" },
+  { re: /hennes|mauritz/, name: "H&M", kind: "clothing" },
+  { re: /primark/, name: "Primark", kind: "clothing" },
+  { re: /uniqlo/, name: "Uniqlo", kind: "clothing" },
+  { re: /bershka/, name: "Bershka", kind: "clothing" },
+  { re: /pull\s*(?:and|e)?\s*bear/, name: "Pull&Bear", kind: "clothing" },
+  { re: /stradivarius/, name: "Stradivarius", kind: "clothing" },
+  { re: /calzedonia/, name: "Calzedonia", kind: "clothing" },
+  { re: /intimissimi/, name: "Intimissimi", kind: "clothing" },
+  { re: /tezenis/, name: "Tezenis", kind: "clothing" },
+  { re: /terranova/, name: "Terranova", kind: "clothing" },
+  { re: /piazza\s*italia/, name: "Piazza Italia", kind: "clothing" },
+  { re: /\bupim\b/, name: "Upim", kind: "clothing" },
+  { re: /\bcoin\b/, name: "Coin", kind: "clothing" },
+  { re: /rinascente/, name: "Rinascente", kind: "clothing" },
+  { re: /\bkiabi\b/, name: "Kiabi", kind: "clothing" },
+  { re: /benetton/, name: "Benetton", kind: "clothing" },
+  { re: /zalando/, name: "Zalando", kind: "clothing" },
+  // Sport
+  { re: /decathlon/, name: "Decathlon", kind: "sport" },
+  { re: /cisalfa/, name: "Cisalfa Sport", kind: "sport" },
+  // Cura personale e farmacie
+  { re: /tigota/, name: "Tigotà", kind: "beauty" },
+  { re: /acqua\s*(?:e|&)?\s*sapone/, name: "Acqua & Sapone", kind: "beauty" },
+  { re: /\bkiko\b/, name: "Kiko", kind: "beauty" },
+  { re: /sephora/, name: "Sephora", kind: "beauty" },
+  { re: /douglas/, name: "Douglas", kind: "beauty" },
+  { re: /lloyds/, name: "Lloyds Farmacia", kind: "pharmacy" },
+  { re: /dr\.?\s*max/, name: "Dr. Max", kind: "pharmacy" },
+  // Ristorazione e caffè
+  { re: /mc\s*donald|mcdonald/, name: "McDonald's", kind: "restaurant" },
+  { re: /burger\s*king/, name: "Burger King", kind: "restaurant" },
+  { re: /\bkfc\b/, name: "KFC", kind: "restaurant" },
+  { re: /old\s*wild\s*west/, name: "Old Wild West", kind: "restaurant" },
+  { re: /roadhouse/, name: "Roadhouse", kind: "restaurant" },
+  { re: /piadineria/, name: "La Piadineria", kind: "restaurant" },
+  { re: /poke\s*house/, name: "Poke House", kind: "restaurant" },
+  { re: /rossopomodoro/, name: "Rossopomodoro", kind: "restaurant" },
+  { re: /autogrill/, name: "Autogrill", kind: "bar" },
+  { re: /chef\s*express/, name: "Chef Express", kind: "bar" },
+  { re: /starbucks/, name: "Starbucks", kind: "bar" },
+  // Carburante (plenitude PRIMA di eni: è la sua insegna luce&gas)
+  { re: /plenitude|eni\s*gas/, name: "Eni Plenitude", kind: "utilities" },
+  { re: /\beni\b|agip/, name: "Eni", kind: "fuel" },
+  { re: /\bq8\b/, name: "Q8", kind: "fuel" },
+  { re: /tamoil/, name: "Tamoil", kind: "fuel" },
+  { re: /\besso\b/, name: "Esso", kind: "fuel" },
+  { re: /\bshell\b/, name: "Shell", kind: "fuel" },
+  { re: /repsol/, name: "Repsol", kind: "fuel" },
+  // Utenze e telefonia
+  { re: /\benel\b/, name: "Enel", kind: "utilities" },
+  { re: /\ba2a\b/, name: "A2A", kind: "utilities" },
+  { re: /\biren\b/, name: "Iren", kind: "utilities" },
+  { re: /\bhera\b/, name: "Hera", kind: "utilities" },
+  { re: /\bacea\b/, name: "Acea", kind: "utilities" },
+  { re: /sorgenia/, name: "Sorgenia", kind: "utilities" },
+  { re: /\bedison\b/, name: "Edison", kind: "utilities" },
+  { re: /vodafone/, name: "Vodafone", kind: "utilities" },
+  { re: /wind\s*tre|windtre/, name: "WindTre", kind: "utilities" },
+  { re: /\biliad\b/, name: "Iliad", kind: "utilities" },
+  { re: /fastweb/, name: "Fastweb", kind: "utilities" },
+  { re: /\btim\b/, name: "TIM", kind: "utilities" },
+  // Trasporti
+  { re: /trenitalia/, name: "Trenitalia", kind: "transport" },
+  { re: /\bitalo\b/, name: "Italo", kind: "transport" },
+  { re: /trenord/, name: "Trenord", kind: "transport" },
+  { re: /flixbus/, name: "FlixBus", kind: "transport" },
+  { re: /ryanair/, name: "Ryanair", kind: "transport" },
+  { re: /easyjet/, name: "easyJet", kind: "transport" },
+  { re: /ita\s*airways/, name: "ITA Airways", kind: "transport" },
+  { re: /telepass/, name: "Telepass", kind: "transport" },
+  { re: /autostrade/, name: "Autostrade", kind: "transport" },
+  { re: /\buber\b/, name: "Uber", kind: "transport" },
+  // Libri, cultura, intrattenimento
+  { re: /feltrinelli/, name: "Feltrinelli", kind: "books" },
+  { re: /mondadori/, name: "Mondadori", kind: "books" },
+  { re: /giunti\b/, name: "Giunti al Punto", kind: "books" },
+  { re: /\buci\b\s*cinema|\buci\b/, name: "UCI Cinemas", kind: "entertainment" },
+  { re: /the\s*space/, name: "The Space Cinema", kind: "entertainment" },
+  // Animali
+  { re: /arcaplanet/, name: "Arcaplanet", kind: "pets" },
+  { re: /maxi\s*zoo/, name: "Maxi Zoo", kind: "pets" },
+  { re: /isola\s*dei\s*tesori/, name: "Isola dei Tesori", kind: "pets" },
+  // Bambini
+  { re: /prenatal/, name: "Prénatal", kind: "children" },
+  { re: /toys\s*center/, name: "Toys Center", kind: "children" },
+  { re: /bimbostore/, name: "Bimbostore", kind: "children" },
+  { re: /\bchicco\b/, name: "Chicco", kind: "children" },
+  // Ambigui: nome canonico utile, nessuna categoria ovvia
+  { re: /amazon/, name: "Amazon", kind: null },
+  { re: /poste\s*italiane/, name: "Poste Italiane", kind: null },
 ];
 
 function detectMerchant(normText: string): Merchant | null {
   return MERCHANTS.find((m) => m.re.test(normText)) ?? null;
 }
 
-// --- Concetto per parole-chiave (quando non è un'insegna nota) ---------------
-const KEYWORD_CONCEPTS: { re: RegExp; concept: string }[] = [
-  { re: /pasticc|gelateri|caffetteri|\bbar\b|brioche|colazione/, concept: "bar" },
-  { re: /ristorant|trattoria|pizzeri|osteria|hostaria|braceria|tavola calda/, concept: "restaurant" },
-  { re: /farmaci|parafarmaci/, concept: "pharmacy" },
-  { re: /distributore|carburant|gasolio|benzina|stazione di servizio|rifornimento/, concept: "fuel" },
-  { re: /supermerc|alimentari|discount|\bmarket\b|macelleri|panetteri|panificio|ortofrutta/, concept: "groceries" },
-  { re: /ferramenta|fai da te/, concept: "home" },
-  { re: /bolletta|fornitura|\bcanone\b/, concept: "utilities" },
-  { re: /biglietto|pedaggio|autostrade|telepass|parcheggio|metropolitana/, concept: "transport" },
+// --- Tipo di esercente per parole-chiave (quando non è un'insegna nota) ------
+const KEYWORD_CONCEPTS: { re: RegExp; kind: MerchantKind }[] = [
+  { re: /pasticc|gelateri|caffetteri|\bbar\b|brioche|colazione|yogurteri|creperi/, kind: "bar" },
+  { re: /ristorant|trattoria|pizzeri|osteria|hostaria|braceria|tavola calda|agriturismo\s*ristor|kebab|sushi|poke|rosticceri|paninotec|piadineri|asporto|take\s*away|hamburgeri/, kind: "restaurant" },
+  { re: /farmaci|parafarmaci|ottic|occhial|sanitaria/, kind: "pharmacy" },
+  { re: /distributore|carburant|gasolio|benzina|stazione di servizio|rifornimento/, kind: "fuel" },
+  { re: /supermerc|alimentari|discount|\bmarket\b|macelleri|panetteri|panificio|ortofrutta|salumeri|pescheri|enotec/, kind: "groceries" },
+  { re: /ferramenta|fai da te|colorifici|idraulic|elettric[ao]\b|lavanderi|tintori|fiorai|fiorist|vivaio|garden/, kind: "home" },
+  { re: /bolletta|fornitura|\bcanone\b|ricarica\s*telefonic/, kind: "utilities" },
+  { re: /biglietto|pedaggio|autostrada|telepass|metropolitana|autobus|autolinee|traghett|taxi\b|autonolegg|rent\s*a\s*car/, kind: "transport" },
+  { re: /parchegg|autosilo|\bsosta\b/, kind: "parking" },
+  { re: /officin|gommist|autolavagg|carrozzeri|autoricambi|revision[ei]|pneumatic/, kind: "car" },
+  { re: /parrucchier|barbier|estetist|acconciatur|\bnails\b|solarium|profumeri|erboristeri/, kind: "beauty" },
+  { re: /veterinari|toelettatur|pet\s*shop/, kind: "pets" },
+  { re: /libreri|cartoleri|cartolibreri|edicola|giornalai/, kind: "books" },
+  { re: /cinema|multisala|teatro|museo|\bmostra\b|concert[oi]/, kind: "entertainment" },
+  { re: /palestra|fitness|piscina|\bgym\b/, kind: "sport" },
+  { re: /tabacc(?:h[ei]|heria)|ricevitori/, kind: "tobacco" },
+  { re: /\bhotel\b|albergo|\bb\s?&\s?b\b|bed\s*(?:and|&)\s*breakfast|residence|camping|campeggio|ostello/, kind: "travel" },
+  { re: /giocattol|toys/, kind: "children" },
+  { re: /abbigliament|calzatur|scarpe\b/, kind: "clothing" },
 ];
 
-function detectConcept(normText: string, merchant: Merchant | null): string | null {
-  if (merchant) return merchant.concept;
-  return KEYWORD_CONCEPTS.find((k) => k.re.test(normText))?.concept ?? null;
+function detectKind(normText: string, merchant: Merchant | null): MerchantKind | null {
+  if (merchant?.kind) return merchant.kind;
+  return KEYWORD_CONCEPTS.find((k) => k.re.test(normText))?.kind ?? null;
 }
 
-// Concetto → radici da cercare nei NOMI delle categorie di spesa dell'utente.
-// "bar"/"restaurant" hanno un fallback su "tempo libero/svago" (leisure è una
-// scelta sicura per il cibo fuori casa); electronics/clothing/sport restano
-// SPECIFICI (nessun fallback generico → se l'utente non ha la categoria, niente
-// suggerimento, come richiesto).
-const CONCEPT_CATSYN: Record<string, string[]> = {
+// Tipo esercente → radici da cercare nei NOMI delle categorie di spesa
+// dell'utente. bar/restaurant/entertainment/travel hanno un fallback su
+// "tempo libero/svago" (scelta sicura); i tipi merceologici SPECIFICI
+// (electronics/clothing/beauty/pets/tobacco…) restano senza fallback: se
+// l'utente non ha la categoria → nessun suggerimento (conservativo).
+const CONCEPT_CATSYN: Record<MerchantKind, string[]> = {
   groceries: ["aliment", "spesa", "supermerc", "cibo", "grocer", "food"],
   pharmacy: ["farmac", "salute", "health", "medic", "benessere"],
   fuel: ["carburant", "benzina", "trasport", "auto", "fuel", "mobilit"],
@@ -98,15 +290,23 @@ const CONCEPT_CATSYN: Record<string, string[]> = {
   utilities: ["bollett", "utenz", "luce", "gas", "telefon", "abbonament", "internet"],
   home: ["casa", "manutenz", "arred", "ferrament", "fai da te"],
   electronics: ["elettronic", "tecnolog"],
-  clothing: ["abbigliam", "vestit"],
-  sport: ["sport", "palestra"],
+  clothing: ["abbigliam", "vestit", "scarpe", "moda"],
+  sport: ["sport", "palestra", "fitness"],
   children: ["figli", "istruzione", "bambin", "scuola", "children", "education"],
+  beauty: ["bellezza", "estetic", "parrucch", "cura", "igiene", "profum", "beauty"],
+  pets: ["animal", "pet", "veterinar", "cane", "gatto"],
+  books: ["libr", "cartoler", "edicol", "istruzione", "scuola", "cultura", "book", "education"],
+  entertainment: ["cinema", "teatro", "spettacol", "intratten", "tempo libero", "svago", "leisure"],
+  tobacco: ["tabac", "sigarett"],
+  parking: ["parchegg", "sosta", "trasport", "auto", "mobilit"],
+  travel: ["viagg", "vacanz", "hotel", "travel", "tempo libero", "svago"],
+  car: ["auto", "officin", "manutenz", "trasport", "mobilit"],
 };
 
-/** Categoria di SPESA dell'utente per il concetto — le SOTTOCATEGORIE hanno la
- *  priorità (es. "Spesa alimentare" → sottocategoria "Spesa"). */
-function matchUserCategory(concept: string, categories: Category[]): string | null {
-  const syns = CONCEPT_CATSYN[concept];
+/** Categoria di SPESA dell'utente per il tipo esercente — le SOTTOCATEGORIE
+ *  hanno la priorità (es. "Spesa alimentare" → sottocategoria "Spesa"). */
+function matchUserCategory(kind: MerchantKind, categories: Category[]): string | null {
+  const syns = CONCEPT_CATSYN[kind];
   if (!syns) return null;
   const expense = categories.filter((c) => c.kind === "expense");
   const matches: Category[] = [];
@@ -122,7 +322,21 @@ function matchUserCategory(concept: string, categories: Category[]): string | nu
   return (sub ?? matches[0]).id;
 }
 
-/** Fornitore ESISTENTE riconosciuto (match fuzzy sul nome, salta il sistema). */
+// Token commerciali generici: da soli non identificano un fornitore.
+const GENERIC_TOKENS = new Set([
+  "supermercato", "supermercati", "market", "minimarket", "store", "shop",
+  "italia", "italiane", "italiano", "gruppo", "punto", "vendita", "negozio",
+  "centro", "commerciale", "self", "service", "station",
+]);
+
+function nameTokens(s: string): string[] {
+  return s
+    .split(" ")
+    .filter((t) => t.length >= 4 && !GENERIC_TOKENS.has(t) && !LEGAL_TOKENS.has(t));
+}
+
+/** Fornitore ESISTENTE riconosciuto: match esatto > substring > TOKEN in
+ *  comune (es. vendor "Spesa Esselunga" ↔ OCR "ESSELUNGA S.P.A."). */
 function matchUserVendor(
   candidates: string[],
   vendors: Vendor[]
@@ -133,10 +347,17 @@ function matchUserVendor(
     if (v.isSystem) continue;
     const nv = norm(v.name);
     if (nv.length < 3) continue;
+    const vtoks = nameTokens(nv);
     let score = 0;
     for (const c of cands) {
       if (c === nv) score = Math.max(score, 100);
       else if (c.includes(nv) || nv.includes(c)) score = Math.max(score, 60 + nv.length);
+      else if (vtoks.length) {
+        const ctoks = new Set(nameTokens(c));
+        for (const t of vtoks) {
+          if (ctoks.has(t)) score = Math.max(score, 40 + t.length);
+        }
+      }
     }
     if (score > 0 && (!best || score > best.score)) {
       best = { id: v.id, name: v.name, score };
@@ -145,30 +366,138 @@ function matchUserVendor(
   return best ? { id: best.id, name: best.name } : null;
 }
 
-/** Suggerisce fornitore + categoria dello scontrino incrociando i dati utente. */
+// --- Storico: categoria/conto dominanti di un fornitore ----------------------
+
+/** Moda con soglia minima 2; a parità vince il valore visto più di recente
+ *  (l'array arriva in ordine date desc, com'è lo state). */
+function modeOf(values: string[]): string | null {
+  if (values.length < 2) return null;
+  const count = new Map<string, number>();
+  for (const v of values) count.set(v, (count.get(v) ?? 0) + 1);
+  let bestVal: string | null = null;
+  let bestN = 0;
+  for (const v of values) {
+    const n = count.get(v) ?? 0;
+    if (n > bestN) {
+      bestVal = v;
+      bestN = n;
+    }
+  }
+  return bestN >= 2 ? bestVal : null;
+}
+
+/** Categoria e conto DOMINANTI tra le spese reali di questo fornitore. */
+function vendorDominant(
+  vendorId: string,
+  transactions: Transaction[]
+): { categoryId: string | null; accountId: string | null } {
+  const cats: string[] = [];
+  const accs: string[] = [];
+  let seen = 0;
+  for (const t of transactions) {
+    if (t.vendorId !== vendorId || t.kind !== "expense") continue;
+    if (t.investmentTxId) continue;
+    if (t.categoryId) cats.push(t.categoryId);
+    accs.push(t.accountId);
+    if (++seen >= 80) break; // le più recenti bastano (state = date desc)
+  }
+  return { categoryId: modeOf(cats), accountId: modeOf(accs) };
+}
+
+// --- Suggerimento completo ----------------------------------------------------
+
+export interface SuggestInput {
+  rawText: string;
+  /** Nome esercente estratto dal parser (extractVendor). */
+  vendor: string | null;
+  /** P.IVA estratta e validata dal parser (extractPiva). */
+  piva: string | null;
+}
+
+export interface SuggestState {
+  vendors: Vendor[];
+  categories: Category[];
+  accounts: Account[];
+  transactions: Transaction[];
+  scanMemory: ScanMemory[];
+}
+
+/** Suggerisce fornitore + categoria + conto incrociando TUTTI i dati utente:
+ *  memoria delle correzioni → storico del fornitore → regole merceologiche. */
 export function suggestFromReceipt(
-  rawText: string,
-  extractedVendor: string | null,
-  vendors: Vendor[],
-  categories: Category[]
+  parsed: SuggestInput,
+  state: SuggestState
 ): ReceiptSuggestion {
-  const normText = norm(`${extractedVendor ?? ""} ${rawText}`);
+  const normText = norm(`${parsed.vendor ?? ""} ${parsed.rawText}`);
 
   const merchant = detectMerchant(normText);
-  const vendorName = merchant?.name ?? extractedVendor ?? null;
+  const kind = detectKind(normText, merchant);
+  const canonicalName = merchant?.name ?? parsed.vendor ?? null;
+  const fingerprints = receiptFingerprints(parsed.piva, canonicalName);
 
-  // Match sul fornitore esistente: prova col nome canonico E con l'estratto.
-  const vendorMatch = matchUserVendor(
-    [merchant?.name, extractedVendor].filter((s): s is string => !!s),
-    vendors
-  );
+  // 1) MEMORIA: la P.IVA ha priorità sul nome (fingerprints è già in ordine).
+  let memory: ScanMemory | null = null;
+  for (const f of fingerprints) {
+    const hit = state.scanMemory.find((m) => m.fingerprint === f);
+    if (hit) {
+      memory = hit;
+      break;
+    }
+  }
+  // I riferimenti appresi valgono solo se le entità esistono ancora.
+  const memVendor = memory?.vendorId
+    ? state.vendors.find((v) => v.id === memory?.vendorId && !v.isSystem) ?? null
+    : null;
+  const memCategory = memory?.categoryId
+    ? state.categories.find((c) => c.id === memory?.categoryId && c.kind === "expense") ?? null
+    : null;
+  const memAccount = memory?.accountId
+    ? state.accounts.find((a) => a.id === memory?.accountId) ?? null
+    : null;
 
-  const concept = detectConcept(normText, merchant);
-  const categoryId = concept ? matchUserCategory(concept, categories) : null;
+  // 2) Fornitore: memoria → match fuzzy sui vendor esistenti.
+  const fuzzy = memVendor
+    ? null
+    : matchUserVendor(
+        [merchant?.name, parsed.vendor].filter((s): s is string => !!s),
+        state.vendors
+      );
+  const vendorId = memVendor?.id ?? fuzzy?.id ?? null;
+  const vendorName = memVendor?.name ?? fuzzy?.name ?? canonicalName;
+
+  // 3) Categoria/conto: memoria → storico del fornitore → regole.
+  const hist = vendorId
+    ? vendorDominant(vendorId, state.transactions)
+    : { categoryId: null, accountId: null };
+  const histCategory =
+    hist.categoryId && state.categories.some((c) => c.id === hist.categoryId)
+      ? hist.categoryId
+      : null;
+  const histAccount =
+    hist.accountId && state.accounts.some((a) => a.id === hist.accountId)
+      ? hist.accountId
+      : null;
+  const rulesCategory = kind ? matchUserCategory(kind, state.categories) : null;
+
+  const categoryId = memCategory?.id ?? histCategory ?? rulesCategory;
+  const accountId = memAccount?.id ?? histAccount;
+
+  const source: ReceiptSuggestion["source"] =
+    memVendor || memCategory || memAccount
+      ? "memory"
+      : histCategory || histAccount
+        ? "history"
+        : rulesCategory
+          ? "rules"
+          : null;
 
   return {
-    vendorId: vendorMatch?.id ?? null,
-    vendorName: vendorMatch?.name ?? vendorName,
+    vendorId,
+    vendorName,
     categoryId,
+    accountId: accountId ?? null,
+    kind,
+    source,
+    fingerprints,
   };
 }

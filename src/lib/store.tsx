@@ -15,6 +15,7 @@ import type {
   InvestmentTransaction,
   Portfolio,
   Repository,
+  ScanMemory,
   Transaction,
   Vendor,
 } from "./types";
@@ -33,6 +34,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     portfolios: [],
     investmentAssets: [],
     investmentTransactions: [],
+    scanMemory: [],
   });
   const [ready, setReady] = React.useState(false);
   const repoRef = React.useRef<Repository | null>(null);
@@ -156,6 +158,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       "investment_assets",
       "transactions",
       "investment_transactions",
+      "scan_memory",
     ];
     (async () => {
       // IMPORTANTE: autentica la connessione Realtime col JWT dell'utente PRIMA
@@ -713,6 +716,37 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, budgets: s.budgets.filter((b) => b.id !== id) }));
   };
 
+  // ---- Scan memory (apprendimento scansione scontrini) ----
+  const learnScanChoice: StoreContextValue["learnScanChoice"] = async (input) => {
+    const nowIso = new Date().toISOString();
+    const entries: ScanMemory[] = [];
+    for (const fingerprint of input.fingerprints) {
+      const existing = state.scanMemory.find((m) => m.fingerprint === fingerprint);
+      const entry: ScanMemory = {
+        id: existing?.id ?? uuid(),
+        fingerprint,
+        vendorId: input.vendorId,
+        categoryId: input.categoryId,
+        accountId: input.accountId,
+        createdAt: existing?.createdAt ?? nowIso,
+        updatedAt: nowIso, // LWW multi-dispositivo: vince l'ultima scelta
+      };
+      await repo.upsertScanMemory(entry);
+      entries.push(entry);
+    }
+    if (!entries.length) return;
+    setState((s) => {
+      const fps = new Set(entries.map((e) => e.fingerprint));
+      return {
+        ...s,
+        scanMemory: [
+          ...s.scanMemory.filter((m) => !fps.has(m.fingerprint)),
+          ...entries,
+        ],
+      };
+    });
+  };
+
   // ---- Investments ----
   const addPortfolio: StoreContextValue["addPortfolio"] = async (input) => {
     const nowIso = new Date().toISOString();
@@ -941,6 +975,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     deleteTransactionsByVendor,
     setBudget,
     deleteBudget,
+    learnScanChoice,
     addPortfolio,
     updatePortfolio,
     deletePortfolio,

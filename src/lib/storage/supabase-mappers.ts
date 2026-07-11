@@ -6,6 +6,7 @@ import type {
   InvestmentSide,
   InvestmentTransaction,
   Portfolio,
+  ScanMemory,
   Transaction,
   TransactionKind,
   Vendor,
@@ -236,6 +237,36 @@ export const toTxRow = (t: Transaction) => ({
   investment_tx_id: t.investmentTxId ?? null,
   created_at: t.createdAt,
   updated_at: t.updatedAt,
+});
+
+export interface ScanMemoryRow {
+  id: string;
+  fingerprint: string;
+  vendor_id?: string | null;
+  category_id?: string | null;
+  account_id?: string | null;
+  created_at: string;
+  updated_at?: string | null;
+}
+
+export const fromScanMemoryRow = (r: ScanMemoryRow): ScanMemory => ({
+  id: r.id,
+  fingerprint: r.fingerprint,
+  vendorId: r.vendor_id ?? null,
+  categoryId: r.category_id ?? null,
+  accountId: r.account_id ?? null,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at ?? r.created_at,
+});
+
+export const toScanMemoryRow = (m: ScanMemory) => ({
+  id: m.id,
+  fingerprint: m.fingerprint,
+  vendor_id: m.vendorId,
+  category_id: m.categoryId,
+  account_id: m.accountId,
+  created_at: m.createdAt,
+  updated_at: m.updatedAt,
 });
 
 export const fromBudgetRow = (r: BudgetRow): BudgetEntry => ({

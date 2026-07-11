@@ -158,6 +158,25 @@ export interface BudgetEntry {
   updatedAt: string;
 }
 
+/** Memoria di APPRENDIMENTO della scansione scontrini: associa l'impronta di
+ *  un esercente (`piva:<11 cifre>` o `name:<nome normalizzato>`, vedi
+ *  src/lib/ocr/suggest.ts) alle scelte fatte dall'utente all'ultimo
+ *  salvataggio (fornitore, categoria, conto). Ogni salvataggio sovrascrive:
+ *  una correzione "insegna" all'app come classificare il prossimo scontrino
+ *  dello stesso esercente. */
+export interface ScanMemory {
+  id: string;
+  fingerprint: string;
+  /** null = campo non appreso (o entità eliminata nel frattempo — le FK sono
+   *  ON DELETE SET NULL; in modalità locale la pulizia è replicata a mano). */
+  vendorId: string | null;
+  categoryId: string | null;
+  accountId: string | null;
+  createdAt: string;
+  /** Ora dell'ultima modifica (ISO) — LWW per-riga del sync multi-dispositivo. */
+  updatedAt: string;
+}
+
 export interface AppState {
   accounts: Account[];
   categories: Category[];
@@ -167,6 +186,7 @@ export interface AppState {
   portfolios: Portfolio[];
   investmentAssets: InvestmentAsset[];
   investmentTransactions: InvestmentTransaction[];
+  scanMemory: ScanMemory[];
 }
 
 export interface Repository {
@@ -215,6 +235,8 @@ export interface Repository {
   // budgets
   upsertBudget(b: BudgetEntry): Promise<BudgetEntry>;
   deleteBudget(id: string): Promise<void>;
+  // scan memory (apprendimento scansione scontrini)
+  upsertScanMemory(m: ScanMemory): Promise<ScanMemory>;
   // investments
   upsertPortfolio(p: Portfolio): Promise<Portfolio>;
   deletePortfolio(id: string): Promise<void>;
