@@ -20,6 +20,22 @@ import {
 } from "../seed";
 
 import { mirrorDurable, removeDurable } from "./driver";
+import {
+  RECEIPT_MARKER,
+  clearReceiptImages,
+  deleteReceiptImage,
+  saveReceiptImage,
+} from "./receipt-images";
+
+/** Se il movimento porta un'immagine vera (dataURL), la sposta nello store
+ *  dedicato e nello STATO lascia solo il marker: le immagini nel JSON di stato
+ *  erano la causa del "quota exceeded" (~5 MB di localStorage → tetto di
+ *  ~25 scontrini). Vedi receipt-images.ts. */
+async function stashReceiptImage(t: Transaction): Promise<Transaction> {
+  if (!t.receiptImage || !t.receiptImage.startsWith("data:")) return t;
+  await saveReceiptImage(t.id, t.receiptImage);
+  return { ...t, receiptImage: RECEIPT_MARKER };
+}
 
 // Bumpata a v3 con vendors come entità + budget complessivo. Versioni
 // precedenti (v2) vengono auto-migrate al primo load: i fornitori-stringa
@@ -210,7 +226,17 @@ export class LocalRepository implements Repository {
   isRemote = false;
 
   async load(): Promise<AppState> {
-    return read();
+    const s = read();
+    // Migrazione una-tantum: immagini legacy rimaste nel JSON di stato →
+    // store dedicato (poi il JSON contiene solo marker, e la quota respira).
+    const legacy = s.transactions.filter((t) =>
+      t.receiptImage?.startsWith("data:")
+    );
+    if (legacy.length) {
+      s.transactions = await Promise.all(s.transactions.map(stashReceiptImage));
+      write(s);
+    }
+    return s;
   }
 
   async upsertAccount(a: Account) {
@@ -364,20 +390,22 @@ export class LocalRepository implements Repository {
   }
 
   async upsertTransaction(t: Transaction) {
+    const stashed = await stashReceiptImage(t);
     const s = read();
-    const idx = s.transactions.findIndex((x) => x.id === t.id);
-    if (idx === -1) s.transactions.push(t);
-    else s.transactions[idx] = t;
+    const idx = s.transactions.findIndex((x) => x.id === stashed.id);
+    if (idx === -1) s.transactions.push(stashed);
+    else s.transactions[idx] = stashed;
     write(s);
-    return t;
+    return stashed;
   }
 
   async bulkInsertTransactions(items: Transaction[]) {
     if (!items.length) return [];
+    const stashedItems = await Promise.all(items.map(stashReceiptImage));
     const s = read();
     const seen = new Set(s.transactions.map((t) => t.id));
     const inserted: Transaction[] = [];
-    for (const t of items) {
+    for (const t of stashedItems) {
       if (seen.has(t.id)) continue;
       s.transactions.push(t);
       seen.add(t.id);
@@ -391,6 +419,7 @@ export class LocalRepository implements Repository {
     const s = read();
     s.transactions = s.transactions.filter((t) => t.id !== id);
     write(s);
+    void deleteReceiptImage(id);
   }
 
   async bulkDeleteTransactions(ids: string[]) {
@@ -401,6 +430,7 @@ export class LocalRepository implements Repository {
     s.transactions = s.transactions.filter((t) => !idSet.has(t.id));
     const removed = before - s.transactions.length;
     write(s);
+    for (const id of ids) void deleteReceiptImage(id);
     return removed;
   }
 
@@ -439,9 +469,13 @@ export class LocalRepository implements Repository {
   async deleteTransactionsByVendor(vendorId: string) {
     const s = read();
     const before = s.transactions.length;
+    const removedIds = s.transactions
+      .filter((t) => t.vendorId === vendorId)
+      .map((t) => t.id);
     s.transactions = s.transactions.filter((t) => t.vendorId !== vendorId);
     const removed = before - s.transactions.length;
     write(s);
+    for (const id of removedIds) void deleteReceiptImage(id);
     return removed;
   }
 
@@ -532,5 +566,6 @@ export class LocalRepository implements Repository {
   async clearAll() {
     write(emptyState());
     removeDurable(KEY);
+    void clearReceiptImages();
   }
 }

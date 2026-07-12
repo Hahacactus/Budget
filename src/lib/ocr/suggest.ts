@@ -435,7 +435,8 @@ export function suggestFromReceipt(
   const canonicalName = merchant?.name ?? parsed.vendor ?? null;
   const fingerprints = receiptFingerprints(parsed.piva, canonicalName);
 
-  // 1) MEMORIA: la P.IVA ha priorità sul nome (fingerprints è già in ordine).
+  // 1) MEMORIA per impronta: la P.IVA ha priorità sul nome (fingerprints è
+  //    già in ordine).
   let memory: ScanMemory | null = null;
   for (const f of fingerprints) {
     const hit = state.scanMemory.find((m) => m.fingerprint === f);
@@ -444,6 +445,31 @@ export function suggestFromReceipt(
       break;
     }
   }
+
+  // 2) Fornitore: memoria → match fuzzy sui vendor esistenti. Il fuzzy serve
+  //    anche quando il vendor imparato non esiste più (eliminato).
+  const memoryVendorAlive = memory?.vendorId
+    ? state.vendors.some((v) => v.id === memory?.vendorId && !v.isSystem)
+    : false;
+  const fuzzy = memoryVendorAlive
+    ? null
+    : matchUserVendor(
+        [merchant?.name, parsed.vendor].filter((s): s is string => !!s),
+        state.vendors
+      );
+
+  // 1b) MEMORIA per FORNITORE risolto: la memoria deve valere per la
+  //     TIPOLOGIA di esercente, non per lo scontrino identico. Se l'impronta
+  //     di questo scontrino non è mai stata vista (P.IVA/nome letti diversi
+  //     dall'OCR) ma il fuzzy match riconosce comunque il fornitore, riusa la
+  //     scelta più recente imparata per QUEL fornitore.
+  if (!memory && fuzzy) {
+    memory =
+      state.scanMemory
+        .filter((m) => m.vendorId === fuzzy.id)
+        .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))[0] ?? null;
+  }
+
   // I riferimenti appresi valgono solo se le entità esistono ancora.
   const memVendor = memory?.vendorId
     ? state.vendors.find((v) => v.id === memory?.vendorId && !v.isSystem) ?? null
@@ -454,14 +480,6 @@ export function suggestFromReceipt(
   const memAccount = memory?.accountId
     ? state.accounts.find((a) => a.id === memory?.accountId) ?? null
     : null;
-
-  // 2) Fornitore: memoria → match fuzzy sui vendor esistenti.
-  const fuzzy = memVendor
-    ? null
-    : matchUserVendor(
-        [merchant?.name, parsed.vendor].filter((s): s is string => !!s),
-        state.vendors
-      );
   const vendorId = memVendor?.id ?? fuzzy?.id ?? null;
   const vendorName = memVendor?.name ?? fuzzy?.name ?? canonicalName;
 

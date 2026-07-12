@@ -293,5 +293,73 @@ const baseState = {
   eq("suggest bar: categoria Tempo libero (regole)", s.categoryId, "c-svago");
 }
 
+// --- SCAN v4: totale garbled + memoria per TIPOLOGIA -------------------------------
+
+// La keyword TOTALE letta male dall'OCR era il "prezzo a caso": senza keyword
+// si finiva nel fallback max, che con uno sconto prende la riga-prodotto.
+eq(
+  "totale v4: T0TALE garbled recuperato (fallback max sarebbe 12,90)",
+  extractTotal("MACELLERIA GINO\nARROSTO 12,90\nSCONTO 5,00\nT0TALE 8,50"),
+  8.5
+);
+eq(
+  "totale v4: TDTALE garbled",
+  extractTotal("BAR\nCAFFE 1,20\nTDTALE 23,45"),
+  23.45
+);
+eq(
+  "totale v4: TOT. IVA non vince quando TOTALE è garbled",
+  extractTotal("SPESA 20,00\nTOT. IVA 4,10\nT0TALE 24,10"),
+  24.1
+);
+eq(
+  "totale v4: riga PUNTI fedeltà esclusa",
+  extractTotal("PANE 2,50\nTOTALE 12,00\nTOTALE PUNTI 88,00"),
+  12
+);
+eq(
+  "totale v4: sequenza di cifre '707413' NON è un fuzzy TOTALE",
+  extractTotal("COD 707413\nPANE 2,50\nTOTALE 3,00"),
+  3
+);
+eq(
+  "data v4: anno incollato all'orario (10/07/2615:42 → 2026-07-10)",
+  extractDate("SCONTRINO\n10/07/2615:42\nTOTALE 5,00", NOW),
+  "2026-07-10"
+);
+
+// 8) MEMORIA PER TIPOLOGIA: l'impronta di QUESTO scontrino non è mai stata
+//    vista (OCR diverso: niente P.IVA, nome abbreviato) ma il fuzzy riconosce
+//    il fornitore → si riusa la memoria imparata per quel fornitore.
+{
+  const s = suggestFromReceipt(
+    { rawText: "LATTERIA P.\nLATTE 1,50\nTOTALE 1,50", vendor: "LATTERIA P.", piva: null },
+    {
+      ...baseState,
+      vendors: [...baseState.vendors, ven("v-latt", "Latteria di Paolo")],
+      scanMemory: [mem("piva:04916380159", "v-latt", "c-spesa", "a2")],
+    }
+  );
+  eq("suggest tipologia: vendor dal fuzzy", s.vendorId, "v-latt");
+  eq("suggest tipologia: categoria dalla memoria del vendor", s.categoryId, "c-spesa");
+  eq("suggest tipologia: conto dalla memoria del vendor", s.accountId, "a2");
+  eq("suggest tipologia: source memory", s.source, "memory");
+}
+
+// 9) Con più memorie per lo stesso vendor vince la più RECENTE.
+{
+  const oldMem = { ...mem("piva:111", "v-latt", "c-altro", "a1"), updatedAt: "2026-01-01T00:00:00.000Z" };
+  const newMem = { ...mem("piva:222", "v-latt", "c-spesa", "a2"), updatedAt: "2026-07-01T00:00:00.000Z" };
+  const s = suggestFromReceipt(
+    { rawText: "LATTERIA P.\nTOTALE 2,00", vendor: "LATTERIA P.", piva: null },
+    {
+      ...baseState,
+      vendors: [...baseState.vendors, ven("v-latt", "Latteria di Paolo")],
+      scanMemory: [oldMem, newMem],
+    }
+  );
+  eq("suggest tipologia: vince la memoria più recente", s.categoryId, "c-spesa");
+}
+
 console.log(failures ? `\n${failures} FAILURES` : "\nAll green ✓");
 process.exit(failures ? 1 : 0);

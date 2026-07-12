@@ -231,7 +231,10 @@ export const toTxRow = (t: Transaction) => ({
   amount: t.amount,
   notes: t.notes ?? null,
   checked: t.checked,
-  receipt_image: t.receiptImage ?? null,
+  // Nel DB va SOLO l'immagine vera: il marker "@receipt" (immagini locali
+  // fuori dallo stato, vedi receipt-images.ts) non deve mai sovrascrivere il
+  // base64 in cloud — il flush della coda fa lo swap, questo è il paracadute.
+  receipt_image: t.receiptImage?.startsWith("data:") ? t.receiptImage : null,
   planned: t.planned ?? false,
   series_id: t.seriesId ?? null,
   investment_tx_id: t.investmentTxId ?? null,

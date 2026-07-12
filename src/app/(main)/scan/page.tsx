@@ -35,6 +35,7 @@ import { useToast } from "@/components/ui/toaster";
 import {
   runOcr,
   suggestFromReceipt,
+  vendorNameKey,
   type OcrResult,
   type ReceiptSuggestion,
 } from "@/lib/ocr";
@@ -155,19 +156,30 @@ export default function ScanPage() {
       // APPRENDIMENTO (best-effort, non blocca il flusso): memorizza le scelte
       // FINALI dell'utente per questo esercente — conferme e correzioni
       // insegnano allo stesso modo, il prossimo scontrino si precompila.
-      if (suggestion.fingerprints.length && values.kind === "expense") {
+      if (values.kind === "expense") {
         const sysId = getSystemVendorId(store.vendors);
-        store
-          .learnScanChoice({
-            fingerprints: suggestion.fingerprints,
-            vendorId:
-              values.vendorId && values.vendorId !== sysId
-                ? values.vendorId
-                : null,
-            categoryId: values.categoryId ?? null,
-            accountId: values.accountId || null,
-          })
-          .catch((e) => console.warn("[scan] apprendimento non salvato:", e));
+        const chosenVendorId =
+          values.vendorId && values.vendorId !== sysId ? values.vendorId : null;
+        // Oltre alle impronte lette dallo scontrino (P.IVA/nome OCR), impara
+        // anche quella del nome del fornitore SCELTO: così un futuro scontrino
+        // dello stesso esercente aggancia la memoria anche se l'OCR legge
+        // l'intestazione in modo diverso (memoria per tipologia, non per
+        // scontrino identico).
+        const fps = new Set(suggestion.fingerprints);
+        if (chosenVendorId && values.vendor) {
+          const key = vendorNameKey(values.vendor);
+          if (key.length >= 3) fps.add(`name:${key}`);
+        }
+        if (fps.size) {
+          store
+            .learnScanChoice({
+              fingerprints: Array.from(fps),
+              vendorId: chosenVendorId,
+              categoryId: values.categoryId ?? null,
+              accountId: values.accountId || null,
+            })
+            .catch((e) => console.warn("[scan] apprendimento non salvato:", e));
+        }
       }
       toast.success(t("scan.saved"));
       setStage("saved");

@@ -91,6 +91,11 @@ function CookieIt() {
           movimenti, budget — salvati con chiave <code>familyvault.v3</code>, che
           non lasciano mai il browser.
         </li>
+        <li>
+          le <strong>immagini degli scontrini</strong> sono salvate in{" "}
+          <code>IndexedDB</code> (archiviazione locale del browser, senza i
+          limiti di spazio del localStorage), sempre sul solo dispositivo.
+        </li>
       </ul>
 
       <h2>4. Archiviazione nell’app nativa</h2>
@@ -101,8 +106,10 @@ function CookieIt() {
         <strong>sul solo dispositivo</strong>. Vi rientrano: il marcatore di
         accesso per l’avvio offline, la preferenza di blocco biometrico (Face ID
         / Touch ID), lo stato di onboarding/tutorial e una copia locale dei dati
-        per il funzionamento offline. Questi dati non sono usati per tracciare
-        l’utente e vengono rimossi disinstallando l’app o cancellandone i dati.
+        per il funzionamento offline; le immagini degli scontrini sono salvate
+        come <strong>file nell’area dati dell’app</strong>. Questi dati non sono
+        usati per tracciare l’utente e vengono rimossi disinstallando l’app o
+        cancellandone i dati.
       </p>
 
       <h2>5. Cookie non utilizzati</h2>
@@ -228,6 +235,11 @@ function CookieEn() {
           transactions, budgets — saved under <code>familyvault.v3</code>, which
           never leaves the browser.
         </li>
+        <li>
+          <strong>receipt images</strong> are stored in <code>IndexedDB</code>{" "}
+          (browser local storage without localStorage’s size limits), always on
+          your device only.
+        </li>
       </ul>
 
       <h2>4. Storage in the native app</h2>
@@ -237,8 +249,9 @@ function CookieEn() {
         (Capacitor Preferences), always <strong>on the device only</strong>: the
         login marker for offline startup, the biometric-lock preference (Face ID /
         Touch ID), the onboarding/tutorial state, and a local copy of the data for
-        offline use. This data is not used to track you and is removed when the app
-        is uninstalled or its data is cleared.
+        offline use; receipt images are stored as <strong>files in the app’s data
+        area</strong>. This data is not used to track you and is removed when the
+        app is uninstalled or its data is cleared.
       </p>
 
       <h2>5. Cookies not used</h2>

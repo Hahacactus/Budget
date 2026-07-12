@@ -55,6 +55,13 @@ import {
   mirrorDurable,
   removeDurable,
 } from "./driver";
+import {
+  RECEIPT_MARKER,
+  clearReceiptImages,
+  hasReceiptImage,
+  loadReceiptImage,
+  saveReceiptImage,
+} from "./receipt-images";
 
 const QUEUE_KEY = "familyvault.syncqueue.v1";
 
@@ -72,6 +79,8 @@ export function purgeLocalData(): void {
   window.localStorage.removeItem(QUEUE_KEY);
   removeDurable(LOCAL_STATE_KEY);
   removeDurable(QUEUE_KEY);
+  // Le immagini scontrino del vecchio utente non devono restare sul device.
+  void clearReceiptImages();
 }
 const MAX_ATTEMPTS = 8;
 const BACKOFF_BASE_MS = 5_000;
@@ -154,6 +163,25 @@ function isPermanentError(err: unknown): boolean {
   const code = (err as { code?: string })?.code;
   if (typeof code === "string" && /^(22|23)\d{3}$/.test(code)) return true;
   return false;
+}
+
+/** Prima del push al cloud, sostituisce il marker immagine con il dataURL
+ *  vero dallo store locale. Serve per gli EDIT: il form fa passare il marker
+ *  (lo stato locale non contiene più i base64) e senza swap il cloud verrebbe
+ *  sovrascritto con la stringa "@receipt". Se l'immagine locale non c'è più,
+ *  meglio null di un marker corrotto in DB. */
+async function materializeReceiptArgs(op: QueuedOp): Promise<unknown[]> {
+  const swap = async (t: Transaction): Promise<Transaction> =>
+    t.receiptImage === RECEIPT_MARKER
+      ? { ...t, receiptImage: await loadReceiptImage(t.id) }
+      : t;
+  if (op.method === "upsertTransaction") {
+    return [await swap(op.args[0] as Transaction)];
+  }
+  if (op.method === "bulkInsertTransactions") {
+    return [await Promise.all((op.args[0] as Transaction[]).map(swap))];
+  }
+  return op.args;
 }
 
 export class SyncRepository implements Repository {
@@ -291,7 +319,7 @@ export class SyncRepository implements Repository {
           const fn = this.remote[op.method] as (
             ...a: unknown[]
           ) => Promise<unknown>;
-          await fn.apply(this.remote, op.args);
+          await fn.apply(this.remote, await materializeReceiptArgs(op));
           this.queue.shift();
           this.saveQueue();
           this.failuresInARow = 0;
@@ -349,7 +377,7 @@ export class SyncRepository implements Repository {
     try {
       const remoteState = await this.remote.load();
       if (this.queue.length > 0) return false; // mutazioni nel frattempo
-      this.replaceLocal(remoteState);
+      await this.replaceLocal(remoteState);
       this.setStatus({ lastSyncAt: new Date().toISOString(), lastError: null });
       return true;
     } catch (err) {
@@ -362,9 +390,22 @@ export class SyncRepository implements Repository {
     }
   }
 
-  private replaceLocal(state: AppState) {
+  private async replaceLocal(state: AppState) {
     if (typeof window === "undefined") return;
-    const json = JSON.stringify(state);
+    // Le immagini scontrino arrivate dal cloud NON entrano nel JSON di stato
+    // (quota localStorage): vanno nello store dedicato, nel JSON resta il
+    // marker. `hasReceiptImage` (con cache) evita di riscrivere le stesse
+    // immagini a ogni pull.
+    const transactions = await Promise.all(
+      state.transactions.map(async (t) => {
+        if (!t.receiptImage?.startsWith("data:")) return t;
+        if (!(await hasReceiptImage(t.id))) {
+          await saveReceiptImage(t.id, t.receiptImage);
+        }
+        return { ...t, receiptImage: RECEIPT_MARKER };
+      })
+    );
+    const json = JSON.stringify({ ...state, transactions });
     window.localStorage.setItem(LOCAL_STATE_KEY, json);
     mirrorDurable(LOCAL_STATE_KEY, json);
   }

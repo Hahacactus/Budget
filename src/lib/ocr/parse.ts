@@ -61,7 +61,7 @@ function amountsOnLine(line: string): number[] {
 
 // Righe che NON sono mai il totale, anche se contengono "totale".
 const TOTAL_EXCLUDE =
-  /(sub\s*-?\s*totale|parziale|totale\s*iva|di\s*cui\s*iva|^iva\b|imponibile|imposta|\baliq|sconto|sconti|risparmi|resto|contant|carta|bancomat|\bpos\b|pagament|elettronic|non\s*fiscale|non\s*riscoss|arrotond|\bpezzi\b|\barticoli\b|\bn\.?\s*pezzi)/i;
+  /(sub\s*-?\s*totale|parziale|tot(?:ale)?\.?\s*iva|di\s*cui\s*iva|^iva\b|imponibile|imposta|\baliq|sconto|sconti|risparmi|resto|contant|carta|bancomat|\bpos\b|pagament|elettronic|non\s*fiscale|non\s*riscoss|arrotond|\bpezzi\b|\barticoli\b|\bn\.?\s*pezzi|\bpunti\b|fidelity)/i;
 
 // Righe della tabellina IVA (aliquote): mai candidate, nemmeno nel fallback.
 const VAT_LINE = /%|\baliq|imponibile|\bimposta\b/i;
@@ -74,9 +74,25 @@ const TOTAL_KEYWORDS: { re: RegExp; prio: number }[] = [
   { re: /(\bimporto\b)/i, prio: 1 },
 ];
 
+// "TOTALE" con confusioni OCR per-carattere (T0TALE, TDTALE, 7OTALE, TOTAIE…).
+// Classi di confusione sui 6 caratteri + ultimo opzionale (TOTAL inglese).
+// Richiede ≥3 LETTERE vere nel token: una sequenza di sole cifre (es. "707413")
+// combacerebbe con le classi ma non è una parola.
+const FUZZY_TOTALE_RE = /\b[t7][o0dq][t7][a4][l1i|!][e3f]?\b/i;
+
+function isFuzzyTotale(line: string): boolean {
+  const m = line.match(FUZZY_TOTALE_RE);
+  if (!m) return false;
+  const letters = m[0].replace(/[^A-Za-z]/g, "");
+  return letters.length >= 3;
+}
+
 function totalKeywordPriority(line: string): number {
   if (TOTAL_EXCLUDE.test(line) || VAT_LINE.test(line)) return 0;
   for (const k of TOTAL_KEYWORDS) if (k.re.test(line)) return k.prio;
+  // La riga "TOTALE" garbled dall'OCR era la causa del "prezzo a caso": senza
+  // keyword si finiva nel fallback max. Recuperala con le confusion-class.
+  if (isFuzzyTotale(line)) return 2;
   return 0;
 }
 
@@ -229,12 +245,18 @@ export function extractDate(text: string, now: Date = new Date()): string | null
     for (const m of line.matchAll(DATE_FUZZY_RE)) {
       let day = Number(deOcrDigits(m[1]));
       const month = Number(deOcrDigits(m[2]));
-      let year = expandYear(deOcrDigits(m[3]));
+      const rawYear = deOcrDigits(m[3]);
+      let year = expandYear(rawYear);
       // Layout aaaa/mm/gg: se "giorno" implausibile e "anno" ≤ 31, scambia.
       if (day > 31 && year <= 31) {
         const t = day; day = year; year = t;
       }
-      const iso = isoIfValid(day, month, year);
+      let iso = isoIfValid(day, month, year);
+      // Anno incollato all'orario dall'OCR ("12/07/2615:08" → anno "2615"):
+      // se il 4-cifre è implausibile, riprova con le prime 2 (26 → 2026).
+      if (!iso && rawYear.length === 4) {
+        iso = isoIfValid(day, month, expandYear(rawYear.slice(0, 2)));
+      }
       if (iso) candidates.push({ iso, hasTime });
     }
     for (const m of line.matchAll(DATE_TEXTUAL_RE)) {
