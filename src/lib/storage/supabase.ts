@@ -67,6 +67,27 @@ function sb() {
   return client;
 }
 
+// -----------------------------------------------------------------------------
+// Immagini scontrino → Supabase STORAGE (bucket privato "receipts").
+// -----------------------------------------------------------------------------
+// La colonna transactions.receipt_image contiene solo il marker "@receipt":
+// il binario vive nel bucket al path <uid>/<txId> (RLS per-utente, vedi
+// supabase_receipts_storage.sql). Vantaggi: il load() non trasferisce più i
+// base64 di TUTTI gli scontrini a ogni avvio, e il Postgres (500 MB free)
+// non si riempie di immagini (lo Storage ha 1 GB dedicato).
+const RECEIPTS_BUCKET = "receipts";
+
+/** Decodifica un dataURL in Blob SENZA fetch() (la CSP non consente data:). */
+function dataUrlToBlob(dataUrl: string): Blob {
+  const comma = dataUrl.indexOf(",");
+  const head = dataUrl.slice(0, comma);
+  const mime = /data:([^;,]+)/.exec(head)?.[1] ?? "image/jpeg";
+  const bin = atob(dataUrl.slice(comma + 1));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
 export class SupabaseRepository implements Repository {
   isRemote = true;
   private userIdPromise: Promise<string> | null = null;
@@ -496,8 +517,45 @@ export class SupabaseRepository implements Repository {
     if (e2) throw e2;
   }
 
+  /** Carica il dataURL dell'immagine scontrino sul bucket (upsert). Va fatto
+   *  PRIMA della scrittura riga: mai un marker in tabella senza file. Un
+   *  errore qui fa fallire l'intera op → la coda di sync la ritenta. */
+  private async pushReceiptImage(uid: string, t: Transaction): Promise<void> {
+    if (!t.receiptImage?.startsWith("data:")) return; // marker/null: file già su
+    const blob = dataUrlToBlob(t.receiptImage);
+    const { error } = await sb()
+      .storage.from(RECEIPTS_BUCKET)
+      .upload(`${uid}/${t.id}`, blob, {
+        upsert: true,
+        contentType: blob.type,
+      });
+    if (error) {
+      console.error("[supabase] upload scontrino fallito", { error });
+      throw new Error(`Upload immagine scontrino: ${error.message}`);
+    }
+  }
+
+  /** Rimuove i file scontrino dei movimenti eliminati. BEST-EFFORT: un file
+   *  orfano nel bucket è innocuo, un delete di movimenti fallito no. */
+  private async removeReceiptImages(ids: string[]): Promise<void> {
+    if (!ids.length) return;
+    try {
+      const uid = await this.userId();
+      const c = sb();
+      const CHUNK = 100;
+      for (let i = 0; i < ids.length; i += CHUNK) {
+        await c.storage
+          .from(RECEIPTS_BUCKET)
+          .remove(ids.slice(i, i + CHUNK).map((id) => `${uid}/${id}`));
+      }
+    } catch {
+      /* best-effort */
+    }
+  }
+
   async upsertTransaction(t: Transaction) {
     const uid = await this.userId();
+    await this.pushReceiptImage(uid, t);
     const { error } = await sb()
       .from("transactions")
       .upsert({ ...toTxRow(t), user_id: uid }, { onConflict: "id" });
@@ -512,6 +570,10 @@ export class SupabaseRepository implements Repository {
     if (!items.length) return [];
     const uid = await this.userId();
     const c = sb();
+    // Le immagini prima delle righe (stessa regola di upsertTransaction).
+    // Nella pratica sono rare qui: lo scan inserisce singolo, l'import Excel
+    // non porta immagini.
+    for (const t of items) await this.pushReceiptImage(uid, t);
     const CHUNK = 200;
     const inserted: Transaction[] = [];
     for (let i = 0; i < items.length; i += CHUNK) {
@@ -539,6 +601,7 @@ export class SupabaseRepository implements Repository {
   async deleteTransaction(id: string) {
     const { error } = await sb().from("transactions").delete().eq("id", id);
     if (error) throw error;
+    await this.removeReceiptImages([id]);
   }
 
   async bulkDeleteTransactions(ids: string[]) {
@@ -566,6 +629,7 @@ export class SupabaseRepository implements Repository {
       }
       total += count ?? 0;
     }
+    await this.removeReceiptImages(ids);
     return total;
   }
 
@@ -616,17 +680,28 @@ export class SupabaseRepository implements Repository {
 
   async deleteTransactionsByVendor(vendorId: string) {
     const c = sb();
-    // Conta prima per restituire il numero — comodo per il toast.
+    // Conta prima per restituire il numero — comodo per il toast. Gli id con
+    // scontrino servono per pulire lo Storage dopo il delete (best-effort;
+    // il limite 1000 righe di PostgREST qui è accettabile: eventuali orfani
+    // nel bucket sono innocui).
     const { count, error: e1 } = await c
       .from("transactions")
       .select("*", { count: "exact", head: true })
       .eq("vendor_id", vendorId);
     if (e1) throw enrichSupabaseError(e1, "transactions");
+    const { data: withReceipt } = await c
+      .from("transactions")
+      .select("id")
+      .eq("vendor_id", vendorId)
+      .not("receipt_image", "is", null);
     const { error: e2 } = await c
       .from("transactions")
       .delete()
       .eq("vendor_id", vendorId);
     if (e2) throw enrichSupabaseError(e2, "transactions");
+    await this.removeReceiptImages(
+      (withReceipt ?? []).map((r) => (r as { id: string }).id)
+    );
     return count ?? 0;
   }
 
@@ -722,6 +797,23 @@ export class SupabaseRepository implements Repository {
       sb().from("vendors").delete().neq("id", ""),
       sb().from("accounts").delete().neq("id", ""),
     ]);
+    // Svuota anche la cartella scontrini nel bucket (best-effort).
+    try {
+      const uid = await this.userId();
+      const c = sb();
+      for (;;) {
+        const { data } = await c.storage
+          .from(RECEIPTS_BUCKET)
+          .list(uid, { limit: 100 });
+        if (!data?.length) break;
+        await c.storage
+          .from(RECEIPTS_BUCKET)
+          .remove(data.map((o) => `${uid}/${o.name}`));
+        if (data.length < 100) break;
+      }
+    } catch {
+      /* best-effort */
+    }
   }
 }
 

@@ -11,6 +11,7 @@ import type {
   TransactionKind,
   Vendor,
 } from "../types";
+import { RECEIPT_MARKER } from "./receipt-images";
 
 // =============================================================================
 // Tipi RIGA (contratto di lettura da PostgREST).
@@ -231,10 +232,12 @@ export const toTxRow = (t: Transaction) => ({
   amount: t.amount,
   notes: t.notes ?? null,
   checked: t.checked,
-  // Nel DB va SOLO l'immagine vera: il marker "@receipt" (immagini locali
-  // fuori dallo stato, vedi receipt-images.ts) non deve mai sovrascrivere il
-  // base64 in cloud — il flush della coda fa lo swap, questo è il paracadute.
-  receipt_image: t.receiptImage?.startsWith("data:") ? t.receiptImage : null,
+  // La colonna è ora un FLAG: l'immagine vera vive su Supabase Storage
+  // (bucket "receipts", path <uid>/<txId> — vedi SupabaseRepository.
+  // pushReceiptImage), mai più base64 in tabella. Qualunque valore truthy
+  // (dataURL appena scattato o marker "@receipt") → marker; il chiamante ha
+  // già caricato il file PRIMA della scrittura riga.
+  receipt_image: t.receiptImage ? RECEIPT_MARKER : null,
   planned: t.planned ?? false,
   series_id: t.seriesId ?? null,
   investment_tx_id: t.investmentTxId ?? null,

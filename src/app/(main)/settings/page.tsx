@@ -34,6 +34,7 @@ import { useToast } from "@/components/ui/toaster";
 import { exportWorkbook } from "@/lib/export";
 import { createClient } from "@/lib/supabase/client";
 import { apiUrl, clearLoginMarker, isNative } from "@/lib/native";
+import { clearLoginCredentials } from "@/lib/native-credentials";
 import { useSyncStatus, syncNow } from "@/lib/use-sync-status";
 import { AppLockSetting } from "@/components/native/app-lock-setting";
 import { TutorialSetting } from "@/components/onboarding/tutorial-setting";
@@ -142,6 +143,8 @@ export default function SettingsPage() {
             await createClient().auth.signOut({ scope: "local" });
           } catch {}
           await clearLoginMarker();
+          // L'account non esiste più: via anche la credenziale dal Keychain.
+          await clearLoginCredentials();
           window.location.assign("/login/");
           return;
         }

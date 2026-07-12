@@ -106,6 +106,25 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Le immagini scontrino vivono su Storage (bucket "receipts", cartella
+  // <uid>/): il CASCADE sulle tabelle non le tocca, vanno rimosse qui.
+  // PRIMA del deleteUser (dopo, non sapremmo più di chi sono) e best-effort:
+  // un file orfano non deve bloccare l'eliminazione dell'account.
+  try {
+    for (;;) {
+      const { data } = await admin.storage
+        .from("receipts")
+        .list(userId, { limit: 100 });
+      if (!data?.length) break;
+      await admin.storage
+        .from("receipts")
+        .remove(data.map((o) => `${userId}/${o.name}`));
+      if (data.length < 100) break;
+    }
+  } catch {
+    /* best-effort */
+  }
+
   // Elimina l'utente auth → tutte le sue righe cascano via ON DELETE CASCADE.
   const { error } = await admin.auth.admin.deleteUser(userId);
   if (error) {

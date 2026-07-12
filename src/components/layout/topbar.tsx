@@ -67,7 +67,12 @@ export function Topbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 -mx-4 -mt-6 mb-4 px-4 pt-4 pb-3 bg-background/85 backdrop-blur md:hidden border-b border-border/60">
+      {/* Il -mt annulla TUTTO il padding-top del <main> (safe-area inclusa) e
+          il pt lo reintroduce DENTRO l'header: così quando l'header si incolla
+          in alto (sticky top-0) il suo sfondo copre l'area della status bar e
+          il contenuto (menu/switcher conto) resta sotto l'orologio, non
+          tagliato. Su web l'inset è 0 → identico a prima. */}
+      <header className="sticky top-0 z-30 -mx-4 -mt-[calc(env(safe-area-inset-top)+1.5rem)] mb-4 px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-3 bg-background/85 backdrop-blur md:hidden border-b border-border/60">
       <div className="flex items-center gap-2">
         <button
           type="button"

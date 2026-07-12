@@ -5,8 +5,10 @@
 // dentro lo stato serializzato significava un tetto di ~25 scontrini e poi
 // "quota exceeded". Qui le immagini vivono in uno storage senza limite pratico
 // (stile WhatsApp): file su disco nel nativo, IndexedDB sul web. Nello stato
-// resta solo il segnaposto RECEIPT_MARKER; il cloud (colonna receipt_image)
-// continua a ricevere il base64 vero — lo swap avviene al flush della coda.
+// resta solo il segnaposto RECEIPT_MARKER; il cloud le tiene su Supabase
+// STORAGE (bucket "receipts", vedi SupabaseRepository.pushReceiptImage) e la
+// colonna receipt_image contiene lo stesso marker — il flush della coda swappa
+// marker→dataURL per dare al remoto il file da caricare.
 //
 // ponytail: nessuna migrazione inversa (marker→cloud) se il file locale
 // sparisce: il cloud resta il backup, il pull lo ri-materializza.

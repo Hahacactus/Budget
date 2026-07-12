@@ -8,6 +8,10 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
+  ScanFace,
+  Wand2,
+  ArrowLeft,
+  MailCheck,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,7 +19,19 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { safeNext } from "@/lib/safe-redirect";
-import { isNative, setLoginMarker } from "@/lib/native";
+import {
+  isNative,
+  setLoginMarker,
+  IS_NATIVE_BUILD,
+  REMOTE_BASE,
+} from "@/lib/native";
+import { biometricAvailable, verifyBiometric } from "@/lib/app-lock";
+import {
+  saveLoginCredentials,
+  getLoginCredentials,
+  clearLoginCredentials,
+  generatePassword,
+} from "@/lib/native-credentials";
 import { WelcomeGate } from "@/components/onboarding/welcome-gate";
 import { createClient } from "@/lib/supabase/client";
 
@@ -115,9 +131,30 @@ function LoginPageInner() {
     messageForError(params.get("error"))
   );
 
+  // Vista "password dimenticata": form separato (sempre client-side, non
+  // passa dalle route /api/auth/*).
+  const [forgot, setForgot] = React.useState(false);
+  const [forgotSent, setForgotSent] = React.useState(false);
+
+  // NATIVO: "Accedi con Face ID" quando c'è una credenziale nel Keychain
+  // (salvata all'ultimo login riuscito) e la biometria è disponibile.
+  const [bioReady, setBioReady] = React.useState(false);
+  React.useEffect(() => {
+    if (!isNative()) return;
+    void (async () => {
+      const [avail, creds] = await Promise.all([
+        biometricAvailable(),
+        getLoginCredentials(),
+      ]);
+      setBioReady(avail && !!creds);
+    })();
+  }, []);
+
   const switchMode = (m: Mode) => {
     setMode(m);
     setError(null);
+    setForgot(false);
+    setForgotSent(false);
   };
 
   const action = mode === "signin" ? "/api/auth/signin" : "/api/auth/signup";
@@ -153,6 +190,9 @@ function LoginPageInner() {
             setSubmitting(false);
             return;
           }
+          // Keychain: nel WebView non c'è il password manager di iOS →
+          // salviamo noi la credenziale per il login con Face ID.
+          await saveLoginCredentials(email.trim(), password);
           await setLoginMarker();
           router.replace(nextUrl || "/");
         } else {
@@ -172,6 +212,9 @@ function LoginPageInner() {
             setSubmitting(false);
             return;
           }
+          // Salviamo la credenziale anche se serve la conferma email: dopo la
+          // conferma il primo accesso potrà già usare Face ID.
+          await saveLoginCredentials(email.trim(), password);
           if (!data.session) {
             // Email confirmation ON → invito a controllare la posta.
             router.replace("/login/check-email");
@@ -182,6 +225,80 @@ function LoginPageInner() {
         }
       } catch {
         setError(messageForError("generic"));
+        setSubmitting(false);
+      }
+    })();
+  };
+
+  // NATIVO: verifica biometrica → credenziali dal Keychain → login.
+  const handleBiometricLogin = async () => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const ok = await verifyBiometric();
+      if (!ok) {
+        setSubmitting(false);
+        return; // annullata/fallita: resta il form manuale
+      }
+      const creds = await getLoginCredentials();
+      if (!creds) {
+        setBioReady(false);
+        setSubmitting(false);
+        return;
+      }
+      const { error: err } = await createClient().auth.signInWithPassword({
+        email: creds.email,
+        password: creds.password,
+      });
+      if (err) {
+        // Password cambiata altrove (es. reset dal web): la voce salvata non
+        // vale più — la togliamo per non riproporre un Face ID che fallisce.
+        await clearLoginCredentials();
+        setBioReady(false);
+        setEmail(creds.email);
+        setError(
+          "La password salvata su questo dispositivo non è più valida. Accedi con la password attuale."
+        );
+        setSubmitting(false);
+        return;
+      }
+      await setLoginMarker();
+      router.replace(nextUrl || "/");
+    } catch {
+      setError(messageForError("generic"));
+      setSubmitting(false);
+    }
+  };
+
+  // Password dimenticata: sempre client-side (web e nativo). Il link della
+  // mail atterra su /login/reset (pagina web), che imposta la nuova password.
+  const handleForgot = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    void (async () => {
+      setSubmitting(true);
+      setError(null);
+      try {
+        const redirectTo = isNative()
+          ? `${REMOTE_BASE}/login/reset`
+          : `${window.location.origin}/login/reset`;
+        const { error: err } = await createClient().auth.resetPasswordForEmail(
+          email.trim(),
+          { redirectTo }
+        );
+        if (err) {
+          const code = codeForSupabaseError(err.message);
+          // Anti-enumeration: solo il rate-limit merita un errore visibile,
+          // per il resto mostriamo comunque la conferma generica.
+          if (code === "ratelimit") {
+            setError(messageForError("ratelimit"));
+            setSubmitting(false);
+            return;
+          }
+        }
+        setForgotSent(true);
+      } catch {
+        setError(messageForError("generic"));
+      } finally {
         setSubmitting(false);
       }
     })();
@@ -201,19 +318,28 @@ function LoginPageInner() {
             BudgetBase
           </p>
           <h1 className="text-2xl font-semibold tracking-tight">
-            {mode === "signin"
-              ? "Accedi al budget personale"
-              : "Crea il tuo account"}
+            {forgot
+              ? "Password dimenticata"
+              : mode === "signin"
+                ? "Accedi al budget personale"
+                : "Crea il tuo account"}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {mode === "signin"
-              ? "Inserisci email e password per accedere."
-              : "Crea un account per iniziare a tracciare il tuo budget. I tuoi dati restano privati e isolati."}
+            {forgot
+              ? "Ti inviamo via email un link per impostarne una nuova."
+              : mode === "signin"
+                ? "Inserisci email e password per accedere."
+                : "Crea un account per iniziare a tracciare il tuo budget. I tuoi dati restano privati e isolati."}
           </p>
         </div>
 
         {/* Tab toggle signin/signup */}
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-secondary/70 p-1 mb-5">
+        <div
+          className={cn(
+            "grid grid-cols-2 gap-1 rounded-xl bg-secondary/70 p-1 mb-5",
+            forgot && "hidden"
+          )}
+        >
           <button
             type="button"
             onClick={() => switchMode("signin")}
@@ -258,12 +384,96 @@ function LoginPageInner() {
           Un input disabled viene ESCLUSO dal body della POST nativa → le
           credenziali andrebbero perse. Disabilitiamo solo il bottone.
         */}
+        {forgot ? (
+          forgotSent ? (
+            <div className="space-y-4">
+              <div className="flex items-start gap-3 rounded-xl bg-income-soft px-3 py-3 text-sm text-income-foreground">
+                <MailCheck className="h-5 w-5 mt-0.5 shrink-0" />
+                <p>
+                  Se l&apos;indirizzo è registrato riceverai a breve un&apos;email
+                  con il link per reimpostare la password. Controlla anche lo
+                  spam.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={() => {
+                  setForgot(false);
+                  setForgotSent(false);
+                }}
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Torna al login
+              </Button>
+            </div>
+          ) : (
+            <form onSubmit={handleForgot} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="forgot-email">Email</Label>
+                <Input
+                  id="forgot-email"
+                  type="email"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  inputMode="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="tu@dominio.com"
+                  required
+                />
+              </div>
+              {error ? (
+                <div
+                  role="alert"
+                  className={cn(
+                    "flex items-start gap-2 rounded-xl bg-expense-soft px-3 py-2.5",
+                    "text-sm text-expense-foreground border border-expense/20"
+                  )}
+                >
+                  <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              ) : null}
+              <Button
+                type="submit"
+                className="w-full"
+                size="lg"
+                disabled={submitting || !email.trim()}
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Invio in corso…
+                  </>
+                ) : (
+                  "Invia il link di reimpostazione"
+                )}
+              </Button>
+              <button
+                type="button"
+                onClick={() => {
+                  setForgot(false);
+                  setError(null);
+                }}
+                className="mx-auto flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Torna al login
+              </button>
+            </form>
+          )
+        ) : null}
+
         <form
           key={mode}
           method="post"
           action={action}
           onSubmit={handleSubmit}
-          className="space-y-4"
+          className={cn("space-y-4", forgot && "hidden")}
         >
           <input type="hidden" name="next" value={nextUrl} />
 
@@ -290,7 +500,21 @@ function LoginPageInner() {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="password">Password</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="password">Password</Label>
+              {mode === "signin" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgot(true);
+                    setError(null);
+                  }}
+                  className="text-xs font-medium text-primary hover:underline"
+                >
+                  Password dimenticata?
+                </button>
+              ) : null}
+            </div>
             <div className="relative">
               <Input
                 id="password"
@@ -327,6 +551,22 @@ function LoginPageInner() {
                 Almeno 8 caratteri. Usa una password diversa da quelle che usi
                 altrove.
               </p>
+            ) : null}
+            {/* NATIVO: nel WebView iOS non compare il suggerimento di password
+                robusta di Safari → lo forniamo noi. La password generata viene
+                salvata nel Keychain al termine della registrazione. */}
+            {mode === "signup" && IS_NATIVE_BUILD ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setPassword(generatePassword());
+                  setShowPwd(true);
+                }}
+                className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              >
+                <Wand2 className="h-3.5 w-3.5" />
+                Genera una password sicura
+              </button>
             ) : null}
           </div>
 
@@ -367,7 +607,39 @@ function LoginPageInner() {
           </Button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-muted-foreground leading-relaxed">
+        {/* NATIVO: login rapido con la credenziale salvata nel Keychain. */}
+        {!forgot && mode === "signin" && bioReady ? (
+          <div className="mt-4">
+            <div className="relative my-4">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t border-border/60" />
+              </div>
+              <div className="relative flex justify-center">
+                <span className="bg-card px-3 text-[11px] uppercase tracking-wider text-muted-foreground">
+                  oppure
+                </span>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="w-full"
+              disabled={submitting}
+              onClick={() => void handleBiometricLogin()}
+            >
+              <ScanFace className="h-5 w-5" />
+              Accedi con Face ID
+            </Button>
+          </div>
+        ) : null}
+
+        <p
+          className={cn(
+            "mt-6 text-center text-xs text-muted-foreground leading-relaxed",
+            forgot && "hidden"
+          )}
+        >
           {mode === "signin" ? (
             <>
               Non hai ancora un account?{" "}

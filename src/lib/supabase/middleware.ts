@@ -56,6 +56,7 @@ export async function updateSession(request: NextRequest) {
     path === "/login" ||
     path === "/login/check-email" ||
     path === "/login/confirmed" ||
+    path === "/login/reset" ||
     path === "/auth/signout" ||
     path === "/api/auth/signin" ||
     path === "/api/auth/signup" ||
@@ -89,8 +90,11 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Autenticato e già sulla pagina di login → manda alla home
-  if (user && path.startsWith("/login")) {
+  // Autenticato e già sulla pagina di login → manda alla home.
+  // Eccezione /login/reset: il link di recovery CREA una sessione prima che
+  // l'utente abbia impostato la nuova password — se lo rimbalzassimo alla
+  // home il flusso si spezzerebbe (e vale anche per chi è già loggato).
+  if (user && path.startsWith("/login") && path !== "/login/reset") {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.search = "";

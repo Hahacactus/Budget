@@ -166,10 +166,11 @@ function isPermanentError(err: unknown): boolean {
 }
 
 /** Prima del push al cloud, sostituisce il marker immagine con il dataURL
- *  vero dallo store locale. Serve per gli EDIT: il form fa passare il marker
- *  (lo stato locale non contiene più i base64) e senza swap il cloud verrebbe
- *  sovrascritto con la stringa "@receipt". Se l'immagine locale non c'è più,
- *  meglio null di un marker corrotto in DB. */
+ *  vero dallo store locale: è ciò che SupabaseRepository.pushReceiptImage
+ *  carica sul bucket Storage (in tabella finisce solo il marker). Per gli
+ *  EDIT comporta un re-upload (~200 KB) idempotente — accettabile e
+ *  self-healing: garantisce che il file esista in cloud. Se l'immagine
+ *  locale non c'è più, meglio null di un marker senza file. */
 async function materializeReceiptArgs(op: QueuedOp): Promise<unknown[]> {
   const swap = async (t: Transaction): Promise<Transaction> =>
     t.receiptImage === RECEIPT_MARKER
@@ -392,10 +393,10 @@ export class SyncRepository implements Repository {
 
   private async replaceLocal(state: AppState) {
     if (typeof window === "undefined") return;
-    // Le immagini scontrino arrivate dal cloud NON entrano nel JSON di stato
-    // (quota localStorage): vanno nello store dedicato, nel JSON resta il
-    // marker. `hasReceiptImage` (con cache) evita di riscrivere le stesse
-    // immagini a ogni pull.
+    // Dal cloud ormai arrivano solo MARKER (le immagini vivono su Supabase
+    // Storage, non più nella colonna): questo ramo dataURL resta come
+    // paracadute per eventuali righe legacy non migrate — le sposta nello
+    // store dedicato e lascia il marker nel JSON (quota localStorage).
     const transactions = await Promise.all(
       state.transactions.map(async (t) => {
         if (!t.receiptImage?.startsWith("data:")) return t;

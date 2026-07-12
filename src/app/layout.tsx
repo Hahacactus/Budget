@@ -7,6 +7,7 @@ import "./globals.css";
 // l'utente sia loggato.
 import { ToastProvider } from "@/components/ui/toaster";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/lib/theme-context";
+import { RecoveryRedirect } from "@/components/auth/recovery-redirect";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -112,6 +113,9 @@ export default function RootLayout({
         />
       </head>
       <body>
+        {/* Rete di sicurezza per i link email di recovery password che
+            atterrano sulla pagina sbagliata (vedi recovery-redirect.tsx). */}
+        <RecoveryRedirect />
         <ThemeProvider>
           <ToastProvider>{children}</ToastProvider>
         </ThemeProvider>

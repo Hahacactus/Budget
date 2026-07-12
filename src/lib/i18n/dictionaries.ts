@@ -659,11 +659,6 @@ const it: Dict = {
   "scan.engineTitle": "Motore OCR usato (Vision = nativo iOS, più preciso)",
   "scan.retake": "Scatta di nuovo",
   "scan.saveTransaction": "Salva movimento",
-  "scan.savedTitle": "Salvato!",
-  "scan.savedDesc":
-    "Il movimento è stato aggiunto al registro. Vuoi scansionare un altro scontrino o andare ai movimenti?",
-  "scan.newScan": "Nuova scansione",
-  "scan.goTransactions": "Vai ai movimenti",
 
   // --- form movimento ------------------------------------------------------
   "txform.save": "Salva movimento",
@@ -1782,11 +1777,6 @@ const en: Dict = {
   "scan.engineTitle": "OCR engine used (Vision = native iOS, more accurate)",
   "scan.retake": "Take again",
   "scan.saveTransaction": "Save transaction",
-  "scan.savedTitle": "Saved!",
-  "scan.savedDesc":
-    "The transaction has been added to the ledger. Do you want to scan another receipt or go to transactions?",
-  "scan.newScan": "New scan",
-  "scan.goTransactions": "Go to transactions",
 
   // --- transaction form ----------------------------------------------------
   "txform.save": "Save transaction",

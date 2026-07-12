@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
 import {
   Camera,
   Image as ImageIcon,
@@ -40,15 +39,14 @@ import {
   type ReceiptSuggestion,
 } from "@/lib/ocr";
 import { compressReceiptImage } from "@/lib/ocr/preprocess";
-import { cn, errorMessage, formatMoney } from "@/lib/utils";
+import { errorMessage, formatMoney } from "@/lib/utils";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 import { getSystemVendorId } from "@/lib/seed";
 import { useT } from "@/lib/i18n/locale-context";
 
-type Stage = "capture" | "preview" | "form" | "saved";
+type Stage = "capture" | "preview" | "form";
 
 export default function ScanPage() {
-  const router = useRouter();
   const store = useStore();
   const { selectedAccountId, accounts } = useAccount();
   const toast = useToast();
@@ -182,7 +180,12 @@ export default function ScanPage() {
         }
       }
       toast.success(t("scan.saved"));
-      setStage("saved");
+      // Si torna DIRETTAMENTE alla schermata di scansione: il toast basta come
+      // conferma, una schermata intermedia costringerebbe a un tap in più.
+      setImageData(null);
+      setOcr(null);
+      setError(null);
+      setStage("capture");
     } catch (e) {
       toast.error(t("common.saveFailed"), errorMessage(e));
     }
@@ -308,18 +311,6 @@ export default function ScanPage() {
               throw err;
             }
           }}
-        />
-      ) : null}
-
-      {stage === "saved" ? (
-        <SavedStage
-          onAnother={() => {
-            setImageData(null);
-            setOcr(null);
-            setError(null);
-            setStage("capture");
-          }}
-          onGoTransactions={() => router.push("/transactions")}
         />
       ) : null}
 
@@ -672,39 +663,3 @@ function FormStage({
   );
 }
 
-function SavedStage({
-  onAnother,
-  onGoTransactions,
-}: {
-  onAnother: () => void;
-  onGoTransactions: () => void;
-}) {
-  const t = useT();
-  return (
-    <Card>
-      <CardContent className="p-8 md:p-12 flex flex-col items-center text-center">
-        <div
-          className={cn(
-            "flex h-16 w-16 items-center justify-center rounded-full bg-income-soft text-income-foreground shadow-soft",
-            "animate-fade-in"
-          )}
-        >
-          <CheckCircle2 className="h-8 w-8" strokeWidth={2} />
-        </div>
-        <h2 className="mt-5 text-xl font-semibold">{t("scan.savedTitle")}</h2>
-        <p className="mt-2 max-w-md text-sm text-muted-foreground">
-          {t("scan.savedDesc")}
-        </p>
-        <div className="mt-6 flex flex-col sm:flex-row gap-2">
-          <Button size="lg" onClick={onAnother}>
-            <ScanLine className="h-4 w-4" />
-            {t("scan.newScan")}
-          </Button>
-          <Button size="lg" variant="outline" onClick={onGoTransactions}>
-            {t("scan.goTransactions")}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
