@@ -17,6 +17,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { findDuplicateTransactions } from "@/lib/duplicates";
+import type { Transaction } from "@/lib/types";
+import {
   TransactionForm,
   type TransactionFormValues,
 } from "@/components/transactions/transaction-form";
@@ -46,6 +55,10 @@ export default function ScanPage() {
 
   const [stage, setStage] = React.useState<Stage>("capture");
   const [imageData, setImageData] = React.useState<string | null>(null);
+  const [pendingDup, setPendingDup] = React.useState<{
+    values: TransactionFormValues;
+    matches: Transaction[];
+  } | null>(null);
   const [ocr, setOcr] = React.useState<OcrResult | null>(null);
   const [running, setRunning] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -125,7 +138,9 @@ export default function ScanPage() {
     ]
   );
 
-  const onSave = async (values: TransactionFormValues) => {
+  // Salvataggio effettivo, separato così possiamo interporre la conferma
+  // duplicato (come nella pagina Movimenti).
+  const persist = async (values: TransactionFormValues) => {
     try {
       // L'immagine viene COMPRESSA prima di entrare nello stato: la foto grezza
       // (3-7 MB base64) manderebbe in overflow il localStorage del WebView.
@@ -159,6 +174,27 @@ export default function ScanPage() {
     } catch (e) {
       toast.error(t("common.saveFailed"), errorMessage(e));
     }
+  };
+
+  const onSave = async (values: TransactionFormValues) => {
+    // Come la pagina Movimenti: se lo scontrino combacia con un movimento già
+    // presente, chiediamo conferma invece di creare un doppione silenziosamente.
+    const matches = findDuplicateTransactions(
+      {
+        date: values.date,
+        amount: values.amount,
+        accountId: values.accountId,
+        categoryId: values.categoryId,
+        vendorId: values.vendorId,
+        kind: values.kind,
+      },
+      store.transactions
+    );
+    if (matches.length > 0) {
+      setPendingDup({ values, matches });
+      return;
+    }
+    await persist(values);
   };
 
   return (
@@ -298,6 +334,44 @@ export default function ScanPage() {
           e.target.value = "";
         }}
       />
+
+      {/* Conferma duplicato: lo scontrino combacia con un movimento esistente */}
+      <Dialog
+        open={!!pendingDup}
+        onOpenChange={(o) => {
+          if (!o) setPendingDup(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("tx.dupTitle")}</DialogTitle>
+            <DialogDescription>
+              {pendingDup
+                ? t(
+                    pendingDup.matches.length === 1
+                      ? "tx.dupDesc_one"
+                      : "tx.dupDesc_other",
+                    { n: pendingDup.matches.length }
+                  )
+                : null}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => setPendingDup(null)}>
+              {t("tx.dupCancel")}
+            </Button>
+            <Button
+              onClick={() => {
+                const values = pendingDup?.values;
+                setPendingDup(null);
+                if (values) void persist(values);
+              }}
+            >
+              {t("tx.dupConfirm")}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

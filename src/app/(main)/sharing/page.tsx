@@ -216,7 +216,16 @@ export default function SharingPage() {
                       ) : null}
                       {isOwner && m.user_id !== myUid ? (
                         <Button size="icon" variant="ghost" title={t("sharing.removeMember")}
-                          onClick={() => run(() => removeMember(group.id, m.user_id))}
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                t("sharing.confirmRemoveMember", {
+                                  email: m.email ?? "",
+                                })
+                              )
+                            )
+                              run(() => removeMember(group.id, m.user_id));
+                          }}
                           disabled={busy}>
                           <UserMinus className="h-4 w-4 text-expense" />
                         </Button>

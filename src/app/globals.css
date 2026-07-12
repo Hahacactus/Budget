@@ -115,6 +115,9 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+    /* Rimbalzo elastico SOLO verticale: niente rubber-band orizzontale (che dà
+       la sensazione di pagina "storta"). Il verticale resta auto. */
+    overscroll-behavior-x: none;
   }
 
   /* Numeric font: tabular figures for stable money columns */

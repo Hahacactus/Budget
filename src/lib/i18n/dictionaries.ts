@@ -66,6 +66,8 @@ const it: Dict = {
   "sharing.you": "tu",
   "sharing.owner": "Proprietario del gruppo",
   "sharing.removeMember": "Rimuovi dal gruppo",
+  "sharing.confirmRemoveMember":
+    "Rimuovere {email} dal gruppo? Non vedrà più i dati condivisi.",
   "sharing.leave": "Esci dal gruppo",
   "sharing.copyCode": "Copia il codice",
   "sharing.codeCopied": "Codice copiato",
@@ -1195,6 +1197,8 @@ const en: Dict = {
   "sharing.you": "you",
   "sharing.owner": "Group owner",
   "sharing.removeMember": "Remove from group",
+  "sharing.confirmRemoveMember":
+    "Remove {email} from the group? They will no longer see the shared data.",
   "sharing.leave": "Leave group",
   "sharing.copyCode": "Copy code",
   "sharing.codeCopied": "Code copied",

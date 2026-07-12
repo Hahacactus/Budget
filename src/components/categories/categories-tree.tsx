@@ -13,7 +13,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Badge } from "@/components/ui/badge";
 import type { Category } from "@/lib/types";
 import { EntityIcon } from "@/components/ui/entity-icon";
 import { useT } from "@/lib/i18n/locale-context";
@@ -264,14 +263,10 @@ function CategoryRow({
         size={isChild ? "md" : "lg"}
       />
       <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <p className="truncate text-sm font-medium">{c.name}</p>
-          {childCount && childCount > 0 ? (
-            <Badge variant="outline" className="shrink-0">
-              {t("budget.subcatsBadge", { n: childCount })}
-            </Badge>
-          ) : null}
-        </div>
+        {/* Il nome del padre prende tutta la larghezza: il conteggio delle
+            sotto-categorie è nel sottotitolo, non più in un badge accanto (su
+            telefono rubava spazio e troncava il nome). */}
+        <p className="truncate text-sm font-medium">{c.name}</p>
         <p className="text-[11px] text-muted-foreground">
           {c.kind === "income" ? t("common.typeIncome") : t("common.typeExpense")}
           {isParent
@@ -279,6 +274,9 @@ function CategoryRow({
             : isChild
               ? ` · ${t("categories.subcategory")}`
               : ""}
+          {childCount && childCount > 0
+            ? ` · ${t("budget.subcatsBadge", { n: childCount })}`
+            : ""}
         </p>
       </div>
       <div

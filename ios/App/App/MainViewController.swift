@@ -21,6 +21,9 @@ class MainViewController: CAPBridgeViewController {
         if let scrollView = webView?.scrollView {
             scrollView.bounces = true
             scrollView.alwaysBounceVertical = true
+            // Solo verticale: niente rimbalzo orizzontale (lato CSS c'è anche
+            // overscroll-behavior-x: none).
+            scrollView.alwaysBounceHorizontal = false
         }
     }
 }

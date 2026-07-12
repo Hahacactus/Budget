@@ -43,7 +43,11 @@ export default function MainLayout({
             <div className="min-h-dvh flex bg-background text-foreground">
               <Sidebar />
               <div className="flex-1 flex flex-col min-w-0">
-                <main className="flex-1 px-4 md:px-8 pt-6 pb-10 max-w-7xl w-full mx-auto">
+                {/* pt include env(safe-area-inset-top): sul nativo il WebView
+                    va sotto la status bar (contentInset "never"), senza questo
+                    la topbar (e lo switcher conto) finiscono tagliati. Su
+                    desktop/web l'inset è 0 → resta il pt-6 di prima. */}
+                <main className="flex-1 px-4 md:px-8 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-10 max-w-7xl w-full mx-auto">
                   <Topbar />
                   {/* Stato sync local-first: visibile solo nella build nativa,
                       quando offline o con modifiche in coda. */}

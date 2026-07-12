@@ -270,12 +270,16 @@ export class LocalRepository implements Repository {
 
   async bulkInsertCategories(items: Category[]) {
     const s = read();
-    const byKey = new Map(
-      s.categories.map((c) => [`${c.kind}:${c.name.toLowerCase()}`, c])
-    );
+    // Dedup su kind + PADRE + nome: due categorie con lo stesso nome ma padre
+    // diverso (es. "Vario" sotto "Casa" e "Vario" sotto "Auto") sono distinte e
+    // NON vanno collassate — senza il padre nella chiave, l'import perdeva tutte
+    // le sotto-categorie omonime tranne la prima.
+    const catKey = (c: Category) =>
+      `${c.kind}:${c.parentId ?? "root"}:${c.name.toLowerCase()}`;
+    const byKey = new Map(s.categories.map((c) => [catKey(c), c]));
     const inserted: Category[] = [];
     for (const c of items) {
-      const k = `${c.kind}:${c.name.toLowerCase()}`;
+      const k = catKey(c);
       if (!byKey.has(k)) {
         s.categories.push(c);
         byKey.set(k, c);
