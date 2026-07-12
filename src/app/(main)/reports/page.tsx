@@ -89,6 +89,8 @@ export default function ReportsPage() {
   const [reportsUI, setReportsUI] = useReportsUIState();
   const year = reportsUI.year;
   const month = reportsUI.month;
+  const cmpMonthA = reportsUI.cmpMonthA;
+  const cmpMonthB = reportsUI.cmpMonthB;
   const cmpQuarterA = reportsUI.cmpQuarterA;
   const cmpQuarterB = reportsUI.cmpQuarterB;
   const cmpYearA = reportsUI.cmpYearA;
@@ -109,9 +111,9 @@ export default function ReportsPage() {
   const [focusCat, setFocusCat] = React.useState<
     Record<string, string | null>
   >({});
-  const [compareMode, setCompareMode] = React.useState<"quarter" | "year">(
-    "quarter"
-  );
+  const [compareMode, setCompareMode] = React.useState<
+    "month" | "quarter" | "year"
+  >("month");
   const openDetailCard = React.useCallback(
     (key: string, catId?: string | null) => {
       setOpenDetail((s) => new Set(s).add(key));
@@ -149,6 +151,14 @@ export default function ReportsPage() {
   );
   const setMonth = React.useCallback(
     (v: string) => setReportsUI((s) => ({ ...s, month: v })),
+    [setReportsUI]
+  );
+  const setCmpMonthA = React.useCallback(
+    (v: string) => setReportsUI((s) => ({ ...s, cmpMonthA: v })),
+    [setReportsUI]
+  );
+  const setCmpMonthB = React.useCallback(
+    (v: string) => setReportsUI((s) => ({ ...s, cmpMonthB: v })),
     [setReportsUI]
   );
   const setCmpQuarterA = React.useCallback(
@@ -332,6 +342,68 @@ export default function ReportsPage() {
     "yearly",
     yearKey,
     topVendorsKind,
+    selectedAccountId
+  );
+
+  // ----- Confronto MESE (2-way A vs B, come il trimestre) -----
+  const cmpMonthAData = getPeriodSummary(
+    store.transactions,
+    "monthly",
+    cmpMonthA,
+    selectedAccountId
+  );
+  const cmpMonthBData = getPeriodSummary(
+    store.transactions,
+    "monthly",
+    cmpMonthB,
+    selectedAccountId
+  );
+  const monthsBars = [
+    {
+      metric: t("common.incomes"),
+      A: cmpMonthAData.income,
+      B: cmpMonthBData.income,
+    },
+    {
+      metric: t("common.expenses"),
+      A: cmpMonthAData.expense,
+      B: cmpMonthBData.expense,
+    },
+    {
+      metric: t("tx.balance"),
+      A: cmpMonthAData.balance,
+      B: cmpMonthBData.balance,
+    },
+  ];
+  const monthKeys = [cmpMonthA, cmpMonthB];
+  const monthKeyLabels = React.useMemo(() => {
+    return {
+      [cmpMonthA]: prettyPeriodLabel("monthly", cmpMonthA),
+      [cmpMonthB]: prettyPeriodLabel("monthly", cmpMonthB),
+    };
+  }, [cmpMonthA, cmpMonthB]);
+  const monthCompareExpense = getCategoryHierarchyCompare(
+    store.transactions,
+    store.categories,
+    "monthly",
+    monthKeys,
+    "expense",
+    selectedAccountId
+  );
+  const monthCompareIncome = getCategoryHierarchyCompare(
+    store.transactions,
+    store.categories,
+    "monthly",
+    monthKeys,
+    "income",
+    selectedAccountId
+  );
+  const monthVendorsCompare = getVendorCompare(
+    store.transactions,
+    store.vendors,
+    "monthly",
+    monthKeys,
+    "expense",
     selectedAccountId
   );
 
@@ -754,43 +826,44 @@ export default function ReportsPage() {
             </MobileCollapsibleCard>
           </div>
 
-          <Card className="mt-4">
-            <CardHeader>
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <CardTitle className="flex items-center gap-2">
-                  <StoreIcon className="h-4 w-4" />
-                  {t("reports.topVendorsMonth")}
-                </CardTitle>
-                <Tabs
-                  value={topVendorsKind}
-                  onValueChange={(v) => setTopVendorsKind(v as TransactionKind)}
-                >
-                  <TabsList>
-                    <TabsTrigger value="expense">
-                      {t("common.expenses")}
-                    </TabsTrigger>
-                    <TabsTrigger value="income">
-                      {t("common.incomes")}
-                    </TabsTrigger>
-                  </TabsList>
-                </Tabs>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <TopVendorsExpandable
-                vendors={monthlyVendors.slice(0, 8)}
-                period="monthly"
-                periodKey={month}
-                accountId={selectedAccountId}
-                kind={topVendorsKind}
-                emptyText={
-                  topVendorsKind === "income"
-                    ? t("reports.noVendorMonthIncome")
-                    : t("reports.noVendorMonthExpense")
-                }
-              />
-            </CardContent>
-          </Card>
+          <MobileCollapsibleCard
+            className="mt-4"
+            title={
+              <span className="flex items-center gap-2">
+                <StoreIcon className="h-4 w-4" />
+                {t("reports.topVendorsMonth")}
+              </span>
+            }
+            open={openDetail.has("m-vendors")}
+            onToggle={() => toggleDetailCard("m-vendors")}
+          >
+            <Tabs
+              value={topVendorsKind}
+              onValueChange={(v) => setTopVendorsKind(v as TransactionKind)}
+              className="mb-3"
+            >
+              <TabsList>
+                <TabsTrigger value="expense">
+                  {t("common.expenses")}
+                </TabsTrigger>
+                <TabsTrigger value="income">
+                  {t("common.incomes")}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <TopVendorsExpandable
+              vendors={monthlyVendors.slice(0, 8)}
+              period="monthly"
+              periodKey={month}
+              accountId={selectedAccountId}
+              kind={topVendorsKind}
+              emptyText={
+                topVendorsKind === "income"
+                  ? t("reports.noVendorMonthIncome")
+                  : t("reports.noVendorMonthExpense")
+              }
+            />
+          </MobileCollapsibleCard>
         </TabsContent>
 
         {/* ============ ANNUALE ============ */}
@@ -958,43 +1031,44 @@ export default function ReportsPage() {
           </div>
 
           {/* Top fornitori annuale */}
-          <Card className="mt-4">
-            <CardHeader>
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <CardTitle className="flex items-center gap-2">
-                  <StoreIcon className="h-4 w-4" />
-                  {t("reports.topVendorsYear", { year })}
-                </CardTitle>
-                <Tabs
-                  value={topVendorsKind}
-                  onValueChange={(v) => setTopVendorsKind(v as TransactionKind)}
-                >
-                  <TabsList>
-                    <TabsTrigger value="expense">
-                      {t("common.expenses")}
-                    </TabsTrigger>
-                    <TabsTrigger value="income">
-                      {t("common.incomes")}
-                    </TabsTrigger>
-                  </TabsList>
-                </Tabs>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <TopVendorsExpandable
-                vendors={yearVendors.slice(0, 12)}
-                period="yearly"
-                periodKey={yearKey}
-                accountId={selectedAccountId}
-                kind={topVendorsKind}
-                emptyText={
-                  topVendorsKind === "income"
-                    ? t("reports.noVendorYearIncome")
-                    : t("reports.noVendorYearExpense")
-                }
-              />
-            </CardContent>
-          </Card>
+          <MobileCollapsibleCard
+            className="mt-4"
+            title={
+              <span className="flex items-center gap-2">
+                <StoreIcon className="h-4 w-4" />
+                {t("reports.topVendorsYear", { year })}
+              </span>
+            }
+            open={openDetail.has("y-vendors")}
+            onToggle={() => toggleDetailCard("y-vendors")}
+          >
+            <Tabs
+              value={topVendorsKind}
+              onValueChange={(v) => setTopVendorsKind(v as TransactionKind)}
+              className="mb-3"
+            >
+              <TabsList>
+                <TabsTrigger value="expense">
+                  {t("common.expenses")}
+                </TabsTrigger>
+                <TabsTrigger value="income">
+                  {t("common.incomes")}
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <TopVendorsExpandable
+              vendors={yearVendors.slice(0, 12)}
+              period="yearly"
+              periodKey={yearKey}
+              accountId={selectedAccountId}
+              kind={topVendorsKind}
+              emptyText={
+                topVendorsKind === "income"
+                  ? t("reports.noVendorYearIncome")
+                  : t("reports.noVendorYearExpense")
+              }
+            />
+          </MobileCollapsibleCard>
 
           {/* Dettaglio mese-per-mese ESPANDIBILE — su mobile a tendina */}
           <MobileCollapsibleCard
@@ -1017,13 +1091,150 @@ export default function ReportsPage() {
             {/* Toggle: una modalità di confronto alla volta (no entrambe impilate) */}
             <Tabs
               value={compareMode}
-              onValueChange={(v) => setCompareMode(v as "quarter" | "year")}
+              onValueChange={(v) =>
+                setCompareMode(v as "month" | "quarter" | "year")
+              }
             >
               <TabsList>
+                <TabsTrigger value="month">{t("reports.tabMonth")}</TabsTrigger>
                 <TabsTrigger value="quarter">{t("reports.quarters")}</TabsTrigger>
                 <TabsTrigger value="year">{t("reports.tabYear")}</TabsTrigger>
               </TabsList>
             </Tabs>
+
+            {/* ----------- CONFRONTO MENSILE ----------- */}
+            {compareMode === "month" ? (
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-sm text-muted-foreground">
+                  {t("reports.compareMonth")}
+                </span>
+                <Select value={cmpMonthA} onValueChange={setCmpMonthA}>
+                  <SelectTrigger className="max-w-[180px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {months.map((m) => (
+                      <SelectItem key={`ma-${m}`} value={m}>
+                        {prettyPeriodLabel("monthly", m)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <span className="text-sm text-muted-foreground">vs</span>
+                <Select value={cmpMonthB} onValueChange={setCmpMonthB}>
+                  <SelectTrigger className="max-w-[180px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {months.map((m) => (
+                      <SelectItem key={`mb-${m}`} value={m}>
+                        {prettyPeriodLabel("monthly", m)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid gap-3 md:grid-cols-3">
+                <DeltaCard
+                  label={t("common.incomes")}
+                  a={cmpMonthAData.income}
+                  b={cmpMonthBData.income}
+                  labelA={cmpMonthAData.label}
+                  labelB={cmpMonthBData.label}
+                  betterIfHigher
+                />
+                <DeltaCard
+                  label={t("common.expenses")}
+                  a={cmpMonthAData.expense}
+                  b={cmpMonthBData.expense}
+                  labelA={cmpMonthAData.label}
+                  labelB={cmpMonthBData.label}
+                  betterIfHigher={false}
+                />
+                <DeltaCard
+                  label={t("tx.balance")}
+                  a={cmpMonthAData.balance}
+                  b={cmpMonthBData.balance}
+                  labelA={cmpMonthAData.label}
+                  labelB={cmpMonthBData.label}
+                  betterIfHigher
+                />
+              </div>
+
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base">
+                    {t("reports.monthlyComparison")}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ComparisonBars
+                    data={monthsBars}
+                    labelA={cmpMonthAData.label}
+                    labelB={cmpMonthBData.label}
+                  />
+                </CardContent>
+              </Card>
+
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>
+                      {t("reports.expensesByCategoryDetail")}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <CategoryHierarchyCompare
+                      data={monthCompareExpense.hierarchy}
+                      uncategorizedByKey={monthCompareExpense.uncategorizedByKey}
+                      totalByKey={monthCompareExpense.totalByKey}
+                      keys={monthKeys}
+                      keyLabels={monthKeyLabels}
+                      emptyText={t("reports.noExpenseMonths")}
+                      tone="expense"
+                    />
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>
+                      {t("reports.incomeByCategoryDetail")}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <CategoryHierarchyCompare
+                      data={monthCompareIncome.hierarchy}
+                      uncategorizedByKey={monthCompareIncome.uncategorizedByKey}
+                      totalByKey={monthCompareIncome.totalByKey}
+                      keys={monthKeys}
+                      keyLabels={monthKeyLabels}
+                      emptyText={t("reports.noIncomeMonths")}
+                      tone="income"
+                    />
+                  </CardContent>
+                </Card>
+              </div>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <StoreIcon className="h-4 w-4" />
+                    {t("reports.vendorsCompared")}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <VendorCompareList
+                    vendors={monthVendorsCompare}
+                    keys={monthKeys}
+                    keyLabels={monthKeyLabels}
+                    emptyText={t("reports.noVendorMonths")}
+                  />
+                </CardContent>
+              </Card>
+            </section>
+            ) : null}
 
             {/* ----------- CONFRONTO TRIMESTRALE ----------- */}
             {compareMode === "quarter" ? (

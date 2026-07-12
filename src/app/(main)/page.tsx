@@ -20,6 +20,7 @@ import { StatCard } from "@/components/dashboard/stat-card";
 import { CashflowChart } from "@/components/charts/cashflow-chart";
 import { CategoryDonut } from "@/components/charts/category-donut";
 import { TransactionRow } from "@/components/transactions/transaction-row";
+import { AddTransactionDialog } from "@/components/transactions/add-transaction-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -234,12 +235,14 @@ export default function DashboardPage() {
                   {t("dashboard.scanReceipt")}
                 </Button>
               </Link>
-              <Link href="/transactions?new=1">
-                <Button size="default">
-                  <Plus className="h-4 w-4" />
-                  {t("dashboard.newTransaction")}
-                </Button>
-              </Link>
+              <AddTransactionDialog
+                trigger={
+                  <Button size="default">
+                    <Plus className="h-4 w-4" />
+                    {t("dashboard.newTransaction")}
+                  </Button>
+                }
+              />
             </>
           ) : null
         }

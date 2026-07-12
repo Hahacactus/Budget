@@ -55,6 +55,7 @@ export async function updateSession(request: NextRequest) {
   const isPublic =
     path === "/login" ||
     path === "/login/check-email" ||
+    path === "/login/confirmed" ||
     path === "/auth/signout" ||
     path === "/api/auth/signin" ||
     path === "/api/auth/signup" ||

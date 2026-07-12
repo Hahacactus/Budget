@@ -19,6 +19,50 @@
 
 const MIN_SCORE_PER_TOKEN = 0.45;
 
+/** Interpreta una stringa di soli digit+separatori (IT/EN) come numero.
+ *  "12,50"→12.5 · "12.50"→12.5 · "1.234,56"→1234.56 · "1,234.56"→1234.56 · NaN
+ *  se non valida. Compatto: l'input è già ripulito da valuta/spazi/lettere. */
+function parseNumericString(s: string): number {
+  const hasComma = s.includes(",");
+  const hasDot = s.includes(".");
+  if (hasComma && hasDot) {
+    // L'ULTIMO separatore è il decimale (IT: 1.234,56 · EN: 1,234.56).
+    s =
+      s.lastIndexOf(",") > s.lastIndexOf(".")
+        ? s.replace(/\./g, "").replace(",", ".")
+        : s.replace(/,/g, "");
+  } else if (hasComma) {
+    s = s.replace(/,/g, ".");
+  } else if (hasDot) {
+    // Solo punto: gruppo finale di 3 cifre = separatore migliaia (1.234→1234).
+    if (s.slice(s.lastIndexOf(".") + 1).length === 3) s = s.replace(/\./g, "");
+  }
+  return parseFloat(s);
+}
+
+/**
+ * Se la query di ricerca è un NUMERO PURO (un prezzo — es. "12,50", "€12",
+ * "1.234,56") ritorna quel valore, così i movimenti si possono filtrare per
+ * importo ESATTO invece che per somiglianza fuzzy (prima "25" pescava anche
+ * 250 / 2,50). Ritorna null per qualunque query con lettere/date/slash →
+ * ricerca testuale normale. Un intero puro tra 2000 e 2099 è trattato come
+ * ANNO (non prezzo): per un prezzo intero ambiguo basta scriverlo coi decimali.
+ */
+export function parsePriceQuery(raw: string): number | null {
+  const cleaned = raw.trim().replace(/[€$£¥\s]/g, "");
+  if (!cleaned || !/^[\d.,]+$/.test(cleaned)) return null;
+  const n = parseNumericString(cleaned);
+  if (!Number.isFinite(n)) return null;
+  const hasDecimalSep = /[.,]/.test(cleaned);
+  if (Number.isInteger(n) && n >= 2000 && n <= 2099 && !hasDecimalSep) return null;
+  return n;
+}
+
+/** Confronto importi al centesimo (evita i falsi negativi dei float). */
+export function sameAmount(a: number, b: number): boolean {
+  return Math.round(a * 100) === Math.round(b * 100);
+}
+
 /** Normalizza una stringa per il matching:
  *  - lowercase
  *  - rimuove accenti

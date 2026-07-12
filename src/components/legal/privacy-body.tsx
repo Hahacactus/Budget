@@ -15,7 +15,7 @@ function PrivacyIt() {
     <>
       <h2>1. Titolare del trattamento</h2>
       <p>
-        iVault è un progetto personale, senza scopo di lucro, gestito da{" "}
+        BudgetBase è un progetto personale, senza scopo di lucro, gestito da{" "}
         <strong>{LEGAL_CONTROLLER}</strong>, persona fisica residente in Italia
         («il Titolare»). Per qualsiasi questione relativa ai dati personali è
         possibile contattare il Titolare all’indirizzo {mail}.
@@ -277,7 +277,7 @@ function PrivacyEn() {
     <>
       <h2>1. Data Controller</h2>
       <p>
-        iVault is a personal, non-profit project run by{" "}
+        BudgetBase is a personal, non-profit project run by{" "}
         <strong>{LEGAL_CONTROLLER}</strong>, a natural person resident in Italy
         (the “Controller”). For any matter relating to personal data you can
         contact the Controller at {mail}.

@@ -96,8 +96,8 @@ export async function verifyBiometric(): Promise<boolean> {
   if (!isNative()) return true;
   try {
     await NativeBiometric.verifyIdentity({
-      reason: "Sblocca iVault",
-      title: "iVault",
+      reason: "Sblocca BudgetBase",
+      title: "BudgetBase",
       subtitle: "Verifica la tua identità",
       description: "",
       useFallback: true, // consente il passcode del dispositivo come fallback

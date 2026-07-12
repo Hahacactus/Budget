@@ -102,7 +102,7 @@ export function AppLockGate({ children }: { children: React.ReactNode }) {
             <Lock className="h-7 w-7 text-muted-foreground" />
           </div>
           <div className="text-center px-8">
-            <p className="text-lg font-semibold">iVault</p>
+            <p className="text-lg font-semibold">BudgetBase</p>
             <p className="mt-1 text-sm text-muted-foreground">
               {t("lock.locked")}
             </p>

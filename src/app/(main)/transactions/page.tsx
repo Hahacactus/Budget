@@ -57,8 +57,15 @@ import { localizedVendorName } from "@/lib/seed";
 import { errorMessage, formatDate, formatMoney, monthKey, monthName, yearKey } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
 import type { Category, Transaction, TransactionKind } from "@/lib/types";
-import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
-import { tokenizeQuery, scoreItem, type FieldEntry } from "@/lib/search";
+import { useQuickCreate } from "@/components/transactions/use-quick-create";
+import { BackToTop } from "@/components/ui/back-to-top";
+import {
+  tokenizeQuery,
+  scoreItem,
+  parsePriceQuery,
+  sameAmount,
+  type FieldEntry,
+} from "@/lib/search";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { useTransactionsUIState } from "@/lib/ui-state-context";
 
@@ -84,6 +91,7 @@ function TransactionsPageInner() {
   const toast = useToast();
   const params = useSearchParams();
   const t = useT();
+  const { onCreateCategory, onCreateVendor } = useQuickCreate();
 
   const [open, setOpen] = React.useState(params.get("new") === "1");
   const [editing, setEditing] = React.useState<Transaction | null>(null);
@@ -129,6 +137,28 @@ function TransactionsPageInner() {
   const monthFilter = txUI.monthFilter;
   const setMonthFilter = React.useCallback(
     (v: string) => setTxUI((s) => ({ ...s, monthFilter: v })),
+    [setTxUI]
+  );
+  // Filtri anno/mese a cascata: scegliere un mese blocca l'anno su quello del
+  // mese; cambiare anno azzera il mese se apparteneva a un altro anno.
+  const onYearFilterChange = React.useCallback(
+    (v: string) =>
+      setTxUI((s) => {
+        const keepMonth =
+          v === "all" ||
+          s.monthFilter === "all" ||
+          s.monthFilter.startsWith(`${v}-`);
+        return { ...s, yearFilter: v, monthFilter: keepMonth ? s.monthFilter : "all" };
+      }),
+    [setTxUI]
+  );
+  const onMonthFilterChange = React.useCallback(
+    (v: string) =>
+      setTxUI((s) =>
+        v === "all"
+          ? { ...s, monthFilter: "all" }
+          : { ...s, monthFilter: v, yearFilter: v.slice(0, 4) }
+      ),
     [setTxUI]
   );
   const statusFilter = txUI.statusFilter;
@@ -192,9 +222,14 @@ function TransactionsPageInner() {
   // Liste opzioni per i selettori
   const months = React.useMemo(() => {
     const set = new Set<string>();
-    store.transactions.forEach((t) => set.add(monthKey(t.date)));
+    store.transactions.forEach((t) => {
+      const mk = monthKey(t.date);
+      // Se è selezionato un anno, mostra solo i mesi di quell'anno.
+      if (yearFilter !== "all" && !mk.startsWith(`${yearFilter}-`)) return;
+      set.add(mk);
+    });
     return Array.from(set).sort().reverse();
-  }, [store.transactions]);
+  }, [store.transactions, yearFilter]);
 
   const years = React.useMemo(() => {
     const set = new Set<number>();
@@ -290,7 +325,10 @@ function TransactionsPageInner() {
   // "esselunga"] senza buchi. scoreItem() applica fuzzy matching (Levenshtein
   // ratio) con AND tra token, OR tra campi.
   const filtered = React.useMemo(() => {
-    const tokens = tokenizeQuery(debouncedSearch);
+    // Se la query è un prezzo puro → match ESATTO sull'importo (niente fuzzy);
+    // altrimenti ricerca testuale/fuzzy normale.
+    const priceQuery = parsePriceQuery(debouncedSearch);
+    const tokens = priceQuery != null ? [] : tokenizeQuery(debouncedSearch);
     const scored: Array<{ tx: Transaction; score: number }> = [];
     for (const t of store.transactions) {
       // Filtri "hard": account, kind, categoria, vendor, anno, mese, stato.
@@ -305,6 +343,8 @@ function TransactionsPageInner() {
       if (statusFilter === "checked" && !t.checked) continue;
       if (statusFilter === "pending" && t.checked) continue;
       if (plannedFilter === "hide" && isPending(t)) continue;
+      // Ricerca per prezzo: solo l'importo ESATTO passa.
+      if (priceQuery != null && !sameAmount(t.amount, priceQuery)) continue;
 
       // Search "soft": se non c'è query, score 0 e tutti passano. Se c'è,
       // applichiamo scoreItem (>0 → matcha, 0 → escluso).
@@ -986,7 +1026,7 @@ function TransactionsPageInner() {
           {/* RIGA 3 — Anno + Mese */}
           <div className="mt-3 grid gap-3 md:grid-cols-12">
             <div className="md:col-span-4">
-              <Select value={yearFilter} onValueChange={setYearFilter}>
+              <Select value={yearFilter} onValueChange={onYearFilterChange}>
                 <SelectTrigger>
                   <SelectValue placeholder={t("tx.year")} />
                 </SelectTrigger>
@@ -1001,7 +1041,7 @@ function TransactionsPageInner() {
               </Select>
             </div>
             <div className="md:col-span-4">
-              <Select value={monthFilter} onValueChange={setMonthFilter}>
+              <Select value={monthFilter} onValueChange={onMonthFilterChange}>
                 <SelectTrigger>
                   <SelectValue placeholder={t("tx.month")} />
                 </SelectTrigger>
@@ -1253,70 +1293,8 @@ function TransactionsPageInner() {
             }
             onSubmit={handleSubmit}
             onSubmitPlanned={handleSubmitPlanned}
-            onCreateCategory={async (input) => {
-              try {
-                const created = await store.addCategory(input);
-                toast.success(
-                  t("scan.catCreated"),
-                  t("scan.catCreatedDesc", { name: created.name })
-                );
-                return created;
-              } catch (err) {
-                console.error("Creazione categoria fallita:", err);
-                const msg = (err as Error)?.message ?? String(err);
-                if (isSchemaMissingError(err)) {
-                  toast.error(
-                    t("tx.schemaTitle"),
-                    t("tx.schemaCatDesc"),
-                    {
-                      label: t("tx.copySqlOpen"),
-                      onClick: async () => {
-                        const { copied } = await applySchemaFix();
-                        toast.info(
-                          copied ? t("tx.sqlCopied") : t("tx.sqlEditorOpen"),
-                          copied ? t("tx.sqlPaste") : t("tx.sqlManual")
-                        );
-                      },
-                    }
-                  );
-                } else {
-                  toast.error(t("scan.catFailed"), msg);
-                }
-                throw err;
-              }
-            }}
-            onCreateVendor={async (input) => {
-              try {
-                const created = await store.addVendor(input);
-                toast.success(
-                  t("scan.venCreated"),
-                  t("scan.venCreatedDesc", { name: created.name })
-                );
-                return created;
-              } catch (err) {
-                console.error("Creazione fornitore fallita:", err);
-                const msg = (err as Error)?.message ?? String(err);
-                if (isSchemaMissingError(err)) {
-                  toast.error(
-                    t("tx.schemaTitle"),
-                    t("tx.schemaVenDesc"),
-                    {
-                      label: t("tx.copySqlOpen"),
-                      onClick: async () => {
-                        const { copied } = await applySchemaFix();
-                        toast.info(
-                          copied ? t("tx.sqlCopied") : t("tx.sqlEditorOpen"),
-                          copied ? t("tx.sqlPaste") : t("tx.sqlManual")
-                        );
-                      },
-                    }
-                  );
-                } else {
-                  toast.error(t("scan.venFailed"), msg);
-                }
-                throw err;
-              }
-            }}
+            onCreateCategory={onCreateCategory}
+            onCreateVendor={onCreateVendor}
             onCancel={() => {
               setOpen(false);
               setEditing(null);
@@ -1428,6 +1406,8 @@ function TransactionsPageInner() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <BackToTop />
     </div>
   );
 }

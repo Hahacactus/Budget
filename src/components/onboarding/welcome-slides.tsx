@@ -306,7 +306,7 @@ export function WelcomeSlides({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/icons/icon-192.png" alt="" className="h-8 w-8 rounded-[10px]" />
         <span className="font-display text-lg font-semibold tracking-tight">
-          iVault
+          BudgetBase
         </span>
       </header>
 

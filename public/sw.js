@@ -1,4 +1,4 @@
-/* iVault — Service Worker
+/* BudgetBase — Service Worker
  * Strategie:
  *   - Navigation: network-first con fallback all'ultima copia.
  *   - Asset statici (Next.js _next/static): cache-first.

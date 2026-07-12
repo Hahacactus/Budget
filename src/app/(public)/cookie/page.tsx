@@ -11,10 +11,10 @@ import {
 export function generateMetadata(): Metadata {
   const en = getPublicLocale() === "en";
   return {
-    title: "Cookie Policy — iVault",
+    title: "Cookie Policy — BudgetBase",
     description: en
-      ? "How iVault uses cookies and local storage."
-      : "Informativa sull'uso dei cookie e dell'archiviazione locale da parte di iVault.",
+      ? "How BudgetBase uses cookies and local storage."
+      : "Informativa sull'uso dei cookie e dell'archiviazione locale da parte di BudgetBase.",
   };
 }
 

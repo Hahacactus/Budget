@@ -194,11 +194,11 @@ function LoginPageInner() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/icons/icon-mark.png"
-            alt="iVault"
+            alt="BudgetBase"
             className="h-12 w-12 rounded-2xl border border-border/60 shadow-soft object-cover"
           />
           <p className="mt-3 text-[11px] uppercase tracking-wider text-muted-foreground">
-            iVault
+            BudgetBase
           </p>
           <h1 className="text-2xl font-semibold tracking-tight">
             {mode === "signin"

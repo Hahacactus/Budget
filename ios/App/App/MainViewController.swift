@@ -11,4 +11,16 @@ class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(VisionOcrPlugin())
     }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        // Ripristina il rimbalzo elastico iOS ("rubber-band") su tutte le
+        // pagine: dà il feedback di fine-contenuto e fa sembrare l'app viva,
+        // non bloccata. `alwaysBounceVertical` fa rimbalzare anche le pagine
+        // corte, come nelle app native classiche.
+        if let scrollView = webView?.scrollView {
+            scrollView.bounces = true
+            scrollView.alwaysBounceVertical = true
+        }
+    }
 }

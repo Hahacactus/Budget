@@ -69,7 +69,9 @@ export async function POST(request: NextRequest) {
     email,
     password,
     options: {
-      emailRedirectTo: `${origin}${next}`,
+      // Il link di conferma NON deve atterrare sul sito marketing: porta a una
+      // pagina "Email confermata" che rimanda al login (o apre l'app).
+      emailRedirectTo: `${origin}/login/confirmed`,
     },
   });
 

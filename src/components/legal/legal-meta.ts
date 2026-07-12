@@ -28,15 +28,15 @@ export const LEGAL_TITLES: Record<LegalDoc, Record<LegalLocale, string>> = {
 
 export const LEGAL_INTRO: Record<LegalDoc, Record<LegalLocale, string>> = {
   privacy: {
-    it: "La presente informativa descrive come iVault tratta i tuoi dati personali, ai sensi degli artt. 13 e 14 del Regolamento (UE) 2016/679 (GDPR).",
-    en: "This policy explains how iVault processes your personal data, pursuant to Articles 13 and 14 of Regulation (EU) 2016/679 (GDPR).",
+    it: "La presente informativa descrive come BudgetBase tratta i tuoi dati personali, ai sensi degli artt. 13 e 14 del Regolamento (UE) 2016/679 (GDPR).",
+    en: "This policy explains how BudgetBase processes your personal data, pursuant to Articles 13 and 14 of Regulation (EU) 2016/679 (GDPR).",
   },
   cookie: {
-    it: "Questa Cookie Policy spiega quali cookie e tecnologie di archiviazione locale utilizza iVault e perché.",
-    en: "This Cookie Policy explains which cookies and local-storage technologies iVault uses and why.",
+    it: "Questa Cookie Policy spiega quali cookie e tecnologie di archiviazione locale utilizza BudgetBase e perché.",
+    en: "This Cookie Policy explains which cookies and local-storage technologies BudgetBase uses and why.",
   },
   termini: {
-    it: "I presenti Termini regolano l'uso dell'app e del sito iVault. Utilizzando il servizio accetti questi Termini.",
-    en: "These Terms govern the use of the iVault app and website. By using the service you accept these Terms.",
+    it: "I presenti Termini regolano l'uso dell'app e del sito BudgetBase. Utilizzando il servizio accetti questi Termini.",
+    en: "These Terms govern the use of the BudgetBase app and website. By using the service you accept these Terms.",
   },
 };

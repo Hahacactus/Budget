@@ -14,11 +14,11 @@ export function generateMetadata(): Metadata {
   const en = getPublicLocale() === "en";
   return {
     title: en
-      ? "Delete your account — iVault"
-      : "Elimina il tuo account — iVault",
+      ? "Delete your account — BudgetBase"
+      : "Elimina il tuo account — BudgetBase",
     description: en
-      ? "How to permanently delete your iVault account and all associated data."
-      : "Come eliminare in modo permanente il tuo account iVault e tutti i dati associati.",
+      ? "How to permanently delete your BudgetBase account and all associated data."
+      : "Come eliminare in modo permanente il tuo account BudgetBase e tutti i dati associati.",
   };
 }
 
@@ -33,7 +33,7 @@ function DeleteEn() {
   return (
     <LegalShell
       title="Delete your account"
-      intro="You can permanently delete your iVault account and all associated data at any time, directly in the app."
+      intro="You can permanently delete your BudgetBase account and all associated data at any time, directly in the app."
     >
       <h2>What gets deleted</h2>
       <ul>
@@ -50,7 +50,7 @@ function DeleteEn() {
 
       <h2>How to delete your account (in the app)</h2>
       <ol>
-        <li>Sign in to iVault.</li>
+        <li>Sign in to BudgetBase.</li>
         <li>Open <strong>Settings</strong>.</li>
         <li>Scroll to the <strong>“Danger zone”</strong> section.</li>
         <li>
@@ -79,7 +79,7 @@ function DeleteIt() {
   return (
     <LegalShell
       title="Elimina il tuo account"
-      intro="Puoi eliminare in modo permanente il tuo account iVault e tutti i dati associati in qualsiasi momento, direttamente nell'app."
+      intro="Puoi eliminare in modo permanente il tuo account BudgetBase e tutti i dati associati in qualsiasi momento, direttamente nell'app."
     >
       <h2>Cosa viene eliminato</h2>
       <ul>
@@ -96,7 +96,7 @@ function DeleteIt() {
 
       <h2>Come eliminare l&apos;account (nell&apos;app)</h2>
       <ol>
-        <li>Accedi a iVault.</li>
+        <li>Accedi a BudgetBase.</li>
         <li>Apri le <strong>Impostazioni</strong>.</li>
         <li>Scorri fino alla sezione <strong>«Zona pericolosa»</strong>.</li>
         <li>

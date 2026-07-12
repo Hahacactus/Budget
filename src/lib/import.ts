@@ -123,7 +123,7 @@ export function downloadCategoriesTemplate(): void {
   ws["!cols"] = [{ wch: 28 }, { wch: 12 }, { wch: 14 }, { wch: 28 }];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, t("nav.categories"));
-  XLSX.writeFile(wb, "iVault_template_categories.xlsx");
+  XLSX.writeFile(wb, "BudgetBase_template_categories.xlsx");
 }
 
 /** Genera un template Excel di import fornitori pronto da scaricare. Colonne
@@ -139,7 +139,7 @@ export function downloadVendorsTemplate(): void {
   ws["!cols"] = [{ wch: 24 }, { wch: 12 }, { wch: 28 }];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, t("nav.vendors"));
-  XLSX.writeFile(wb, "iVault_template_vendors.xlsx");
+  XLSX.writeFile(wb, "BudgetBase_template_vendors.xlsx");
 }
 
 /**

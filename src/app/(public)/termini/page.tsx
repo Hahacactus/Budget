@@ -11,10 +11,10 @@ import {
 export function generateMetadata(): Metadata {
   const en = getPublicLocale() === "en";
   return {
-    title: en ? "Terms & Conditions — iVault" : "Termini e Condizioni — iVault",
+    title: en ? "Terms & Conditions — BudgetBase" : "Termini e Condizioni — BudgetBase",
     description: en
-      ? "Terms and conditions of use for iVault, a free app for personal budget management."
-      : "Termini e condizioni d'uso del servizio iVault, app gratuita per la gestione del budget personale.",
+      ? "Terms and conditions of use for BudgetBase, a free app for personal budget management."
+      : "Termini e condizioni d'uso del servizio BudgetBase, app gratuita per la gestione del budget personale.",
   };
 }
 

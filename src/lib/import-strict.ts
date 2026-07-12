@@ -621,7 +621,7 @@ export function downloadTemplate(opts: {
   ];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, t("import.templateSheet"));
-  XLSX.writeFile(wb, `iVault_template.xlsx`);
+  XLSX.writeFile(wb, `BudgetBase_template.xlsx`);
 }
 
 // -----------------------------------------------------------------------------

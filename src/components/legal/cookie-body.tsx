@@ -20,9 +20,9 @@ function CookieIt() {
         comportamento dell’utente a fini commerciali o pubblicitari).
       </p>
 
-      <h2>2. Cookie utilizzati da iVault</h2>
+      <h2>2. Cookie utilizzati da BudgetBase</h2>
       <p>
-        iVault utilizza{" "}
+        BudgetBase utilizza{" "}
         <strong>esclusivamente cookie tecnici essenziali</strong>, necessari per
         mantenere la sessione autenticata dell’utente e ricordare preferenze di
         base. Non vengono installati cookie di profilazione, pubblicitari o di
@@ -55,7 +55,7 @@ function CookieIt() {
             <td>
               <code>fv-locale</code>
             </td>
-            <td>iVault (prima parte)</td>
+            <td>BudgetBase (prima parte)</td>
             <td>Ricordare la lingua scelta (italiano / inglese).</td>
             <td>1 anno.</td>
             <td>Tecnico / funzionale</td>
@@ -65,7 +65,7 @@ function CookieIt() {
 
       <h2>3. Archiviazione locale (localStorage)</h2>
       <p>
-        iVault utilizza anche l’<strong>archiviazione locale del browser</strong>{" "}
+        BudgetBase utilizza anche l’<strong>archiviazione locale del browser</strong>{" "}
         (<code>localStorage</code>). Questa tecnologia non è un cookie e i dati{" "}
         <strong>non vengono mai trasmessi al server</strong>: restano sul
         dispositivo. Viene utilizzata per:
@@ -106,7 +106,7 @@ function CookieIt() {
       </p>
 
       <h2>5. Cookie non utilizzati</h2>
-      <p>iVault <strong>non utilizza</strong>:</p>
+      <p>BudgetBase <strong>non utilizza</strong>:</p>
       <ul>
         <li>cookie analitici (es. Google Analytics o equivalenti);</li>
         <li>cookie di profilazione;</li>
@@ -116,7 +116,7 @@ function CookieIt() {
 
       <h2>6. Consenso ai cookie</h2>
       <p>
-        Poiché iVault utilizza esclusivamente cookie tecnici essenziali, esenti
+        Poiché BudgetBase utilizza esclusivamente cookie tecnici essenziali, esenti
         dall’obbligo di consenso preventivo ai sensi delle Linee guida del
         Garante e della Direttiva ePrivacy 2002/58/CE (art. 122 del d.lgs.
         196/2003 e successive modifiche), non è visualizzato un banner di
@@ -162,9 +162,9 @@ function CookieEn() {
         ones (used to track user behavior for commercial or advertising purposes).
       </p>
 
-      <h2>2. Cookies used by iVault</h2>
+      <h2>2. Cookies used by BudgetBase</h2>
       <p>
-        iVault uses <strong>only essential technical cookies</strong>, needed to
+        BudgetBase uses <strong>only essential technical cookies</strong>, needed to
         keep your authenticated session and remember basic preferences. No
         profiling, advertising or third-party tracking cookies are installed.
       </p>
@@ -195,7 +195,7 @@ function CookieEn() {
             <td>
               <code>fv-locale</code>
             </td>
-            <td>iVault (first party)</td>
+            <td>BudgetBase (first party)</td>
             <td>Remember the chosen language (Italian / English).</td>
             <td>1 year.</td>
             <td>Technical / functional</td>
@@ -205,7 +205,7 @@ function CookieEn() {
 
       <h2>3. Local storage (localStorage)</h2>
       <p>
-        iVault also uses the browser’s <strong>local storage</strong> (
+        BudgetBase also uses the browser’s <strong>local storage</strong> (
         <code>localStorage</code>). This is not a cookie and the stored data is{" "}
         <strong>never sent to the server</strong>: it stays on your device. It is
         used for:
@@ -242,7 +242,7 @@ function CookieEn() {
       </p>
 
       <h2>5. Cookies not used</h2>
-      <p>iVault <strong>does not use</strong>:</p>
+      <p>BudgetBase <strong>does not use</strong>:</p>
       <ul>
         <li>analytics cookies (e.g. Google Analytics or equivalents);</li>
         <li>profiling cookies;</li>
@@ -252,7 +252,7 @@ function CookieEn() {
 
       <h2>6. Cookie consent</h2>
       <p>
-        Because iVault uses only essential technical cookies — exempt from the
+        Because BudgetBase uses only essential technical cookies — exempt from the
         prior-consent requirement under the Italian DPA’s cookie Guidelines and the
         ePrivacy Directive 2002/58/EC (Art. 122 of Legislative Decree 196/2003 as
         amended) — no cookie consent banner is shown. You can still manage, block

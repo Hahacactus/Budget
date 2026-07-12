@@ -12,6 +12,47 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
+/**
+ * Comprime l'immagine di uno scontrino per l'ARCHIVIAZIONE (a colori, leggibile),
+ * NON per l'OCR. Le foto da telefono sono base64 da 3-7 MB: salvate grezze nello
+ * stato mandano in overflow il localStorage del WebView (~5 MB) → "quota
+ * exceeded" al salvataggio. Ridimensiona al lato lungo `maxDim` e ri-codifica in
+ * JPEG: tipicamente 3-7 MB → ~150-250 KB. Best-effort: in errore ritorna
+ * l'originale (meglio un'immagine grande che nessuna). Solo downscale.
+ *
+ * ponytail: la memoria locale resta comunque limitata (~5 MB). Se in futuro
+ * servisse archiviare decine di scontrini offline, spostare i blob fuori dal
+ * JSON dello stato (Filesystem nativo / IndexedDB web); il cloud già li tiene.
+ */
+export async function compressReceiptImage(
+  dataUrl: string,
+  maxDim = 1280,
+  quality = 0.6
+): Promise<string> {
+  if (typeof document === "undefined") return dataUrl;
+  try {
+    const img = await loadImage(dataUrl);
+    const longest = Math.max(img.width, img.height);
+    const scale = longest > maxDim ? maxDim / longest : 1;
+    const w = Math.round(img.width * scale);
+    const h = Math.round(img.height * scale);
+    if (!w || !h) return dataUrl;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return dataUrl;
+    ctx.drawImage(img, 0, 0, w, h);
+    const out = canvas.toDataURL("image/jpeg", quality);
+    // Se per qualche motivo non abbiamo ridotto (immagine già minima), tieni il
+    // più corto tra i due.
+    return out.length < dataUrl.length ? out : dataUrl;
+  } catch {
+    return dataUrl;
+  }
+}
+
 /** Ritorna un data URL pre-elaborato (grigio + contrasto). Best-effort: in caso
  *  di errore ritorna l'originale, così l'OCR gira comunque. */
 export async function preprocessImage(dataUrl: string): Promise<string> {

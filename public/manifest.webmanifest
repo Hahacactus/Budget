@@ -1,6 +1,6 @@
 {
-  "name": "iVault — Budget personale",
-  "short_name": "iVault",
+  "name": "BudgetBase — Budget personale",
+  "short_name": "BudgetBase",
   "description": "Gestione del budget personale con scansione scontrini, categorie personalizzate e analisi mensili.",
   "lang": "it",
   "dir": "ltr",

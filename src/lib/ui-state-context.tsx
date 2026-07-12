@@ -44,6 +44,8 @@ export interface ReportsState {
   tab: ReportsTab;
   month: string;
   year: number;
+  cmpMonthA: string;
+  cmpMonthB: string;
   cmpQuarterA: string;
   cmpQuarterB: string;
   cmpYearA: number;
@@ -105,10 +107,13 @@ function makeReportsDefault(today: Date): ReportsState {
   const q = Math.ceil((today.getMonth() + 1) / 3);
   const prev = new Date(today.getFullYear(), today.getMonth() - 3, 1);
   const pq = Math.ceil((prev.getMonth() + 1) / 3);
+  const prevMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
   return {
     tab: "month",
     month: monthKey(today),
     year: today.getFullYear(),
+    cmpMonthA: monthKey(today),
+    cmpMonthB: monthKey(prevMonth),
     cmpQuarterA: `${today.getFullYear()}-Q${q}`,
     cmpQuarterB: `${prev.getFullYear()}-Q${pq}`,
     cmpYearA: today.getFullYear(),

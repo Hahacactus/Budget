@@ -82,7 +82,7 @@ interface Instr {
 // Etichette brevi bilingui usate nei bottoni e nella modale.
 const UI = {
   it: {
-    installed: "iVault è installata",
+    installed: "BudgetBase è installata",
     openApp: "Apri l'app",
     macBtn: "Installa per macOS",
     winBtn: "Installa per Windows",
@@ -96,7 +96,7 @@ const UI = {
     gotIt: "Ho capito",
   },
   en: {
-    installed: "iVault is installed",
+    installed: "BudgetBase is installed",
     openApp: "Open the app",
     macBtn: "Install for macOS",
     winBtn: "Install for Windows",
@@ -127,7 +127,7 @@ function instructionsFor(
       steps: en
         ? [
             <>
-              To install iVault as an app use <strong>Safari</strong> (on
+              To install BudgetBase as an app use <strong>Safari</strong> (on
               macOS) or <strong>Chrome</strong> / <strong>Edge</strong> (on Mac
               and Windows).
             </>,
@@ -138,7 +138,7 @@ function instructionsFor(
           ]
         : [
             <>
-              Per installare iVault come app usa <strong>Safari</strong> (su
+              Per installare BudgetBase come app usa <strong>Safari</strong> (su
               macOS) oppure <strong>Chrome</strong> / <strong>Edge</strong> (su
               Mac e Windows).
             </>,
@@ -163,7 +163,7 @@ function instructionsFor(
               <>
                 Choose <strong>“Add to Dock”</strong>.
               </>,
-              "iVault will appear in the Dock like a real app.",
+              "BudgetBase will appear in the Dock like a real app.",
             ]
           : [
               "Stai già usando Safari: perfetto.",
@@ -173,7 +173,7 @@ function instructionsFor(
               <>
                 Scegli <strong>«Aggiungi al Dock»</strong>.
               </>,
-              "iVault comparirà nel Dock come una vera app.",
+              "BudgetBase comparirà nel Dock come una vera app.",
             ],
         note: en ? (
           <>
@@ -203,7 +203,7 @@ function instructionsFor(
             </>,
             <>
               Alternatively, from the <strong>⋮</strong> menu: look for{" "}
-              <strong>“Install iVault”</strong>, or{" "}
+              <strong>“Install BudgetBase”</strong>, or{" "}
               <strong>“Save and share”</strong> →{" "}
               <strong>“Install page as app…”</strong>.
             </>,
@@ -219,7 +219,7 @@ function instructionsFor(
             </>,
             <>
               In alternativa, dal menu <strong>⋮</strong>: cerca{" "}
-              <strong>«Installa iVault»</strong>, oppure{" "}
+              <strong>«Installa BudgetBase»</strong>, oppure{" "}
               <strong>«Salva e condividi»</strong> →{" "}
               <strong>«Installa pagina come app…»</strong>.
             </>,
@@ -290,7 +290,7 @@ function instructionsFor(
               Scroll and choose <strong>“Add to Home Screen”</strong>, then
               confirm.
             </>,
-            "iVault will appear among your apps, like a real app.",
+            "BudgetBase will appear among your apps, like a real app.",
           ]
         : [
             <>
@@ -304,7 +304,7 @@ function instructionsFor(
               Scorri e scegli <strong>«Aggiungi a Home»</strong> (o «Aggiungi
               alla schermata Home»), poi conferma.
             </>,
-            "iVault comparirà tra le app, come una vera app.",
+            "BudgetBase comparirà tra le app, come una vera app.",
           ],
       note: en ? (
         <>
@@ -332,7 +332,7 @@ function instructionsFor(
               Tap <strong>“Install app”</strong> or{" "}
               <strong>“Add to Home screen”</strong>, then confirm.
             </>,
-            "iVault will be added as an app.",
+            "BudgetBase will be added as an app.",
           ]
         : [
             <>
@@ -342,7 +342,7 @@ function instructionsFor(
               Tocca <strong>«Installa app»</strong> o{" "}
               <strong>«Aggiungi a schermata Home»</strong>, poi conferma.
             </>,
-            "iVault verrà aggiunta come app.",
+            "BudgetBase verrà aggiunta come app.",
           ],
     };
   }

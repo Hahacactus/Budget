@@ -71,7 +71,7 @@ export async function exportWorkbook(
   const year = opts.year ?? new Date().getFullYear();
   const filename =
     opts.filename ??
-    `iVault_${year}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    `BudgetBase_${year}_${new Date().toISOString().slice(0, 10)}.xlsx`;
 
   const wb = XLSX.utils.book_new();
 
@@ -340,7 +340,7 @@ export async function exportCategories(categories: Category[]): Promise<void> {
   XLSX.utils.book_append_sheet(wb, ws, t("nav.categories"));
   await writeWorkbook(
     wb,
-    `iVault_categories_${new Date().toISOString().slice(0, 10)}.xlsx`
+    `BudgetBase_categories_${new Date().toISOString().slice(0, 10)}.xlsx`
   );
 }
 
@@ -382,6 +382,6 @@ export async function exportVendors(
   XLSX.utils.book_append_sheet(wb, ws, t("nav.vendors"));
   await writeWorkbook(
     wb,
-    `iVault_vendors_${new Date().toISOString().slice(0, 10)}.xlsx`
+    `BudgetBase_vendors_${new Date().toISOString().slice(0, 10)}.xlsx`
   );
 }

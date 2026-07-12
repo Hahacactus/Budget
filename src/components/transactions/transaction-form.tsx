@@ -830,7 +830,6 @@ export function TransactionForm({
 // -----------------------------------------------------------------------------
 
 const QUICK_NO_PARENT = "__none__";
-const QUICK_NEW_PARENT = "__new__";
 
 export function QuickCreateCategoryButton({
   kind,
@@ -992,14 +991,16 @@ export function QuickCreateCategoryButton({
           <Plus className="h-4 w-4 text-muted-foreground" />
         </button>
       </Popover.Trigger>
-      <Popover.Portal>
+      {/* NIENTE Popover.Portal: dentro un Dialog il contenuto portato fuori dal
+          DOM del dialog non è scrollabile al tocco (react-remove-scroll blocca il
+          touchmove fuori dal nodo lock). Inline resta dentro il lock → scrolla. */}
         <Popover.Content
           align="end"
           sideOffset={8}
           collisionPadding={12}
           className={cn(
             "z-50 w-[min(20rem,calc(100vw-1.5rem))] rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg",
-            "max-h-[min(28rem,var(--radix-popover-content-available-height))] overflow-y-auto",
+            "max-h-[min(28rem,var(--radix-popover-content-available-height))] overflow-y-auto overscroll-contain",
             "data-[state=open]:animate-in data-[state=closed]:animate-out",
             "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
           )}
@@ -1040,19 +1041,10 @@ export function QuickCreateCategoryButton({
               </Label>
               <div className="flex items-center gap-1.5">
                 <Select
-                  value={
-                    newParentMode
-                      ? QUICK_NEW_PARENT
-                      : (parentId ?? QUICK_NO_PARENT)
-                  }
+                  value={parentId ?? QUICK_NO_PARENT}
                   onValueChange={(v) => {
-                    if (v === QUICK_NEW_PARENT) {
-                      setNewParentMode(true);
-                      setParentId(null);
-                    } else {
-                      setNewParentMode(false);
-                      setParentId(v === QUICK_NO_PARENT ? null : v);
-                    }
+                    setNewParentMode(false);
+                    setParentId(v === QUICK_NO_PARENT ? null : v);
                   }}
                 >
                   <SelectTrigger className="flex-1">
@@ -1073,12 +1065,6 @@ export function QuickCreateCategoryButton({
                         </span>
                       </SelectItem>
                     ))}
-                    <SelectItem value={QUICK_NEW_PARENT}>
-                      <span className="flex items-center gap-2 text-primary">
-                        <Plus className="h-3 w-3" />
-                        {t("txform.createNewParent")}
-                      </span>
-                    </SelectItem>
                   </SelectContent>
                 </Select>
                 {parentCandidates.length > 0 ? (
@@ -1102,6 +1088,30 @@ export function QuickCreateCategoryButton({
                     }}
                   />
                 ) : null}
+                {/* "+" per creare un NUOVO padre — coerente col resto dell'app,
+                    al posto della vecchia voce blu "Crea nuovo padre". */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setNewParentMode((m) => {
+                      const next = !m;
+                      if (next) setParentId(null);
+                      return next;
+                    })
+                  }
+                  aria-pressed={newParentMode}
+                  aria-label={t("txform.createNewParent")}
+                  title={t("txform.createNewParent")}
+                  className={cn(
+                    "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors",
+                    "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1 focus:ring-offset-background",
+                    newParentMode
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-input bg-card text-muted-foreground hover:bg-secondary"
+                  )}
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
               </div>
             </div>
             {newParentMode ? (
@@ -1224,7 +1234,6 @@ export function QuickCreateCategoryButton({
             </div>
           </form>
         </Popover.Content>
-      </Popover.Portal>
     </Popover.Root>
   );
 }
@@ -1332,14 +1341,16 @@ export function QuickCreateVendorButton({
           <Plus className="h-4 w-4 text-muted-foreground" />
         </button>
       </Popover.Trigger>
-      <Popover.Portal>
+      {/* NIENTE Popover.Portal: dentro un Dialog il contenuto portato fuori dal
+          DOM del dialog non è scrollabile al tocco (react-remove-scroll blocca il
+          touchmove fuori dal nodo lock). Inline resta dentro il lock → scrolla. */}
         <Popover.Content
           align="end"
           sideOffset={8}
           collisionPadding={12}
           className={cn(
             "z-50 w-[min(20rem,calc(100vw-1.5rem))] rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg",
-            "max-h-[min(28rem,var(--radix-popover-content-available-height))] overflow-y-auto"
+            "max-h-[min(28rem,var(--radix-popover-content-available-height))] overflow-y-auto overscroll-contain"
           )}
           onClick={(e) => e.stopPropagation()}
         >
@@ -1440,7 +1451,6 @@ export function QuickCreateVendorButton({
             </div>
           </form>
         </Popover.Content>
-      </Popover.Portal>
     </Popover.Root>
   );
 }

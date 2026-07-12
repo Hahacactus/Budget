@@ -29,6 +29,7 @@ import {
   type OcrResult,
   type ReceiptSuggestion,
 } from "@/lib/ocr";
+import { compressReceiptImage } from "@/lib/ocr/preprocess";
 import { cn, errorMessage, formatMoney } from "@/lib/utils";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 import { getSystemVendorId } from "@/lib/seed";
@@ -126,10 +127,15 @@ export default function ScanPage() {
 
   const onSave = async (values: TransactionFormValues) => {
     try {
+      // L'immagine viene COMPRESSA prima di entrare nello stato: la foto grezza
+      // (3-7 MB base64) manderebbe in overflow il localStorage del WebView.
+      // L'OCR gira già sull'immagine a piena qualità (imageData), qui tocchiamo
+      // solo la copia archiviata.
+      const stored = imageData ? await compressReceiptImage(imageData) : null;
       // values contiene già accountId (dal form). Aggiungiamo solo l'immagine.
       await store.addTransaction({
         ...values,
-        receiptImage: imageData ?? null,
+        receiptImage: stored,
       });
       // APPRENDIMENTO (best-effort, non blocca il flusso): memorizza le scelte
       // FINALI dell'utente per questo esercente — conferme e correzioni

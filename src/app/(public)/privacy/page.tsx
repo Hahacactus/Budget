@@ -7,10 +7,10 @@ import { LEGAL_UPDATED, LEGAL_INTRO } from "@/components/legal/legal-meta";
 export function generateMetadata(): Metadata {
   const en = getPublicLocale() === "en";
   return {
-    title: "Privacy Policy — iVault",
+    title: "Privacy Policy — BudgetBase",
     description: en
-      ? "How iVault processes the personal data of its users, under the GDPR (Reg. EU 2016/679)."
-      : "Informativa sul trattamento dei dati personali degli utenti di iVault, ai sensi del GDPR (Reg. UE 2016/679).",
+      ? "How BudgetBase processes the personal data of its users, under the GDPR (Reg. EU 2016/679)."
+      : "Informativa sul trattamento dei dati personali degli utenti di BudgetBase, ai sensi del GDPR (Reg. UE 2016/679).",
   };
 }
 

@@ -69,13 +69,13 @@ export default function PublicLayout({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/icons/icon-mark.png"
-              alt="iVault"
+              alt="BudgetBase"
               width={32}
               height={32}
               className="h-8 w-8 rounded-[9px] shadow-[0_4px_10px_-4px_rgba(20,28,55,0.5)]"
             />
             <span className="text-[17px] font-semibold tracking-tight text-[#161b2e] dark:text-[#f1f4fb]">
-              iVault
+              BudgetBase
             </span>
           </Link>
 
@@ -126,7 +126,7 @@ export default function PublicLayout({
                   className="h-7 w-7 rounded-lg"
                 />
                 <span className="text-[15px] font-semibold text-[#161b2e] dark:text-[#f1f4fb]">
-                  iVault
+                  BudgetBase
                 </span>
               </div>
               <p className="mt-3 max-w-xs text-[13.5px] leading-relaxed text-[#64708d] dark:text-[#94a0b5]">
@@ -188,7 +188,7 @@ export default function PublicLayout({
 
           <div className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-black/[0.06] dark:border-white/[0.08] pt-6 text-[13px] text-[#8a93a8] dark:text-[#828da2] sm:flex-row sm:items-center">
             <p>
-              © {new Date().getFullYear()} iVault — {c.copyright}
+              © {new Date().getFullYear()} BudgetBase — {c.copyright}
             </p>
             <p>{c.dataYours}</p>
           </div>

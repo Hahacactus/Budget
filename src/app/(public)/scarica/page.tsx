@@ -25,19 +25,19 @@ import { getPublicLocale } from "@/lib/i18n/server-locale";
 export function generateMetadata(): Metadata {
   const meta = {
     it: {
-      title: "Scarica iVault — Budget personale semplice e privato",
+      title: "Scarica BudgetBase — Budget personale semplice e privato",
       description:
-        "Installa iVault su Mac e Windows: traccia entrate e uscite, budget per categoria, scansione scontrini e report. Gratis, senza pubblicità, con i dati isolati per utente.",
-      ogTitle: "iVault — Il budget personale, finalmente chiaro",
+        "Installa BudgetBase su Mac e Windows: traccia entrate e uscite, budget per categoria, scansione scontrini e report. Gratis, senza pubblicità, con i dati isolati per utente.",
+      ogTitle: "BudgetBase — Il budget personale, finalmente chiaro",
       ogDescription:
         "Traccia entrate e uscite, pianifica i budget, scansiona gli scontrini. Gratis, privata, semplice. Installala su Mac e Windows.",
       ogLocale: "it_IT",
     },
     en: {
-      title: "Download iVault — Simple, private personal budgeting",
+      title: "Download BudgetBase — Simple, private personal budgeting",
       description:
-        "Install iVault on Mac and Windows: track income and expenses, budget by category, scan receipts and view reports. Free, no ads, with per-user data isolation.",
-      ogTitle: "iVault — Personal budgeting, finally clear",
+        "Install BudgetBase on Mac and Windows: track income and expenses, budget by category, scan receipts and view reports. Free, no ads, with per-user data isolation.",
+      ogTitle: "BudgetBase — Personal budgeting, finally clear",
       ogDescription:
         "Track income and expenses, plan budgets, scan receipts. Free, private, simple. Install it on Mac and Windows.",
       ogLocale: "en_US",
@@ -51,7 +51,7 @@ export function generateMetadata(): Metadata {
       description: meta.ogDescription,
       type: "website",
       locale: meta.ogLocale,
-      siteName: "iVault",
+      siteName: "BudgetBase",
     },
   };
 }
@@ -101,7 +101,7 @@ const COPY = {
     secKicker: "Privacy by design",
     secTitle: "I tuoi soldi sono affari tuoi. Punto.",
     secBody:
-      "iVault è costruita attorno alla riservatezza. Non viviamo di pubblicità: viviamo del fatto che l'app ti sia davvero utile.",
+      "BudgetBase è costruita attorno alla riservatezza. Non viviamo di pubblicità: viviamo del fatto che l'app ti sia davvero utile.",
     secLink: "Leggi la Privacy Policy",
     privacy: [
       { title: "Isolamento totale dei dati", desc: "Le regole di sicurezza del database (RLS) garantiscono che nessuno — nemmeno un altro utente — possa leggere i tuoi movimenti." },
@@ -145,7 +145,7 @@ const COPY = {
     secKicker: "Privacy by design",
     secTitle: "Your money is your business. Period.",
     secBody:
-      "iVault is built around privacy. We don't live off ads: we live off the app actually being useful to you.",
+      "BudgetBase is built around privacy. We don't live off ads: we live off the app actually being useful to you.",
     secLink: "Read the Privacy Policy",
     privacy: [
       { title: "Total data isolation", desc: "Database security rules (RLS) ensure nobody — not even another user — can read your transactions." },

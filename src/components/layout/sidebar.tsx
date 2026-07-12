@@ -17,11 +17,11 @@ export function Sidebar() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/icons/icon-mark.png"
-          alt="iVault"
+          alt="BudgetBase"
           className="h-9 w-9 rounded-xl border border-border/60 shadow-soft object-cover"
         />
         <div className="leading-tight flex-1 min-w-0">
-          <p className="text-sm font-semibold truncate">iVault</p>
+          <p className="text-sm font-semibold truncate">BudgetBase</p>
           <p className="text-[11px] text-muted-foreground">
             {t("app.tagline")}
           </p>

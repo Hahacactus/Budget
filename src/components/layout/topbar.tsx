@@ -80,7 +80,7 @@ export function Topbar() {
         </button>
         <div className="flex-1 leading-tight min-w-0">
           <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-            iVault
+            BudgetBase
           </p>
           <h1 className="text-base font-semibold truncate">{t(current.key)}</h1>
         </div>

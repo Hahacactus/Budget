@@ -70,7 +70,7 @@ export function InstallPrompt() {
             <Download className="h-5 w-5" />
           </div>
           <div className="flex-1">
-            <p className="text-sm font-semibold">Installa iVault</p>
+            <p className="text-sm font-semibold">Installa BudgetBase</p>
             {event ? (
               <p className="mt-0.5 text-xs text-muted-foreground">
                 Aggiungilo alla home per accesso rapido e funzionamento offline.

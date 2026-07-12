@@ -13,7 +13,7 @@ function TermsIt() {
     <>
       <h2>1. Oggetto e accettazione</h2>
       <p>
-        I presenti Termini e Condizioni («Termini») regolano l’uso di iVault («il
+        I presenti Termini e Condizioni («Termini») regolano l’uso di BudgetBase («il
         Servizio»), un’app per la gestione del budget personale disponibile via
         web e come app nativa. Utilizzando il Servizio, l’utente dichiara di aver
         letto, compreso e accettato integralmente i presenti Termini. Se l’utente
@@ -22,7 +22,7 @@ function TermsIt() {
 
       <h2>2. Natura del Servizio</h2>
       <p>
-        iVault è un progetto personale, senza scopo di lucro, offerto
+        BudgetBase è un progetto personale, senza scopo di lucro, offerto
         gratuitamente da <strong>{LEGAL_CONTROLLER}</strong> («il Titolare»). Il
         Servizio è fornito «così com’è» (<em>as is</em>) e «come disponibile» (
         <em>as available</em>). Nei limiti consentiti dalla legge applicabile, il
@@ -110,7 +110,7 @@ function TermsIt() {
         I contenuti, i calcoli, i report e le visualizzazioni forniti dal
         Servizio, inclusa la sezione <strong>Investimenti</strong>, hanno finalità
         esclusivamente informative e organizzative. Nulla di quanto presente in
-        iVault costituisce consulenza finanziaria, fiscale, contabile o di
+        BudgetBase costituisce consulenza finanziaria, fiscale, contabile o di
         investimento, né deve essere interpretato come tale. Le quotazioni e i
         grafici provengono da <strong>fornitori terzi</strong> e possono essere
         ritardati, incompleti o inesatti; il Titolare non ne garantisce
@@ -120,7 +120,7 @@ function TermsIt() {
 
       <h2>8. Proprietà intellettuale</h2>
       <p>
-        Il software, il nome «iVault», il logo e gli elementi grafici
+        Il software, il nome «BudgetBase», il logo e gli elementi grafici
         dell’applicazione sono di proprietà del Titolare. L’uso del Servizio non
         trasferisce all’utente alcun diritto di proprietà intellettuale: è
         concessa una licenza d’uso personale, non esclusiva, non trasferibile,
@@ -186,7 +186,7 @@ function TermsEn() {
     <>
       <h2>1. Scope and acceptance</h2>
       <p>
-        These Terms and Conditions (the “Terms”) govern the use of iVault (the
+        These Terms and Conditions (the “Terms”) govern the use of BudgetBase (the
         “Service”), an app for personal budget management available on the web and
         as a native app. By using the Service, you declare that you have read,
         understood and fully accepted these Terms. If you do not accept the Terms,
@@ -195,7 +195,7 @@ function TermsEn() {
 
       <h2>2. Nature of the Service</h2>
       <p>
-        iVault is a personal, non-profit project offered free of charge by{" "}
+        BudgetBase is a personal, non-profit project offered free of charge by{" "}
         <strong>{LEGAL_CONTROLLER}</strong> (the “Owner”). The Service is provided
         “as is” and “as available”. To the extent permitted by applicable law, the
         Owner does not guarantee the continuity of the Service, the absence of
@@ -270,7 +270,7 @@ function TermsEn() {
       <p>
         The content, calculations, reports and visualizations provided by the
         Service, including the <strong>Investments</strong> section, are for
-        informational and organizational purposes only. Nothing in iVault
+        informational and organizational purposes only. Nothing in BudgetBase
         constitutes financial, tax, accounting or investment advice, nor should it
         be interpreted as such. Prices and charts are provided by{" "}
         <strong>third-party providers</strong> and may be delayed, incomplete or
@@ -281,7 +281,7 @@ function TermsEn() {
 
       <h2>8. Intellectual property</h2>
       <p>
-        The software, the name “iVault”, the logo and the graphic elements of the
+        The software, the name “BudgetBase”, the logo and the graphic elements of the
         application are the property of the Owner. Use of the Service transfers no
         intellectual property rights to you: you are granted a personal,
         non-exclusive, non-transferable, non-sublicensable and revocable licence,

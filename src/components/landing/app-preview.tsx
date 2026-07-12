@@ -17,7 +17,7 @@ const bars = [42, 68, 30, 84, 56, 72, 48];
 
 const COPY = {
   it: {
-    window: "iVault — Giugno 2026",
+    window: "BudgetBase — Giugno 2026",
     balanceLabel: "Saldo del mese",
     balance: "€ 1.994,51",
     trend: "+12% sul mese scorso",
@@ -31,7 +31,7 @@ const COPY = {
     budgetUsed: "78% usato",
   },
   en: {
-    window: "iVault — June 2026",
+    window: "BudgetBase — June 2026",
     balanceLabel: "Balance this month",
     balance: "€1,994.51",
     trend: "+12% vs last month",
