@@ -80,21 +80,36 @@ ma è meglio non doverci contare.
 </div>
 ```
 
-## 3. Mittente «BudgetBase» (opzionale ma consigliato)
+## 3. Mittente «BudgetBase» (OPZIONALE — solo se vuoi il mittente brandizzato)
 
-Con l'SMTP integrato di Supabase il mittente resta `noreply@mail.app.supabase.io`
-e c'è un **rate limit molto basso** (poche email/ora): per usare l'app con
-utenti veri serve un SMTP custom.
+> **Serve davvero adesso?** No. L'SMTP integrato di Supabase invia GIÀ le email
+> di conferma e reset (è quello che usi ora). I due unici limiti: il mittente è
+> generico (`noreply@mail.app.supabase.io`) e c'è un **rate limit basso** (poche
+> email/ora). Per un'app personale con te + pochi utenti **va benissimo così**:
+> fai questo passaggio solo quando vuoi il mittente "BudgetBase" o più volume.
 
-`Authentication → Emails → SMTP Settings` → **Enable Custom SMTP**. Opzione
-consigliata: [Resend](https://resend.com) (gratis fino a 3.000 email/mese,
-setup in 10 minuti):
+**Prima ti serve il dominio.** Per un mittente su un tuo dominio (es.
+`noreply@budgetbase.it`) devi **possedere il dominio** e poter aggiungere record
+DNS: Resend verifica la proprietà così. Senza un dominio, Resend ti fa inviare
+solo email di test verso il tuo indirizzo di iscrizione → non usabile per utenti
+veri. Quindi: **compra prima il dominio** (vedi le opzioni nel messaggio /
+`CLAUDE.md`), poi torna qui.
 
-1. Account su Resend → verifica il **dominio** del sito (richiede i record
-   DNS del dominio nuovo, vedi sotto) — finché non c'è il dominio si può
-   usare il dominio di test di Resend solo verso la propria casella.
-2. In Supabase: Host `smtp.resend.com`, Port `465`, User `resend`,
-   Password = API key di Resend, Sender email `noreply@<tuodominio>`,
+**NON serve creare una casella di posta.** L'indirizzo mittente
+(`noreply@<tuodominio>`) è solo un'intestazione "From": non deve essere una
+mailbox in cui accedi. Lo autorizzano i record DKIM/SPF. Una casella reale
+servirebbe solo per *ricevere* risposte — e per un `noreply@` non serve. Il tuo
+contatto legale/supporto resta `lollofilipetta@gmail.com` (Gmail vera), a parte.
+
+Quando hai il dominio: `Authentication → Emails → SMTP Settings` → **Enable
+Custom SMTP**. Consigliato [Resend](https://resend.com) (gratis 3.000 email/mese):
+
+1. Account Resend → **Add Domain** → inserisci il tuo dominio → Resend mostra
+   ~3 record DNS (SPF/DKIM/DMARC): incollali dal registrar del dominio →
+   attendi la verifica (di solito minuti).
+2. Crea una **API key** su Resend.
+3. In Supabase: Host `smtp.resend.com`, Port `465`, User `resend`,
+   Password = la API key di Resend, Sender email `noreply@<tuodominio>`,
    **Sender name `BudgetBase`**.
 
 ## 4. Verifica finale
