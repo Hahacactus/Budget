@@ -66,10 +66,15 @@ function PrivacyIt() {
         e <strong>non</strong> includono l’immagine dello scontrino.
       </p>
       <p>
-        <strong>Sblocco biometrico (Face ID / Touch ID):</strong> se attivato,
-        la verifica biometrica è gestita <strong>dal sistema operativo</strong>{" "}
-        del dispositivo. L’app riceve unicamente l’esito (riuscito/non riuscito)
-        e <strong>non tratta né conserva</strong> alcun dato biometrico.
+        <strong>Sblocco e accesso biometrico (Face ID / Touch ID):</strong> se
+        attivato, la verifica biometrica è gestita{" "}
+        <strong>dal sistema operativo</strong> del dispositivo. L’app riceve
+        unicamente l’esito (riuscito/non riuscito) e{" "}
+        <strong>non tratta né conserva</strong> alcun dato biometrico. Se abiliti
+        l’accesso con Face ID, le credenziali di login sono conservate nel{" "}
+        <strong>portachiavi sicuro (Keychain) del dispositivo</strong>, gestito
+        dal sistema operativo, e usate <strong>solo localmente</strong> per
+        accedere: non vengono trasmesse al Titolare né a terzi.
       </p>
 
       <h2>3. Finalità del trattamento e basi giuridiche</h2>
@@ -326,10 +331,15 @@ function PrivacyEn() {
         <strong>not</strong> include the receipt image.
       </p>
       <p>
-        <strong>Biometric unlock (Face ID / Touch ID):</strong> if enabled, the
-        biometric check is handled <strong>by the device operating system</strong>.
-        The app only receives the result (success/failure) and{" "}
-        <strong>does not process or store</strong> any biometric data.
+        <strong>Biometric unlock and sign-in (Face ID / Touch ID):</strong> if
+        enabled, the biometric check is handled{" "}
+        <strong>by the device operating system</strong>. The app only receives
+        the result (success/failure) and{" "}
+        <strong>does not process or store</strong> any biometric data. If you
+        enable Face ID sign-in, your login credentials are kept in the{" "}
+        <strong>device’s secure keychain</strong>, managed by the operating
+        system, and used <strong>only locally</strong> to sign in: they are not
+        transmitted to the Controller or to third parties.
       </p>
 
       <h2>3. Purposes of processing and legal bases</h2>
