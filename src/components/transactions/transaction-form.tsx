@@ -251,13 +251,16 @@ export function TransactionForm({
     : null;
 
   React.useEffect(() => {
-    if (
-      values.categoryId &&
-      !visibleCategories.find((c) => c.id === values.categoryId)
-    ) {
+    if (!values.categoryId) return;
+    const cat = categories.find((c) => c.id === values.categoryId);
+    // Azzera SOLO su cambio Entrata/Uscita (categoria esiste ma di kind
+    // diverso). Se la categoria non è in lista può essere appena creata dal
+    // "+" e non ancora propagata dallo store: azzerarla qui perderebbe la
+    // selezione automatica post-creazione.
+    if (cat && cat.kind !== values.kind) {
       setValues((v) => ({ ...v, categoryId: null }));
     }
-  }, [values.kind, values.categoryId, visibleCategories]);
+  }, [values.kind, values.categoryId, categories]);
 
   React.useEffect(() => {
     if (
@@ -933,6 +936,14 @@ export function QuickCreateCategoryButton({
           icon: newParentIcon,
           parentId: null,
         });
+        // Sotto-categoria opzionale: se non indicata, creiamo SOLO la categoria
+        // (il padre) e la usiamo — niente figlia forzata.
+        if (!name.trim()) {
+          onSelected(parent);
+          reset();
+          setOpen(false);
+          return;
+        }
         resolvedParentId = parent.id;
       }
       const created = await onCreateCategory({
@@ -950,16 +961,19 @@ export function QuickCreateCategoryButton({
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  // NB: NON è un submit di <form>. Il popover è renderizzato INLINE (senza
+  // Popover.Portal, per lo scroll su iOS) dentro il <form> del movimento: un
+  // <form> annidato è HTML invalido e il submit interno faceva collassare il
+  // form esterno chiudendo il dialog SENZA creare nulla. Qui è un <div> e la
+  // creazione parte da onClick/Enter.
+  const handleSubmit = async () => {
     const trimmed = name.trim();
-    if (!trimmed) return;
-    if (newParentMode && !newParentName.trim()) return;
-    // Quando creiamo un nuovo padre on-the-fly non possiamo controllare i
-    // duplicati a livello di sotto-cat (il padre non esiste ancora). Controllo
-    // solo se non siamo in newParentMode.
-    if (!newParentMode) {
+    if (newParentMode) {
+      // In modalità nuovo padre serve solo il nome del padre; la sotto-cat è
+      // opzionale. Non controlliamo i duplicati (il padre non esiste ancora).
+      if (!newParentName.trim()) return;
+    } else {
+      if (!trimmed) return;
       const dups = findDuplicates(trimmed, parentId);
       if (dups.length > 0) {
         setConfirmDup(dups);
@@ -1006,7 +1020,7 @@ export function QuickCreateCategoryButton({
           )}
           onClick={(e) => e.stopPropagation()}
         >
-          <form onSubmit={handleSubmit} className="space-y-3">
+          <div className="space-y-3">
             <div className="flex items-center gap-2 text-sm font-medium">
               <Sparkles className="h-3.5 w-3.5 text-primary" />
               {t("txform.qcNewCategory")}
@@ -1018,17 +1032,32 @@ export function QuickCreateCategoryButton({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="quick-cat-name" className="text-xs">
-                {t("common.name")}
+                {newParentMode ? t("txform.qcSubName") : t("common.name")}{" "}
+                {newParentMode ? (
+                  <span className="text-muted-foreground">
+                    {t("txform.optional")}
+                  </span>
+                ) : null}
               </Label>
               <Input
                 id="quick-cat-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={t("txform.qcCatNamePlaceholder")}
+                placeholder={
+                  newParentMode
+                    ? t("txform.qcSubNamePlaceholder")
+                    : t("txform.qcCatNamePlaceholder")
+                }
                 autoFocus
-                required
+                // In modalità "nuovo padre" la sotto-categoria è OPZIONALE:
+                // si può creare la categoria (il padre) da sola.
+                required={!newParentMode}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") e.stopPropagation();
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    void handleSubmit();
+                  }
                 }}
               />
             </div>
@@ -1125,7 +1154,11 @@ export function QuickCreateCategoryButton({
                   placeholder={t("txform.newParentPlaceholder")}
                   required
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") e.stopPropagation();
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      void handleSubmit();
+                    }
                   }}
                 />
                 <div className="flex flex-wrap gap-1.5">
@@ -1214,25 +1247,27 @@ export function QuickCreateCategoryButton({
                 </Button>
               </Popover.Close>
               <Button
-                type="submit"
+                type="button"
                 size="sm"
+                onClick={() => void handleSubmit()}
                 disabled={
                   submitting ||
-                  !name.trim() ||
-                  (newParentMode && !newParentName.trim()) ||
+                  (newParentMode ? !newParentName.trim() : !name.trim()) ||
                   !!confirmDup
                 }
               >
                 {submitting
                   ? t("txform.creating")
                   : newParentMode
-                    ? t("txform.createParentChild")
+                    ? name.trim()
+                      ? t("txform.createParentChild")
+                      : t("txform.createAndUse")
                     : parentId
                       ? t("txform.createSubAndUse")
                       : t("txform.createAndUse")}
               </Button>
             </div>
-          </form>
+          </div>
         </Popover.Content>
     </Popover.Root>
   );
@@ -1306,9 +1341,9 @@ export function QuickCreateVendorButton({
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  // Come per la categoria: NON è un submit di <form> (form annidato invalido
+  // dentro il form del movimento) — parte da onClick/Enter su un <div>.
+  const handleSubmit = async () => {
     const trimmed = name.trim();
     if (!trimmed) return;
     const dups = findDuplicates(trimmed);
@@ -1354,7 +1389,7 @@ export function QuickCreateVendorButton({
           )}
           onClick={(e) => e.stopPropagation()}
         >
-          <form onSubmit={handleSubmit} className="space-y-3">
+          <div className="space-y-3">
             <div className="flex items-center gap-2 text-sm font-medium">
               <StoreIcon className="h-3.5 w-3.5 text-primary" />
               {t("vendors.new")}
@@ -1371,7 +1406,11 @@ export function QuickCreateVendorButton({
                 autoFocus
                 required
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") e.stopPropagation();
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    void handleSubmit();
+                  }
                 }}
               />
               {error ? (
@@ -1440,8 +1479,9 @@ export function QuickCreateVendorButton({
                 </Button>
               </Popover.Close>
               <Button
-                type="submit"
+                type="button"
                 size="sm"
+                onClick={() => void handleSubmit()}
                 disabled={
                   submitting || !name.trim() || !!error || !!confirmDup
                 }
@@ -1449,7 +1489,7 @@ export function QuickCreateVendorButton({
                 {submitting ? t("txform.creating") : t("txform.createAndUse")}
               </Button>
             </div>
-          </form>
+          </div>
         </Popover.Content>
     </Popover.Root>
   );
