@@ -53,5 +53,10 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<!-- Mac (Designed for iPad): senza questa chiave il runtime scala l'app al
+	     77% e il testo risulta sfocato, specie sui display non-Retina. Con la
+	     risoluzione "vera" dello schermo il WebView renderizza nitido. -->
+	<key>UISupportsTrueScreenSizeOnMac</key>
+	<true/>
 </dict>
 </plist>
