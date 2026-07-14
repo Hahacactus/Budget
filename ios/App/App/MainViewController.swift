@@ -10,6 +10,7 @@ import UIKit
 class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(VisionOcrPlugin())
+        bridge?.registerPluginInstance(SharedWebCredentialsPlugin())
     }
 
     override func viewDidLoad() {

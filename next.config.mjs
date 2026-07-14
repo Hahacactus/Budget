@@ -118,6 +118,16 @@ const nextConfig = {
             ],
           },
           {
+            // Associated Domains (webcredentials): Apple pretende il file
+            // servito come application/json — è un file senza estensione in
+            // public/, che altrimenti uscirebbe come octet-stream.
+            source: "/.well-known/apple-app-site-association",
+            headers: [
+              { key: "Content-Type", value: "application/json" },
+              { key: "Cache-Control", value: "public, max-age=3600" },
+            ],
+          },
+          {
             // Security headers su TUTTE le rotte
             source: "/:path*",
             headers: securityHeaders,

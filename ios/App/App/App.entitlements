@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Password AutoFill / Shared Web Credentials: collega l'app al dominio
+	     web così il gestore password di sistema (app Password, iCloud
+	     Keychain) tratta le credenziali di BudgetBase come per qualunque
+	     app/sito. Il dominio serve /.well-known/apple-app-site-association
+	     con l'app ID D47HTX9XTP.app.iVault (vedi public/.well-known/).
+	     La voce "?mode=developer" fa leggere l'AASA direttamente dal dominio
+	     (senza la CDN Apple) nei build firmati per sviluppo. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>webcredentials:budget-sooty-theta.vercel.app</string>
+		<string>webcredentials:budget-sooty-theta.vercel.app?mode=developer</string>
+	</array>
+</dict>
+</plist>

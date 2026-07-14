@@ -34,7 +34,7 @@ import { useToast } from "@/components/ui/toaster";
 import { exportWorkbook } from "@/lib/export";
 import { createClient } from "@/lib/supabase/client";
 import { apiUrl, clearLoginMarker, isNative } from "@/lib/native";
-import { clearLoginCredentials } from "@/lib/native-credentials";
+import { removeSharedCredential } from "@/lib/native-credentials";
 import { useSyncStatus, syncNow } from "@/lib/use-sync-status";
 import { AppLockSetting } from "@/components/native/app-lock-setting";
 import { TutorialSetting } from "@/components/onboarding/tutorial-setting";
@@ -121,6 +121,7 @@ export default function SettingsPage() {
       // Bearer token (i cookie non attraversano l'origin capacitor://).
       // WEB: same-origin coi cookie di sessione, come prima.
       const headers: Record<string, string> = {};
+      let sessionEmail: string | null = null;
       if (isNative()) {
         const {
           data: { session },
@@ -128,6 +129,9 @@ export default function SettingsPage() {
         if (session?.access_token) {
           headers.Authorization = `Bearer ${session.access_token}`;
         }
+        // Serve DOPO l'eliminazione (la sessione non ci sarà più) per togliere
+        // la password dal gestore di sistema.
+        sessionEmail = session?.user?.email ?? null;
       }
       const res = await fetch(apiUrl("/api/account/delete"), {
         method: "POST",
@@ -143,8 +147,8 @@ export default function SettingsPage() {
             await createClient().auth.signOut({ scope: "local" });
           } catch {}
           await clearLoginMarker();
-          // L'account non esiste più: via anche la credenziale dal Keychain.
-          await clearLoginCredentials();
+          // L'account non esiste più: via la password dal gestore di sistema.
+          if (sessionEmail) await removeSharedCredential(sessionEmail);
           window.location.assign("/login/");
           return;
         }

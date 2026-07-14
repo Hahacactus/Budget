@@ -14,10 +14,7 @@
 // =============================================================================
 
 import { Preferences } from "@capacitor/preferences";
-import {
-  NativeBiometric,
-  BiometryType,
-} from "@capgo/capacitor-native-biometric";
+import { NativeBiometric } from "@capgo/capacitor-native-biometric";
 import { isNative } from "./native";
 import { createClient } from "./supabase/client";
 
@@ -58,33 +55,6 @@ export async function biometricAvailable(): Promise<boolean> {
   }
 }
 
-export type BiometricKind = "face" | "touch" | "generic";
-
-/** Che TIPO di verifica è disponibile (per le etichette in UI), o null se
- *  nessuna. "generic" = niente sensore biometrico ma fallback col codice/
- *  password del dispositivo (es. l'app iPad su un Mac mini senza Touch ID). */
-export async function biometricKindAvailable(): Promise<BiometricKind | null> {
-  if (!isNative()) return null;
-  try {
-    const res = await NativeBiometric.isAvailable({ useFallback: true });
-    if (!res.isAvailable) return null;
-    if (
-      res.biometryType === BiometryType.FACE_ID ||
-      res.biometryType === BiometryType.FACE_AUTHENTICATION
-    ) {
-      return "face";
-    }
-    if (
-      res.biometryType === BiometryType.TOUCH_ID ||
-      res.biometryType === BiometryType.FINGERPRINT
-    ) {
-      return "touch";
-    }
-    return "generic";
-  } catch {
-    return null;
-  }
-}
 
 /** L'utente CORRENTE ha attivato il blocco biometrico? (persistito per-utente) */
 export async function isLockEnabled(): Promise<boolean> {

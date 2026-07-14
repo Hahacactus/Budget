@@ -66,15 +66,21 @@ function PrivacyIt() {
         e <strong>non</strong> includono l’immagine dello scontrino.
       </p>
       <p>
-        <strong>Sblocco e accesso biometrico (Face ID / Touch ID):</strong> se
-        attivato, la verifica biometrica è gestita{" "}
-        <strong>dal sistema operativo</strong> del dispositivo. L’app riceve
-        unicamente l’esito (riuscito/non riuscito) e{" "}
-        <strong>non tratta né conserva</strong> alcun dato biometrico. Se abiliti
-        l’accesso con Face ID, le credenziali di login sono conservate nel{" "}
-        <strong>portachiavi sicuro (Keychain) del dispositivo</strong>, gestito
-        dal sistema operativo, e usate <strong>solo localmente</strong> per
-        accedere: non vengono trasmesse al Titolare né a terzi.
+        <strong>Sblocco biometrico (Face ID / Touch ID):</strong> se attivato,
+        la verifica biometrica è gestita <strong>dal sistema operativo</strong>{" "}
+        del dispositivo. L’app riceve unicamente l’esito (riuscito/non
+        riuscito) e <strong>non tratta né conserva</strong> alcun dato
+        biometrico.
+      </p>
+      <p>
+        <strong>Password e gestore password di sistema:</strong> nell’app
+        nativa le credenziali di accesso possono essere salvate — previa
+        conferma dell’utente — nel <strong>gestore password del sistema
+        operativo</strong> (app Password / Portachiavi iCloud), associate al
+        dominio dell’app, esattamente come per qualunque sito o app. La
+        gestione, la sincronizzazione e la protezione di tali credenziali sono
+        interamente a carico del sistema operativo e dell’account Apple
+        dell’utente; il Titolare non vi ha accesso.
       </p>
 
       <h2>3. Finalità del trattamento e basi giuridiche</h2>
@@ -331,15 +337,19 @@ function PrivacyEn() {
         <strong>not</strong> include the receipt image.
       </p>
       <p>
-        <strong>Biometric unlock and sign-in (Face ID / Touch ID):</strong> if
-        enabled, the biometric check is handled{" "}
-        <strong>by the device operating system</strong>. The app only receives
-        the result (success/failure) and{" "}
-        <strong>does not process or store</strong> any biometric data. If you
-        enable Face ID sign-in, your login credentials are kept in the{" "}
-        <strong>device’s secure keychain</strong>, managed by the operating
-        system, and used <strong>only locally</strong> to sign in: they are not
-        transmitted to the Controller or to third parties.
+        <strong>Biometric unlock (Face ID / Touch ID):</strong> if enabled, the
+        biometric check is handled <strong>by the device operating system</strong>.
+        The app only receives the result (success/failure) and{" "}
+        <strong>does not process or store</strong> any biometric data.
+      </p>
+      <p>
+        <strong>Passwords and the system password manager:</strong> in the
+        native app, your login credentials can be saved — with your
+        confirmation — in the <strong>operating system’s password manager</strong>{" "}
+        (Passwords app / iCloud Keychain), associated with the app’s domain,
+        exactly as for any website or app. Management, synchronization and
+        protection of those credentials are entirely handled by the operating
+        system and your Apple account; the Controller has no access to them.
       </p>
 
       <h2>3. Purposes of processing and legal bases</h2>

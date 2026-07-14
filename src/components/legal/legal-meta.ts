@@ -16,8 +16,8 @@ export const LEGAL_CONTROLLER = "Lorenzo Filipetta";
 
 /** Data ultimo aggiornamento dei documenti. */
 export const LEGAL_UPDATED: Record<LegalLocale, string> = {
-  it: "13 luglio 2026",
-  en: "July 13, 2026",
+  it: "14 luglio 2026",
+  en: "July 14, 2026",
 };
 
 export const LEGAL_TITLES: Record<LegalDoc, Record<LegalLocale, string>> = {

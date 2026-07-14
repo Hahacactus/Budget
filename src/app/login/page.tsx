@@ -8,8 +8,6 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
-  ScanFace,
-  Fingerprint,
   KeyRound,
   Wand2,
   ArrowLeft,
@@ -28,14 +26,8 @@ import {
   REMOTE_BASE,
 } from "@/lib/native";
 import {
-  biometricKindAvailable,
-  verifyBiometric,
-  type BiometricKind,
-} from "@/lib/app-lock";
-import {
-  saveLoginCredentials,
-  getLoginCredentials,
-  clearLoginCredentials,
+  requestSavedCredential,
+  saveSharedCredential,
   generatePassword,
 } from "@/lib/native-credentials";
 import { WelcomeGate } from "@/components/onboarding/welcome-gate";
@@ -142,21 +134,48 @@ function LoginPageInner() {
   const [forgot, setForgot] = React.useState(false);
   const [forgotSent, setForgotSent] = React.useState(false);
 
-  // NATIVO: accesso rapido quando c'è una credenziale nel Keychain (salvata
-  // all'ultimo login riuscito) e una verifica di identità è disponibile.
-  // Il TIPO decide l'etichetta: Face ID (iPhone), Touch ID (Mac/iPad con
-  // sensore), password del dispositivo (es. app iPad su Mac mini).
-  const [bioKind, setBioKind] = React.useState<BiometricKind | null>(null);
+  // NATIVO: login col GESTORE PASSWORD DI SISTEMA (app Password / iCloud
+  // Keychain, associato al dominio via webcredentials). Il foglio di sistema
+  // con le password salvate viene proposto UNA volta all'arrivo sul login —
+  // il comportamento standard di tutte le app — e resta richiamabile col
+  // bottone «Usa una password salvata».
+  const autoPrompted = React.useRef(false);
+
+  const handleSavedPasswordLogin = React.useCallback(async () => {
+    const cred = await requestSavedCredential();
+    if (!cred) return; // annullato / niente password salvate → form manuale
+    setEmail(cred.email);
+    setSubmitting(true);
+    setError(null);
+    try {
+      const { error: err } = await createClient().auth.signInWithPassword({
+        email: cred.email,
+        password: cred.password,
+      });
+      if (err) {
+        setError(messageForError(codeForSupabaseError(err.message)));
+        setSubmitting(false);
+        return;
+      }
+      await setLoginMarker();
+      router.replace(nextUrl || "/");
+    } catch {
+      setError(messageForError("generic"));
+      setSubmitting(false);
+    }
+  }, [nextUrl, router]);
+
   React.useEffect(() => {
-    if (!isNative()) return;
-    void (async () => {
-      const [kind, creds] = await Promise.all([
-        biometricKindAvailable(),
-        getLoginCredentials(),
-      ]);
-      if (kind && creds) setBioKind(kind);
-    })();
-  }, []);
+    if (!isNative() || mode !== "signin" || autoPrompted.current) return;
+    // Piccolo ritardo: l'effetto della modalità (benvenuto → «Crea account»)
+    // può ancora spostare la tab su signup; in quel caso il cleanup annulla.
+    const t = window.setTimeout(() => {
+      if (autoPrompted.current) return;
+      autoPrompted.current = true;
+      void handleSavedPasswordLogin();
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [mode, handleSavedPasswordLogin]);
 
   const switchMode = (m: Mode) => {
     setMode(m);
@@ -198,9 +217,10 @@ function LoginPageInner() {
             setSubmitting(false);
             return;
           }
-          // Keychain: nel WebView non c'è il password manager di iOS →
-          // salviamo noi la credenziale per il login con Face ID.
-          await saveLoginCredentials(email.trim(), password);
+          // Proponi il salvataggio nel gestore password di sistema (app
+          // Password / iCloud Keychain, associato al dominio). Fire-and-forget:
+          // l'eventuale conferma di sistema sopravvive alla navigazione.
+          void saveSharedCredential(email.trim(), password);
           await setLoginMarker();
           router.replace(nextUrl || "/");
         } else {
@@ -220,9 +240,9 @@ function LoginPageInner() {
             setSubmitting(false);
             return;
           }
-          // Salviamo la credenziale anche se serve la conferma email: dopo la
-          // conferma il primo accesso potrà già usare Face ID.
-          await saveLoginCredentials(email.trim(), password);
+          // Proponi il salvataggio anche se serve la conferma email: al primo
+          // accesso la password sarà già nel gestore di sistema.
+          void saveSharedCredential(email.trim(), password);
           if (!data.session) {
             // Email confirmation ON → invito a controllare la posta.
             router.replace("/login/check-email");
@@ -236,46 +256,6 @@ function LoginPageInner() {
         setSubmitting(false);
       }
     })();
-  };
-
-  // NATIVO: verifica biometrica → credenziali dal Keychain → login.
-  const handleBiometricLogin = async () => {
-    setSubmitting(true);
-    setError(null);
-    try {
-      const ok = await verifyBiometric();
-      if (!ok) {
-        setSubmitting(false);
-        return; // annullata/fallita: resta il form manuale
-      }
-      const creds = await getLoginCredentials();
-      if (!creds) {
-        setBioKind(null);
-        setSubmitting(false);
-        return;
-      }
-      const { error: err } = await createClient().auth.signInWithPassword({
-        email: creds.email,
-        password: creds.password,
-      });
-      if (err) {
-        // Password cambiata altrove (es. reset dal web): la voce salvata non
-        // vale più — la togliamo per non riproporre un Face ID che fallisce.
-        await clearLoginCredentials();
-        setBioKind(null);
-        setEmail(creds.email);
-        setError(
-          "La password salvata su questo dispositivo non è più valida. Accedi con la password attuale."
-        );
-        setSubmitting(false);
-        return;
-      }
-      await setLoginMarker();
-      router.replace(nextUrl || "/");
-    } catch {
-      setError(messageForError("generic"));
-      setSubmitting(false);
-    }
   };
 
   // Password dimenticata: sempre client-side (web e nativo). Il link della
@@ -615,8 +595,8 @@ function LoginPageInner() {
           </Button>
         </form>
 
-        {/* NATIVO: login rapido con la credenziale salvata nel Keychain. */}
-        {!forgot && mode === "signin" && bioKind ? (
+        {/* NATIVO: login con le password salvate nel gestore di sistema. */}
+        {!forgot && mode === "signin" && IS_NATIVE_BUILD ? (
           <div className="mt-4">
             <div className="relative my-4">
               <div className="absolute inset-0 flex items-center">
@@ -634,20 +614,10 @@ function LoginPageInner() {
               size="lg"
               className="w-full"
               disabled={submitting}
-              onClick={() => void handleBiometricLogin()}
+              onClick={() => void handleSavedPasswordLogin()}
             >
-              {bioKind === "face" ? (
-                <ScanFace className="h-5 w-5" />
-              ) : bioKind === "touch" ? (
-                <Fingerprint className="h-5 w-5" />
-              ) : (
-                <KeyRound className="h-5 w-5" />
-              )}
-              {bioKind === "face"
-                ? "Accedi con Face ID"
-                : bioKind === "touch"
-                  ? "Accedi con Touch ID"
-                  : "Accedi con la password del dispositivo"}
+              <KeyRound className="h-5 w-5" />
+              Usa una password salvata
             </Button>
           </div>
         ) : null}

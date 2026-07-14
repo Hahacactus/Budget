@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
 import { isNative } from "@/lib/native";
-import { saveLoginCredentials } from "@/lib/native-credentials";
+import { saveSharedCredential } from "@/lib/native-credentials";
 
 /**
  * Reimpostazione password: qui atterra il link della mail di recovery.
@@ -115,13 +115,13 @@ export default function ResetPasswordPage() {
           setSubmitting(false);
           return;
         }
-        // Se (caso raro) la pagina è aperta dentro l'app nativa, allinea anche
-        // la credenziale salvata nel Keychain per il login con Face ID.
+        // Se (caso raro) la pagina è aperta dentro l'app nativa, aggiorna
+        // anche la password nel gestore di sistema (app Password).
         if (isNative()) {
           const {
             data: { user },
           } = await supabase.auth.getUser();
-          if (user?.email) void saveLoginCredentials(user.email, password);
+          if (user?.email) void saveSharedCredential(user.email, password);
         }
         setPhase("done");
       } catch {

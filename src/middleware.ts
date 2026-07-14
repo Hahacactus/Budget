@@ -9,7 +9,9 @@ export const config = {
   // Applichiamo il middleware a TUTTO tranne asset statici, immagini, manifest
   // PWA e service worker. Sennò rallenteremmo inutilmente il static delivery
   // e ogni icona richiederebbe una chiamata di refresh sessione.
+  // `.well-known/` è escluso: ci vive l'apple-app-site-association (Associated
+  // Domains / webcredentials) che i server Apple devono leggere senza sessione.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|robots.txt|icons/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|robots.txt|icons/|\\.well-known/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };
