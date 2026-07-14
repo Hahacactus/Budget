@@ -9,6 +9,8 @@ import {
   Eye,
   EyeOff,
   ScanFace,
+  Fingerprint,
+  KeyRound,
   Wand2,
   ArrowLeft,
   MailCheck,
@@ -25,7 +27,11 @@ import {
   IS_NATIVE_BUILD,
   REMOTE_BASE,
 } from "@/lib/native";
-import { biometricAvailable, verifyBiometric } from "@/lib/app-lock";
+import {
+  biometricKindAvailable,
+  verifyBiometric,
+  type BiometricKind,
+} from "@/lib/app-lock";
 import {
   saveLoginCredentials,
   getLoginCredentials,
@@ -136,17 +142,19 @@ function LoginPageInner() {
   const [forgot, setForgot] = React.useState(false);
   const [forgotSent, setForgotSent] = React.useState(false);
 
-  // NATIVO: "Accedi con Face ID" quando c'è una credenziale nel Keychain
-  // (salvata all'ultimo login riuscito) e la biometria è disponibile.
-  const [bioReady, setBioReady] = React.useState(false);
+  // NATIVO: accesso rapido quando c'è una credenziale nel Keychain (salvata
+  // all'ultimo login riuscito) e una verifica di identità è disponibile.
+  // Il TIPO decide l'etichetta: Face ID (iPhone), Touch ID (Mac/iPad con
+  // sensore), password del dispositivo (es. app iPad su Mac mini).
+  const [bioKind, setBioKind] = React.useState<BiometricKind | null>(null);
   React.useEffect(() => {
     if (!isNative()) return;
     void (async () => {
-      const [avail, creds] = await Promise.all([
-        biometricAvailable(),
+      const [kind, creds] = await Promise.all([
+        biometricKindAvailable(),
         getLoginCredentials(),
       ]);
-      setBioReady(avail && !!creds);
+      if (kind && creds) setBioKind(kind);
     })();
   }, []);
 
@@ -242,7 +250,7 @@ function LoginPageInner() {
       }
       const creds = await getLoginCredentials();
       if (!creds) {
-        setBioReady(false);
+        setBioKind(null);
         setSubmitting(false);
         return;
       }
@@ -254,7 +262,7 @@ function LoginPageInner() {
         // Password cambiata altrove (es. reset dal web): la voce salvata non
         // vale più — la togliamo per non riproporre un Face ID che fallisce.
         await clearLoginCredentials();
-        setBioReady(false);
+        setBioKind(null);
         setEmail(creds.email);
         setError(
           "La password salvata su questo dispositivo non è più valida. Accedi con la password attuale."
@@ -608,7 +616,7 @@ function LoginPageInner() {
         </form>
 
         {/* NATIVO: login rapido con la credenziale salvata nel Keychain. */}
-        {!forgot && mode === "signin" && bioReady ? (
+        {!forgot && mode === "signin" && bioKind ? (
           <div className="mt-4">
             <div className="relative my-4">
               <div className="absolute inset-0 flex items-center">
@@ -628,8 +636,18 @@ function LoginPageInner() {
               disabled={submitting}
               onClick={() => void handleBiometricLogin()}
             >
-              <ScanFace className="h-5 w-5" />
-              Accedi con Face ID
+              {bioKind === "face" ? (
+                <ScanFace className="h-5 w-5" />
+              ) : bioKind === "touch" ? (
+                <Fingerprint className="h-5 w-5" />
+              ) : (
+                <KeyRound className="h-5 w-5" />
+              )}
+              {bioKind === "face"
+                ? "Accedi con Face ID"
+                : bioKind === "touch"
+                  ? "Accedi con Touch ID"
+                  : "Accedi con la password del dispositivo"}
             </Button>
           </div>
         ) : null}

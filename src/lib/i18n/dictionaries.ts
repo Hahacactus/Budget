@@ -181,7 +181,7 @@ const it: Dict = {
   "sync.offline": "Offline",
   "sync.lastError": "Ultima operazione scartata",
   // Blocco biometrico (app nativa)
-  "settings.appLockTitle": "Blocco con Face ID",
+  "settings.appLockTitle": "Blocco biometrico",
   "settings.appLockDesc": "Richiedi Face ID / Touch ID all'apertura dell'app e al rientro dal background.",
   "settings.appLockOn": "Attivo",
   "settings.appLockOff": "Non attivo",
@@ -1309,7 +1309,7 @@ const en: Dict = {
   "sync.offline": "Offline",
   "sync.lastError": "Last dropped operation",
   // Biometric app lock (native app)
-  "settings.appLockTitle": "Face ID lock",
+  "settings.appLockTitle": "Biometric lock",
   "settings.appLockDesc": "Require Face ID / Touch ID when opening the app and returning from background.",
   "settings.appLockOn": "On",
   "settings.appLockOff": "Off",
