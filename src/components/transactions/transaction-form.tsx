@@ -273,11 +273,16 @@ export function TransactionForm({
 
   // Se il vendor selezionato non esiste più (es. eliminato in un'altra tab),
   // ritorniamo sul "Sconosciuto" dell'utente senza bloccare l'utente.
+  // NB: scatta solo quando cambia la LISTA (values letto via updater, non
+  // nelle deps): se fosse legato anche a vendorId, il fornitore appena creato
+  // col "+" verrebbe resettato prima che la lista aggiornata arrivi in prop.
   React.useEffect(() => {
-    if (!vendors.find((v) => v.id === values.vendorId)) {
-      setValues((v) => ({ ...v, vendorId: systemVendorId }));
-    }
-  }, [vendors, values.vendorId, systemVendorId]);
+    setValues((v) =>
+      vendors.find((x) => x.id === v.vendorId)
+        ? v
+        : { ...v, vendorId: systemVendorId }
+    );
+  }, [vendors, systemVendorId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -485,9 +490,16 @@ export function TransactionForm({
         <div className="flex items-center gap-2">
           <Select
             value={values.categoryId ?? ""}
-            onValueChange={(val) =>
-              setValues((v) => ({ ...v, categoryId: val || null }))
-            }
+            onValueChange={(val) => {
+              // Radix Select emette "" quando il value controllato non
+              // corrisponde (ancora) a nessun SelectItem: succede col
+              // quick-create "+", quando l'id nuovo arriva PRIMA che le
+              // categories aggiornate raggiungano le props. Nessun item ha
+              // value "": non è mai una scelta reale → ignorala, o la
+              // selezione appena creata viene azzerata.
+              if (!val) return;
+              setValues((v) => ({ ...v, categoryId: val }));
+            }}
           >
             <SelectTrigger className="flex-1">
               <SelectValue placeholder={t("txform.selectCategory")}>
@@ -582,9 +594,12 @@ export function TransactionForm({
         <div className="flex items-center gap-2">
           <Select
             value={values.vendorId}
-            onValueChange={(val) =>
-              setValues((v) => ({ ...v, vendorId: val }))
-            }
+            onValueChange={(val) => {
+              // Come per la categoria: "" = reset spurio di Radix quando il
+              // value (fornitore appena creato col "+") non ha ancora un item.
+              if (!val) return;
+              setValues((v) => ({ ...v, vendorId: val }));
+            }}
           >
             <SelectTrigger className="flex-1">
               <SelectValue placeholder={t("txform.selectVendor")}>

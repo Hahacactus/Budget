@@ -559,7 +559,12 @@ export function InvestmentForm(props: Props) {
             <div className="flex items-center gap-2">
               <Select
                 value={categoryId ?? NONE}
-                onValueChange={(v) => setCategoryId(v === NONE ? null : v)}
+                onValueChange={(v) => {
+                  // "" = reset spurio di Radix quando il value (categoria
+                  // appena creata col "+") non ha ancora un item → ignora.
+                  if (!v) return;
+                  setCategoryId(v === NONE ? null : v);
+                }}
               >
                 <SelectTrigger className="flex-1">
                   <SelectValue>
@@ -620,7 +625,13 @@ export function InvestmentForm(props: Props) {
           <div className="space-y-1.5">
             <Label>{t("nav.vendors")}</Label>
             <div className="flex items-center gap-2">
-              <Select value={vendorId} onValueChange={setVendorId}>
+              <Select
+                value={vendorId}
+                onValueChange={(v) => {
+                  // Come sopra: ignora il reset spurio "" di Radix.
+                  if (v) setVendorId(v);
+                }}
+              >
                 <SelectTrigger className="flex-1">
                   <SelectValue>
                     {selectedVendor ? (
