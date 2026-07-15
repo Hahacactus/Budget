@@ -1,12 +1,16 @@
 // =============================================================================
-// onboarding/steps.ts — modello PURO del tour guidato + event-bus azioni
+// onboarding/steps.ts — modello PURO del tour guidato
 // =============================================================================
-// Nessuna dipendenza da React/DOM (tranne l'event-bus opzionale su window):
-// initialStepId/nextStepId/stepById sono testabili in Node.
+// Nessuna dipendenza da React/DOM: initialStepId/nextStepId/stepById sono
+// testabili in Node.
 // =============================================================================
 
-export type TourStepId = "accounts" | "categories" | "transaction" | "scan";
-export type TourAction = "tx-created";
+export type TourStepId =
+  | "accounts"
+  | "categories"
+  | "vendors"
+  | "transaction"
+  | "scan";
 
 export interface TourStep {
   id: TourStepId;
@@ -15,7 +19,10 @@ export interface TourStep {
   titleKey: string;
   bodyKey: string;
   advance:
-    | { on: "action"; action: TourAction }
+    // avanza quando il "menu aggiungi" (dialog) sulla pagina del passo viene
+    // APERTO e poi RICHIUSO — creazione fatta O annullata, non importa:
+    // l'utente ha visto, si prosegue da soli. Niente bottone «Avanti».
+    | { on: "dialogClose" }
     | { on: "manual" };
 }
 
@@ -26,7 +33,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: "page-accounts-add",
     titleKey: "onboarding.tour.accounts.title",
     bodyKey: "onboarding.tour.accounts.body",
-    advance: { on: "manual" },
+    advance: { on: "dialogClose" },
   },
   {
     id: "categories",
@@ -34,7 +41,15 @@ export const TOUR_STEPS: TourStep[] = [
     target: "page-categories-add",
     titleKey: "onboarding.tour.categories.title",
     bodyKey: "onboarding.tour.categories.body",
-    advance: { on: "manual" },
+    advance: { on: "dialogClose" },
+  },
+  {
+    id: "vendors",
+    route: "/vendors",
+    target: "page-vendors-add",
+    titleKey: "onboarding.tour.vendors.title",
+    bodyKey: "onboarding.tour.vendors.body",
+    advance: { on: "dialogClose" },
   },
   {
     id: "transaction",
@@ -42,7 +57,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: "new-transaction",
     titleKey: "onboarding.tour.transaction.title",
     bodyKey: "onboarding.tour.transaction.body",
-    advance: { on: "action", action: "tx-created" },
+    advance: { on: "dialogClose" },
   },
   {
     id: "scan",
@@ -77,19 +92,4 @@ export function stepById(id: TourStepId): TourStep {
   const s = TOUR_STEPS.find((x) => x.id === id);
   if (!s) throw new Error(`Unknown tour step: ${id}`);
   return s;
-}
-
-// --- event-bus azioni (window CustomEvent) -----------------------------------
-const EVENT_NAME = "ivault:tour-action";
-
-export function emitTourAction(action: TourAction): void {
-  if (typeof window === "undefined") return;
-  window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: action }));
-}
-export function onTourAction(cb: (action: TourAction) => void): () => void {
-  if (typeof window === "undefined") return () => {};
-  const handler = (e: Event) =>
-    cb((e as CustomEvent<TourAction>).detail);
-  window.addEventListener(EVENT_NAME, handler);
-  return () => window.removeEventListener(EVENT_NAME, handler);
 }

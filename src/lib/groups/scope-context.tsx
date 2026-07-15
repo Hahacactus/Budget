@@ -433,6 +433,7 @@ export function useScopedStore(): ScopedStore {
           ids.filter((id) => myTxIds.has(id)),
           changes
         ),
+      updateInvestmentTransaction: async () => undefined,
       deleteInvestmentTransaction: asyncNoop,
       setManualPrice: asyncNoop,
       updateInvestmentAsset: asyncNoop,

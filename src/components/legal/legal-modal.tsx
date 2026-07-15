@@ -51,6 +51,17 @@ export function LegalModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [doc, onClose]);
 
+  // Scroll-lock: senza, la pagina sotto (es. Impostazioni) continuava a
+  // scorrere dietro l'overlay (scroll-chaining, evidente su touch).
+  React.useEffect(() => {
+    if (!doc) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [doc]);
+
   if (!doc || !mounted) return null;
 
   const Body =
@@ -94,7 +105,10 @@ export function LegalModal({
         ))}
       </div>
 
-      <div className="flex-1 overflow-y-auto px-5 py-6">
+      <div
+        className="flex-1 overflow-y-auto overscroll-contain px-5 py-6"
+        style={{ WebkitOverflowScrolling: "touch" }}
+      >
         <div className="mx-auto max-w-2xl">
           <p className="text-xs text-muted-foreground">
             {locale === "en" ? "Last updated:" : "Ultimo aggiornamento:"}{" "}

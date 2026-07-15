@@ -339,7 +339,12 @@ export default function DashboardPage() {
           value={currentMonth.expense}
           tone="expense"
           icon={ArrowDownRight}
-          trend={previousMonth.expense ? { delta: expenseTrend } : undefined}
+          trend={
+            previousMonth.expense
+              ? // Spendere di più del mese scorso è un MALE → +X% rosso.
+                { delta: expenseTrend, goodWhenPositive: false }
+              : undefined
+          }
           href="/reports?tab=month"
         />
         <StatCard

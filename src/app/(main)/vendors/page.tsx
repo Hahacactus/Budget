@@ -240,7 +240,11 @@ export default function VendorsPage() {
             />
             <Button
               variant="outline"
-              onClick={() => downloadVendorsTemplate()}
+              onClick={() =>
+                void downloadVendorsTemplate().catch((e) =>
+                  toast.error(t("common.exportFailed"), errorMessage(e))
+                )
+              }
             >
               <Download className="h-4 w-4" />
               {t("common.downloadTemplate")}
@@ -253,7 +257,7 @@ export default function VendorsPage() {
                   return;
                 }
                 void exportVendors(store.vendors, store.transactions).catch(
-                  () => {}
+                  (e) => toast.error(t("common.exportFailed"), errorMessage(e))
                 );
               }}
             >
@@ -265,6 +269,7 @@ export default function VendorsPage() {
               {t("common.importExcel")}
             </Button>
             <Button
+              data-tour="page-vendors-add"
               onClick={() => {
                 setEditing(null);
                 setOpen(true);

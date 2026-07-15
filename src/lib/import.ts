@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx";
 import { t } from "./i18n/dictionaries";
+import { saveWorkbook } from "./xlsx-save";
 import type { TransactionKind } from "./types";
 
 export interface ImportRow {
@@ -102,9 +103,7 @@ export async function parseCategoriesFile(file: File): Promise<ImportRow[]> {
 
 /** Genera un template Excel di import categorie pronto da scaricare. Mostra
  *  esempi top-level + sotto-categorie + colore ereditato (color vuoto). */
-export function downloadCategoriesTemplate(): void {
-  const today = new Date().toISOString().slice(0, 10);
-  void today;
+export async function downloadCategoriesTemplate(): Promise<void> {
   const exp = t("common.typeExpense");
   const inc = t("common.typeIncome");
   const aoa = [
@@ -123,12 +122,12 @@ export function downloadCategoriesTemplate(): void {
   ws["!cols"] = [{ wch: 28 }, { wch: 12 }, { wch: 14 }, { wch: 28 }];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, t("nav.categories"));
-  XLSX.writeFile(wb, "BudgetBase_template_categories.xlsx");
+  await saveWorkbook(wb, "BudgetBase_template_categories.xlsx");
 }
 
 /** Genera un template Excel di import fornitori pronto da scaricare. Colonne
  *  allineate a `parseVendorsFile` (Fornitore, Colore, Note). */
-export function downloadVendorsTemplate(): void {
+export async function downloadVendorsTemplate(): Promise<void> {
   const aoa = [
     [t("txform.vendor"), t("common.color"), t("common.notes")],
     ["Esselunga", "#ef4444", "Supermercato"],
@@ -139,7 +138,7 @@ export function downloadVendorsTemplate(): void {
   ws["!cols"] = [{ wch: 24 }, { wch: 12 }, { wch: 28 }];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, t("nav.vendors"));
-  XLSX.writeFile(wb, "BudgetBase_template_vendors.xlsx");
+  await saveWorkbook(wb, "BudgetBase_template_vendors.xlsx");
 }
 
 /**

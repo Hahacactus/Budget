@@ -20,7 +20,6 @@ import type {
   Vendor,
 } from "./types";
 import type { StoreContextValue } from "./store-types";
-import { emitTourAction } from "@/lib/onboarding/steps";
 
 const StoreContext = React.createContext<StoreContextValue | null>(null);
 
@@ -502,7 +501,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
     await repo.upsertTransaction(t);
     setState((s) => ({ ...s, transactions: [t, ...s.transactions] }));
-    emitTourAction("tx-created");
     return t;
   };
 
@@ -834,7 +832,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    // 2) Costruisci il trade
+    // 2) Costruisci il trade. Gli investimenti sono gestiti A PARTE: niente
+    //    categoria né fornitore (la cassa è già esclusa da spese/budget via
+    //    isInvestmentCash).
     const trade: InvestmentTransaction = {
       id: uuid(),
       portfolioId: input.portfolioId,
@@ -846,26 +846,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       fees: input.fees,
       fxRate: input.fxRate,
       accountId: input.accountId,
-      categoryId: input.categoryId,
-      vendorId: input.vendorId ?? getSystemVendorId(state.vendors),
+      categoryId: null,
+      vendorId: null,
       notes: input.notes ?? null,
       createdAt: now,
       updatedAt: now,
     };
 
-    // 3) Movimento di cassa collegato
+    // 3) Movimento di cassa collegato. `vendor` (nome denormalizzato) = nome
+    //    dell'asset: è il titolo della riga nei Movimenti (+ badge Investimento).
     const gross = input.quantity * input.price;
     const cashBase = (input.side === "buy" ? gross + input.fees : gross - input.fees) * input.fxRate;
-    const vendorId = trade.vendorId ?? getSystemVendorId(state.vendors);
-    const vendorName = state.vendors.find((v) => v.id === vendorId)?.name ?? "Sconosciuto";
     const cash: Transaction = {
       id: uuid(),
       date: input.date,
       kind: input.side === "buy" ? "expense" : "income",
       accountId: input.accountId,
-      categoryId: input.categoryId,
-      vendorId,
-      vendor: vendorName,
+      categoryId: null,
+      vendorId: null,
+      vendor: input.asset.name,
       amount: Math.abs(cashBase),
       notes: input.notes ?? null,
       checked: false,
@@ -888,6 +887,75 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           : [...s.investmentAssets, asset!],
         investmentTransactions: [trade, ...s.investmentTransactions],
         transactions: [cash, ...s.transactions],
+      }));
+    }
+    return trade;
+  };
+
+  const updateInvestmentTransaction: StoreContextValue["updateInvestmentTransaction"] = async (input) => {
+    const existing = state.investmentTransactions.find((t) => t.id === input.id);
+    if (!existing) return undefined;
+    const now = new Date().toISOString();
+    // Riuso il movimento di cassa collegato (stesso id) così l'upsert lo AGGIORNA
+    // invece di crearne uno nuovo.
+    const existingCash = state.transactions.find(
+      (t) => t.investmentTxId === input.id
+    );
+
+    // Gestione A PARTE: l'edit normalizza a null anche i trade storici che
+    // avevano categoria/fornitore.
+    const trade: InvestmentTransaction = {
+      ...existing,
+      side: input.side,
+      date: input.date,
+      quantity: input.quantity,
+      price: input.price,
+      fees: input.fees,
+      fxRate: input.fxRate,
+      accountId: input.accountId,
+      categoryId: null,
+      vendorId: null,
+      notes: input.notes ?? null,
+      updatedAt: now,
+    };
+
+    const gross = input.quantity * input.price;
+    const cashBase =
+      (input.side === "buy" ? gross + input.fees : gross - input.fees) *
+      input.fxRate;
+    const assetName =
+      state.investmentAssets.find((a) => a.id === existing.assetId)?.name ?? "";
+    const cash: Transaction = {
+      id: existingCash?.id ?? uuid(),
+      date: input.date,
+      kind: input.side === "buy" ? "expense" : "income",
+      accountId: input.accountId,
+      categoryId: null,
+      vendorId: null,
+      vendor: assetName,
+      amount: Math.abs(cashBase),
+      notes: input.notes ?? null,
+      checked: existingCash?.checked ?? false,
+      receiptImage: existingCash?.receiptImage ?? null,
+      planned: false,
+      seriesId: null,
+      investmentTxId: trade.id,
+      createdAt: existingCash?.createdAt ?? now,
+      updatedAt: now,
+    };
+
+    await repo.upsertInvestmentTransaction(trade, cash);
+    if (repo.isRemote) {
+      await refresh();
+    } else {
+      setState((s) => ({
+        ...s,
+        investmentTransactions: s.investmentTransactions.map((t) =>
+          t.id === trade.id ? trade : t
+        ),
+        transactions: s.transactions.some((t) => t.id === cash.id)
+          ? s.transactions.map((t) => (t.id === cash.id ? cash : t))
+          : [cash, ...s.transactions],
       }));
     }
     return trade;
@@ -980,6 +1048,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     updatePortfolio,
     deletePortfolio,
     addInvestmentTransaction,
+    updateInvestmentTransaction,
     deleteInvestmentTransaction,
     setManualPrice,
     updateInvestmentAsset,

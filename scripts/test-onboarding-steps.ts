@@ -18,7 +18,7 @@ function eq(label: string, got: unknown, want: unknown) {
   }
 }
 
-eq("order", TOUR_STEPS.map((s) => s.id), ["accounts", "categories", "transaction", "scan"]);
+eq("order", TOUR_STEPS.map((s) => s.id), ["accounts", "categories", "vendors", "transaction", "scan"]);
 
 eq("initial completed", initialStepId({ completed: true, step: null }), null);
 eq("initial empty", initialStepId({ completed: false, step: null }), "accounts");
@@ -26,7 +26,8 @@ eq("initial resume", initialStepId({ completed: false, step: "transaction" }), "
 eq("initial junk", initialStepId({ completed: false, step: "bogus" }), "accounts");
 
 eq("next accounts", nextStepId("accounts"), "categories");
-eq("next categories", nextStepId("categories"), "transaction");
+eq("next categories", nextStepId("categories"), "vendors");
+eq("next vendors", nextStepId("vendors"), "transaction");
 eq("next transaction", nextStepId("transaction"), "scan");
 eq("next scan (end)", nextStepId("scan"), null);
 

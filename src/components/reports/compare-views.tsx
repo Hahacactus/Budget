@@ -70,8 +70,12 @@ function DeltaRow({
   baseline: number;
   betterIfHigher: boolean;
 }) {
-  const delta = value.amount - baseline;
-  const pct = baseline !== 0 ? (delta / Math.abs(baseline)) * 100 : 0;
+  // Delta = PERIODO PRINCIPALE (baseline, es. quest'anno) − questo periodo:
+  // "quanto vado meglio/peggio rispetto a {label}". Prima era il contrario
+  // (vecchio − corrente): entrate cresciute uscivano in ROSSO e viceversa.
+  const delta = baseline - value.amount;
+  const pct =
+    value.amount !== 0 ? (delta / Math.abs(value.amount)) * 100 : 0;
   const isGood = delta === 0 ? null : betterIfHigher ? delta > 0 : delta < 0;
   const tintCls =
     isGood === null
@@ -90,7 +94,7 @@ function DeltaRow({
       >
         {delta >= 0 ? "+" : ""}
         {formatMoney(delta)}
-        {baseline !== 0 ? (
+        {value.amount !== 0 ? (
           <span className="opacity-80">
             ({pct >= 0 ? "+" : ""}
             {pct.toFixed(1)}%)
@@ -428,8 +432,10 @@ function CompareAmountsRow({
       </span>
       {keys.slice(1).map((k) => {
         const v = values[k] ?? 0;
-        const delta = v - baseline;
-        const pct = baseline !== 0 ? (delta / Math.abs(baseline)) * 100 : 0;
+        // Baseline (periodo principale) − questo periodo: verde = il periodo
+        // principale va meglio. Prima era invertito (v − baseline).
+        const delta = baseline - v;
+        const pct = v !== 0 ? (delta / Math.abs(v)) * 100 : 0;
         const isGood =
           delta === 0 ? null : betterIfHigher ? delta > 0 : delta < 0;
         const tintCls =
@@ -451,7 +457,7 @@ function CompareAmountsRow({
             >
               {delta >= 0 ? "+" : ""}
               {formatMoney(delta)}
-              {baseline !== 0 ? (
+              {v !== 0 ? (
                 <span className="opacity-80">
                   {" "}
                   ({pct >= 0 ? "+" : ""}
@@ -494,8 +500,9 @@ function ComparePeriodLegend({
       </span>
       {keys.slice(1).map((k) => {
         const v = totalByKey[k] ?? 0;
-        const delta = v - baseline;
-        const pct = baseline !== 0 ? (delta / Math.abs(baseline)) * 100 : 0;
+        // Stessa convenzione di CompareAmountsRow: baseline − periodo.
+        const delta = baseline - v;
+        const pct = v !== 0 ? (delta / Math.abs(v)) * 100 : 0;
         const isGood =
           delta === 0 ? null : betterIfHigher ? delta > 0 : delta < 0;
         const tintCls =
@@ -517,7 +524,7 @@ function ComparePeriodLegend({
             >
               {delta >= 0 ? "+" : ""}
               {formatMoney(delta)}
-              {baseline !== 0 ? (
+              {v !== 0 ? (
                 <span className="opacity-80">
                   {" "}
                   ({pct >= 0 ? "+" : ""}

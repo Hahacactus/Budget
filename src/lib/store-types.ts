@@ -138,7 +138,9 @@ export interface StoreContextValue extends AppState {
   updatePortfolio: (p: Portfolio) => Promise<void>;
   deletePortfolio: (id: string) => Promise<void>;
   /** Crea/riusa l'asset, inserisce il trade e crea il movimento di cassa
-   *  collegato (BUY=expense, SELL=income). Ritorna il trade creato. */
+   *  collegato (BUY=expense, SELL=income). Gli investimenti sono gestiti A
+   *  PARTE: nessuna categoria/fornitore (la cassa è esclusa da spese/budget).
+   *  Ritorna il trade creato. */
   addInvestmentTransaction: (input: {
     portfolioId: string;
     asset: { symbol: string; name: string; currency: string; assetType?: string | null; exchange?: string | null; isin?: string | null; livePrice?: number | null };
@@ -149,10 +151,21 @@ export interface StoreContextValue extends AppState {
     fees: number;
     fxRate: number;
     accountId: string;
-    categoryId: string | null;
-    vendorId: string | null;
     notes?: string;
   }) => Promise<InvestmentTransaction>;
+  /** Modifica un trade esistente (stesso asset) e RICALCOLA il movimento di
+   *  cassa collegato in-place (stesso id → nessun doppione). */
+  updateInvestmentTransaction: (input: {
+    id: string;
+    side: InvestmentSide;
+    date: string;
+    quantity: number;
+    price: number;
+    fees: number;
+    fxRate: number;
+    accountId: string;
+    notes?: string | null;
+  }) => Promise<InvestmentTransaction | undefined>;
   deleteInvestmentTransaction: (id: string) => Promise<void>;
   setManualPrice: (assetId: string, price: number | null) => Promise<void>;
   /** Aggiorna i campi dell'asset (es. ISIN) — edit utente, timbra updatedAt. */

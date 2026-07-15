@@ -9,7 +9,9 @@ interface StatCardProps {
   hint?: string;
   tone?: "default" | "income" | "expense" | "neutral";
   icon?: LucideIcon;
-  trend?: { delta: number; suffix?: string };
+  /** goodWhenPositive: false per le metriche in cui CRESCERE è un male (es.
+   *  spese): il badge +X% esce rosso, −X% verde. Default true (entrate/saldo). */
+  trend?: { delta: number; suffix?: string; goodWhenPositive?: boolean };
   /** Se presente, la card diventa un link cliccabile (es. al report giusto)
    *  con affordance "Vedi report →". */
   href?: string;
@@ -87,7 +89,9 @@ export function StatCard({
           <span
             className={cn(
               "rounded-full px-2 py-0.5 font-medium",
-              trend.delta >= 0
+              // Verde = buono, non "verde = positivo": per le spese crescere
+              // è un male, quindi il segno buono è quello negativo.
+              (trend.goodWhenPositive ?? true) === trend.delta >= 0
                 ? "bg-income-soft text-income-foreground"
                 : "bg-expense-soft text-expense-foreground"
             )}

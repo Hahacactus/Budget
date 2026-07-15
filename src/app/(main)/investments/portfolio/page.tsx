@@ -227,13 +227,9 @@ function PortfolioDetail() {
         onOpenChange={setFormOpen}
         portfolioId={portfolio.id}
         accounts={store.accounts}
-        categories={store.categories}
-        vendors={store.vendors}
         defaultAccountId={store.defaultAccountId()}
         existingAssets={store.investmentAssets}
         ownedByAssetId={ownedByAssetId}
-        onCreateCategory={store.addCategory}
-        onCreateVendor={store.addVendor}
         onSubmit={async (input) => {
           try {
             await store.addInvestmentTransaction(input);

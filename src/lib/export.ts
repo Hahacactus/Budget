@@ -1,8 +1,6 @@
 import * as XLSX from "xlsx";
-import { Directory, Filesystem } from "@capacitor/filesystem";
-import { Share } from "@capacitor/share";
 import { t } from "./i18n/dictionaries";
-import { isNative } from "./native";
+import { saveWorkbook } from "./xlsx-save";
 import type {
   Account,
   BudgetEntry,
@@ -18,30 +16,6 @@ export interface ExportData {
   vendors: Vendor[];
   transactions: Transaction[];
   budgets: BudgetEntry[];
-}
-
-/** Salva il workbook. WEB: download `<a download>` (XLSX.writeFile). NATIVO
- *  (Capacitor): `<a download>` non salva nel WebView → scriviamo il file nella
- *  cache dell'app e apriamo lo SHARE SHEET iOS (l'utente lo salva in File, lo
- *  invia via Mail/AirDrop, ecc.). È anche una funzione nativa concreta
- *  (giustifica il wrapper per la review App Store 4.2). */
-async function writeWorkbook(wb: XLSX.WorkBook, filename: string): Promise<void> {
-  if (!isNative()) {
-    XLSX.writeFile(wb, filename);
-    return;
-  }
-  const base64 = XLSX.write(wb, { type: "base64", bookType: "xlsx" });
-  // Senza `encoding` Filesystem interpreta `data` come base64 → scrive binario.
-  const { uri } = await Filesystem.writeFile({
-    path: filename,
-    data: base64,
-    directory: Directory.Cache,
-  });
-  await Share.share({
-    title: filename,
-    url: uri,
-    dialogTitle: t("export.shareTitle"),
-  });
 }
 
 /** Costruisce e fa scaricare un file .xlsx con tutti i dati dell'app
@@ -83,19 +57,14 @@ export async function exportWorkbook(
   const yesWord = t("common.yes");
   const noWord = t("common.no");
   const overallLabel = t("budget.overall");
-  const noCategoryLabel = t("txrow.noCategory");
+  // (Le etichette del foglio Movimenti vivono in buildMovimentiSheet.)
   const COL = {
-    date: t("import.colDate"),
     type: t("import.colType"),
     account: t("import.colAccount"),
     category: t("import.colCategory"),
     parentCategory: t("import.colParentCategory"),
-    vendor: t("import.colVendor"),
     amount: t("import.colAmount"),
-    signedAmount: t("export.colSignedAmount"),
     notes: t("common.notes"),
-    verified: t("export.colVerified"),
-    txId: t("export.colTxId"),
     name: t("common.name"),
     color: t("common.color"),
     startingBalance: t("accounts.startingBalanceLabel"),
@@ -119,31 +88,11 @@ export async function exportWorkbook(
   // ---- Movimenti ---------------------------------------------------------
   const accById = new Map(data.accounts.map((a) => [a.id, a]));
   const catById = new Map(data.categories.map((c) => [c.id, c]));
-  const venById = new Map(data.vendors.map((v) => [v.id, v]));
-  const movimenti = data.transactions
-    .slice()
-    .sort((a, b) => (a.date < b.date ? 1 : -1))
-    .map((tx) => {
-      const cat = tx.categoryId ? catById.get(tx.categoryId) : null;
-      const parent = cat?.parentId ? catById.get(cat.parentId) : null;
-      const ven = tx.vendorId ? venById.get(tx.vendorId) : null;
-      return {
-        [COL.date]: tx.date,
-        [COL.type]: tx.kind === "income" ? incomeWord : expenseWord,
-        [COL.account]: accById.get(tx.accountId)?.name ?? "—",
-        [COL.category]: cat?.name ?? noCategoryLabel,
-        [COL.parentCategory]: parent?.name ?? "",
-        [COL.vendor]: ven?.name ?? tx.vendor ?? "",
-        [COL.amount]: tx.amount,
-        [COL.signedAmount]: tx.kind === "income" ? tx.amount : -tx.amount,
-        [COL.notes]: tx.notes ?? "",
-        [COL.verified]: tx.checked ? yesWord : noWord,
-        [COL.txId]: tx.id,
-      };
-    });
-  const sheetMov = XLSX.utils.json_to_sheet(movimenti);
-  setColumnWidths(sheetMov, [12, 10, 18, 22, 18, 24, 12, 14, 30, 10, 38]);
-  XLSX.utils.book_append_sheet(wb, sheetMov, t("nav.transactions"));
+  XLSX.utils.book_append_sheet(
+    wb,
+    buildMovimentiSheet(data),
+    t("nav.transactions")
+  );
 
   // ---- Conti -------------------------------------------------------------
   const conti = data.accounts.map((a) => {
@@ -277,7 +226,7 @@ export async function exportWorkbook(
   setColumnWidths(sheetSum, [28, 8, 12, 12, 12, 12]);
   XLSX.utils.book_append_sheet(wb, sheetSum, t("export.sheetYearSummary"));
 
-  await writeWorkbook(wb, filename);
+  await saveWorkbook(wb, filename);
 }
 
 function prettyPeriod(period: BudgetEntry["period"], key: string): string {
@@ -302,6 +251,82 @@ function prettyMonth(key: string): string {
 
 function setColumnWidths(sheet: XLSX.WorkSheet, widths: number[]) {
   sheet["!cols"] = widths.map((w) => ({ wch: w }));
+}
+
+/** Foglio "Movimenti" (condiviso tra export completo ed export focalizzato):
+ *  intestazioni = alias accettati da import-strict → il file è ri-importabile. */
+function buildMovimentiSheet(data: {
+  accounts: Account[];
+  categories: Category[];
+  vendors: Vendor[];
+  transactions: Transaction[];
+}): XLSX.WorkSheet {
+  const incomeWord = t("common.typeIncome");
+  const expenseWord = t("common.typeExpense");
+  const yesWord = t("common.yes");
+  const noWord = t("common.no");
+  const noCategoryLabel = t("txrow.noCategory");
+  const COL = {
+    date: t("import.colDate"),
+    type: t("import.colType"),
+    account: t("import.colAccount"),
+    category: t("import.colCategory"),
+    parentCategory: t("import.colParentCategory"),
+    vendor: t("import.colVendor"),
+    amount: t("import.colAmount"),
+    signedAmount: t("export.colSignedAmount"),
+    notes: t("common.notes"),
+    verified: t("export.colVerified"),
+    txId: t("export.colTxId"),
+  };
+  const accById = new Map(data.accounts.map((a) => [a.id, a]));
+  const catById = new Map(data.categories.map((c) => [c.id, c]));
+  const venById = new Map(data.vendors.map((v) => [v.id, v]));
+  const movimenti = data.transactions
+    .slice()
+    .sort((a, b) => (a.date < b.date ? 1 : -1))
+    .map((tx) => {
+      const cat = tx.categoryId ? catById.get(tx.categoryId) : null;
+      const parent = cat?.parentId ? catById.get(cat.parentId) : null;
+      const ven = tx.vendorId ? venById.get(tx.vendorId) : null;
+      return {
+        [COL.date]: tx.date,
+        [COL.type]: tx.kind === "income" ? incomeWord : expenseWord,
+        [COL.account]: accById.get(tx.accountId)?.name ?? "—",
+        [COL.category]: cat?.name ?? noCategoryLabel,
+        [COL.parentCategory]: parent?.name ?? "",
+        [COL.vendor]: ven?.name ?? tx.vendor ?? "",
+        [COL.amount]: tx.amount,
+        [COL.signedAmount]: tx.kind === "income" ? tx.amount : -tx.amount,
+        [COL.notes]: tx.notes ?? "",
+        [COL.verified]: tx.checked ? yesWord : noWord,
+        [COL.txId]: tx.id,
+      };
+    });
+  const ws = XLSX.utils.json_to_sheet(movimenti);
+  setColumnWidths(ws, [12, 10, 18, 22, 18, 24, 12, 14, 30, 10, 38]);
+  return ws;
+}
+
+/** Export focalizzato dei SOLI movimenti (xlsx single-sheet, ri-importabile).
+ *  `transactions` è la lista GIÀ filtrata dalla pagina (filtri/ricerca/scope):
+ *  esporti quello che vedi. */
+export async function exportTransactions(data: {
+  accounts: Account[];
+  categories: Category[];
+  vendors: Vendor[];
+  transactions: Transaction[];
+}): Promise<void> {
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(
+    wb,
+    buildMovimentiSheet(data),
+    t("nav.transactions")
+  );
+  await saveWorkbook(
+    wb,
+    `BudgetBase_transactions_${new Date().toISOString().slice(0, 10)}.xlsx`
+  );
 }
 
 /** Export focalizzato delle SOLE categorie (xlsx single-sheet). Intestazioni
@@ -338,7 +363,7 @@ export async function exportCategories(categories: Category[]): Promise<void> {
   const ws = XLSX.utils.json_to_sheet(rows);
   setColumnWidths(ws, [24, 10, 10, 24, 12]);
   XLSX.utils.book_append_sheet(wb, ws, t("nav.categories"));
-  await writeWorkbook(
+  await saveWorkbook(
     wb,
     `BudgetBase_categories_${new Date().toISOString().slice(0, 10)}.xlsx`
   );
@@ -380,7 +405,7 @@ export async function exportVendors(
   const ws = XLSX.utils.json_to_sheet(rows);
   setColumnWidths(ws, [24, 10, 28, 12, 10]);
   XLSX.utils.book_append_sheet(wb, ws, t("nav.vendors"));
-  await writeWorkbook(
+  await saveWorkbook(
     wb,
     `BudgetBase_vendors_${new Date().toISOString().slice(0, 10)}.xlsx`
   );

@@ -270,7 +270,11 @@ export default function CategoriesPage() {
             </Button>
             <Button
               variant="outline"
-              onClick={() => downloadCategoriesTemplate()}
+              onClick={() =>
+                void downloadCategoriesTemplate().catch((e) =>
+                  toast.error(t("common.exportFailed"), errorMessage(e))
+                )
+              }
             >
               <Download className="h-4 w-4" />
               {t("common.downloadTemplate")}
@@ -282,7 +286,9 @@ export default function CategoriesPage() {
                   toast.info(t("categories.nothingToExport"));
                   return;
                 }
-                void exportCategories(store.categories).catch(() => {});
+                void exportCategories(store.categories).catch((e) =>
+                  toast.error(t("common.exportFailed"), errorMessage(e))
+                );
               }}
             >
               <FileDown className="h-4 w-4" />

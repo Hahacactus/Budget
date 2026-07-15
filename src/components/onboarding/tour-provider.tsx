@@ -8,9 +8,10 @@
 //  - oppure cliccare la voce nella sidebar (desktop),
 // e poi evidenzia la CTA della pagina. Lo "spot" corrente è una funzione pura di
 // (passo, pathname, mobile?, drawer aperto?): appena l'utente naviga davvero, lo
-// spot passa da "voce di menu" a "CTA della pagina". Il passo movimento avanza
-// sull'evento reale tx-created. Nessun bottone di uscita (tutorial obbligatorio);
-// ripresa da flag per-utente; auto-completa chi ha già movimenti.
+// spot passa da "voce di menu" a "CTA della pagina". I passi conto/categoria/
+// fornitore/movimento avanzano DA SOLI quando il dialog "aggiungi" viene chiuso
+// (creazione fatta o annullata). Nessun bottone di uscita (tutorial
+// obbligatorio); ripresa da flag per-utente; auto-completa chi ha già movimenti.
 // =============================================================================
 
 import * as React from "react";
@@ -23,7 +24,6 @@ import {
   initialStepId,
   nextStepId,
   stepById,
-  onTourAction,
   type TourStepId,
   type TourStep,
 } from "@/lib/onboarding/steps";
@@ -54,6 +54,16 @@ interface Spot {
   body: string;
   blocking: boolean;
   footer: React.ReactNode;
+}
+
+/** L'utente è sulla pagina del passo? Match tollerante come la nav dell'app
+ *  (la build nativa ha trailingSlash: true → pathname "/accounts/"). */
+function onRoute(pathname: string, route: string): boolean {
+  return (
+    pathname === route ||
+    pathname === `${route}/` ||
+    pathname.startsWith(`${route}/`)
+  );
 }
 
 export function TourProvider({ children }: { children: React.ReactNode }) {
@@ -101,8 +111,11 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // È aperto un dialog modale (es. "Nuovo movimento")? Escludiamo il drawer di
-  // navigazione. Serve a non ingombrare il dialog col coach-mark e, per il
-  // movimento, a spostare la freccia sul bottone Salva DENTRO il dialog.
+  // navigazione E i popover Radix (role="dialog" anche loro, dentro il wrapper
+  // popper: tema, quick-create, lente — non sono il "menu aggiungi" e non
+  // devono far avanzare il tour). Serve a non ingombrare il dialog col
+  // coach-mark, a spostare la freccia sul Salva del movimento e ad AVANZARE
+  // alla chiusura (vedi effetto dialogClose sotto).
   React.useEffect(() => {
     if (!stepId) {
       setDialogOpen(false);
@@ -112,7 +125,11 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       setDialogOpen(
         Array.from(
           document.querySelectorAll('[role="dialog"][data-state="open"]')
-        ).some((d) => d.getAttribute("aria-label") !== "Menu di navigazione")
+        ).some(
+          (d) =>
+            d.getAttribute("aria-label") !== "Menu di navigazione" &&
+            !d.closest("[data-radix-popper-content-wrapper]")
+        )
       );
     check();
     const mo = new MutationObserver(check);
@@ -149,13 +166,19 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
 
   const step: TourStep | null = stepId ? stepById(stepId) : null;
 
-  // Il passo movimento avanza sull'azione reale (movimento salvato).
+  // Avanzamento automatico: il "menu aggiungi" (dialog) sulla PAGINA del passo
+  // è stato aperto e poi RICHIUSO — che l'utente abbia creato l'entità o solo
+  // chiuso, ha capito: si prosegue. Vale per conto/categoria/fornitore/
+  // movimento. La transizione aperto→chiuso è tracciata con un ref.
+  const prevDialogOpen = React.useRef(false);
   React.useEffect(() => {
-    if (stepId !== "transaction") return;
-    return onTourAction((a) => {
-      if (a === "tx-created") advance();
-    });
-  }, [stepId, advance]);
+    const was = prevDialogOpen.current;
+    prevDialogOpen.current = dialogOpen;
+    if (!was || dialogOpen) return; // solo aperto→chiuso
+    if (!step || step.advance.on !== "dialogClose") return;
+    if (!onRoute(pathname, step.route)) return; // dialog di un'altra pagina
+    advance();
+  }, [dialogOpen, step, pathname, advance]);
 
   const value = React.useMemo<TourContextValue>(
     () => ({ active: step !== null, startTour }),
@@ -167,14 +190,8 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   if (step) {
     const navItem = NAV_ITEMS.find((i) => i.href === step.route);
     const page = navItem ? t(navItem.key) : step.route;
-    // La build nativa ha trailingSlash: true → pathname è "/accounts/". Match
-    // tollerante (esatto, con slash finale, o sotto-rotta) come la nav dell'app.
-    const onPage =
-      pathname === step.route ||
-      pathname === `${step.route}/` ||
-      pathname.startsWith(`${step.route}/`);
 
-    if (!onPage) {
+    if (!onRoute(pathname, step.route)) {
       // Fase navigazione: mostra dove cliccare per cambiare pagina.
       if (isMobile && !drawerOpen) {
         spot = {
@@ -211,7 +228,8 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       const body = t(step.bodyKey);
       if (step.id === "transaction") {
         // Dialog aperto → freccia sul bottone "Salva" DENTRO il dialog; chiuso →
-        // indica "Nuovo movimento". Sempre non-bloccante (dialog usabile).
+        // indica "Nuovo movimento" + «In seguito» per rimandare. Sempre
+        // non-bloccante (dialog usabile).
         spot = dialogOpen
           ? {
               key: `${step.id}-save`,
@@ -227,7 +245,15 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
               title,
               body,
               blocking: false,
-              footer: null,
+              footer: (
+                <button
+                  type="button"
+                  onClick={advance}
+                  className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium"
+                >
+                  {t("onboarding.tour.later")}
+                </button>
+              ),
             };
       } else if (step.id === "scan") {
         spot = {
@@ -256,24 +282,20 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
           ),
         };
       } else if (dialogOpen) {
-        // Conto/categoria: se l'utente apre il dialog, non ingombrarlo.
+        // Conto/categoria/fornitore: se l'utente apre il dialog, non ingombrarlo.
         spot = null;
       } else {
+        // Conto/categoria/fornitore: SOLA evidenziazione della CTA. Nessun
+        // bottone «Avanti»: il passo avanza da solo alla CHIUSURA del dialog
+        // di creazione (vedi effetto dialogClose sopra). Non-bloccante:
+        // l'app resta usabile attorno al coach-mark.
         spot = {
           key: `${step.id}-cta`,
           target,
           title,
           body,
-          blocking: true,
-          footer: (
-            <button
-              type="button"
-              onClick={advance}
-              className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
-            >
-              {t("onboarding.tour.next")}
-            </button>
-          ),
+          blocking: false,
+          footer: null,
         };
       }
     }
@@ -283,8 +305,10 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     <TourContext.Provider value={value}>
       {children}
       {spot ? (
+        // NIENTE key per-spot: la CoachMark resta montata quando cambia lo
+        // spot e anello/freccia/fumetto SCIVOLANO sul nuovo target (transizioni
+        // CSS in coach-mark.tsx) invece di smontare/rimontare a scatti.
         <CoachMark
-          key={spot.key}
           targetSelector={spot.target}
           title={spot.title}
           body={spot.body}

@@ -42,6 +42,13 @@ const PADDING = 8;
 const TOOLTIP_W = 300;
 const ARROW = 30;
 
+// Transizione dolce di posizione/dimensione: quando lo spot passa da un
+// target all'altro (voce di menu → CTA della pagina) anello, freccia e
+// fumetto SCIVOLANO invece di saltare (su telefono il salto era scattoso).
+// Solo top/left/width/height: non tocca transform (usato da animate-bounce).
+const GLIDE =
+  "top 220ms cubic-bezier(0.22, 0.9, 0.35, 1), left 220ms cubic-bezier(0.22, 0.9, 0.35, 1), width 220ms cubic-bezier(0.22, 0.9, 0.35, 1), height 220ms cubic-bezier(0.22, 0.9, 0.35, 1)";
+
 function sameRect(a: Rect | null, b: Rect | null): boolean {
   if (a === b) return true;
   if (!a || !b) return false;
@@ -106,6 +113,7 @@ export function CoachMark({
     left: holeLeft,
     width: holeW,
     height: holeH,
+    transition: GLIDE,
   };
 
   const arrowAbove = holeTop - ARROW - 2 > 8;
@@ -113,6 +121,7 @@ export function CoachMark({
     position: "fixed",
     left: Math.min(Math.max(8, holeLeft + holeW / 2 - ARROW / 2), vw - ARROW - 8),
     top: arrowAbove ? holeTop - ARROW - 2 : holeTop + holeH + 2,
+    transition: GLIDE,
   };
   const ArrowIcon = arrowAbove ? ArrowDown : ArrowUp;
 
@@ -127,6 +136,7 @@ export function CoachMark({
           left,
           width: TOOLTIP_W,
           maxWidth: "calc(100vw - 24px)",
+          transition: GLIDE,
         };
       })()
     : {

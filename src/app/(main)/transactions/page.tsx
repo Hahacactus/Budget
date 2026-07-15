@@ -15,6 +15,7 @@ import {
   SlidersHorizontal,
   AlertTriangle,
   CalendarClock,
+  FileDown,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccountSwitcher } from "@/components/layout/account-switcher";
@@ -52,6 +53,7 @@ import { useScopedStore, useSharedScope } from "@/lib/groups/scope-context";
 import { PersonSwitcher } from "@/components/sharing/person-switcher";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
+import { exportTransactions } from "@/lib/export";
 import { isPending } from "@/lib/analytics";
 import { localizedVendorName } from "@/lib/seed";
 import { errorMessage, formatDate, formatMoney, monthKey, monthName, yearKey } from "@/lib/utils";
@@ -729,10 +731,34 @@ function TransactionsPageInner() {
         description={t("tx.description", { label: selectedLabel })}
         accountSwitcher={<AccountSwitcher />}
         actions={
-          // Selezione multipla e nuovo movimento operano sui dati MIEI:
-          // nascosti negli scope condivisi (le righe altrui sono read-only,
-          // salvo eliminazione sui conti con permesso di modifica).
-          mineScope ? (
+          <>
+            {/* Export dei movimenti VISIBILI (filtri/ricerca/scope applicati).
+                Disponibile in ogni scope: è una lettura. */}
+            <Button
+              variant="outline"
+              size="default"
+              onClick={() => {
+                if (filtered.length === 0) {
+                  toast.info(t("tx.nothingToExport"));
+                  return;
+                }
+                void exportTransactions({
+                  accounts: store.accounts,
+                  categories: store.categories,
+                  vendors: store.vendors,
+                  transactions: filtered,
+                }).catch((e) =>
+                  toast.error(t("common.exportFailed"), errorMessage(e))
+                );
+              }}
+            >
+              <FileDown className="h-4 w-4" />
+              {t("common.export")}
+            </Button>
+            {/* Selezione multipla e nuovo movimento operano sui dati MIEI:
+                nascosti negli scope condivisi (le righe altrui sono read-only,
+                salvo eliminazione sui conti con permesso di modifica). */}
+            {mineScope ? (
             <>
               <Button
                 variant="outline"
@@ -760,7 +786,8 @@ function TransactionsPageInner() {
                 {t("dashboard.newTransaction")}
               </Button>
             </>
-          ) : null
+            ) : null}
+          </>
         }
       />
       <PersonSwitcher />

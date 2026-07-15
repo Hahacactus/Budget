@@ -8,7 +8,6 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
-  KeyRound,
   Wand2,
   ArrowLeft,
   MailCheck,
@@ -594,33 +593,6 @@ function LoginPageInner() {
             )}
           </Button>
         </form>
-
-        {/* NATIVO: login con le password salvate nel gestore di sistema. */}
-        {!forgot && mode === "signin" && IS_NATIVE_BUILD ? (
-          <div className="mt-4">
-            <div className="relative my-4">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t border-border/60" />
-              </div>
-              <div className="relative flex justify-center">
-                <span className="bg-card px-3 text-[11px] uppercase tracking-wider text-muted-foreground">
-                  oppure
-                </span>
-              </div>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="w-full"
-              disabled={submitting}
-              onClick={() => void handleSavedPasswordLogin()}
-            >
-              <KeyRound className="h-5 w-5" />
-              Usa una password salvata
-            </Button>
-          </div>
-        ) : null}
 
         <p
           className={cn(

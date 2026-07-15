@@ -12,7 +12,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import {
   AssetPriceChart,
   type TradeMarker,
 } from "@/components/charts/asset-price-chart";
+import { EditTradeDialog } from "@/components/investments/edit-trade-dialog";
 import { useScopedStore } from "@/lib/groups/scope-context";
 import { useToast } from "@/components/ui/toaster";
 import { useT } from "@/lib/i18n/locale-context";
@@ -27,6 +28,7 @@ import { computeHolding, unrealized, type Trade } from "@/lib/investments/pnl";
 import { resolveCurrentPrice } from "@/lib/investments/holdings";
 import { getHistory } from "@/lib/market/client";
 import type { HistoryResult } from "@/lib/market/types";
+import type { InvestmentTransaction } from "@/lib/types";
 import { errorMessage } from "@/lib/utils";
 
 const RANGES: Array<{ key: string; label: string }> = [
@@ -58,6 +60,7 @@ function AssetDetail() {
   const [range, setRange] = React.useState("1y");
   const [hist, setHist] = React.useState<HistoryResult | null>(null);
   const [loading, setLoading] = React.useState(false);
+  const [editing, setEditing] = React.useState<InvestmentTransaction | null>(null);
 
   const asset = store.investmentAssets.find((a) => a.id === assetId);
 
@@ -157,6 +160,18 @@ function AssetDetail() {
       toast.success(t("investments.deleteOp"));
     } catch (err) {
       toast.error(t("common.deleteFailed"), errorMessage(err));
+    }
+  };
+
+  const saveTrade = async (
+    input: Parameters<typeof store.updateInvestmentTransaction>[0]
+  ) => {
+    try {
+      await store.updateInvestmentTransaction(input);
+      toast.success(t("common.saved"));
+    } catch (err) {
+      toast.error(t("common.saveFailed"), errorMessage(err));
+      throw err; // tiene il dialog aperto per riprovare
     }
   };
 
@@ -286,14 +301,25 @@ function AssetDetail() {
                     </span>
                   </div>
                   {store.scope === "mine" ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => deleteTrade(tx.id)}
-                      className="text-expense hover:bg-expense-soft"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    <>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setEditing(tx)}
+                        aria-label={t("investments.editOp")}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => deleteTrade(tx.id)}
+                        className="text-expense hover:bg-expense-soft"
+                        aria-label={t("investments.deleteOp")}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </>
                   ) : null}
                 </li>
               ))}
@@ -301,6 +327,19 @@ function AssetDetail() {
           )}
         </CardContent>
       </Card>
+
+      {editing ? (
+        <EditTradeDialog
+          open={!!editing}
+          onOpenChange={(v) => {
+            if (!v) setEditing(null);
+          }}
+          trade={editing}
+          asset={asset}
+          accounts={store.accounts}
+          onSubmit={saveTrade}
+        />
+      ) : null}
     </div>
   );
 }

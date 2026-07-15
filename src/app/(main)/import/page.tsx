@@ -16,6 +16,7 @@ import {
   ChevronUp,
   ChevronDown,
   Trash2,
+  Loader2,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTip } from "@/components/onboarding/page-tip";
@@ -88,6 +89,9 @@ export default function ImportPage() {
   );
   const [missingHeaders, setMissingHeaders] = React.useState<string[]>([]);
   const [importing, setImporting] = React.useState(false);
+  // Lettura/validazione del file in corso: senza un segnale visivo, su file
+  // grandi l'app sembrava bloccata.
+  const [parsing, setParsing] = React.useState(false);
 
   const validateOpts = React.useMemo(
     () => ({
@@ -172,6 +176,7 @@ export default function ImportPage() {
       setNumbersDialogOpen(true);
       return;
     }
+    setParsing(true);
     try {
       const parsed = await parseStrictFile(file);
       if (!parsed.headersOk) {
@@ -213,6 +218,8 @@ export default function ImportPage() {
       }
     } catch (e) {
       toast.error(t("import.readFailed"), errorMessage(e));
+    } finally {
+      setParsing(false);
     }
   };
 
@@ -532,19 +539,25 @@ export default function ImportPage() {
             <Button
               variant="outline"
               onClick={() =>
-                downloadTemplate({
+                void downloadTemplate({
                   accounts: store.accounts,
                   categories: store.categories,
                   vendors: store.vendors,
-                })
+                }).catch((e) =>
+                  toast.error(t("common.exportFailed"), errorMessage(e))
+                )
               }
             >
               <Download className="h-4 w-4" />
               {t("common.downloadTemplate")}
             </Button>
-            <Button onClick={() => fileRef.current?.click()}>
-              <Upload className="h-4 w-4" />
-              {t("import.loadFile")}
+            <Button onClick={() => fileRef.current?.click()} disabled={parsing}>
+              {parsing ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Upload className="h-4 w-4" />
+              )}
+              {parsing ? t("import.reading") : t("import.loadFile")}
             </Button>
           </>
         }
@@ -742,7 +755,11 @@ export default function ImportPage() {
                   onClick={() => handleImport(true)}
                   disabled={importing || validCount === 0}
                 >
-                  <CheckCircle2 className="h-4 w-4" />
+                  {importing ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="h-4 w-4" />
+                  )}
                   {importing
                     ? t("import.importing")
                     : errorCount > 0
@@ -1132,6 +1149,9 @@ export default function ImportPage() {
                 );
               }}
               disabled={importing}
+              // Etichetta lunga: deve andare a capo (Button è nowrap di default
+              // → su telefono il testo sfondava il dialog e risultava tagliato).
+              className="h-auto min-h-10 whitespace-normal"
             >
               {t("import.importAllAnyway", {
                 n: pendingImport?.payload.length ?? 0,
@@ -1156,8 +1176,13 @@ export default function ImportPage() {
                 );
               }}
               disabled={importing}
+              className="h-auto min-h-10 whitespace-normal"
             >
-              <CheckCircle2 className="h-4 w-4" />
+              {importing ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4" />
+              )}
               {t("import.skipDupImport", {
                 n: pendingImport
                   ? pendingImport.payload.length -

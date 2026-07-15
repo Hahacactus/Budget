@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx";
 import { t } from "./i18n/dictionaries";
+import { saveWorkbook } from "./xlsx-save";
 import type { Account, Category, Vendor } from "./types";
 
 // =============================================================================
@@ -564,11 +565,11 @@ export function applyManualOverride(
 // 3) Generazione template Excel da scaricare
 // -----------------------------------------------------------------------------
 
-export function downloadTemplate(opts: {
+export async function downloadTemplate(opts: {
   accounts: Account[];
   categories: Category[];
   vendors: Vendor[];
-}): void {
+}): Promise<void> {
   const sampleAcc = opts.accounts[0]?.name ?? "Principale";
   const categoryById = new Map(opts.categories.map((c) => [c.id, c]));
   // Esempio 1: categoria top-level
@@ -621,7 +622,7 @@ export function downloadTemplate(opts: {
   ];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, t("import.templateSheet"));
-  XLSX.writeFile(wb, `BudgetBase_template.xlsx`);
+  await saveWorkbook(wb, `BudgetBase_template.xlsx`);
 }
 
 // -----------------------------------------------------------------------------
