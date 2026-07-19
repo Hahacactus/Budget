@@ -84,7 +84,10 @@ export function MobileDrawer({
           open ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="flex h-16 items-center gap-2.5 px-5 border-b border-border/60">
+        {/* pt include env(safe-area-inset-top): sul nativo la status bar/notch
+            copriva il logo in cima al drawer. Il bg-card del pannello riempie
+            comunque la striscia della status bar; il logo scende sotto. */}
+        <div className="flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-2.5 px-5 pt-[env(safe-area-inset-top)] border-b border-border/60">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/icons/icon-mark.png"
