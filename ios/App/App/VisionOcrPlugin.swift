@@ -37,8 +37,27 @@ public class VisionOcrPlugin: CAPPlugin, CAPBridgedPlugin {
                 return
             }
             let observations = (req.results as? [VNRecognizedTextObservation]) ?? []
-            let lines = observations.compactMap { $0.topCandidates(1).first?.string }
-            call.resolve(["text": lines.joined(separator: "\n")])
+            var texts: [String] = []
+            var boxes: [[String: Any]] = []
+            for o in observations {
+                guard let s = o.topCandidates(1).first?.string else { continue }
+                texts.append(s)
+                // boundingBox: normalizzato [0,1], origine in basso-sinistra.
+                // Lo mandiamo al JS come (x=centro, y=top-dal-top, w, h) così
+                // layout.ts può ricostruire le righe (cluster per Y, ordina X).
+                let b = o.boundingBox
+                boxes.append([
+                    "t": s,
+                    "x": b.midX,
+                    "y": 1 - b.maxY,
+                    "w": b.width,
+                    "h": b.height,
+                ])
+            }
+            call.resolve([
+                "text": texts.joined(separator: "\n"),
+                "lines": boxes,
+            ])
         }
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = true

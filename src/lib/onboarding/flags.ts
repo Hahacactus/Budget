@@ -108,6 +108,25 @@ export async function resetTutorial(): Promise<void> {
   await removeRaw(`fv.tutorial.step.${uid}`);
 }
 
+// --- Tour Investimenti (per-utente) ------------------------------------------
+// Separato dal tour principale: parte alla PRIMA visita di /investments e si
+// azzera insieme al "Rivedi il tutorial" delle Impostazioni.
+export async function getInvTourSeen(): Promise<boolean> {
+  const uid = await currentUid();
+  if (!uid) return true; // senza sessione non mostrare nulla
+  return (await readRaw(`fv.invtour.done.${uid}`)) === "1";
+}
+export async function setInvTourSeen(): Promise<void> {
+  const uid = await currentUid();
+  if (!uid) return;
+  await writeRaw(`fv.invtour.done.${uid}`, "1");
+}
+export async function resetInvTour(): Promise<void> {
+  const uid = await currentUid();
+  if (!uid) return;
+  await removeRaw(`fv.invtour.done.${uid}`);
+}
+
 // --- Insiemi di stringhe per-utente ------------------------------------------
 // Stesso pattern per "tip di pagina visti" e "voci di nav visitate": un array
 // JSON di stringhe sotto chiave `<prefisso>.<uid>`.

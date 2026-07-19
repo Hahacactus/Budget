@@ -335,27 +335,75 @@ function nameTokens(s: string): string[] {
     .filter((t) => t.length >= 4 && !GENERIC_TOKENS.has(t) && !LEGAL_TOKENS.has(t));
 }
 
-/** Fornitore ESISTENTE riconosciuto: match esatto > substring > TOKEN in
- *  comune (es. vendor "Spesa Esselunga" ↔ OCR "ESSELUNGA S.P.A."). */
+/** Forma compattata (senza spazi) della stringa normalizzata: "mc donald" →
+ *  "mcdonald". Fa combaciare "Mc donald" con "McDonald's" (norm "mcdonald s"),
+ *  che il match per token esatto mancava ("donald" ≠ "mcdonald"). */
+function squash(s: string): string {
+  return s.replace(/\s+/g, "");
+}
+
+/** Distanza di Levenshtein ≤ max (early-exit): tollera 1 refuso OCR nel token. */
+function withinEdit(a: string, b: string, max: number): boolean {
+  if (Math.abs(a.length - b.length) > max) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      const val = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+      cur.push(val);
+      if (val < rowMin) rowMin = val;
+    }
+    if (rowMin > max) return false;
+    prev = cur;
+  }
+  return prev[b.length] <= max;
+}
+
+/** Fornitore ESISTENTE riconosciuto. TOLLERANTE come il match delle categorie
+ *  (l'utente lamentava "Sconosciuto" troppo facile): oltre a esatto e substring,
+ *  confronta le forme SENZA spazi (substring) e i TOKEN per contenimento o 1
+ *  refuso (Levenshtein ≤1). Così "Mc donald" aggancia "McDonald's", "Esse lunga"
+ *  ↔ "Esselunga". I token generici/legali restano esclusi (niente falsi da
+ *  "market"/"srl"); le soglie di lunghezza (≥5) evitano match spuri corti. */
 function matchUserVendor(
   candidates: string[],
   vendors: Vendor[]
 ): { id: string; name: string } | null {
   const cands = candidates.map(norm).filter((c) => c.length >= 3);
+  const candSquash = cands.map(squash);
   let best: { id: string; name: string; score: number } | null = null;
   for (const v of vendors) {
     if (v.isSystem) continue;
     const nv = norm(v.name);
     if (nv.length < 3) continue;
+    const nvSquash = squash(nv);
     const vtoks = nameTokens(nv);
     let score = 0;
-    for (const c of cands) {
-      if (c === nv) score = Math.max(score, 100);
-      else if (c.includes(nv) || nv.includes(c)) score = Math.max(score, 60 + nv.length);
-      else if (vtoks.length) {
-        const ctoks = new Set(nameTokens(c));
+    for (let ci = 0; ci < cands.length; ci++) {
+      const c = cands[ci];
+      const cs = candSquash[ci];
+      if (c === nv) { score = Math.max(score, 100); continue; }
+      if (c.includes(nv) || nv.includes(c)) { score = Math.max(score, 60 + nv.length); continue; }
+      // Forme compattate (senza spazi): "mcdonalds" ⊃ "mcdonald".
+      if (
+        cs.length >= 5 && nvSquash.length >= 5 &&
+        (cs.includes(nvSquash) || nvSquash.includes(cs))
+      ) {
+        score = Math.max(score, 55 + Math.min(cs.length, nvSquash.length));
+        continue;
+      }
+      // Token: uguale (≥4), uno contiene l'altro (contenuto ≥5), o 1 refuso (≥5).
+      if (vtoks.length) {
+        const ctoks = nameTokens(c);
         for (const t of vtoks) {
-          if (ctoks.has(t)) score = Math.max(score, 40 + t.length);
+          for (const ct of ctoks) {
+            if (ct === t) score = Math.max(score, 45 + t.length);
+            else if (t.length >= 5 && ct.includes(t)) score = Math.max(score, 40 + t.length);
+            else if (ct.length >= 5 && t.includes(ct)) score = Math.max(score, 40 + ct.length);
+            else if (Math.min(t.length, ct.length) >= 5 && withinEdit(t, ct, 1)) score = Math.max(score, 38);
+          }
         }
       }
     }

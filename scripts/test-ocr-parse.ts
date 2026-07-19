@@ -12,6 +12,7 @@ import {
   receiptFingerprints,
   vendorNameKey,
 } from "../src/lib/ocr/suggest.ts";
+import { reconstructText, mergeSplitCurrency, type OcrWord } from "../src/lib/ocr/layout.ts";
 import type {
   Account,
   Category,
@@ -359,6 +360,77 @@ eq(
     }
   );
   eq("suggest tipologia: vince la memoria più recente", s.categoryId, "c-spesa");
+}
+
+// --- LAYOUT: ricostruzione righe dai box (scontrino McDonald's reale) --------
+
+// mergeSplitCurrency: euro/cent spezzati → importo unito; run lunghi protetti.
+eq("merge: 9 • 30", mergeSplitCurrency("IN Totale EURO 9 • 30"), "IN Totale EURO 9.30");
+eq("merge: 1. 30", mergeSplitCurrency("1. 30"), "1.30");
+eq("merge: 9 30", mergeSplitCurrency("Pagamento Contanti 9 30"), "Pagamento Contanti 9.30");
+eq("merge: P.IVA intatta", mergeSplitCurrency("P.Iva 03444370120"), "P.Iva 03444370120");
+eq("merge: indirizzo intatto", mergeSplitCurrency("Via Provinciale Per Lecco 267"), "Via Provinciale Per Lecco 267");
+
+// Box VERI del McDonald's (Apple Vision, regione totale): l'etichetta e il
+// valore stanno su osservazioni diverse, con euro/cent spezzati. La
+// ricostruzione per riga deve riunire "IN Totale EURO 9,30".
+{
+  const h = 0.008;
+  const words: OcrWord[] = [
+    { text: "TOTALE", x: 0.6899, y: 0.5274, w: 0.0738, h },
+    { text: "5.20", x: 0.6996, y: 0.5403, w: 0.0508, h },
+    { text: "IN Totale EURO", x: 0.3004, y: 0.6148, w: 0.1589, h },
+    { text: "9", x: 0.6676, y: 0.6177, w: 0.0136, h },
+    { text: "• 30", x: 0.6919, y: 0.6192, w: 0.0310, h },
+    { text: "Pagamento Contanti", x: 0.3237, y: 0.6257, w: 0.1988, h },
+    { text: "9", x: 0.6667, y: 0.6279, w: 0.0155, h },
+    { text: "30", x: 0.6919, y: 0.6308, w: 0.0271, h },
+  ];
+  const recon = reconstructText(words);
+  eq("layout: riunisce IN Totale EURO 9.30", recon.includes("IN Totale EURO 9.30"), true);
+  eq("layout: riunisce Pagamento Contanti 9.30", recon.includes("Pagamento Contanti 9.30"), true);
+  eq("layout: totale dal ricostruito = 9.30", extractTotal(recon), 9.3);
+}
+
+// Fallback testo (web/Tesseract o build native vecchia): il lookahead salta la
+// riga-aliquota e prende il 9,30 orfano, ignorando il subtotale 5,20.
+eq(
+  "totale: colonna spezzata, salta %",
+  extractTotal(
+    "2 Cappuccino\nTOTALE\n5.20\nIN Totale EURO\nPagamento Contanti\nImporto pagato\nIVA%\nTOTALE\n10.00%\n9.30"
+  ),
+  9.3
+);
+
+// --- VENDOR: match tollerante (l'utente ha "Mc donald", scontrino McDonald's) -
+{
+  const s = suggestFromReceipt(
+    {
+      rawText: "McCafe\nMcDonald's Lipomo\nDOCUMENTO COMMERCIALE\nIN Totale EURO 9.30",
+      vendor: "McCafe",
+      piva: "03444370120",
+    },
+    { ...baseState, vendors: [...baseState.vendors, ven("v-mcd", "Mc donald")] }
+  );
+  eq("vendor tollerante: Mc donald ↔ McDonald's", s.vendorId, "v-mcd");
+  eq("vendor tollerante: kind ristorante", s.kind, "restaurant");
+}
+// "Esse lunga" ↔ "Esselunga" (spazio spurio): deve agganciare via forma
+// compattata (senza il concorrente "Spesa Esselunga" del baseState).
+{
+  const s = suggestFromReceipt(
+    { rawText: "ESSELUNGA SPA\nTOTALE 12,00", vendor: "ESSELUNGA SPA", piva: null },
+    { ...baseState, vendors: [ven("v-sys", "Sconosciuto", true), ven("v-el", "Esse lunga")] }
+  );
+  eq("vendor tollerante: Esse lunga ↔ Esselunga", s.vendorId, "v-el");
+}
+// Guardia falsi positivi: un fornitore senza attinenza NON deve agganciarsi.
+{
+  const s = suggestFromReceipt(
+    { rawText: "FARMACIA COMUNALE\nTOTALE 8,00", vendor: "FARMACIA COMUNALE", piva: null },
+    { ...baseState, vendors: [...baseState.vendors, ven("v-x", "Ferramenta Rossi")] }
+  );
+  eq("vendor tollerante: niente falso positivo", s.vendorId, null);
 }
 
 console.log(failures ? `\n${failures} FAILURES` : "\nAll green ✓");

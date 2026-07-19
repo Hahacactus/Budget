@@ -23,6 +23,10 @@ export interface TourStep {
     // APERTO e poi RICHIUSO — creazione fatta O annullata, non importa:
     // l'utente ha visto, si prosegue da soli. Niente bottone «Avanti».
     | { on: "dialogClose" }
+    // avanza quando l'utente ha RAGGIUNTO la pagina del passo e poi la LASCIA
+    // (per il passo scan, che non ha un dialog "aggiungi": aperta e chiusa la
+    // scansione, si prosegue da soli — restano comunque i bottoni).
+    | { on: "leaveRoute" }
     | { on: "manual" };
 }
 
@@ -65,7 +69,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: "page-scan-cta",
     titleKey: "onboarding.tour.scan.title",
     bodyKey: "onboarding.tour.scan.body",
-    advance: { on: "manual" },
+    advance: { on: "leaveRoute" },
   },
 ];
 

@@ -997,15 +997,40 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  // Costo medio (buy) di un asset dai suoi trade: riferimento di plausibilità
+  // per le quote live (ordine di grandezza — non serve la precisione del P&L).
+  const avgBuyCost = (assetId: string): number | null => {
+    let qty = 0;
+    let cost = 0;
+    for (const t of state.investmentTransactions) {
+      if (t.assetId !== assetId || t.side !== "buy") continue;
+      qty += t.quantity;
+      cost += t.quantity * t.price + (t.fees ?? 0);
+    }
+    return qty > 0 ? cost / qty : null;
+  };
+
   const applyQuotes: StoreContextValue["applyQuotes"] = async (quotes) => {
     const now = new Date().toISOString();
     const bySymbol = new Map(quotes.map((q) => [q.symbol.toLowerCase(), q.price]));
     const updated: InvestmentAsset[] = [];
     for (const a of state.investmentAssets) {
       const price = bySymbol.get(a.symbol.toLowerCase());
-      if (price != null && Number.isFinite(price)) {
-        updated.push({ ...a, lastPrice: price, lastPriceAt: now });
+      if (price == null || !Number.isFinite(price) || price <= 0) continue;
+      // GUARDIA anti-quote-sballata (bug "valore investito = 399,99 a caso"):
+      // un simbolo ambiguo/collisione può restituire il prezzo di un ALTRO
+      // strumento, che verrebbe cachato in lastPrice e "bloccato". Un prezzo
+      // live non salta di molte volte: se c'è un ultimo prezzo live noto il
+      // margine è stretto (×4 — nessun movimento infragiornaliero lo supera);
+      // al primo prezzo (solo costo medio come riferimento) è largo (×20, per
+      // non scartare guadagni pluriennali reali). Oltre → scartato.
+      const ref = a.lastPrice ?? null;
+      const factor = ref != null ? 4 : 20;
+      const base = ref ?? avgBuyCost(a.id);
+      if (base != null && base > 0 && (price > base * factor || price < base / factor)) {
+        continue;
       }
+      updated.push({ ...a, lastPrice: price, lastPriceAt: now });
     }
     if (!updated.length) return;
     await Promise.all(updated.map((a) => repo.upsertInvestmentAsset(a)));

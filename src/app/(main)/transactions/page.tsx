@@ -55,7 +55,8 @@ import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
 import { exportTransactions } from "@/lib/export";
 import { isPending } from "@/lib/analytics";
-import { localizedVendorName } from "@/lib/seed";
+import { getSystemVendorId, localizedVendorName } from "@/lib/seed";
+import { FilterCombobox, type ComboOption } from "@/components/transactions/filter-combobox";
 import { errorMessage, formatDate, formatMoney, monthKey, monthName, yearKey } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
 import type { Category, Transaction, TransactionKind } from "@/lib/types";
@@ -255,11 +256,76 @@ function TransactionsPageInner() {
   }, [store.categories, categoryParentFilter]);
 
   // Quando il padre cambia, resetto la figlia (sennò resta "appesa" su un id
-  // di un padre diverso che non c'entra più).
+  // di un padre diverso che non c'entra più). Eccezione: se la figlia è stata
+  // scelta INSIEME al padre (ricerca di una sottocategoria nel combobox), il
+  // ref la protegge dal reset di quello stesso cambio-padre.
+  const childPickedWithParentRef = React.useRef(false);
   React.useEffect(() => {
+    if (childPickedWithParentRef.current) {
+      childPickedWithParentRef.current = false;
+      return;
+    }
     setCategoryChildFilter("all");
     // setter stabile (useCallback su setter useState): dep inerte, zitta il lint.
   }, [categoryParentFilter, setCategoryChildFilter]);
+
+  // Opzioni del filtro categoria DIGITABILE: padri e sottocategorie insieme
+  // (si cerca anche "Supermercato" direttamente); la sottocategoria mostra il
+  // percorso "Padre ↳ Figlia".
+  const categoryFilterOptions = React.useMemo<ComboOption[]>(() => {
+    const out: ComboOption[] = [];
+    for (const p of parentCategories) {
+      out.push({
+        value: p.id,
+        label: p.name,
+        color: pickColor(p.id, p.color ?? undefined),
+      });
+      for (const c of store.categories) {
+        if (c.parentId !== p.id) continue;
+        out.push({
+          value: c.id,
+          label: `${p.name} ↳ ${c.name}`,
+          color: pickColor(c.id, c.color ?? undefined),
+        });
+      }
+    }
+    return out;
+  }, [parentCategories, store.categories]);
+
+  // Selezione dal combobox categoria: un padre imposta il padre (la figlia si
+  // azzera via effetto); una SOTTOCATEGORIA imposta padre+figlia in un colpo.
+  const pickCategoryFilter = React.useCallback(
+    (id: string) => {
+      if (id === "all") {
+        setCategoryParentFilter("all");
+        return;
+      }
+      const cat = store.categories.find((c) => c.id === id);
+      if (!cat) return;
+      if (!cat.parentId) {
+        setCategoryParentFilter(cat.id);
+        return;
+      }
+      if (categoryParentFilter !== cat.parentId) {
+        childPickedWithParentRef.current = true;
+      }
+      setCategoryParentFilter(cat.parentId);
+      setCategoryChildFilter(cat.id);
+    },
+    [store.categories, categoryParentFilter, setCategoryParentFilter, setCategoryChildFilter]
+  );
+
+  // Etichetta a combobox chiuso: percorso completo se c'è la sottocategoria.
+  const categoryFilterLabel = React.useMemo(() => {
+    if (categoryParentFilter === "all") return t("tx.allCategories");
+    const parent = store.categories.find((c) => c.id === categoryParentFilter);
+    if (!parent) return t("tx.allCategories");
+    if (categoryChildFilter !== "all") {
+      const child = store.categories.find((c) => c.id === categoryChildFilter);
+      if (child) return `${parent.name} ↳ ${child.name}`;
+    }
+    return parent.name;
+  }, [categoryParentFilter, categoryChildFilter, store.categories, t]);
 
   const sortedVendors = React.useMemo(() => {
     const list = store.vendors.slice();
@@ -270,6 +336,29 @@ function TransactionsPageInner() {
     });
     return list;
   }, [store.vendors]);
+
+  const systemVendorId = React.useMemo(
+    () => getSystemVendorId(store.vendors),
+    [store.vendors]
+  );
+
+  // Opzioni del filtro fornitore DIGITABILE — "Sconosciuto" incluso.
+  const vendorFilterOptions = React.useMemo<ComboOption[]>(
+    () =>
+      sortedVendors.map((v) => ({
+        value: v.id,
+        label: localizedVendorName(v.name),
+        sublabel: v.isSystem ? `(${t("vendors.system")})` : undefined,
+        color: pickColor(v.id, v.color ?? undefined),
+      })),
+    [sortedVendors, t]
+  );
+
+  const vendorFilterLabel = React.useMemo(() => {
+    if (vendorFilter === "all") return t("tx.allVendors");
+    const v = store.vendors.find((x) => x.id === vendorFilter);
+    return v ? localizedVendorName(v.name) : t("tx.allVendors");
+  }, [vendorFilter, store.vendors, t]);
 
   // Set degli id "ammessi" dal filtro categoria (padre o padre+figlia)
   const allowedCategoryIds = React.useMemo(() => {
@@ -339,7 +428,16 @@ function TransactionsPageInner() {
       if (allowedCategoryIds) {
         if (!t.categoryId || !allowedCategoryIds.has(t.categoryId)) continue;
       }
-      if (vendorFilter !== "all" && t.vendorId !== vendorFilter) continue;
+      if (vendorFilter !== "all" && t.vendorId !== vendorFilter) {
+        // "Sconosciuto" copre anche i movimenti SENZA fornitore (vendorId null,
+        // es. import storici) — prima sparivano da questo filtro. I movimenti
+        // di cassa investimento restano fuori: senza fornitore per scelta.
+        const nullMatchesSystem =
+          vendorFilter === systemVendorId &&
+          t.vendorId == null &&
+          !t.investmentTxId;
+        if (!nullMatchesSystem) continue;
+      }
       if (yearFilter !== "all" && yearKey(t.date) !== yearFilter) continue;
       if (monthFilter !== "all" && monthKey(t.date) !== monthFilter) continue;
       if (statusFilter === "checked" && !t.checked) continue;
@@ -370,6 +468,7 @@ function TransactionsPageInner() {
     kindFilter,
     allowedCategoryIds,
     vendorFilter,
+    systemVendorId,
     yearFilter,
     monthFilter,
     debouncedSearch,
@@ -963,28 +1062,20 @@ function TransactionsPageInner() {
           {/* RIGA 2 — Categoria padre + figlia + fornitore */}
           <div className="mt-3 grid gap-3 md:grid-cols-12">
             <div className="md:col-span-4">
-              <Select
-                value={categoryParentFilter}
-                onValueChange={(v) => setCategoryParentFilter(v)}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={t("txform.parentCategory")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("tx.allCategories")}</SelectItem>
-                  {parentCategories.map((c) => (
-                    <SelectItem key={c.id} value={c.id}>
-                      <span className="flex items-center gap-2">
-                        <span
-                          className="h-2 w-2 rounded-full"
-                          style={{ background: pickColor(c.id, c.color ?? undefined) }}
-                        />
-                        {c.name}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {/* Filtro DIGITABILE: al clic diventa barra di ricerca; trova
+                  anche le sottocategorie scrivendone il nome. */}
+              <FilterCombobox
+                value={
+                  categoryChildFilter !== "all"
+                    ? categoryChildFilter
+                    : categoryParentFilter
+                }
+                options={categoryFilterOptions}
+                allLabel={t("tx.allCategories")}
+                displayLabel={categoryFilterLabel}
+                onChange={pickCategoryFilter}
+                ariaLabel={t("txform.parentCategory")}
+              />
             </div>
             <div className="md:col-span-4">
               <Select
@@ -1023,30 +1114,15 @@ function TransactionsPageInner() {
               </Select>
             </div>
             <div className="md:col-span-4">
-              <Select value={vendorFilter} onValueChange={setVendorFilter}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t("txform.vendor")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("tx.allVendors")}</SelectItem>
-                  {sortedVendors.map((v) => (
-                    <SelectItem key={v.id} value={v.id}>
-                      <span className="flex items-center gap-2">
-                        <span
-                          className="h-2 w-2 rounded-full"
-                          style={{ background: pickColor(v.id, v.color ?? undefined) }}
-                        />
-                        {localizedVendorName(v.name)}
-                        {v.isSystem ? (
-                          <span className="ml-1 text-[10px] text-muted-foreground">
-                            ({t("vendors.system")})
-                          </span>
-                        ) : null}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {/* Filtro DIGITABILE, "Sconosciuto" incluso in lista. */}
+              <FilterCombobox
+                value={vendorFilter}
+                options={vendorFilterOptions}
+                allLabel={t("tx.allVendors")}
+                displayLabel={vendorFilterLabel}
+                onChange={setVendorFilter}
+                ariaLabel={t("txform.vendor")}
+              />
             </div>
           </div>
 

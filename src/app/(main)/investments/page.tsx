@@ -3,9 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, LineChart } from "lucide-react";
+import { Plus, LineChart, RefreshCw } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
-import { PageTip } from "@/components/onboarding/page-tip";
+import { InvestmentsTour } from "@/components/onboarding/investments-tour";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -20,7 +20,7 @@ import {
   portfolioTotals,
   globalTotals,
 } from "@/lib/investments/holdings";
-import { getQuotes } from "@/lib/market/client";
+import { useLiveQuotes } from "@/lib/investments/use-live-quotes";
 import { pickColor } from "@/components/charts/colors";
 
 export default function InvestmentsPage() {
@@ -46,21 +46,15 @@ export default function InvestmentsPage() {
       ).join(","),
     [store.investmentAssets]
   );
-  React.useEffect(() => {
-    // Solo sui MIEI asset: negli scope condivisi i prezzi restano quelli
-    // cachati dal proprietario (applyQuotes lì è comunque un no-op).
-    if (!symbolsKey || store.scope !== "mine") return;
-    let cancelled = false;
-    getQuotes(symbolsKey.split(","))
-      .then((quotes) => {
-        if (!cancelled && quotes.length) store.applyQuotes(quotes);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symbolsKey, store.scope]);
+  // Prezzi live aggiornati e VISIBILMENTE freschi: al mount, al ritorno in primo
+  // piano (resume nativo / tab di nuovo visibile) e ogni 5 min mentre è aperta.
+  // Solo sui MIEI asset: negli scope condivisi i prezzi restano quelli cachati
+  // dal proprietario (applyQuotes lì è comunque un no-op).
+  const { lastUpdated, refreshing, refresh } = useLiveQuotes(
+    symbolsKey,
+    store.scope === "mine",
+    store.applyQuotes
+  );
 
   const totals = React.useMemo(
     () =>
@@ -80,7 +74,7 @@ export default function InvestmentsPage() {
         description={t("investments.subtitle")}
         actions={
           store.scope === "mine" ? (
-            <Button onClick={() => setOpen(true)}>
+            <Button onClick={() => setOpen(true)} data-invtour="new-portfolio">
               <Plus className="h-4 w-4" />
               {t("investments.newPortfolio")}
             </Button>
@@ -88,25 +82,57 @@ export default function InvestmentsPage() {
         }
       />
       <PersonSwitcher />
-      <PageTip pageKey="investments" titleKey="onboarding.tip.investments.title" bodyKey="onboarding.tip.investments.body" />
+      {/* Tutorial dedicato alla prima visita (sostituisce il PageTip: qui il
+          tour è approfondito e guidato, un tip in più sarebbe doppione). */}
+      <InvestmentsTour />
 
       {store.portfolios.length > 0 ? (
-        <section className="grid gap-4 sm:grid-cols-3 mb-6">
-          <SummaryCard
-            label={t("investments.totalValue")}
-            value={approx(totals.marketValueBase)}
-          />
-          <SummaryCard
-            label={t("investments.unrealized")}
-            value={approx(totals.unrealizedBase)}
-            tone={totals.unrealizedBase >= 0 ? "income" : "expense"}
-          />
-          <SummaryCard
-            label={t("investments.realized")}
-            value={approx(totals.realizedBase)}
-            tone={totals.realizedBase >= 0 ? "income" : "expense"}
-          />
-        </section>
+        <div className="mb-6">
+          <section className="grid gap-4 sm:grid-cols-3" data-invtour="summary">
+            <SummaryCard
+              label={t("investments.totalValue")}
+              value={approx(totals.marketValueBase)}
+            />
+            <SummaryCard
+              label={t("investments.unrealized")}
+              value={approx(totals.unrealizedBase)}
+              tone={totals.unrealizedBase >= 0 ? "income" : "expense"}
+            />
+            <SummaryCard
+              label={t("investments.realized")}
+              value={approx(totals.realizedBase)}
+              tone={totals.realizedBase >= 0 ? "income" : "expense"}
+            />
+          </section>
+          {/* Freschezza prezzi VISIBILE: l'utente lamentava di non vedere gli
+              aggiornamenti. Mostra l'orario dell'ultimo refresh + bottone. */}
+          {store.scope === "mine" ? (
+            <div
+              className="mt-2 flex items-center justify-end gap-2 text-[11px] text-muted-foreground"
+              data-invtour="refresh"
+            >
+              <span>
+                {lastUpdated
+                  ? t("investments.updatedAt", {
+                      x: lastUpdated.toLocaleTimeString(undefined, {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      }),
+                    })
+                  : t("investments.updating")}
+              </span>
+              <button
+                type="button"
+                onClick={refresh}
+                disabled={refreshing}
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-secondary disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
+                {t("investments.refresh")}
+              </button>
+            </div>
+          ) : null}
+        </div>
       ) : null}
 
       {store.portfolios.length === 0 ? (
@@ -116,7 +142,7 @@ export default function InvestmentsPage() {
           description={t("investments.emptyDesc")}
         />
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3" data-invtour="portfolios">
           {store.portfolios.map((p) => {
             const holdings = deriveHoldings(
               p.id,

@@ -141,11 +141,20 @@ export function extractTotal(text: string): number | null {
     const prio = totalKeywordPriority(lines[i]);
     if (prio === 0) continue;
     let amts = amountsOnLine(lines[i]);
-    // Importo sulla riga successiva (layout "TOTALE\n  12,34").
-    if (!amts.length && i + 1 < lines.length && !totalKeywordPriority(lines[i + 1])) {
-      const next = lines[i + 1];
-      if (!TOTAL_EXCLUDE.test(next) && !VAT_LINE.test(next)) {
-        amts = amountsOnLine(next);
+    // Importo su una riga SUCCESSIVA (layout a colonne "TOTALE\n…\n12,34", tipico
+    // quando l'OCR serializza etichette e prezzi in blocchi separati): salta le
+    // righe-aliquota IVA/% e prende la prima riga con un importo, entro 3 righe.
+    // Si ferma su un'altra keyword-totale o una riga esclusa (pagamento/resto),
+    // per non agganciare il valore sbagliato.
+    if (!amts.length) {
+      for (let j = i + 1; j < lines.length && j <= i + 3; j++) {
+        if (VAT_LINE.test(lines[j])) continue;
+        if (totalKeywordPriority(lines[j]) || TOTAL_EXCLUDE.test(lines[j])) break;
+        const a = amountsOnLine(lines[j]);
+        if (a.length) {
+          amts = a;
+          break;
+        }
       }
     }
     if (!amts.length) continue;

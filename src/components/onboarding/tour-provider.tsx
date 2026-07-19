@@ -180,6 +180,23 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     advance();
   }, [dialogOpen, step, pathname, advance]);
 
+  // Avanzamento "leaveRoute" (passo scan): l'utente ha RAGGIUNTO la pagina del
+  // passo e poi l'ha lasciata → ha visto, si prosegue da soli (prima era
+  // obbligatorio premere «Salta»). Il ref ricorda il passaggio sulla pagina;
+  // si azzera al cambio passo.
+  const reachedRouteRef = React.useRef<TourStepId | null>(null);
+  React.useEffect(() => {
+    if (!step || step.advance.on !== "leaveRoute") return;
+    if (onRoute(pathname, step.route)) {
+      reachedRouteRef.current = step.id;
+      return;
+    }
+    if (reachedRouteRef.current === step.id) {
+      reachedRouteRef.current = null;
+      advance();
+    }
+  }, [pathname, step, advance]);
+
   const value = React.useMemo<TourContextValue>(
     () => ({ active: step !== null, startTour }),
     [step, startTour]
@@ -256,12 +273,14 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
               ),
             };
       } else if (step.id === "scan") {
+        // Non-bloccante: la nav resta usabile, così uscire dalla pagina completa
+        // il passo da solo (advance "leaveRoute") senza dover premere «Salta».
         spot = {
           key: `${step.id}-cta`,
           target,
           title,
           body,
-          blocking: true,
+          blocking: false,
           footer: (
             <>
               <button

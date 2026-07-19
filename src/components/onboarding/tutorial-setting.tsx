@@ -9,7 +9,7 @@ import { GraduationCap, RotateCcw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useTour } from "@/components/onboarding/tour-provider";
-import { resetTips, resetNavVisited } from "@/lib/onboarding/flags";
+import { resetTips, resetNavVisited, resetInvTour } from "@/lib/onboarding/flags";
 import { useToast } from "@/components/ui/toaster";
 import { useT } from "@/lib/i18n/locale-context";
 
@@ -29,7 +29,16 @@ export function TutorialSetting() {
           {t("onboarding.settings.desc")}
         </p>
         <div className="flex flex-col sm:flex-row gap-2">
-          <Button variant="outline" onClick={() => startTour()}>
+          <Button
+            variant="outline"
+            onClick={() => {
+              // Riparte il tour principale E azzera il tour Investimenti: alla
+              // prossima visita di /investments riparte anche lui (richiesta
+              // esplicita: il reset del tutorial reimposta anche questo).
+              void resetInvTour();
+              startTour();
+            }}
+          >
             <GraduationCap className="h-4 w-4" />{" "}
             {t("onboarding.settings.replayTour")}
           </Button>
