@@ -33,6 +33,10 @@ interface CoachMarkProps {
   footer?: React.ReactNode;
   /** true (default): dim leggero attorno, solo il target cliccabile. false: nessun dim. */
   blocking?: boolean;
+  /** true (default): anello animate-ping. false: solo anello fermo — il ping
+   *  scala ×2 e su target LARGHI (sezioni intere, tour Investimenti) invadeva
+   *  tutto lo schermo. */
+  pulse?: boolean;
   /** deprecati (uscita rimossa) — mantenuti opzionali per compatibilità. */
   onExit?: () => void;
   exitLabel?: string;
@@ -63,11 +67,23 @@ export function CoachMark({
   body,
   footer,
   blocking = true,
+  pulse = true,
 }: CoachMarkProps) {
   const [rect, setRect] = React.useState<Rect | null>(null);
   const [mounted, setMounted] = React.useState(false);
+  // Altezza REALE del fumetto: i testi lunghi (tour Investimenti) sforavano il
+  // fondo dello schermo e i bottoni diventavano incliccabili. Si misura e si
+  // clampa la posizione dentro la viewport.
+  const tipRef = React.useRef<HTMLDivElement>(null);
+  const [tipH, setTipH] = React.useState(176);
 
   React.useEffect(() => setMounted(true), []);
+
+  React.useLayoutEffect(() => {
+    const el = tipRef.current;
+    if (el && el.offsetHeight > 0) setTipH(el.offsetHeight);
+    // l'altezza dipende dal CONTENUTO del fumetto (footer incluso).
+  }, [title, body, footer]);
 
   // Tracciamento continuo: il target può muoversi (drawer che scorre, cambi
   // pagina). rAF rimisura ogni frame e azzera quando esce dallo schermo.
@@ -127,8 +143,13 @@ export function CoachMark({
 
   const tooltipStyle: React.CSSProperties = rect
     ? (() => {
+        // Sotto il target se c'entra TUTTO il fumetto (altezza misurata),
+        // sennò sopra; in ogni caso CLAMP dentro la viewport: i bottoni del
+        // footer devono restare sempre raggiungibili.
         const below = holeTop + holeH + ARROW + 8;
-        const top = vh - below > 160 ? below : Math.max(12, holeTop - 176);
+        let top =
+          below + tipH + 12 <= vh ? below : holeTop - ARROW - tipH - 8;
+        top = Math.min(Math.max(12, top), Math.max(12, vh - tipH - 12));
         const left = Math.min(Math.max(12, holeLeft), vw - TOOLTIP_W - 12);
         return {
           position: "fixed",
@@ -178,10 +199,12 @@ export function CoachMark({
       {/* Anello che pulsa + freccia che rimbalza sul target. */}
       {rect ? (
         <>
-          <div
-            className="fixed rounded-xl ring-4 ring-primary/60 animate-ping pointer-events-none"
-            style={holeBox}
-          />
+          {pulse ? (
+            <div
+              className="fixed rounded-xl ring-4 ring-primary/60 animate-ping pointer-events-none"
+              style={holeBox}
+            />
+          ) : null}
           <div
             className="fixed rounded-xl ring-2 ring-primary shadow-[0_0_0_9999px_rgba(0,0,0,0)] pointer-events-none"
             style={holeBox}
@@ -198,6 +221,7 @@ export function CoachMark({
 
       {/* Fumetto: contenitore non-bloccante, solo il footer è cliccabile. */}
       <div
+        ref={tipRef}
         className="rounded-2xl bg-card text-card-foreground shadow-soft-lg border border-border/60 p-4 pointer-events-none"
         style={tooltipStyle}
       >

@@ -413,6 +413,7 @@ function CaptureStage({
             <Button
               size="xl"
               variant="outline"
+              data-tour="page-scan-cta-alt"
               onClick={onGalleryClick}
               className="min-w-[180px]"
             >

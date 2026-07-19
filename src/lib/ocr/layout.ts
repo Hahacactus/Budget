@@ -25,11 +25,23 @@ export interface OcrWord {
 
 /** Unisce euro e centesimi spezzati dall'OCR sulla stessa riga ricostruita:
  *  "9 • 30" / "9 30" / "1. 30" → "9.30" / "1.30". Il negative-lookahead `(?!\d)`
- *  protegge i run lunghi (telefoni, P.IVA, codici documento) dal merge. */
+ *  protegge i run lunghi (telefoni, P.IVA, codici documento) dal merge.
+ *  GUARDIE (bug "totale 2026,10 €" dal Mc): mai fondere dentro date/orari/codici —
+ *  se subito PRIMA c'è una cifra, "/" o "-" ("19/07/2026 10:00" → il "026 10"
+ *  è un pezzo dell'anno, non un prezzo) o subito DOPO c'è ":" (orario), si
+ *  lascia tutto com'è. Controllo manuale sul carattere adiacente (niente
+ *  lookbehind: compatibilità WebView). */
 export function mergeSplitCurrency(line: string): string {
+  const guarded = (m: string, a: string, b: string, offset: number, whole: string): string => {
+    const before = offset > 0 ? whole[offset - 1] : "";
+    const after = whole[offset + m.length] ?? "";
+    if (/[\d/\-]/.test(before)) return m;
+    if (after === ":") return m;
+    return `${a}.${b}`;
+  };
   return line
-    .replace(/(\d{1,3})\s*[•·.,]\s*(\d{2})(?!\d)/g, "$1.$2")
-    .replace(/(\d{1,3})\s+(\d{2})(?!\d)/g, "$1.$2");
+    .replace(/(\d{1,3})\s*[•·.,]\s*(\d{2})(?!\d)/g, guarded)
+    .replace(/(\d{1,3})\s+(\d{2})(?!\d)/g, guarded);
 }
 
 /** Ricostruisce il testo raggruppando le osservazioni per riga (cluster per Y),

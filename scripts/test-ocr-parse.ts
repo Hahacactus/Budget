@@ -392,6 +392,31 @@ eq("merge: indirizzo intatto", mergeSplitCurrency("Via Provinciale Per Lecco 267
   eq("layout: totale dal ricostruito = 9.30", extractTotal(recon), 9.3);
 }
 
+// --- REGRESSIONE "totale 2026,10 €" (data letta come importo, Mc reale) ------
+// mergeSplitCurrency NON deve fondere l'anno con l'orario…
+eq("merge: data+orario INTATTI", mergeSplitCurrency("19/07/2026 10:00"), "19/07/2026 10:00");
+eq(
+  "merge: riga INCL. IVA intatta",
+  mergeSplitCurrency("INCL. IVA: 19/07/2026 10:00"),
+  "INCL. IVA: 19/07/2026 10:00"
+);
+// …e anche se la corruzione arriva già fatta dall'OCR, la data non è un importo:
+eq(
+  "totale: data corrotta su riga TOTALE non vince",
+  extractTotal("TOTALE 19/07/2026.10:00\n2 Cappuccino 1.30\nIN Totale EURO 9.30"),
+  9.3
+);
+eq(
+  "totale: data corrotta non vince il fallback max",
+  extractTotal("MCC TRANS 030\n19/07/2026.10:00\n2 Cappuccino 1.30"),
+  1.3
+);
+eq(
+  "totale: data con punti (promo) esclusa",
+  extractTotal("PROMO valida 26.10.2025\nTOTALE 12,00"),
+  12
+);
+
 // Fallback testo (web/Tesseract o build native vecchia): il lookahead salta la
 // riga-aliquota e prende il 9,30 orfano, ignorando il subtotale 5,20.
 eq(

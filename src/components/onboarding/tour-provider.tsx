@@ -197,6 +197,23 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     }
   }, [pathname, step, advance]);
 
+  // …e sempre per "leaveRoute": TOCCARE la CTA della pagina (aprire fotocamera
+  // o galleria nella scansione) completa il passo — la fotocamera è un foglio
+  // NATIVO, non cambia route né apre un dialog DOM, quindi al ritorno il tour
+  // sembrava ignorare l'azione e richiedeva ancora il click (bug segnalato).
+  // Listener in capture: parte anche se il click apre subito il picker.
+  React.useEffect(() => {
+    if (!step || step.advance.on !== "leaveRoute") return;
+    if (!onRoute(pathname, step.route)) return;
+    const sel = `[data-tour="${step.target}"], [data-tour="${step.target}-alt"]`;
+    const onTap = (e: Event) => {
+      const el = e.target as HTMLElement | null;
+      if (el?.closest(sel)) advance();
+    };
+    document.addEventListener("click", onTap, true);
+    return () => document.removeEventListener("click", onTap, true);
+  }, [step, pathname, advance]);
+
   const value = React.useMemo<TourContextValue>(
     () => ({ active: step !== null, startTour }),
     [step, startTour]

@@ -44,13 +44,29 @@ export function parseAmount(raw: string): number {
 // Un importo tipo "12,34" / "1.234,56" / "12.34" (2 decimali obbligatori).
 const AMOUNT_RE = /-?\d{1,3}(?:[.\s]?\d{3})*[.,]\d{2}(?!\d)/g;
 
+// DATE e ORARI dentro la riga: MAI importi (bug reale: "19/07/2026 10:00"
+// corrotto in "2026.10" dall'OCR/merge → totale "2026,10 €"). Si cancellano
+// dalla riga PRIMA di cercare gli importi.
+const DATE_IN_LINE_RE = /\b\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/g;
+const TIME_IN_LINE_RE = /\b\d{1,2}:\d{2}(?::\d{2})?\b/g;
+
 function amountsOnLine(line: string): number[] {
+  const cleaned = line
+    .replace(DATE_IN_LINE_RE, " ")
+    .replace(TIME_IN_LINE_RE, " ");
   const out: number[] = [];
-  for (const m of line.matchAll(AMOUNT_RE)) {
+  for (const m of cleaned.matchAll(AMOUNT_RE)) {
+    const idx = m.index ?? 0;
+    // Attaccato a cifre, "/" o "-" = pezzo di un run più lungo (anno "…2026.10",
+    // codici documento "2543-0030"): non è un importo.
+    const before = idx > 0 ? cleaned[idx - 1] : "";
+    if (/[\d/\-]/.test(before)) continue;
+    const after = cleaned.slice(idx + m[0].length);
     // PERCENTUALI ("10,00 %", "22,00%") = aliquote IVA, MAI importi: era la
     // causa del bug "totale 10€ perché ha visto il 10% dell'IVA".
-    const after = line.slice((m.index ?? 0) + m[0].length);
     if (/^\s*%/.test(after)) continue;
+    // Seguito da ":" = orario ("…2026.10:00"): non è un importo.
+    if (after.startsWith(":")) continue;
     const n = parseAmount(m[0]);
     if (Number.isFinite(n)) out.push(n);
   }

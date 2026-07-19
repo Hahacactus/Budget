@@ -84,6 +84,9 @@ export function InvestmentsTour() {
       title={t(step.titleKey)}
       body={t(step.bodyKey)}
       blocking
+      // Niente animate-ping: qui i target sono SEZIONI larghe e l'anello che
+      // scala ×2 invadeva tutto lo schermo (visto su Mac). Anello fermo.
+      pulse={false}
       footer={
         <>
           <span className="mr-auto text-xs text-muted-foreground">
