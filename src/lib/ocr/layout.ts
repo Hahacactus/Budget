@@ -9,7 +9,12 @@
 //
 // Soluzione (come legge un umano): raggruppa le osservazioni per RIGA reale
 // (stessa Y, con tolleranza), ordina ogni riga per X e le riunisce — così
-// "IN Totale EURO ... 9,30" torna una riga sola. File PURO: nessun import.
+// "IN Totale EURO ... 9,30" torna una riga sola.
+//
+// Il TOTALE però NON si estrae da questo testo: vive in parse.ts
+// (extractTotalFromWords) direttamente sui box — il clustering globale può
+// incollare righe adiacenti su fogli stropicciati (bug "30,30 €"). Questo
+// file resta PURO e senza import (i fixture lo caricano direttamente).
 
 export interface OcrWord {
   text: string;
@@ -88,3 +93,4 @@ export function reconstructText(words: OcrWord[]): string {
     )
     .join("\n");
 }
+

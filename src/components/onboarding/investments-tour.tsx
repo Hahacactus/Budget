@@ -87,6 +87,11 @@ export function InvestmentsTour() {
       // Niente animate-ping: qui i target sono SEZIONI larghe e l'anello che
       // scala ×2 invadeva tutto lo schermo (visto su Mac). Anello fermo.
       pulse={false}
+      // Scudo sul target: durante il walkthrough i click sulla CTA evidenziata
+      // sono BLOCCATI (cliccare "Nuovo portafoglio" apriva il dialog sotto
+      // l'overlay e sembrava tutto rotto). La pagina resta ferma; si va avanti
+      // solo coi bottoni del fumetto.
+      shield
       footer={
         <>
           <span className="mr-auto text-xs text-muted-foreground">

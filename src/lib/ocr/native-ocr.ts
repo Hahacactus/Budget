@@ -23,10 +23,19 @@ interface VisionOcrPlugin {
 
 const VisionOcr = registerPlugin<VisionOcrPlugin>("VisionOcr");
 
-/** OCR nativo (Apple Vision) su iOS. Ritorna il testo (RIGHE RICOSTRUITE dai
- *  box quando disponibili), o null se non nativo / non disponibile / errore
- *  (→ il chiamante usa Tesseract). */
-export async function nativeRecognize(dataUrl: string): Promise<string | null> {
+export interface NativeOcrResult {
+  /** Testo a righe RICOSTRUITE dai box (o il join grezzo se box assenti). */
+  text: string;
+  /** Box per-osservazione, se il plugin li fornisce: servono all'estrazione
+   *  del TOTALE in box-space (extractTotalFromWords). */
+  words: OcrWord[] | null;
+}
+
+/** OCR nativo (Apple Vision) su iOS. Ritorna testo + box, o null se non
+ *  nativo / non disponibile / errore (→ il chiamante usa Tesseract). */
+export async function nativeRecognize(
+  dataUrl: string
+): Promise<NativeOcrResult | null> {
   if (!isNative()) return null;
   try {
     const { text, lines } = await VisionOcr.recognize({ image: dataUrl });
@@ -39,10 +48,10 @@ export async function nativeRecognize(dataUrl: string): Promise<string | null> {
         h: l.h,
       }));
       const reconstructed = reconstructText(words).trim();
-      if (reconstructed.length) return reconstructed;
+      if (reconstructed.length) return { text: reconstructed, words };
     }
     const t = (text ?? "").trim();
-    return t.length ? t : null;
+    return t.length ? { text: t, words: null } : null;
   } catch {
     return null;
   }

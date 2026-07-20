@@ -1,6 +1,7 @@
-import { parseReceipt } from "./parse";
+import { parseReceipt, extractTotalFromWords } from "./parse";
 import { preprocessImage } from "./preprocess";
 import { nativeRecognize } from "./native-ocr";
+import type { OcrWord } from "./layout";
 
 export interface OcrResult {
   rawText: string;
@@ -40,6 +41,7 @@ export {
  */
 export async function runOcr(image: Blob | string): Promise<OcrResult> {
   let text: string | null = null;
+  let words: OcrWord[] | null = null;
   let engine: "vision" | "tesseract" = "tesseract";
 
   // 1) OCR NATIVO (Apple Vision) su iOS: più preciso, offline. null se non
@@ -47,7 +49,8 @@ export async function runOcr(image: Blob | string): Promise<OcrResult> {
   if (typeof image === "string") {
     const native = await nativeRecognize(image);
     if (native != null) {
-      text = native;
+      text = native.text;
+      words = native.words;
       engine = "vision";
     }
   }
@@ -62,9 +65,12 @@ export async function runOcr(image: Blob | string): Promise<OcrResult> {
   }
 
   const parsed = parseReceipt(text);
+  // TOTALE dai BOX quando ci sono: legge i numeri sulla riga FISICA della
+  // keyword (come un umano) — immune agli incolli del testo ricostruito.
+  const boxTotal = words ? extractTotalFromWords(words) : null;
   return {
     rawText: text,
-    amount: parsed.total,
+    amount: boxTotal ?? parsed.total,
     date: parsed.date,
     vendor: parsed.vendor,
     piva: parsed.piva,

@@ -12,7 +12,12 @@ import {
   receiptFingerprints,
   vendorNameKey,
 } from "../src/lib/ocr/suggest.ts";
-import { reconstructText, mergeSplitCurrency, type OcrWord } from "../src/lib/ocr/layout.ts";
+import { extractTotalFromWords } from "../src/lib/ocr/parse.ts";
+import {
+  reconstructText,
+  mergeSplitCurrency,
+  type OcrWord,
+} from "../src/lib/ocr/layout.ts";
 import type {
   Account,
   Category,
@@ -457,6 +462,94 @@ eq(
   );
   eq("vendor tollerante: niente falso positivo", s.vendorId, null);
 }
+
+// --- TOTALE DAI BOX (extractTotalFromWords) -----------------------------------
+// Il clustering testuale su foto inclinate incollava i centesimi di DUE righe
+// ("30"+"30" → "30,30 €", segnalato dall'utente). In box-space la banda è
+// ancorata alla keyword e i numeri si uniscono solo se adiacenti in X.
+
+const BW = (text: string, x: number, y: number, w: number, h: number): OcrWord =>
+  ({ text, x, y, w, h });
+
+// Box VERI dello scontrino McDonald's (Apple Vision, altezze reali).
+const MC_WORDS: OcrWord[] = [
+  BW("IVA", 0.58624, 0.52326, 0.03682, 0.01308),
+  BW("TOTALE", 0.68992, 0.52742, 0.07376, 0.01347), // header colonna
+  BW("2 Menu Cappuccino", 0.32754, 0.53162, 0.20270, 0.02163),
+  BW("10%", 0.58624, 0.53634, 0.03682, 0.01453),
+  BW("5.20", 0.69961, 0.54032, 0.05080, 0.01674), // prezzo del PRIMO articolo
+  BW("1 Donut Zucchero", 0.33333, 0.60169, 0.18217, 0.01463),
+  BW("1", 0.67345, 0.60029, 0.00969, 0.00872),
+  BW("60", 0.70058, 0.59738, 0.02519, 0.01017),
+  BW("9", 0.67054, 0.60901, 0.01163, 0.00872),
+  BW("30", 0.69671, 0.60756, 0.02519, 0.01308),
+  BW("IN Totale EURO", 0.30039, 0.61483, 0.15891, 0.01599),
+  BW("9", 0.66764, 0.61773, 0.01357, 0.01017),
+  BW("• 30", 0.69186, 0.61919, 0.03101, 0.01308),
+  BW("Pagamento Contanti", 0.32365, 0.62566, 0.19878, 0.01797),
+  BW("9", 0.66667, 0.62791, 0.01550, 0.01163),
+  BW("30", 0.69186, 0.63081, 0.02713, 0.01308),
+  BW("Importo pagato", 0.30522, 0.63885, 0.15812, 0.01844),
+  BW("IVA", 0.68798, 0.63953, 0.03101, 0.01017),
+  BW("TOTALE", 0.56589, 0.64373, 0.06210, 0.00906),
+  BW("IVA%", 0.46899, 0.64535, 0.04651, 0.01453),
+  BW("0.85", 0.68023, 0.64971, 0.04651, 0.01453),
+  BW("9.30", 0.57558, 0.65262, 0.04651, 0.01599),
+  BW("10.00%", 0.46027, 0.65552, 0.06783, 0.01890),
+  BW("INCL. IVA:", 0.28488, 0.66567, 0.11240, 0.02037),
+  BW("2543-0030", 0.62112, 0.66570, 0.10271, 0.01599),
+  BW("19/07/2026 10:00", 0.34013, 0.67468, 0.17927, 0.02589),
+];
+eq("box: Mc reale → 9.30", extractTotalFromWords(MC_WORDS), 9.3);
+
+// Il caso "30,30 €": cifra-euro scivolata fuori banda (foto inclinata), sulla
+// riga TOTALE resta solo il "30" orfano; i centesimi della riga sotto NON
+// devono unirsi. Il totale arriva dalla cassa (Pagamento Contanti 9+30).
+eq(
+  "box: centesimi orfani MAI fusi cross-riga (niente 30,30)",
+  extractTotalFromWords([
+    BW("TOTALE", 0.3, 0.6, 0.08, 0.012),
+    BW("30", 0.69, 0.601, 0.025, 0.012), // orfano sulla riga totale
+    BW("Pagamento Contanti", 0.33, 0.616, 0.2, 0.014),
+    BW("9", 0.665, 0.6165, 0.013, 0.011),
+    BW("30", 0.69, 0.617, 0.025, 0.012),
+  ]),
+  9.3
+);
+
+// Un anno ("2026") non è mai un importo nemmeno in box-space.
+eq(
+  "box: anno mai importo",
+  extractTotalFromWords([
+    BW("TOTALE", 0.3, 0.6, 0.08, 0.012),
+    BW("2026", 0.69, 0.601, 0.04, 0.012),
+  ]),
+  null
+);
+
+// Importo intero in un solo frammento sulla riga keyword.
+eq(
+  "box: importo intero nel frammento",
+  extractTotalFromWords([
+    BW("TOTALE EURO", 0.3, 0.6, 0.1, 0.012),
+    BW("9,30", 0.69, 0.601, 0.04, 0.012),
+  ]),
+  9.3
+);
+
+// L'header di colonna "TOTALE" col prezzo del primo articolo sulla riga SOTTO
+// (trappola Mc): fuori banda → non deve produrre 5,20.
+eq(
+  "box: header TOTALE non aggancia il prezzo sotto",
+  extractTotalFromWords([
+    BW("TOTALE", 0.69, 0.527, 0.074, 0.0135),
+    BW("5.20", 0.6996, 0.5403, 0.0508, 0.0167),
+    BW("IN Totale EURO", 0.3, 0.6148, 0.1589, 0.016),
+    BW("9", 0.6676, 0.6177, 0.0136, 0.0102),
+    BW("• 30", 0.6919, 0.6192, 0.031, 0.0131),
+  ]),
+  9.3
+);
 
 console.log(failures ? `\n${failures} FAILURES` : "\nAll green ✓");
 process.exit(failures ? 1 : 0);

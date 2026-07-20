@@ -37,6 +37,11 @@ interface CoachMarkProps {
    *  scala ×2 e su target LARGHI (sezioni intere, tour Investimenti) invadeva
    *  tutto lo schermo. */
   pulse?: boolean;
+  /** true: anche il BUCO è coperto (nessun click sul target). Per i tour
+   *  "walkthrough" (Investimenti): cliccare la CTA evidenziata apriva un
+   *  dialog SOTTO l'overlay (z-50 < z-55) e sembrava tutto rotto. Con lo
+   *  scudo la pagina resta ferma e si naviga solo con Avanti/Indietro. */
+  shield?: boolean;
   /** deprecati (uscita rimossa) — mantenuti opzionali per compatibilità. */
   onExit?: () => void;
   exitLabel?: string;
@@ -68,6 +73,7 @@ export function CoachMark({
   footer,
   blocking = true,
   pulse = true,
+  shield = false,
 }: CoachMarkProps) {
   const [rect, setRect] = React.useState<Rect | null>(null);
   const [mounted, setMounted] = React.useState(false);
@@ -194,6 +200,10 @@ export function CoachMark({
       ) : null}
       {blocking && !rect ? (
         <div className="fixed inset-0 bg-black/25 pointer-events-auto" />
+      ) : null}
+      {/* Scudo sul buco: il target resta visibile ma NON cliccabile. */}
+      {blocking && shield && rect ? (
+        <div className="fixed pointer-events-auto" style={holeBox} />
       ) : null}
 
       {/* Anello che pulsa + freccia che rimbalza sul target. */}

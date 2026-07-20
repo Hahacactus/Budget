@@ -1,9 +1,11 @@
-// Parser dedicato per scontrini ITALIANI (con fallback EN). File PURO: nessun
-// import, così è testabile in isolamento. L'obiettivo #1 è prendere il TOTALE
+// Parser dedicato per scontrini ITALIANI (con fallback EN). File PURO: l'unico
+// import è un TIPO (OcrWord, cancellato a runtime) — testabile in isolamento. L'obiettivo #1 è prendere il TOTALE
 // in modo affidabile (mai il subtotale, l'IVA, il resto o il contante), poi la
 // data, il nome dell'esercente e la PARTITA IVA (fingerprint stabile per
 // l'apprendimento — vedi suggest.ts). Tutto ciò che estrae è comunque
 // MODIFICABILE dall'utente nel form.
+
+import type { OcrWord } from "./layout";
 
 export interface ParsedReceipt {
   total: number | null;
@@ -50,7 +52,9 @@ const AMOUNT_RE = /-?\d{1,3}(?:[.\s]?\d{3})*[.,]\d{2}(?!\d)/g;
 const DATE_IN_LINE_RE = /\b\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/g;
 const TIME_IN_LINE_RE = /\b\d{1,2}:\d{2}(?::\d{2})?\b/g;
 
-function amountsOnLine(line: string): number[] {
+/** Importi su una riga di testo (date/orari/%/codici esclusi). Esportata per
+ *  l'estrazione box-based del totale (layout.ts). */
+export function amountsOnLine(line: string): number[] {
   const cleaned = line
     .replace(DATE_IN_LINE_RE, " ")
     .replace(TIME_IN_LINE_RE, " ");
@@ -80,7 +84,8 @@ const TOTAL_EXCLUDE =
   /(sub\s*-?\s*totale|parziale|tot(?:ale)?\.?\s*iva|di\s*cui\s*iva|^iva\b|imponibile|imposta|\baliq|sconto|sconti|risparmi|resto|contant|carta|bancomat|\bpos\b|pagament|elettronic|non\s*fiscale|non\s*riscoss|arrotond|\bpezzi\b|\barticoli\b|\bn\.?\s*pezzi|\bpunti\b|fidelity)/i;
 
 // Righe della tabellina IVA (aliquote): mai candidate, nemmeno nel fallback.
-const VAT_LINE = /%|\baliq|imponibile|\bimposta\b/i;
+// Esportata per l'estrazione box-based (layout.ts).
+export const VAT_LINE = /%|\baliq|imponibile|\bimposta\b/i;
 
 // Parole-chiave del totale, in ordine di PRIORITÀ (alto = più definitivo).
 const TOTAL_KEYWORDS: { re: RegExp; prio: number }[] = [
@@ -103,7 +108,9 @@ function isFuzzyTotale(line: string): boolean {
   return letters.length >= 3;
 }
 
-function totalKeywordPriority(line: string): number {
+/** Priorità keyword-totale di una riga (0 = esclusa/nessuna). Esportata per
+ *  l'estrazione box-based (layout.ts). */
+export function totalKeywordPriority(line: string): number {
   if (TOTAL_EXCLUDE.test(line) || VAT_LINE.test(line)) return 0;
   for (const k of TOTAL_KEYWORDS) if (k.re.test(line)) return k.prio;
   // La riga "TOTALE" garbled dall'OCR era la causa del "prezzo a caso": senza
@@ -115,9 +122,9 @@ function totalKeywordPriority(line: string): number {
 // Righe di PAGAMENTO (contante/carta/…): non sono il totale, ma la loro
 // ARITMETICA lo conferma o lo ricava: pagato − resto = totale. La cassa non
 // mente: è il recupero più affidabile quando la keyword "totale" è illeggibile.
-const PAID_RE =
+export const PAID_RE =
   /(importo\s*pagato|pagament|contant|cart[ae]|bancomat|pagobancomat|assegn|satispay|elettronic|\bpos\b)/i;
-const CHANGE_RE = /\bresto\b/i;
+export const CHANGE_RE = /\bresto\b/i;
 
 /** Totale ricavato dalle righe di pagamento: max(pagato) − max(resto).
  *  ponytail: nel pagamento misto (contante+carta) sottostima — ma in quei
@@ -414,6 +421,124 @@ function cleanVendor(s: string): string {
     .replace(/\s{2,}/g, " ")
     .trim()
     .slice(0, 60);
+}
+
+// --- Totale direttamente dai BOX (Apple Vision) ------------------------------
+// Il clustering testuale su foto stropicciate/inclinate può incollare righe
+// adiacenti (bug reale: i centesimi "30" di due righe diverse fusi in
+// "30,30 €"). Qui si legge come un umano: keyword ("TOTALE", "IN Totale
+// EURO"…) → numeri sulla SUA riga fisica (banda ancorata al box della
+// keyword) → euro+centesimi uniti solo se adiacenti in X. Un frammento di
+// un'altra riga non può entrare.
+
+interface Frag {
+  text: string;
+  cy: number; // centro verticale
+  h: number;
+  left: number;
+  right: number;
+}
+
+// Frammento puramente numerico: parte intera ("9") o centesimi ("30", "• 30").
+const INT_FRAG = /^\d{1,4}$/;
+const CENTS_FRAG = /^[•·.,]?\s?\d{2}$/;
+
+function toFrags(words: OcrWord[]): Frag[] {
+  return words
+    .filter((w) => (w.text ?? "").trim().length > 0)
+    .map((w) => ({
+      text: w.text.trim(),
+      cy: w.y + w.h / 2,
+      h: w.h,
+      left: w.x - w.w / 2,
+      right: w.x + w.w / 2,
+    }));
+}
+
+/** Frammenti sulla STESSA riga fisica di `k`: centri verticali entro il 75%
+ *  dell'altezza del frammento PIÙ PICCOLO (col max, su foto con glifi grandi
+ *  rispetto al passo-riga, la riga sotto rientrava — è il bug "30,30"). */
+function bandOf(all: Frag[], k: Frag): Frag[] {
+  return all
+    .filter((f) => {
+      const tol = Math.max(0.005, 0.75 * Math.min(k.h, f.h));
+      return Math.abs(f.cy - k.cy) <= tol;
+    })
+    .sort((a, b) => a.left - b.left);
+}
+
+function rowTextOf(band: Frag[]): string {
+  return band.map((f) => f.text).join(" ");
+}
+
+/** Importo della riga: importi interi nei frammenti (dalla keyword in poi) +
+ *  euro/centesimi spezzati uniti SOLO se consecutivi e adiacenti in X. */
+function amountFromBand(band: Frag[], kw: Frag): number | null {
+  const cands: number[] = [];
+  for (const f of band) {
+    if (f !== kw && f.right < kw.left) continue; // tutto a sinistra della keyword
+    cands.push(...amountsOnLine(f.text));
+  }
+  const nums = band.filter(
+    (f) => f.left >= kw.left && (INT_FRAG.test(f.text) || CENTS_FRAG.test(f.text))
+  );
+  for (let i = 0; i + 1 < nums.length; i++) {
+    const a = nums[i];
+    const b = nums[i + 1];
+    if (!INT_FRAG.test(a.text) || !CENTS_FRAG.test(b.text)) continue;
+    const gap = b.left - a.right;
+    if (gap < -0.005 || gap > 2.5 * Math.max(a.h, b.h)) continue;
+    const euros = parseInt(a.text, 10);
+    const cents = b.text.replace(/\D/g, "");
+    if (cents.length === 2 && euros < 1000) cands.push(euros + Number(cents) / 100);
+  }
+  const positive = cands.filter((n) => n > 0);
+  return positive.length ? Math.max(...positive) : null;
+}
+
+/** TOTALE estratto in BOX-SPACE, come legge un umano; incrociato con
+ *  l'aritmetica di cassa (pagato − resto) calcolata allo stesso modo. Le
+ *  esclusioni (%/IVA/subtotale…) si valutano sull'INTERA riga ricostruita.
+ *  null = nessun segnale affidabile (il chiamante usa il fallback testuale). */
+export function extractTotalFromWords(words: OcrWord[]): number | null {
+  const all = toFrags(words);
+
+  let best: { prio: number; amount: number } | null = null;
+  for (const k of all) {
+    if (totalKeywordPriority(k.text) === 0) continue;
+    const band = bandOf(all, k);
+    const prio = totalKeywordPriority(rowTextOf(band));
+    if (prio === 0) continue;
+    const amount = amountFromBand(band, k);
+    if (amount == null) continue;
+    if (!best || prio > best.prio || (prio === best.prio && amount > best.amount)) {
+      best = { prio, amount };
+    }
+  }
+
+  let paid: number | null = null;
+  let change: number | null = null;
+  for (const k of all) {
+    const isChange = CHANGE_RE.test(k.text);
+    const isPaid = !isChange && PAID_RE.test(k.text);
+    if (!isPaid && !isChange) continue;
+    const band = bandOf(all, k);
+    if (VAT_LINE.test(rowTextOf(band))) continue;
+    const amount = amountFromBand(band, k);
+    if (amount == null) continue;
+    if (isChange) change = Math.max(change ?? 0, amount);
+    else paid = Math.max(paid ?? 0, amount);
+  }
+  const cash =
+    paid != null ? Math.round((paid - (change ?? 0)) * 100) / 100 : null;
+
+  if (best && cash != null && cash > 0) {
+    if (Math.abs(best.amount - cash) <= 0.011) return best.amount;
+    return best.prio >= 2 ? best.amount : cash;
+  }
+  if (best) return best.amount;
+  if (cash != null && cash > 0) return cash;
+  return null;
 }
 
 /** Parsing completo del testo di uno scontrino. */
