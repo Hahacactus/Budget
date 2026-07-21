@@ -477,6 +477,31 @@ eq(
     eq(`vendor derivato: ${vname} ↔ ${txt}`, s.vendorId, "v-d");
   }
 }
+// INGLESE: book ↔ bookshop / bookstore (composti) via radice.
+{
+  for (const txt of ["BOOKSHOP LONDON", "THE BOOKSTORE"]) {
+    const s = suggestFromReceipt(
+      { rawText: `${txt}\nTOTAL 5.00`, vendor: txt, piva: null },
+      { ...baseState, vendors: [ven("v-sys", "Sconosciuto", true), ven("v-bk", "Book")] }
+    );
+    eq(`vendor derivato EN: Book ↔ ${txt}`, s.vendorId, "v-bk");
+  }
+}
+// La radice è un FALLBACK: se un match PRIMARIO esiste, vince lui (non la radice).
+{
+  const s = suggestFromReceipt(
+    { rawText: "GELATERIA MARIO\nTOTALE 3,00", vendor: "GELATERIA MARIO", piva: null },
+    {
+      ...baseState,
+      vendors: [
+        ven("v-sys", "Sconosciuto", true),
+        ven("v-gel", "Gelato"), // solo radice (fallback)
+        ven("v-mario", "Gelateria Mario"), // match primario (esatto/substring)
+      ],
+    }
+  );
+  eq("vendor: il match primario batte la radice", s.vendorId, "v-mario");
+}
 // Guardia: derivati che NON condividono radice non si agganciano.
 {
   const s = suggestFromReceipt(

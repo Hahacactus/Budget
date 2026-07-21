@@ -342,13 +342,14 @@ function squash(s: string): string {
   return s.replace(/\s+/g, "");
 }
 
-/** Radice "commerciale" italiana di un token: toglie i suffissi derivativi
+/** Radice "commerciale" di un token, IT + EN: toglie i suffissi derivativi
  *  tipici di mestieri/luoghi/prodotti così che le parole DERIVATE si equivalgano
  *  — l'utente vuole che "Gelato" agganci "gelateria" perché una è il derivato
- *  dell'altra (non per somiglianza di caratteri). Es.: gelato/gelateria→"gelat",
+ *  dell'altra (non per somiglianza di caratteri). Vale anche in inglese
+ *  (book/bookshop/bookstore→"book"). Es. IT: gelato/gelateria→"gelat",
  *  pizza/pizzeria→"pizz", macelleria/macellaio→"macell", libro/libreria→"libr".
  *  Conservativo: uno strip per gruppo e solo se la radice resta ≥4 lettere. */
-function italianStem(tok: string): string {
+function wordStem(tok: string): string {
   let s = tok;
   const strip = (suf: string): boolean => {
     if (s.endsWith(suf) && s.length - suf.length >= 4) {
@@ -359,11 +360,15 @@ function italianStem(tok: string): string {
   };
   // Suffisso di MESTIERE/LUOGO/PRODOTTO (i più lunghi/specifici prima).
   [
+    // Italiano
     "tteria", "sseria", "eria", "erie", "ificio", "aiuolo", "aiolo",
     "ista", "isti", "teca", "iere", "iera", "ieri", "aio", "aia",
+    // Inglese (composti + derivativi)
+    "shop", "store", "house", "ery", "ary", "ist", "ing",
   ].some(strip);
-  // Desinenza finale di genere/numero (una sola).
-  strip("i") || strip("e") || strip("o") || strip("a");
+  // Desinenza finale di genere/numero (una sola): IT o/a/e/i, EN s/es/ers/y.
+  strip("ers") || strip("es") || strip("i") || strip("e") ||
+    strip("o") || strip("a") || strip("y") || strip("s");
   return s;
 }
 
@@ -386,62 +391,93 @@ function withinEdit(a: string, b: string, max: number): boolean {
   return prev[b.length] <= max;
 }
 
+/** Punteggio di match PRIMARIO (esatto/substring/squash/token/1-refuso) tra le
+ *  candidate e un vendor. Nessuna radice/derivazione: quella è un fallback. */
+function primaryVendorScore(
+  cands: string[],
+  candSquash: string[],
+  nv: string,
+  nvSquash: string,
+  vtoks: string[]
+): number {
+  let score = 0;
+  for (let ci = 0; ci < cands.length; ci++) {
+    const c = cands[ci];
+    const cs = candSquash[ci];
+    if (c === nv) { score = Math.max(score, 100); continue; }
+    if (c.includes(nv) || nv.includes(c)) { score = Math.max(score, 60 + nv.length); continue; }
+    // Forme compattate (senza spazi): "mcdonalds" ⊃ "mcdonald".
+    if (
+      cs.length >= 5 && nvSquash.length >= 5 &&
+      (cs.includes(nvSquash) || nvSquash.includes(cs))
+    ) {
+      score = Math.max(score, 55 + Math.min(cs.length, nvSquash.length));
+      continue;
+    }
+    // Token: uguale (≥4), uno contiene l'altro (contenuto ≥5), o 1 refuso (≥5).
+    if (vtoks.length) {
+      const ctoks = nameTokens(c);
+      for (const t of vtoks) {
+        for (const ct of ctoks) {
+          if (ct === t) score = Math.max(score, 45 + t.length);
+          else if (t.length >= 5 && ct.includes(t)) score = Math.max(score, 40 + t.length);
+          else if (ct.length >= 5 && t.includes(ct)) score = Math.max(score, 40 + ct.length);
+          else if (Math.min(t.length, ct.length) >= 5 && withinEdit(t, ct, 1)) score = Math.max(score, 38);
+        }
+      }
+    }
+  }
+  return score;
+}
+
+/** Match per RADICE/DERIVAZIONE (IT+EN): "gelato" ~ "gelateria", book ~ bookshop.
+ *  true se un token del vendor e uno della candidata hanno la stessa radice. */
+function stemVendorMatch(cands: string[], vtoks: string[]): boolean {
+  if (!vtoks.length) return false;
+  const stems = vtoks.map(wordStem).filter((s) => s.length >= 4);
+  if (!stems.length) return false;
+  for (const c of cands) {
+    for (const ct of nameTokens(c)) {
+      const sct = wordStem(ct);
+      if (sct.length >= 4 && stems.includes(sct)) return true;
+    }
+  }
+  return false;
+}
+
 /** Fornitore ESISTENTE riconosciuto. TOLLERANTE come il match delle categorie
- *  (l'utente lamentava "Sconosciuto" troppo facile): oltre a esatto e substring,
- *  confronta le forme SENZA spazi (substring) e i TOKEN per contenimento o 1
- *  refuso (Levenshtein ≤1). Così "Mc donald" aggancia "McDonald's", "Esse lunga"
- *  ↔ "Esselunga". I token generici/legali restano esclusi (niente falsi da
- *  "market"/"srl"); le soglie di lunghezza (≥5) evitano match spuri corti. */
+ *  (l'utente lamentava "Sconosciuto" troppo facile): esatto, substring, forme
+ *  SENZA spazi, TOKEN per contenimento o 1 refuso (Levenshtein ≤1). Così
+ *  "Mc donald" aggancia "McDonald's", "Esse lunga" ↔ "Esselunga". Se NIENTE
+ *  aggancia, e SOLO allora (fallback esplicito), si prova la RADICE/DERIVAZIONE
+ *  ("Gelato" ↔ "gelateria", IT+EN). I token generici/legali restano esclusi. */
 function matchUserVendor(
   candidates: string[],
   vendors: Vendor[]
 ): { id: string; name: string } | null {
   const cands = candidates.map(norm).filter((c) => c.length >= 3);
   const candSquash = cands.map(squash);
+  const usable = vendors
+    .filter((v) => !v.isSystem)
+    .map((v) => ({ v, nv: norm(v.name) }))
+    .filter(({ nv }) => nv.length >= 3)
+    .map(({ v, nv }) => ({ v, nv, nvSquash: squash(nv), vtoks: nameTokens(nv) }));
+
+  // Passata 1 — metodi PRIMARI.
   let best: { id: string; name: string; score: number } | null = null;
-  for (const v of vendors) {
-    if (v.isSystem) continue;
-    const nv = norm(v.name);
-    if (nv.length < 3) continue;
-    const nvSquash = squash(nv);
-    const vtoks = nameTokens(nv);
-    let score = 0;
-    for (let ci = 0; ci < cands.length; ci++) {
-      const c = cands[ci];
-      const cs = candSquash[ci];
-      if (c === nv) { score = Math.max(score, 100); continue; }
-      if (c.includes(nv) || nv.includes(c)) { score = Math.max(score, 60 + nv.length); continue; }
-      // Forme compattate (senza spazi): "mcdonalds" ⊃ "mcdonald".
-      if (
-        cs.length >= 5 && nvSquash.length >= 5 &&
-        (cs.includes(nvSquash) || nvSquash.includes(cs))
-      ) {
-        score = Math.max(score, 55 + Math.min(cs.length, nvSquash.length));
-        continue;
-      }
-      // Token: uguale (≥4), uno contiene l'altro (contenuto ≥5), o 1 refuso (≥5).
-      if (vtoks.length) {
-        const ctoks = nameTokens(c);
-        for (const t of vtoks) {
-          for (const ct of ctoks) {
-            if (ct === t) score = Math.max(score, 45 + t.length);
-            else if (t.length >= 5 && ct.includes(t)) score = Math.max(score, 40 + t.length);
-            else if (ct.length >= 5 && t.includes(ct)) score = Math.max(score, 40 + ct.length);
-            else if (Math.min(t.length, ct.length) >= 5 && withinEdit(t, ct, 1)) score = Math.max(score, 38);
-            else {
-              // Parole DERIVATE (stessa radice italiana): "gelato" ~ "gelateria".
-              const st = italianStem(t);
-              if (st.length >= 4 && st === italianStem(ct)) score = Math.max(score, 42);
-            }
-          }
-        }
-      }
-    }
+  for (const { v, nv, nvSquash, vtoks } of usable) {
+    const score = primaryVendorScore(cands, candSquash, nv, nvSquash, vtoks);
     if (score > 0 && (!best || score > best.score)) {
       best = { id: v.id, name: v.name, score };
     }
   }
-  return best ? { id: best.id, name: best.name } : null;
+  if (best) return { id: best.id, name: best.name };
+
+  // Passata 2 — FALLBACK per radice/derivazione, solo se niente ha agganciato.
+  for (const { v, vtoks } of usable) {
+    if (stemVendorMatch(cands, vtoks)) return { id: v.id, name: v.name };
+  }
+  return null;
 }
 
 // --- Storico: categoria/conto dominanti di un fornitore ----------------------
