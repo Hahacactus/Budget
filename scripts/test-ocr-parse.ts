@@ -454,6 +454,38 @@ eq(
   );
   eq("vendor tollerante: Esse lunga ↔ Esselunga", s.vendorId, "v-el");
 }
+// Parole DERIVATE (stessa radice): vendor "Gelato" ↔ scontrino "GELATERIA".
+{
+  const s = suggestFromReceipt(
+    { rawText: "GELATERIA DA MARIO\nCONO 3,50\nTOTALE 3,50", vendor: "GELATERIA DA MARIO", piva: null },
+    { ...baseState, vendors: [ven("v-sys", "Sconosciuto", true), ven("v-gel", "Gelato")] }
+  );
+  eq("vendor derivato: Gelato ↔ gelateria", s.vendorId, "v-gel");
+}
+// Altri derivati comuni (pizzeria/pizza, macelleria/macellaio, libreria/libro).
+{
+  const cases: Array<[string, string]> = [
+    ["PIZZERIA NAPOLI", "Pizza"],
+    ["MACELLERIA ROSSI", "Macellaio"],
+    ["LIBRERIA CENTRALE", "Libro"],
+  ];
+  for (const [txt, vname] of cases) {
+    const s = suggestFromReceipt(
+      { rawText: `${txt}\nTOTALE 5,00`, vendor: txt, piva: null },
+      { ...baseState, vendors: [ven("v-sys", "Sconosciuto", true), ven("v-d", vname)] }
+    );
+    eq(`vendor derivato: ${vname} ↔ ${txt}`, s.vendorId, "v-d");
+  }
+}
+// Guardia: derivati che NON condividono radice non si agganciano.
+{
+  const s = suggestFromReceipt(
+    { rawText: "PANETTERIA SOLE\nTOTALE 4,00", vendor: "PANETTERIA SOLE", piva: null },
+    { ...baseState, vendors: [ven("v-sys", "Sconosciuto", true), ven("v-x", "Gelato")] }
+  );
+  eq("vendor derivato: niente falso (panetteria ≠ gelato)", s.vendorId, null);
+}
+
 // Guardia falsi positivi: un fornitore senza attinenza NON deve agganciarsi.
 {
   const s = suggestFromReceipt(

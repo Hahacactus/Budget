@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/search-picker";
 import * as Popover from "@radix-ui/react-popover";
 import { AlertTriangle } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, isCoarsePointer } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
 
 // Costante speciale per "nessun padre" nel Select (Radix non accetta value="")
@@ -228,7 +228,7 @@ export function CategoryForm({
           onChange={(e) => setName(e.target.value)}
           placeholder={t("catform.namePlaceholder")}
           required
-          autoFocus
+          autoFocus={!isCoarsePointer()}
         />
       </div>
       <div className="space-y-1.5">

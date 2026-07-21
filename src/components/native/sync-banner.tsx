@@ -19,9 +19,13 @@ export function SyncBanner() {
   if (!show) return null;
 
   return (
+    // FLOTTANTE (fixed), NON nel flusso: prima era un blocco `mb-4` che, apparendo
+    // e sparendo, spostava in basso i bottoni sotto → misclick (segnalato). Ora
+    // è una pillola che galleggia in basso e non muove nulla della pagina.
     <div
       role="status"
-      className="mb-4 flex items-center gap-2 rounded-xl border border-warn/30 bg-warn-soft px-3 py-2 text-xs text-warn-foreground"
+      className="fixed left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-warn/30 bg-warn-soft px-3 py-1.5 text-xs text-warn-foreground shadow-soft-lg pointer-events-none max-w-[calc(100vw-2rem)]"
+      style={{ bottom: "calc(1rem + env(safe-area-inset-bottom))" }}
     >
       {status.online ? (
         <RefreshCw

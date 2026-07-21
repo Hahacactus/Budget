@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/lib/i18n/locale-context";
+import { isCoarsePointer } from "@/lib/utils";
 import type { Portfolio } from "@/lib/types";
 
 const PALETTE = [
@@ -83,7 +84,7 @@ export function NewPortfolioDialog({
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              autoFocus
+              autoFocus={!isCoarsePointer()}
             />
           </div>
           <div className="space-y-1.5">

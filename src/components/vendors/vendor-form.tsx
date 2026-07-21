@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { Vendor } from "@/lib/types";
 import { CATEGORY_PALETTE } from "@/components/charts/colors";
-import { cn } from "@/lib/utils";
+import { cn, isCoarsePointer } from "@/lib/utils";
 import { nextAvailableColor } from "@/lib/color-picker";
 import { IconPicker } from "@/components/ui/icon-picker";
 import { EntityIcon } from "@/components/ui/entity-icon";
@@ -105,7 +105,7 @@ export function VendorForm({
           onChange={(e) => setName(e.target.value)}
           placeholder={t("vendorform.namePlaceholder")}
           required
-          autoFocus={!isSystem}
+          autoFocus={!isSystem && !isCoarsePointer()}
           disabled={isSystem}
         />
         {isSystem ? (

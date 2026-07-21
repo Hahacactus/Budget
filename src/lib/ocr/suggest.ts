@@ -342,6 +342,31 @@ function squash(s: string): string {
   return s.replace(/\s+/g, "");
 }
 
+/** Radice "commerciale" italiana di un token: toglie i suffissi derivativi
+ *  tipici di mestieri/luoghi/prodotti così che le parole DERIVATE si equivalgano
+ *  — l'utente vuole che "Gelato" agganci "gelateria" perché una è il derivato
+ *  dell'altra (non per somiglianza di caratteri). Es.: gelato/gelateria→"gelat",
+ *  pizza/pizzeria→"pizz", macelleria/macellaio→"macell", libro/libreria→"libr".
+ *  Conservativo: uno strip per gruppo e solo se la radice resta ≥4 lettere. */
+function italianStem(tok: string): string {
+  let s = tok;
+  const strip = (suf: string): boolean => {
+    if (s.endsWith(suf) && s.length - suf.length >= 4) {
+      s = s.slice(0, -suf.length);
+      return true;
+    }
+    return false;
+  };
+  // Suffisso di MESTIERE/LUOGO/PRODOTTO (i più lunghi/specifici prima).
+  [
+    "tteria", "sseria", "eria", "erie", "ificio", "aiuolo", "aiolo",
+    "ista", "isti", "teca", "iere", "iera", "ieri", "aio", "aia",
+  ].some(strip);
+  // Desinenza finale di genere/numero (una sola).
+  strip("i") || strip("e") || strip("o") || strip("a");
+  return s;
+}
+
 /** Distanza di Levenshtein ≤ max (early-exit): tollera 1 refuso OCR nel token. */
 function withinEdit(a: string, b: string, max: number): boolean {
   if (Math.abs(a.length - b.length) > max) return false;
@@ -403,6 +428,11 @@ function matchUserVendor(
             else if (t.length >= 5 && ct.includes(t)) score = Math.max(score, 40 + t.length);
             else if (ct.length >= 5 && t.includes(ct)) score = Math.max(score, 40 + ct.length);
             else if (Math.min(t.length, ct.length) >= 5 && withinEdit(t, ct, 1)) score = Math.max(score, 38);
+            else {
+              // Parole DERIVATE (stessa radice italiana): "gelato" ~ "gelateria".
+              const st = italianStem(t);
+              if (st.length >= 4 && st === italianStem(ct)) score = Math.max(score, 42);
+            }
           }
         }
       }

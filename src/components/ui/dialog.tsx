@@ -3,7 +3,7 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, isCoarsePointer } from "@/lib/utils";
 import { t } from "@/lib/i18n/dictionaries";
 
 const Dialog = DialogPrimitive.Root;
@@ -30,11 +30,19 @@ DialogOverlay.displayName = "DialogOverlay";
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, onInteractOutside, ...props }, ref) => (
+>(({ className, children, onInteractOutside, onOpenAutoFocus, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
+      onOpenAutoFocus={(e) => {
+        // Su TOUCH non spostare il focus su un input all'apertura: farebbe
+        // aprire la tastiera e il dialog centrato verrebbe spinto su (l'utente
+        // doveva chiuderla per vedere il menu, ~20% delle volte). Su desktop il
+        // comportamento resta invariato. Il chiamante può comunque sovrascrivere.
+        if (isCoarsePointer()) e.preventDefault();
+        onOpenAutoFocus?.(e);
+      }}
       onInteractOutside={(e) => {
         // Non chiudere il dialog quando l'interazione (tap/focus) parte da un
         // popover/Select portato FUORI dal DOM del dialog — SearchPicker

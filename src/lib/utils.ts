@@ -92,3 +92,15 @@ export function monthName(index: number, style: "long" | "short" = "long"): stri
   );
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+/** Puntatore "grosso" (touch): su questi dispositivi l'autofocus nei dialog fa
+ *  aprire la tastiera all'apertura → il menu di creazione viene spinto su e
+ *  bisogna chiuderla per vederlo. I chiamanti disattivano l'autofocus se true.
+ *  SSR-safe (false lato server: i dialog si montano solo lato client all'apertura). */
+export function isCoarsePointer(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(pointer: coarse)").matches
+  );
+}
