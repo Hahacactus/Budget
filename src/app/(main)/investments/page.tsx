@@ -92,16 +92,19 @@ export default function InvestmentsPage() {
             <SummaryCard
               label={t("investments.totalValue")}
               value={approx(totals.marketValueBase)}
+              hint={t("investments.totalValueHint")}
             />
             <SummaryCard
               label={t("investments.unrealized")}
               value={approx(totals.unrealizedBase)}
               tone={totals.unrealizedBase >= 0 ? "income" : "expense"}
+              hint={t("investments.unrealizedHint")}
             />
             <SummaryCard
               label={t("investments.realized")}
               value={approx(totals.realizedBase)}
               tone={totals.realizedBase >= 0 ? "income" : "expense"}
+              hint={t("investments.realizedHint")}
             />
           </section>
           {/* Freschezza prezzi VISIBILE: l'utente lamentava di non vedere gli
@@ -215,10 +218,12 @@ function SummaryCard({
   label,
   value,
   tone,
+  hint,
 }: {
   label: string;
   value: string;
   tone?: "income" | "expense";
+  hint?: string;
 }) {
   return (
     <Card>
@@ -231,6 +236,11 @@ function SummaryCard({
         >
           {value}
         </p>
+        {hint ? (
+          <p className="mt-1 text-[11px] leading-tight text-muted-foreground">
+            {hint}
+          </p>
+        ) : null}
       </CardContent>
     </Card>
   );

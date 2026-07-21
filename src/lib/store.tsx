@@ -1017,17 +1017,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     for (const a of state.investmentAssets) {
       const price = bySymbol.get(a.symbol.toLowerCase());
       if (price == null || !Number.isFinite(price) || price <= 0) continue;
-      // GUARDIA anti-quote-sballata (bug "valore investito = 399,99 a caso"):
-      // un simbolo ambiguo/collisione può restituire il prezzo di un ALTRO
-      // strumento, che verrebbe cachato in lastPrice e "bloccato". Un prezzo
-      // live non salta di molte volte: se c'è un ultimo prezzo live noto il
-      // margine è stretto (×4 — nessun movimento infragiornaliero lo supera);
-      // al primo prezzo (solo costo medio come riferimento) è largo (×20, per
-      // non scartare guadagni pluriennali reali). Oltre → scartato.
-      const ref = a.lastPrice ?? null;
-      const factor = ref != null ? 4 : 20;
-      const base = ref ?? avgBuyCost(a.id);
-      if (base != null && base > 0 && (price > base * factor || price < base / factor)) {
+      // GUARDIA anti-quote-sballata (difesa in profondità: la causa vera è nel
+      // route quote, che ora per gli ISIN non usa più TD). Riferimento = COSTO
+      // MEDIO (stabile, dai trade), NON lastPrice: se ancorassi a lastPrice, un
+      // 399,99 già "incastrato" impedirebbe pure di TORNARE al prezzo giusto
+      // (il calo >×4 verrebbe scartato). Margine largo (×15) per non toccare i
+      // guadagni reali; oltre = quasi certo garbage → scartato.
+      const base = avgBuyCost(a.id);
+      if (base != null && base > 0 && (price > base * 15 || price < base / 15)) {
         continue;
       }
       updated.push({ ...a, lastPrice: price, lastPriceAt: now });

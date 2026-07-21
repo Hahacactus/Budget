@@ -42,20 +42,29 @@ export async function GET(req: Request) {
 
   const bySymbol = new Map<string, Quote>();
 
-  // 1) Twelve Data /price batch (USA/crypto/forex) — una sola chiamata.
-  try {
-    const tdQuotes = await getQuotes(items.map((it) => it.symbol));
-    for (const q of tdQuotes) bySymbol.set(q.symbol.toUpperCase(), q);
-  } catch {
-    /* fonte giù o simboli non TD (es. ISIN dei fondi): si prosegue coi fallback */
+  // Gli item con ISIN usano la fonte per-ISIN come PRIMARIA (justETF/EODHD, la
+  // STESSA del grafico): affidabile e coerente col dettaglio asset. Twelve Data
+  // NON viene interpellato per questi — su un simbolo ambiguo (es. suffisso
+  // ".MI") restituiva il prezzo di un ALTRO strumento (bug "399,99 €"), e
+  // siccome rispondeva, il fallback per-ISIN non partiva mai → valore sbagliato
+  // e "bloccato". TD resta per i ticker semplici (USA/crypto/forex, senza ISIN).
+  const withIsin = items.filter((it) => it.isin).slice(0, ISIN_JOBS_CAP);
+  const withoutIsin = items.filter((it) => !it.isin);
+
+  // 1) Ticker senza ISIN → Twelve Data /price batch (una sola chiamata).
+  if (withoutIsin.length) {
+    try {
+      const tdQuotes = await getQuotes(withoutIsin.map((it) => it.symbol));
+      for (const q of tdQuotes) bySymbol.set(q.symbol.toUpperCase(), q);
+    } catch {
+      /* fonte giù: gli item restano senza prezzo (meglio di uno sbagliato) */
+    }
   }
 
-  // 2) Fallback per gli item con ISIN rimasti senza prezzo.
-  const pending = items
-    .filter((it) => it.isin && !bySymbol.has(it.symbol.toUpperCase()))
-    .slice(0, ISIN_JOBS_CAP);
+  // 2) Item con ISIN → justETF (ETF/ETC) → EODHD (fondi) → TD (ultima spiaggia:
+  //    un titolo USA con ISIN valorizzato). Prezzo per-ISIN = niente ambiguità.
   await Promise.allSettled(
-    pending.map(async (it) => {
+    withIsin.map(async (it) => {
       try {
         const q = await getQuoteByIsin(it.isin as string, it.currency ?? "EUR");
         if (q) {
@@ -67,9 +76,18 @@ export async function GET(req: Request) {
       }
       try {
         const q = await getQuoteByIsinEodhd(it.isin as string);
-        if (q) bySymbol.set(it.symbol.toUpperCase(), { ...q, symbol: it.symbol });
+        if (q) {
+          bySymbol.set(it.symbol.toUpperCase(), { ...q, symbol: it.symbol });
+          return;
+        }
       } catch {
         /* best-effort */
+      }
+      try {
+        const [q] = await getQuotes([it.symbol]);
+        if (q) bySymbol.set(it.symbol.toUpperCase(), { ...q, symbol: it.symbol });
+      } catch {
+        /* niente prezzo per questo item */
       }
     })
   );

@@ -17,6 +17,12 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           "placeholder:text-muted-foreground",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:border-ring",
           "disabled:cursor-not-allowed disabled:opacity-50",
+          // iOS/WebKit: <input type="date"> impone metriche native più ALTE del
+          // box (h-10) e sfora sul campo sotto (bug: la data copriva il prezzo
+          // di esecuzione). appearance-none toglie lo stile nativo; il valore
+          // interno viene normalizzato a riga singola dentro il box.
+          type === "date" &&
+            "appearance-none [&::-webkit-date-and-time-value]:m-0 [&::-webkit-date-and-time-value]:text-left [&::-webkit-date-and-time-value]:leading-[1.5rem]",
           className
         )}
         {...props}
