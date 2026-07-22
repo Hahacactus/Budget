@@ -27,10 +27,17 @@
 **Da fare TU (richiede l'Apple Developer Program 99 $/anno):**
 - [ ] Iscrizione **Apple Developer** + in Xcode: *Signing & Capabilities* →
       seleziona il Team (già `D47HTX9XTP`) → *Automatically manage signing*.
-- [ ] **Provare su iPhone reale**: collega il telefono, seleziona il device in
-      Xcode, ▶︎. (Face ID e Share sheet vanno verificati sul dispositivo: sul
-      simulatore Face ID si simula da *Features → Face ID*.)
-- [ ] **Privacy Manifest** `PrivacyInfo.xcprivacy` (obbligatorio 2026) — vedi §4.
+- [x] **Provato su iPhone reale** (iPhone 12) + **Mac mini M2** via Xcode
+      (2026-07-22) — non solo simulatore.
+- [x] **Privacy Manifest** `PrivacyInfo.xcprivacy` **FATTO** (2026-07-22):
+      `ios/App/App/PrivacyInfo.xcprivacy`, agganciato al target App (pbxproj) e
+      **verificato nel bundle** con build simulatore. Dichiara: `NSPrivacyTracking
+      = false`, nessun tracking domain, dati raccolti (email/finanziari/foto
+      scontrino, tutti *App Functionality*, mai tracking), required-reason API
+      **UserDefaults `CA92.1`** (plugin Preferences) + **FileTimestamp `C617.1`**
+      (plugin Filesystem). ⚠️ Se all'upload il validatore segnala altre API,
+      aggiungere la voce col codice indicato (probabili: DiskSpace `E174.1`,
+      SystemBootTime `35F9.1`).
 - [ ] **Screenshot** per i device richiesti + **launch screen** (già presente).
 - [ ] **Archive** (Product → Archive) → **TestFlight** → App Store Connect:
       App Privacy labels (email, dati finanziari on-device, nessun tracker),
