@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getHistory } from "@/lib/market/twelvedata";
-import { getHistoryByIsin } from "@/lib/market/justetf";
+import { getHistoryByIsin, isJustEtfNotFound } from "@/lib/market/justetf";
 import { getFundHistoryByIsin } from "@/lib/market/eodhd";
 import { nativeCorsHeaders } from "@/lib/cors";
 
@@ -25,30 +25,48 @@ export async function GET(req: Request) {
     );
   }
 
-  // 1) Twelve Data (USA/forex/crypto sul piano free).
   let data: Awaited<ReturnType<typeof getHistory>> | null = null;
-  try {
-    data = await getHistory(symbol, range, interval);
-  } catch {
-    data = null;
-  }
 
-  // 2) Fallback justETF per ISIN (ETF/ETC europei, dove TD free non ha storico).
-  if ((!data || data.series.length === 0) && ISIN_RE.test(isin)) {
+  if (ISIN_RE.test(isin)) {
+    // ISIN → justETF PRIMARIA (ETF/ETC EU), coerente col prezzo dell'indice.
+    // NIENTE Twelve Data sul simbolo: su un simbolo ambiguo (es. suffisso ".MI")
+    // TD tornava lo storico E IL PREZZO di un ALTRO strumento (49,91) e, siccome
+    // rispondeva, justETF (42,32) non veniva mai interrogato — e il grafico,
+    // applicando quel prezzo (applyQuotes), lo propagava OVUNQUE. Ecco perché il
+    // valore sballava "solo aprendo il grafico". justETF ha 1 retry al suo interno.
+    let transient = false;
     try {
       data = await getHistoryByIsin(isin, range, currency);
-    } catch {
-      /* niente: si prova la fonte successiva */
+    } catch (e) {
+      // 404 = l'ISIN non è un ETF justETF (fondo) → si prova EODHD/TD. Un errore
+      // TRANSITORIO invece NON deve far cambiare fonte (prezzo diverso): si
+      // lascia il grafico vuoto per un attimo, mai un 49,91 da fonte secondaria.
+      transient = !isJustEtfNotFound(e);
+      data = null;
     }
-  }
-
-  // 3) Fallback EODHD per ISIN: FONDI COMUNI (`{ISIN}.EUFUND`), che né TD né
-  //    justETF coprono. Cache 6h nel modulo (consuma la quota giornaliera).
-  if ((!data || data.series.length === 0) && ISIN_RE.test(isin)) {
+    if ((!data || data.series.length === 0) && !transient) {
+      // Fondo comune (`{ISIN}.EUFUND`) via EODHD; poi TD come ultima spiaggia
+      // (titolo USA con ISIN valorizzato: giusto lì, non ambiguo).
+      try {
+        const fund = await getFundHistoryByIsin(isin, range, currency);
+        if (fund.series.length > 0) data = fund;
+      } catch {
+        /* best-effort */
+      }
+      if (!data || data.series.length === 0) {
+        try {
+          data = await getHistory(symbol, range, interval);
+        } catch {
+          /* niente: cade nel ritorno "vuoto" sotto */
+        }
+      }
+    }
+  } else {
+    // Nessun ISIN → Twelve Data (USA/forex/crypto sul piano free).
     try {
-      data = await getFundHistoryByIsin(isin, range, currency);
+      data = await getHistory(symbol, range, interval);
     } catch {
-      /* niente: cade nel ritorno "vuoto" sotto */
+      data = null;
     }
   }
 
