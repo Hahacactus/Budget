@@ -61,19 +61,27 @@ export async function GET(req: Request) {
     }
   }
 
-  // 2) Item con ISIN → justETF (ETF/ETC) → EODHD (fondi) → TD (ultima spiaggia:
-  //    un titolo USA con ISIN valorizzato). Prezzo per-ISIN = niente ambiguità.
+  // 2) Item con ISIN → justETF (ETF/ETC), fonte AUTORITATIVA e coerente col
+  //    grafico. Le fonti alternative (EODHD `previousClose`, TD) danno un prezzo
+  //    DIVERSO/più vecchio: si usano SOLO se justETF non conosce l'ISIN (404 =
+  //    è un fondo). Se justETF è giù per un attimo (transitorio) NON si cambia
+  //    fonte: si lascia l'ultimo valore buono lato client (bug "49,91 invece di
+  //    42,32 quando chiudo e riapro"). justETF ha già 1 retry al suo interno.
   await Promise.allSettled(
     withIsin.map(async (it) => {
+      let jetf: Quote | null;
       try {
-        const q = await getQuoteByIsin(it.isin as string, it.currency ?? "EUR");
-        if (q) {
-          bySymbol.set(it.symbol.toUpperCase(), { ...q, symbol: it.symbol });
-          return;
-        }
+        jetf = await getQuoteByIsin(it.isin as string, it.currency ?? "EUR");
       } catch {
-        /* best-effort: fonte successiva */
+        // Transitorio: NIENTE prezzo per questo item → il client tiene il valore
+        // buono precedente (mai un prezzo diverso da una fonte secondaria).
+        return;
       }
+      if (jetf) {
+        bySymbol.set(it.symbol.toUpperCase(), { ...jetf, symbol: it.symbol });
+        return;
+      }
+      // jetf === null → l'ISIN NON è un ETF justETF (fondo): EODHD, poi TD.
       try {
         const q = await getQuoteByIsinEodhd(it.isin as string);
         if (q) {
