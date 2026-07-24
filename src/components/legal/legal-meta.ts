@@ -26,6 +26,15 @@ export const LEGAL_TITLES: Record<LegalDoc, Record<LegalLocale, string>> = {
   termini: { it: "Termini e Condizioni", en: "Terms & Conditions" },
 };
 
+/** Etichette CORTE per le linguette del viewer in-app: i titoli completi
+ *  ("Termini e Condizioni") non entrano nella larghezza di un telefono e
+ *  sembravano tagliati. Il titolo esteso resta nell'intestazione. */
+export const LEGAL_TAB_LABELS: Record<LegalDoc, Record<LegalLocale, string>> = {
+  privacy: { it: "Privacy", en: "Privacy" },
+  cookie: { it: "Cookie", en: "Cookie" },
+  termini: { it: "Termini", en: "Terms" },
+};
+
 export const LEGAL_INTRO: Record<LegalDoc, Record<LegalLocale, string>> = {
   privacy: {
     it: "La presente informativa descrive come BudgetBase tratta i tuoi dati personali, ai sensi degli artt. 13 e 14 del Regolamento (UE) 2016/679 (GDPR).",

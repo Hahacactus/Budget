@@ -11,13 +11,14 @@
 // =============================================================================
 
 import * as React from "react";
-import { X } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { createPortal } from "react-dom";
 import { PrivacyBody } from "./privacy-body";
 import { TermsBody } from "./terms-body";
 import { CookieBody } from "./cookie-body";
 import {
   LEGAL_TITLES,
+  LEGAL_TAB_LABELS,
   LEGAL_UPDATED,
   LEGAL_INTRO,
   type LegalDoc,
@@ -73,18 +74,22 @@ export function LegalModal({
 
   return createPortal(
     <div className="fixed inset-0 z-[70] flex flex-col bg-background">
-      <div className="flex items-center gap-2 border-b border-border/60 px-4 py-3">
-        <h2 className="flex-1 truncate text-base font-semibold">
-          {LEGAL_TITLES[current][locale]}
-        </h2>
+      {/* pt safe-area: l'overlay è fixed inset-0, quindi senza compensazione
+          l'intestazione finisce SOTTO la status bar/notch — il titolo appariva
+          tagliato e il tasto per uscire era irraggiungibile. */}
+      <div className="flex items-center gap-1 border-b border-border/60 px-3 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <button
           type="button"
           onClick={onClose}
-          aria-label={locale === "en" ? "Close" : "Chiudi"}
-          className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary"
+          aria-label={locale === "en" ? "Back" : "Indietro"}
+          className="-ml-1 flex shrink-0 items-center gap-1 rounded-lg px-2 py-1.5 text-sm font-medium text-muted-foreground hover:bg-secondary"
         >
-          <X className="h-5 w-5" />
+          <ArrowLeft className="h-5 w-5" />
+          {locale === "en" ? "Back" : "Indietro"}
         </button>
+        <h2 className="min-w-0 flex-1 truncate text-right text-base font-semibold">
+          {LEGAL_TITLES[current][locale]}
+        </h2>
       </div>
 
       <div className="flex gap-1 overflow-x-auto border-b border-border/60 px-3 py-2">
@@ -100,13 +105,13 @@ export function LegalModal({
                 : "text-muted-foreground hover:bg-secondary/60")
             }
           >
-            {LEGAL_TITLES[d][locale]}
+            {LEGAL_TAB_LABELS[d][locale]}
           </button>
         ))}
       </div>
 
       <div
-        className="flex-1 overflow-y-auto overscroll-contain px-5 py-6"
+        className="flex-1 overflow-y-auto overscroll-contain px-5 py-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
         style={{ WebkitOverflowScrolling: "touch" }}
       >
         <div className="mx-auto max-w-2xl">
