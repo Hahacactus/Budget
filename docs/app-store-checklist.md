@@ -1,5 +1,9 @@
 # Pubblicare iVault su App Store & Google Play — checklist
 
+> 📄 **I testi pronti da incollare** (descrizione IT/EN, keywords, note per la
+> review con account demo, privacy labels, screenshot) sono in
+> **`docs/app-store-listing.md`**.
+
 > iVault è una **PWA** (Next.js). Per finire negli store va **impacchettata** in
 > un contenitore nativo. Questo file elenca i requisiti 2026 e — soprattutto —
 > **le cose che fanno rifiutare l'app** ("piccole cose" che rimandano indietro),
