@@ -111,12 +111,43 @@ ora vengono normalizzate nello stesso spazio dei box di Apple Vision
 "dalla riga fisica" vale anche fuori da iOS. Quando l'OCR legge male torna
 `null` e si ricade sul parsing testuale → nessuna regressione.
 
-**Per la PARITÀ serve ML Kit Text Recognition** (Google, on-device, gratuito,
-offline, fornisce i bounding box): un plugin nativo Android in Kotlin (~100
-righe) + dipendenza Gradle, sullo stesso schema di `VisionOcrPlugin.swift`.
-`native-ocr.ts` è già predisposto (`{text, words}`), quindi lato JS non cambia
-quasi nulla. **Non ancora scritto**: serve l'SDK Android per compilarlo e
-verificarlo, e su questa macchina non è installabile (vedi sotto).
+**Plugin ML Kit SCRITTO** (2026-07-26) →
+`android/app/src/main/java/app/budgetbase/MlKitOcrPlugin.java`:
+- ML Kit Text Recognition v2, variante **bundled** (`com.google.mlkit:text-recognition:16.0.1`):
+  modello nell'APK, ~4 MB in più, **funziona offline dal primo avvio** (la
+  variante Play Services scarica il modello al primo uso e vuole rete: inadatta).
+- Si registra col **nome JS `VisionOcr`**, identico al plugin iOS, con lo stesso
+  contratto `recognize({image}) -> {text, lines:[{t,x,y,w,h}]}` → **zero
+  modifiche al JavaScript**: `native-ocr.ts` non distingue le piattaforme.
+- Coordinate normalizzate come su iOS (x=centro, y=bordo superiore dall'alto).
+  ML Kit dà Rect in pixel con origine in alto a sinistra, quindi basta dividere
+  (Vision ha l'origine in basso e lato Swift serve `1 - maxY`).
+- Box a livello di **elemento (parola)**: la granularità fine è voluta, è quella
+  che permette a `extractTotalFromWords` di agganciare l'importo alla riga della
+  parola "TOTALE" nei layout a colonne.
+- **Orientamento EXIF gestito**: `BitmapFactory` lo ignora e una foto verticale
+  arriverebbe coricata; si legge con `android.media.ExifInterface(InputStream)`
+  (esiste da API 24 = il nostro minSdk, nessuna dipendenza in più) e si passa la
+  rotazione a `InputImage.fromBitmap`. Con 90°/270° i lati si scambiano e la
+  normalizzazione usa le dimensioni corrette.
+- Registrato in `MainActivity.onCreate` **prima** di `super.onCreate` (i plugin
+  locali non sono auto-scoperti — stesso vincolo di `capacitorDidLoad()` su iOS).
+
+⚠️ **STATO DI VERIFICA — leggere prima di fidarsi:**
+| Cosa | Stato |
+|---|---|
+| Sintassi Java (javac 17) | ✅ pulita (solo il falso positivo dell'`@Override` senza le classi Capacitor a classpath) |
+| Nessuna API oltre minSdk 24 | ✅ verificato (`String.join` era un bug reale: esiste da API 26 → sostituito con `TextUtils.join`) |
+| Contratto JS invariato | ✅ `registerPlugin("VisionOcr")` combacia col nome del plugin |
+| **Compilazione vera** | ❌ **mai eseguita** — SDK/Gradle/ML Kit non scaricabili da qui |
+| **Qualità OCR su scontrini reali** | ❌ **da misurare** sul dispositivo |
+
+**Primo test da fare TU**, appena Android Studio è installato: scansiona lo
+scontrino McDonald's (`Scontrini/`) e verifica che il totale sia **9,30** e la
+data **19/07/2026** — sono i valori che Apple Vision legge correttamente. Nella
+schermata di scansione c'è il badge col motore usato: deve dire **Vision** (il
+plugin si chiama così anche su Android), non *Tesseract*. Se dice Tesseract, il
+plugin non si è registrato.
 
 **Da fare TU (Google Play):**
 - [ ] Account **Google Play Developer** — **25 $ una tantum** (non è gratuito;
