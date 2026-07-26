@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { safeNext } from "@/lib/safe-redirect";
+import { isPasswordPwned } from "@/lib/pwned-password";
 import {
   isNative,
   setLoginMarker,
@@ -61,6 +62,8 @@ function messageForError(code: string | null): string | null {
       return "Email già registrata. Usa «Accedi», oppure reimposta la password.";
     case "weak":
       return "La password deve essere lunga almeno 8 caratteri.";
+    case "pwned":
+      return "Questa password è già comparsa in violazioni di dati note: chi attacca la prova per prima. Scegline un'altra.";
     case "ratelimit":
       return "Troppi tentativi. Riprova tra qualche minuto.";
     default:
@@ -223,6 +226,14 @@ function LoginPageInner() {
           await setLoginMarker();
           router.replace(nextUrl || "/");
         } else {
+          // Stesso controllo della route server (/api/auth/signup): nell'app
+          // nativa la registrazione avviene QUI, lato client, quindi senza
+          // questa riga metà degli utenti resterebbe scoperta.
+          if (await isPasswordPwned(password)) {
+            setError(messageForError("pwned"));
+            setSubmitting(false);
+            return;
+          }
           const { data, error: err } = await supabase.auth.signUp({
             email: email.trim(),
             password,

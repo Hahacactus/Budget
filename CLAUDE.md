@@ -873,11 +873,21 @@ profondità e integrità):
 6. **Tetti di lunghezza** su email (254, RFC 5321) e password (200) nelle route
    `/api/auth/{signin,signup}`.
 
-**⚠️ RIMASTO DA FARE DALL'UTENTE (solo da Dashboard Supabase, non via API)**:
-**Authentication → Providers → Email → "Leaked password protection" = ON**
-(controllo HaveIBeenPwned). Oggi è **disattivo**: con la sola regola "min 8
-caratteri" un utente può scegliere una password già comparsa in una violazione.
-È il singolo intervento con il miglior rapporto beneficio/sforzo rimasto.
+**~~RIMASTO DA FARE DALL'UTENTE~~ → RISOLTO IN PROPRIO (26/07/2026)**: la
+funzione Supabase "Leaked password protection" richiede il **piano Pro**, quindi
+è stata **reimplementata nel codice**: `src/lib/pwned-password.ts` interroga
+HaveIBeenPwned con **k-anonymity** (SHA-1 calcolato in locale, escono solo i
+primi 5 caratteri dell'impronta → chi risponde non può sapere quale password si
+sta verificando; la password non lascia mai il dispositivo/server). Gratuita,
+senza chiave API. **FAIL-OPEN deliberato**: se il servizio è lento o giù, la
+registrazione prosegue — un controllo di robustezza non deve poter impedire
+l'accesso al proprio budget. Collegata a **tutti e tre** i punti in cui si
+imposta una password: `/api/auth/signup` (web), la registrazione **client-side
+del nativo** in `login/page.tsx` (senza questa, metà utenti sarebbe scoperta) e
+la **reimpostazione** in `login/reset/page.tsx` (sennò il reset diventa la
+scorciatoia per aggirare il controllo). `api.pwnedpasswords.com` aggiunto a
+`connect-src` nella CSP, sennò il browser bloccherebbe la chiamata in silenzio.
+Fixture: `scripts/test-pwned-password.ts` (si astiene se manca la rete).
 
 **Non-problemi** (verificati e archiviati): SSRF sui proxy di mercato — host
 costante e parametri sempre passati da `encodeURIComponent`/`URLSearchParams`,

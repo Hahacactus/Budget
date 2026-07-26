@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
+import { isPasswordPwned } from "@/lib/pwned-password";
 import { isNative } from "@/lib/native";
 import { saveSharedCredential } from "@/lib/native-credentials";
 
@@ -100,6 +101,16 @@ export default function ResetPasswordPage() {
       setSubmitting(true);
       setError(null);
       try {
+        // Anche reimpostando si può scegliere una password già violata: il
+        // controllo va fatto qui come nella registrazione, sennò il reset
+        // diventa la scorciatoia per aggirarlo.
+        if (await isPasswordPwned(password)) {
+          setError(
+            "Questa password è già comparsa in violazioni di dati note: chi attacca la prova per prima. Scegline un'altra."
+          );
+          setSubmitting(false);
+          return;
+        }
         const supabase = createClient();
         const { error: err } = await supabase.auth.updateUser({ password });
         if (err) {
