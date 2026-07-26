@@ -784,6 +784,7 @@ Su Vercel: setta le stesse env nelle Settings → Environment Variables (la
 | **v7** | **`supabase_sync.sql`** (aggiornato) | **Sync MULTI-DISPOSITIVO: trigger `fv_lww_guard` sostituisce `fv_touch_updated_at` (rifiuta le UPDATE con `updated_at` più vecchio → LWW per-riga; retro-compat: null/uguale → bump now()). + 8 tabelle in publication `supabase_realtime`. APPLICATA live.** |
 | **v8** | **`supabase_groups.sql`** | **Condivisione (ex Famiglia): `groups`/`group_members`/`group_shares`/`group_share_category_exclusions` + RLS strict + funzioni membership/accesso `fv_*` (SECURITY DEFINER) + `fv_category_allowed` + le 4 tabelle in `supabase_realtime`. Additivo/idempotente. APPLICATA live.** |
 | **v9** | **`supabase_scan_memory.sql`** | **Apprendimento scansione: tabella `scan_memory` (unique `(user_id, fingerprint)`; `vendor_id`/`category_id`/`account_id` FK `ON DELETE SET NULL`) + RLS strict per-utente + indice `user_id` + `updated_at`/`fv_lww_guard` (LWW multi-device) + publication `supabase_realtime`. Additivo/idempotente. APPLICATA live.** |
+| **v11** | **`supabase_hardening.sql`** | **Irrobustimento post-audit (26/07/2026): `amount >= 0` su transactions/budgets, `fees >= 0`, limiti di lunghezza su 25 colonne di testo, `search_path` su `fv_lww_guard`, bucket `receipts` ristretto ai soli MIME immagine. Non tocca il modello di autorizzazione. Additivo/idempotente. APPLICATA live.** |
 | **v10** | **`supabase_receipts_storage.sql`** | **Immagini scontrino su Supabase STORAGE: bucket privato `receipts` + 4 policy RLS per-utente su `storage.objects` (path `<uid>/<txId>`); la colonna `transactions.receipt_image` contiene solo il marker `@receipt`. Migrazione dati one-shot via service role (27 immagini). APPLICATA live.** |
 
 Per uno stato pulito da zero: lancia v3 + v4 in ordine. Sono entrambi
@@ -813,6 +814,82 @@ o nuovo file v5+) così chi deploya da zero ottiene lo stesso risultato.
 ---
 
 ## 17. Sicurezza — audit trail & known issues
+
+### Audit completo — 26 luglio 2026 (pre-pubblicazione App Store)
+
+**Verificato SUL CAMPO, non solo letto** (query con JWT simulato e rollback):
+
+| Prova d'attacco | Esito |
+|---|---|
+| Utente autenticato NON membro legge movimenti/conti/categorie/fornitori/portafogli/membri di un gruppo altrui (6 RPC) | **0 righe** in tutti i casi |
+| SELECT diretta su `transactions`/`accounts` di altri (RLS) | **0 righe** |
+| Scrittura via `fv_group_add_transaction` su conto altrui senza permesso | **bloccata** (`no edit permission`) |
+| INSERT diretta spacciandosi per un altro `user_id` | **bloccata** (violazione RLS) |
+| Espellere un membro da un gruppo altrui | **bloccata** (`only the owner can remove members`) |
+| Importo negativo / nota da 5000 caratteri / budget negativo | **rifiutati** dopo la v11 |
+| `service_role`, `TWELVE_DATA_API_KEY`, `EODHD_API_KEY` nei bundle client | **assenti** (controprova: la anon key c'è, com'è giusto) |
+
+**Esito**: il modello di autorizzazione (RLS strict + funzioni `fv_*` guardate) è
+**corretto**. Le 23 funzioni `SECURITY DEFINER` hanno tutte `search_path=public`
+e delegano la verifica ad `fv_can_edit_account`/`fv_group_transactions`, che
+controllano `auth.uid()` e l'appartenenza. RLS attiva su **tutte le 13 tabelle**,
+zero policy per `anon`. Codice invito = 32 esadecimali da `gen_random_uuid()`
+(~122 bit, non forzabile). Storage `receipts`: privato, 10 MB, tutte e 4 le
+operazioni vincolate a `foldername[1] = auth.uid()`.
+
+**Correzioni applicate** (nessuna era una falla di riservatezza; sono difese in
+profondità e integrità):
+
+1. **`supabase_hardening.sql` (v11, APPLICATA live)** — le RLS impedivano di
+   toccare i dati ALTRUI ma non di scrivere valori assurdi nei PROPRI chiamando
+   PostgREST direttamente: aggiunti `amount >= 0` (transactions, budgets),
+   `fees >= 0`, e **limiti di lunghezza su 25 colonne di testo** (i dati reali
+   stanno sotto i 65 caratteri; i limiti sono 32–2000). Nota: `>= 0` e non
+   `> 0` perché la cassa collegata a un investimento usa `Math.abs()` e può
+   valere 0 su un asset a costo zero.
+2. **`fv_lww_guard`**: `search_path` fissato (era l'unico avviso del linter
+   Supabase su questo fronte; ora sparito).
+3. **Bucket `receipts`**: `allowed_mime_types` ristretto alle sole immagini —
+   prima accettava QUALSIASI file, rendendo la cartella personale un hosting.
+4. **Rate limiting** (`src/lib/rate-limit.ts`) sulle 4 route `/api/market/*`:
+   sono pubbliche per necessità (l'app nativa le chiama senza cookie) e
+   consumano quota di terzi (EODHD: 20 chiamate/giorno sullo storico) → un
+   flood lasciava gli Investimenti senza prezzi. 60 richieste/minuto per IP.
+   ⚠️ **Limite dichiarato**: su Vercel il conteggio è per-istanza, quindi non
+   ferma un attacco distribuito; alza il costo del caso realistico senza
+   aggiungere infrastruttura. Per un limite forte servirebbe Redis/Upstash.
+5. **Cookie di sessione**: aggiunto il flag **`secure`** in produzione
+   (`src/lib/supabase/cookie-options.ts`, usato da `route.ts` e
+   `middleware.ts`). I default di `@supabase/ssr` sono `sameSite:"lax"` ✓ ma
+   **senza `secure`**. `httpOnly` resta `false` **per necessità architetturale**:
+   il client browser rilegge la sessione da `document.cookie`; metterlo a true
+   romperebbe l'autenticazione. Rischio compensato impedendo l'XSS a monte
+   (React fa escape, nessun `dangerouslySetInnerHTML` con dati utente — solo 3
+   script statici in `layout.tsx` — e CSP con `script-src 'self'`).
+6. **Tetti di lunghezza** su email (254, RFC 5321) e password (200) nelle route
+   `/api/auth/{signin,signup}`.
+
+**⚠️ RIMASTO DA FARE DALL'UTENTE (solo da Dashboard Supabase, non via API)**:
+**Authentication → Providers → Email → "Leaked password protection" = ON**
+(controllo HaveIBeenPwned). Oggi è **disattivo**: con la sola regola "min 8
+caratteri" un utente può scegliere una password già comparsa in una violazione.
+È il singolo intervento con il miglior rapporto beneficio/sforzo rimasto.
+
+**Non-problemi** (verificati e archiviati): SSRF sui proxy di mercato — host
+costante e parametri sempre passati da `encodeURIComponent`/`URLSearchParams`,
+e `interval` è addirittura ignorato (hardcoded `1day`); SQL injection — non
+possibile via PostgREST/parametri; CORS — allowlist esplicita di origin native,
+mai `*`, niente `Allow-Credentials`; security header — tutti presenti e
+verificati live (HSTS preload, CSP, X-Frame-Options DENY, nosniff,
+Referrer-Policy, Permissions-Policy). Gli avvisi Supabase
+"SECURITY DEFINER eseguibile da authenticated" sono **by design**: è la funzione
+Condivisione, e le funzioni sono guardate (verificato sopra).
+
+⚠️ `npm audit` non è stato eseguibile (endpoint del registry npm rotto:
+risposta malformata). Next.js è su **14.2.35**, che include la patch per
+CVE-2025-29927. Da rifare quando il registry torna disponibile.
+
+
 
 L'app ha attraversato un audit di sicurezza pre-public-signup a giugno 2026.
 Findings principali e fix applicati:

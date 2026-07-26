@@ -48,6 +48,14 @@ export async function POST(request: NextRequest) {
   if (!email || !password) {
     return redirectToLogin(request, { error: "missing", email, next });
   }
+  // Tetti di lunghezza (whitelist di forma): 254 = massimo di un indirizzo email
+  // per RFC 5321; 200 sulla password è ben oltre qualunque passphrase reale
+  // (bcrypt considera comunque solo i primi 72 byte). Serve a non far arrivare
+  // payload enormi alla verifica: input fuori misura sono per definizione
+  // illegittimi, quindi si fermano qui.
+  if (email.length > 254 || password.length > 200) {
+    return redirectToLogin(request, { error: "invalid", email: "", next });
+  }
 
   // Risposta di successo costruita PRIMA, così il client Supabase ci scrive
   // sopra i cookie di sessione (Set-Cookie sul redirect 303).

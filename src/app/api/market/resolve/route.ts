@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { resolveIsin } from "@/lib/market/isin-resolver";
 import { getQuoteByIsin } from "@/lib/market/justetf";
 import { nativeCorsHeaders } from "@/lib/cors";
+import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 const SYMBOL_RE = /^[A-Za-z0-9.\-=^\/:]{1,24}$/;
@@ -12,6 +13,9 @@ const SYMBOL_RE = /^[A-Za-z0-9.\-=^\/:]{1,24}$/;
 // { isin: null } e la UI mostra il campo ISIN manuale. Solo dati pubblici.
 export async function GET(req: Request) {
   const cors = nativeCorsHeaders(req);
+  // Freno anti-abuso: route pubblica che consuma quota di fonti terze.
+  const rl = rateLimit(req);
+  if (!rl.ok) return tooManyRequests(rl.retryAfter, cors);
   const { searchParams } = new URL(req.url);
   const symbol = (searchParams.get("symbol") ?? "").trim();
   const mic = (searchParams.get("mic") ?? "").trim() || null;

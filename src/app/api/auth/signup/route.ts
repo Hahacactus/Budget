@@ -53,6 +53,11 @@ export async function POST(request: NextRequest) {
   if (!email || !password) {
     return redirectToLogin(request, { error: "missing", email, next });
   }
+  // Tetti di lunghezza (vedi la route signin): 254 per l'email (RFC 5321), 200
+  // per la password. Input fuori misura sono illegittimi per definizione.
+  if (email.length > 254 || password.length > 200) {
+    return redirectToLogin(request, { error: "invalid", email: "", next });
+  }
   // Min 8 caratteri: più severo del default Supabase per ridurre brute-force
   // sul signup pubblico. Validazione anche lato client (native minLength).
   if (password.length < 8) {

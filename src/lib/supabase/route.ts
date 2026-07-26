@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import type { NextRequest, NextResponse } from "next/server";
+import { withSecureFlag } from "./cookie-options";
 
 /**
  * Client Supabase per le Route Handlers di auth (/api/auth/*).
@@ -22,7 +23,7 @@ export function createRouteClient(request: NextRequest, response: NextResponse) 
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
+            response.cookies.set(name, value, withSecureFlag(options))
           );
         },
       },
