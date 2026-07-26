@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">BudgetBase</string>
     <string name="title_activity_main">BudgetBase</string>
-    <string name="package_name">app.iVault</string>
-    <string name="custom_url_scheme">app.iVault</string>
+    <!-- Allineati all'applicationId Android (app.budgetbase), NON al bundle id
+         iOS: vedi la nota in android/app/build.gradle. -->
+    <string name="package_name">app.budgetbase</string>
+    <string name="custom_url_scheme">app.budgetbase</string>
 </resources>

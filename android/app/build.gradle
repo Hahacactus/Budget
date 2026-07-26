@@ -1,10 +1,17 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "app.iVault"
+    // Su Android l'identificativo è `app.budgetbase`, NON `app.iVault` come su
+    // iOS: compare nell'URL della scheda Google Play
+    // (play.google.com/store/apps/details?id=…), quindi è visibile agli utenti e
+    // deve dire il nome del prodotto. Su iOS il bundle id non è mostrato nella
+    // scheda ed è legato all'identità già registrata presso Apple: là resta
+    // `app.iVault` e non va toccato.
+    // ⚠️ DOPO la prima pubblicazione su Play questo valore è IMMUTABILE.
+    namespace = "app.budgetbase"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "app.iVault"
+        applicationId "app.budgetbase"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

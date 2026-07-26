@@ -1,4 +1,4 @@
-package app.iVault;
+package app.budgetbase;
 
 import com.getcapacitor.BridgeActivity;
 

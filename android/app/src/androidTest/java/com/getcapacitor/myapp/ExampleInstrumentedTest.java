@@ -21,6 +21,8 @@ public class ExampleInstrumentedTest {
         // Context of the app under test.
         Context appContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
 
-        assertEquals("com.getcapacitor.app", appContext.getPackageName());
+        // Era "com.getcapacitor.app": valore rimasto dal template di Capacitor,
+        // che non corrisponde all'applicationId di questa app.
+        assertEquals("app.budgetbase", appContext.getPackageName());
     }
 }
