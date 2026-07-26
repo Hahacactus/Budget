@@ -855,9 +855,13 @@ profondità e integrità):
    sono pubbliche per necessità (l'app nativa le chiama senza cookie) e
    consumano quota di terzi (EODHD: 20 chiamate/giorno sullo storico) → un
    flood lasciava gli Investimenti senza prezzi. 60 richieste/minuto per IP.
-   ⚠️ **Limite dichiarato**: su Vercel il conteggio è per-istanza, quindi non
-   ferma un attacco distribuito; alza il costo del caso realistico senza
-   aggiungere infrastruttura. Per un limite forte servirebbe Redis/Upstash.
+   ⚠️ **Limite dichiarato e MISURATO in produzione**: il conteggio è
+   per-istanza. 65 richieste sequenziali → 0 bloccate; 90 parallele → 0
+   bloccate (Vercel le distribuisce); **140 sequenziali → 41 bloccate (429)**,
+   perché l'istanza calda accumula. Traduzione onesta: **frena l'abuso
+   sostenuto da un singolo client, non un attacco distribuito**. Per un limite
+   forte serve un contatore condiviso (Upstash/Redis) o le regole di rate
+   limiting del firewall Vercel (lato dashboard).
 5. **Cookie di sessione**: aggiunto il flag **`secure`** in produzione
    (`src/lib/supabase/cookie-options.ts`, usato da `route.ts` e
    `middleware.ts`). I default di `@supabase/ssr` sono `sameSite:"lax"` ✓ ma
