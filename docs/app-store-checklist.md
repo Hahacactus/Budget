@@ -86,15 +86,50 @@
 **Degrado dei 3 plugin iOS-only (verificato nel codice):**
 | Plugin | Su Android |
 |---|---|
-| `VisionOcr` (Apple Vision) | fallback a **Tesseract** (già previsto in `runOcr`) |
+| `VisionOcr` (Apple Vision) | fallback a **Tesseract** — ⚠️ vedi sotto: NON è pari qualità |
 | `FileExporter` (pannello Salva) | fallback allo **share sheet** (che su Android include "Salva su Drive/File" — è l'idioma corretto) |
 | `SharedWebCredentials` | no-op silenzioso |
 
+### ⚠️ Scansione scontrini su Android: NON è ancora pari a iOS
+
+**Misurato**, non supposto (2026-07-26, sullo scontrino McDonald's reale
+`Scontrini/scontrino Mc donalds.HEIC`, 4032×3024):
+
+| Motore | Esito sul totale | Data |
+|---|---|---|
+| **Apple Vision** (iOS) | **9,30 ✓** | corretta |
+| **Tesseract** (web/Android) | **niente** — l'importo accanto a "IN Totale EURO" è perduto | 2010 ✗ |
+
+Tesseract su una foto reale produce righe come `"ji « i 1 RO SAD"`: non è una
+questione di bounding box, è che la **qualità di riconoscimento** è molto
+inferiore. Su un'immagine pulita e frontale invece funziona (testato: 9,30 da
+entrambi i percorsi).
+
+**Fatto intanto** (utile a web e Android, verificato): le parole di Tesseract
+ora vengono normalizzate nello stesso spazio dei box di Apple Vision
+(`tesseractWords` in `src/lib/ocr/index.ts`), così l'estrazione del totale
+"dalla riga fisica" vale anche fuori da iOS. Quando l'OCR legge male torna
+`null` e si ricade sul parsing testuale → nessuna regressione.
+
+**Per la PARITÀ serve ML Kit Text Recognition** (Google, on-device, gratuito,
+offline, fornisce i bounding box): un plugin nativo Android in Kotlin (~100
+righe) + dipendenza Gradle, sullo stesso schema di `VisionOcrPlugin.swift`.
+`native-ocr.ts` è già predisposto (`{text, words}`), quindi lato JS non cambia
+quasi nulla. **Non ancora scritto**: serve l'SDK Android per compilarlo e
+verificarlo, e su questa macchina non è installabile (vedi sotto).
+
 **Da fare TU (Google Play):**
-- [ ] Account **Google Play Developer** — **25 $ una tantum** (contro i 99 $/anno di Apple).
-- [ ] Installare **Android Studio** (include SDK e JDK 17). ⚠️ Su questa macchina
-      c'è solo **Java 8** e nessun SDK: il progetto è configurato ma **non è
-      ancora stato compilato**.
+- [ ] Account **Google Play Developer** — **25 $ una tantum** (non è gratuito;
+      ma è un pagamento unico, contro i 99 $/**anno** di Apple).
+- [ ] Installare **Android Studio** (include SDK e JDK 17). ⚠️ Il progetto è
+      configurato ma **MAI COMPILATO**. Due ostacoli:
+      1. **Disco**: servono ~10–15 GB tra IDE, SDK, cache Gradle ed emulatore.
+         Liberi al 26/07: **~13 GB su 228** → prima va fatto spazio.
+      2. **Rete dell'ambiente agent**: `dl.google.com` e `services.gradle.org`
+         non sono raggiungibili da qui (`www.google.com` sì), quindi SDK e
+         Gradle non sono scaricabili da Claude Code. La build va fatta da te.
+      JDK 17 è già installato via brew (`/opt/homebrew/opt/openjdk@17`) ed è
+      *keg-only*: il `java` di sistema resta Java 8, niente è stato alterato.
 - [ ] Aprire `android/` in Android Studio → Run per la prima verifica su
       emulatore/telefono.
 - [ ] **Keystore di firma** (Play App Signing) — da custodire: se si perde, non
