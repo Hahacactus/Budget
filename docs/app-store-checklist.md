@@ -65,7 +65,9 @@
 > solo come riferimento storico sull'alternativa PWA.
 
 **Già fatto (nel repo):**
-- [x] Piattaforma Android + `applicationId` `app.iVault`, nome visibile "BudgetBase".
+- [x] Piattaforma Android + `applicationId` **`app.budgetbase`** (compare nell'URL della
+      scheda Play, quindi deve dire il nome del prodotto), nome visibile "BudgetBase".
+- [x] **OCR nativo ML Kit** con parità di lettura verificata su emulatore (vedi sotto).
 - [x] **Tutti e 5 i plugin funzionano su Android**, incluso il biometrico
       (`@capgo/capacitor-native-biometric`) → il blocco app c'è anche qui.
 - [x] **Icone** adattive (foreground dal logo + sfondo **nero**) e legacy/round
@@ -86,11 +88,11 @@
 **Degrado dei 3 plugin iOS-only (verificato nel codice):**
 | Plugin | Su Android |
 |---|---|
-| `VisionOcr` (Apple Vision) | fallback a **Tesseract** — ⚠️ vedi sotto: NON è pari qualità |
+| `VisionOcr` (Apple Vision) | **sostituito da ML Kit** (`MlKitOcrPlugin.java`, stesso nome JS) → parità verificata, vedi sotto |
 | `FileExporter` (pannello Salva) | fallback allo **share sheet** (che su Android include "Salva su Drive/File" — è l'idioma corretto) |
 | `SharedWebCredentials` | no-op silenzioso |
 
-### ⚠️ Scansione scontrini su Android: NON è ancora pari a iOS
+### Scansione scontrini su Android: come si è arrivati alla parità
 
 **Misurato**, non supposto (2026-07-26, sullo scontrino McDonald's reale
 `Scontrini/scontrino Mc donalds.HEIC`, 4032×3024):
@@ -133,21 +135,59 @@ ora vengono normalizzate nello stesso spazio dei box di Apple Vision
 - Registrato in `MainActivity.onCreate` **prima** di `super.onCreate` (i plugin
   locali non sono auto-scoperti — stesso vincolo di `capacitorDidLoad()` su iOS).
 
-⚠️ **STATO DI VERIFICA — leggere prima di fidarsi:**
-| Cosa | Stato |
-|---|---|
-| Sintassi Java (javac 17) | ✅ pulita (solo il falso positivo dell'`@Override` senza le classi Capacitor a classpath) |
-| Nessuna API oltre minSdk 24 | ✅ verificato (`String.join` era un bug reale: esiste da API 26 → sostituito con `TextUtils.join`) |
-| Contratto JS invariato | ✅ `registerPlugin("VisionOcr")` combacia col nome del plugin |
-| **Compilazione vera** | ❌ **mai eseguita** — SDK/Gradle/ML Kit non scaricabili da qui |
-| **Qualità OCR su scontrini reali** | ❌ **da misurare** sul dispositivo |
+### ✅ PARITÀ VERIFICATA SU EMULATORE (26/07/2026)
 
-**Primo test da fare TU**, appena Android Studio è installato: scansiona lo
-scontrino McDonald's (`Scontrini/`) e verifica che il totale sia **9,30** e la
-data **19/07/2026** — sono i valori che Apple Vision legge correttamente. Nella
-schermata di scansione c'è il badge col motore usato: deve dire **Vision** (il
-plugin si chiama così anche su Android), non *Tesseract*. Se dice Tesseract, il
-plugin non si è registrato.
+Compilato ed eseguito per davvero: **API 36 arm64**, APK 51 MB (le librerie OCR
+native pesano, ma l'AAB su Play viene splittato per architettura → l'utente
+scarica ~15-20 MB). Test strumentato `MlKitOcrInstrumentedTest` sullo scontrino
+McDonald's **a risoluzione piena**, con i box dati in pasto al VERO estrattore
+TypeScript:
+
+| Campo | Android (ML Kit) | Atteso (= iOS) |
+|---|---|---|
+| Importo | **9,30** | 9,30 ✅ |
+| Data | **2026-07-19** | 2026-07-19 ✅ |
+| P.IVA | **03444370120** | 03444370120 ✅ |
+| Esercente | **"McDonald's Lipomo"** | riconosciuto ✅ |
+
+**Due cose scoperte proprio grazie a questo test:**
+
+1. **Non ricostruire le righe quando il motore le dà già** — `native-ocr.ts`
+   rifaceva il raggruppamento dai box (necessario per Apple Vision, che
+   restituisce frammenti). Su ML Kit, che segmenta bene da sé, peggiorava: il
+   fornitore passava da "McDonald's Lipomo" a un accozzaglia di frammenti di
+   colonne diverse. Risolto col flag `lineGrouped` restituito dal plugin.
+2. **La risoluzione conta**: la stessa immagine ridotta a 1600px fa leggere
+   **30,60** invece di 9,30. Per questo la fixture del test resta a 4032×3024
+   (JPEG q88) e l'app **non** ridimensiona prima dell'OCR.
+
+**Conflitto Kotlin risolto**: le dipendenze di test tiravano
+`kotlin-stdlib-jdk7/-jdk8:1.6.21` insieme a `kotlin-stdlib:1.8.22` → centinaia
+di "Duplicate class". Esclusione in `allprojects` del `build.gradle` di root
+(nel solo `:app` non basta: i duplicati entrano dai moduli dei plugin).
+
+**Come rieseguire la verifica** (serve un emulatore avviato):
+```
+cd android && ./gradlew assembleDebug assembleDebugAndroidTest
+adb install -r -t app/build/outputs/apk/debug/app-debug.apk
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w -e class app.budgetbase.MlKitOcrInstrumentedTest \
+  app.budgetbase.test/androidx.test.runner.AndroidJUnitRunner
+```
+Il test contiene i **gate di qualità** (importo, data, P.IVA, esercente): se una
+versione futura di ML Kit peggiora, fallisce da solo. Con
+`adb exec-out run-as app.budgetbase cat files/ocr-words.json` si estrae il dump
+dei box per analisi più fini.
+
+**Ambiente**: `JAVA_HOME=/opt/homebrew/opt/openjdk@21`,
+`ANDROID_HOME=/opt/homebrew/share/android-commandlinetools`. ⚠️ Serve **JDK 21**:
+i plugin Capacitor 8 lo pretendono, con la 17 la build si ferma. Entrambi i JDK
+sono *keg-only*: il `java` di sistema resta invariato.
+
+**Da provare ancora sul dispositivo reale** (l'emulatore non ha fotocamera
+vera): scansione dal vivo, sblocco biometrico, salvataggio Excel via share sheet.
+Nella schermata di scansione il badge del motore deve dire **Vision** (il plugin
+si chiama così anche su Android); se dice *Tesseract*, non si è registrato.
 
 **Da fare TU (Google Play):**
 - [ ] Account **Google Play Developer** — **25 $ una tantum** (non è gratuito;

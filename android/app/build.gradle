@@ -37,6 +37,10 @@ repositories {
     }
 }
 
+// NB: l'esclusione dei kotlin-stdlib-jdk7/-jdk8 duplicati vive nel build.gradle
+// di ROOT, dentro allprojects: qui nel solo modulo :app non basterebbe, perché i
+// duplicati entrano dai sotto-moduli dei plugin Capacitor.
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     // OCR scontrini on-device (MlKitOcrPlugin). Variante BUNDLED: il modello sta

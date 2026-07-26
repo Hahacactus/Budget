@@ -164,6 +164,12 @@ public class MlKitOcrPlugin extends Plugin {
         // sempre.
         result.put("text", TextUtils.join("\n", lineTexts));
         result.put("lines", boxes);
+        // Segnala che `text` è GIÀ raggruppato per riga: ML Kit fa da sé una
+        // segmentazione affidabile, mentre Apple Vision restituisce frammenti e
+        // lato JS va ricostruito. Ricostruire anche qui peggiorerebbe: sul Mc
+        // reale il nome esercente passava da "McDonald's Lipomo" a un accozzaglia
+        // di frammenti di colonne diverse. I box restano per il totale.
+        result.put("lineGrouped", true);
         return result;
     }
 
