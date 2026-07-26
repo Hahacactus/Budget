@@ -5,10 +5,16 @@ import type { CapacitorConfig } from "@capacitor/cli";
 // =============================================================================
 // webDir "out" = export statico prodotto da `npm run build:native` (vedi
 // scripts/build-native.mjs). Flusso tipico:
-//   npm run build:native && npx cap sync ios && (apri/buildi ios/App)
-// Il progetto Xcode generato vive in ios/ (committato). NB: il bundle id resta
-// `app.iVault` (identità già registrata su Apple, NON va cambiata o si rompono
-// firma/sync); team D47HTX9XTP. Solo il NOME visibile è "BudgetBase".
+//   npm run sync:ios       → build + sync iOS   (poi si apre ios/App in Xcode)
+//   npm run sync:android   → build + sync Android (poi android/ in Android Studio)
+//   npm run sync:native    → entrambe
+// I progetti generati vivono in ios/ e android/ (entrambi committati).
+//
+// NB: `appId` è il bundle id iOS `app.iVault` — identità già registrata su
+// Apple, NON va cambiata o si rompono firma e sync. Su Android diventa
+// l'applicationId: è ancora modificabile FINCHÉ non si pubblica su Play (dopo
+// è definitivo), e se lo si cambia va aggiornato anche in
+// android/app/build.gradle. Solo il NOME visibile è "BudgetBase".
 // =============================================================================
 
 const config: CapacitorConfig = {

@@ -55,9 +55,60 @@
 > ```
 > Poi in Xcode: scegli un simulatore o il tuo iPhone e premi ▶︎.
 
-**Nota Android/Google Play**: la sezione §3 (Bubblewrap/TWA sulla PWA) resta valida
-per Play. In alternativa, Capacitor genera anche il progetto **Android**
-(`npx cap add android`) dallo stesso `out/` — da valutare in un secondo momento.
+---
+
+## ⭐ App ANDROID (Capacitor) — GIÀ COSTRUITA (2026-07-26)
+
+> Il progetto vive in **`android/`** (committato), generato da `npx cap add
+> android` sullo stesso bundle `out/`. **Niente TWA/Bubblewrap**: è la stessa
+> app nativa di iOS, con offline reale e plugin nativi — la §3 qui sotto resta
+> solo come riferimento storico sull'alternativa PWA.
+
+**Già fatto (nel repo):**
+- [x] Piattaforma Android + `applicationId` `app.iVault`, nome visibile "BudgetBase".
+- [x] **Tutti e 5 i plugin funzionano su Android**, incluso il biometrico
+      (`@capgo/capacitor-native-biometric`) → il blocco app c'è anche qui.
+- [x] **Icone** adattive (foreground dal logo + sfondo **nero**) e legacy/round
+      alle 5 densità, **splash** rigenerati (11 file) dal logo BudgetBase.
+- [x] **`colors.xml` creato**: Capacitor genera `styles.xml` che referenzia
+      `@color/colorPrimary` **senza creare il file** → senza, la build fallisce.
+- [x] **Hardening manifest**: `allowBackup=false` + `dataExtractionRules` che
+      escludono tutto (il backup Google avrebbe portato fuori dal dispositivo il
+      token di sessione nelle SharedPreferences e i movimenti locali) e
+      `usesCleartextTraffic=false`.
+- [x] **Nessun permesso fotocamera dichiarato, di proposito**: la scansione usa
+      `<input type="file" capture>`; Capacitor (`BridgeWebChromeClient`) apre la
+      fotocamera direttamente SE il permesso non è dichiarato, mentre se lo
+      dichiari lo pretende a runtime e senza consenso la cattura fallisce.
+      Dichiararlo peggiorerebbe l'esperienza e la scheda Play.
+- [x] Script: `npm run sync:android` (build + sync), `sync:ios`, `sync:native`.
+
+**Degrado dei 3 plugin iOS-only (verificato nel codice):**
+| Plugin | Su Android |
+|---|---|
+| `VisionOcr` (Apple Vision) | fallback a **Tesseract** (già previsto in `runOcr`) |
+| `FileExporter` (pannello Salva) | fallback allo **share sheet** (che su Android include "Salva su Drive/File" — è l'idioma corretto) |
+| `SharedWebCredentials` | no-op silenzioso |
+
+**Da fare TU (Google Play):**
+- [ ] Account **Google Play Developer** — **25 $ una tantum** (contro i 99 $/anno di Apple).
+- [ ] Installare **Android Studio** (include SDK e JDK 17). ⚠️ Su questa macchina
+      c'è solo **Java 8** e nessun SDK: il progetto è configurato ma **non è
+      ancora stato compilato**.
+- [ ] Aprire `android/` in Android Studio → Run per la prima verifica su
+      emulatore/telefono.
+- [ ] **Keystore di firma** (Play App Signing) — da custodire: se si perde, non
+      si può più aggiornare l'app. NON committarlo (`.gitignore` già lo esclude).
+- [ ] Build → **Generate Signed Bundle** (`.aab`).
+- [ ] **Data safety form** (dichiara: email, dati finanziari, foto scontrini; no
+      tracciamento, no pubblicità) + URL cancellazione account
+      (`/delete-account`, già online) + **Content rating** (IARC).
+- [ ] Asset scheda: icona 512, **feature graphic 1024×500**, ≥2 screenshot.
+- [ ] ⚠️ **`applicationId`**: `app.iVault` è ereditato da iOS. È ancora
+      cambiabile (es. in `app.budgetbase`) **finché non pubblichi**; dopo è
+      definitivo per sempre. Se lo cambi, aggiorna `android/app/build.gradle`.
+
+---
 
 ---
 

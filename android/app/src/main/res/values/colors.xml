@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Colori del tema Android. Capacitor genera styles.xml che li REFERENZIA ma non
+  crea questo file: senza, la build fallisce con "resource color/colorPrimary
+  not found".
+
+  I valori corrispondono al brand BudgetBase già usato altrove:
+  - colorPrimary / colorPrimaryDark = theme_color del manifest PWA (#262d49),
+    lo stesso blu notte della barra di sistema sul web.
+  - colorAccent = il verde del monogramma "$" del logo.
+  - splashBackground = nero pieno, come lo splash iOS e l'icona adattiva.
+-->
+<resources>
+    <color name="colorPrimary">#262D49</color>
+    <color name="colorPrimaryDark">#1B2036</color>
+    <color name="colorAccent">#22C55E</color>
+    <color name="splashBackground">#000000</color>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BudgetBase</string>
+    <string name="title_activity_main">BudgetBase</string>
+    <string name="package_name">app.iVault</string>
+    <string name="custom_url_scheme">app.iVault</string>
+</resources>
