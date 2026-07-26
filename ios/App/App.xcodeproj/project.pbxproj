@@ -330,7 +330,15 @@
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
+/* ⚠️ Debug SENZA CODE_SIGN_ENTITLEMENTS, di proposito. Associated Domains
+   richiede un profilo che la includa: finché Apple non ha attivato del tutto
+   l'iscrizione al Developer Program, metterlo qui fa fallire il build su device
+   con "Provisioning profile ... doesn't include the Associated Domains
+   capability". Quando in Xcode → Settings → Accounts il team NON dirà più
+   "(Personal Team)", rimettere la riga:
+       CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
+   Release ce l'ha già (serve per l'archivio da pubblicare). Senza entitlement,
+   in sviluppo il popup delle password di sistema semplicemente non compare. */
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
