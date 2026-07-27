@@ -179,10 +179,17 @@ versione futura di ML Kit peggiora, fallisce da solo. Con
 `adb exec-out run-as app.budgetbase cat files/ocr-words.json` si estrae il dump
 dei box per analisi più fini.
 
-**Ambiente**: `JAVA_HOME=/opt/homebrew/opt/openjdk@21`,
-`ANDROID_HOME=/opt/homebrew/share/android-commandlinetools`. ⚠️ Serve **JDK 21**:
-i plugin Capacitor 8 lo pretendono, con la 17 la build si ferma. Entrambi i JDK
-sono *keg-only*: il `java` di sistema resta invariato.
+**Ambiente** (dal 27/07, con Android Studio installato): SDK unico in
+`~/Library/Android/sdk`, JDK quello incluso nell'IDE
+(`/Applications/Android Studio.app/Contents/jbr/Contents/Home`, JBR **21**).
+⚠️ Serve **JDK 21**: i plugin Capacitor 8 lo pretendono, con la 17 la build si
+ferma su `capacitor-filesystem`. Da riga di comando:
+`JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew …`.
+
+⚠️ **Se cambi `sdk.dir` in `android/local.properties`, ferma prima i daemon**
+(`./gradlew --stop`): un daemon avviato col percorso vecchio tiene in cache il
+bootclasspath e la compilazione fallisce con `package android.content does not
+exist` — errore fuorviante, l'SDK è a posto.
 
 **Da provare ancora sul dispositivo reale** (l'emulatore non ha fotocamera
 vera): scansione dal vivo, sblocco biometrico, salvataggio Excel via share sheet.
@@ -192,17 +199,15 @@ si chiama così anche su Android); se dice *Tesseract*, non si è registrato.
 **Da fare TU (Google Play):**
 - [ ] Account **Google Play Developer** — **25 $ una tantum** (non è gratuito;
       ma è un pagamento unico, contro i 99 $/**anno** di Apple).
-- [ ] Installare **Android Studio** (include SDK e JDK 17). ⚠️ Il progetto è
-      configurato ma **MAI COMPILATO**. Due ostacoli:
-      1. **Disco**: servono ~10–15 GB tra IDE, SDK, cache Gradle ed emulatore.
-         Liberi al 26/07: **~13 GB su 228** → prima va fatto spazio.
-      2. **Rete dell'ambiente agent**: `dl.google.com` e `services.gradle.org`
-         non sono raggiungibili da qui (`www.google.com` sì), quindi SDK e
-         Gradle non sono scaricabili da Claude Code. La build va fatta da te.
-      JDK 17 è già installato via brew (`/opt/homebrew/opt/openjdk@17`) ed è
-      *keg-only*: il `java` di sistema resta Java 8, niente è stato alterato.
+- [x] **Android Studio installato** (2026.1.2, 27/07) e build **verificata
+      verde** col suo JDK. Il primo avvio dell'IDE aveva scaricato un SECONDO
+      SDK: i due sono stati **consolidati** in `~/Library/Android/sdk` (unico
+      completo di platform 36, emulatore e system image arm64) e
+      `android/local.properties` punta lì. Il resto della cassetta brew
+      (`android-commandlinetools`, ~1,7 GB) è ora inutilizzato:
+      `brew uninstall --cask android-commandlinetools` per recuperarlo.
 - [ ] Aprire `android/` in Android Studio → Run per la prima verifica su
-      emulatore/telefono.
+      **telefono vero** (l'emulatore `bbtest` è già configurato e funzionante).
 - [ ] **Keystore di firma** (Play App Signing) — da custodire: se si perde, non
       si può più aggiornare l'app. NON committarlo (`.gitignore` già lo esclude).
 - [ ] Build → **Generate Signed Bundle** (`.aab`).
@@ -210,9 +215,9 @@ si chiama così anche su Android); se dice *Tesseract*, non si è registrato.
       tracciamento, no pubblicità) + URL cancellazione account
       (`/delete-account`, già online) + **Content rating** (IARC).
 - [ ] Asset scheda: icona 512, **feature graphic 1024×500**, ≥2 screenshot.
-- [ ] ⚠️ **`applicationId`**: `app.iVault` è ereditato da iOS. È ancora
-      cambiabile (es. in `app.budgetbase`) **finché non pubblichi**; dopo è
-      definitivo per sempre. Se lo cambi, aggiorna `android/app/build.gradle`.
+- [x] **`applicationId`** già impostato a **`app.budgetbase`** (compare
+      nell'URL della scheda Play, quindi dice il nome del prodotto).
+      ⚠️ Dopo la prima pubblicazione è **immutabile per sempre**.
 
 ---
 
