@@ -11,7 +11,9 @@
 //    vendor) usano `isRealized` per ESCLUDERE i soli pending futuri.
 //  - il "previsto" è l'aggregazione dei `isPending`.
 
-import type { Transaction } from "@/lib/types";
+// Import relativo come tutti gli altri moduli di analytics/: l'alias "@/" non
+// è risolvibile quando il modulo viene compilato da solo per le fixture.
+import type { Transaction } from "../types";
 
 /** Data odierna in formato ISO `yyyy-mm-dd` (locale del dispositivo). Usata per
  *  confrontare con `transaction.date` (anch'essa `yyyy-mm-dd`). */

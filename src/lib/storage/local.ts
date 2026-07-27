@@ -9,6 +9,7 @@ import type {
   Repository,
   ScanMemory,
   Transaction,
+  TransactionBulkChanges,
   Vendor,
 } from "../types";
 import {
@@ -434,16 +435,7 @@ export class LocalRepository implements Repository {
     return removed;
   }
 
-  async bulkUpdateTransactions(
-    ids: string[],
-    changes: {
-      categoryId?: string | null;
-      vendorId?: string;
-      vendor?: string;
-      accountId?: string;
-      checked?: boolean;
-    }
-  ) {
+  async bulkUpdateTransactions(ids: string[], changes: TransactionBulkChanges) {
     if (!ids.length) return 0;
     const s = read();
     const idSet = new Set(ids);
@@ -459,6 +451,8 @@ export class LocalRepository implements Repository {
         ...(changes.vendor !== undefined && { vendor: changes.vendor }),
         ...(changes.accountId !== undefined && { accountId: changes.accountId }),
         ...(changes.checked !== undefined && { checked: changes.checked }),
+        ...(changes.amount !== undefined && { amount: changes.amount }),
+        ...(changes.notes !== undefined && { notes: changes.notes }),
         updatedAt: now,
       };
     });

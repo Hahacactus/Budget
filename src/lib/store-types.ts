@@ -9,6 +9,7 @@ import type {
   InvestmentTransaction,
   Portfolio,
   Transaction,
+  TransactionBulkChanges,
   TransactionKind,
   Vendor,
 } from "./types";
@@ -97,13 +98,7 @@ export interface StoreContextValue extends AppState {
    *  con una singola UPDATE WHERE id IN (...). Tiene il lock refresh. */
   bulkUpdateTransactions: (
     ids: string[],
-    changes: {
-      categoryId?: string | null;
-      vendorId?: string;
-      vendor?: string;
-      accountId?: string;
-      checked?: boolean;
-    }
+    changes: TransactionBulkChanges
   ) => Promise<number>;
   /** Elimina TUTTI i movimenti collegati al fornitore. Usato dalla pagina
    *  /vendors per pulire i movimenti orfani su "Sconosciuto". Restituisce il

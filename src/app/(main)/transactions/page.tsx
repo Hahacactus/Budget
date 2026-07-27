@@ -16,6 +16,7 @@ import {
   AlertTriangle,
   CalendarClock,
   FileDown,
+  Repeat,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { AccountSwitcher } from "@/components/layout/account-switcher";
@@ -38,6 +39,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RecurringSeriesList } from "@/components/transactions/recurring-series-list";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TransactionRow } from "@/components/transactions/transaction-row";
 import { pickColor } from "@/components/charts/colors";
@@ -98,6 +101,8 @@ function TransactionsPageInner() {
 
   const [open, setOpen] = React.useState(params.get("new") === "1");
   const [editing, setEditing] = React.useState<Transaction | null>(null);
+  /** Lista movimenti oppure serie ricorrenti (linguette in cima). */
+  const [view, setView] = React.useState<"list" | "recurring">("list");
 
   // Filtri/search persistiti via UIStateContext: andando in dashboard e
   // tornando in /transactions, la ricerca + i filtri sono mantenuti.
@@ -891,6 +896,32 @@ function TransactionsPageInner() {
       />
       <PersonSwitcher />
 
+      {/* Vista: lista movimenti oppure serie ricorrenti. Stesso pattern a
+          linguette del selettore persona, così il gesto è quello di sempre. */}
+      <Tabs
+        value={view}
+        onValueChange={(v) => setView(v as "list" | "recurring")}
+        className="mb-4"
+      >
+        <TabsList>
+          <TabsTrigger value="list">{t("rec.tabTransactions")}</TabsTrigger>
+          <TabsTrigger value="recurring">
+            <Repeat className="mr-1.5 h-3.5 w-3.5" />
+            {t("rec.tabRecurring")}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      {view === "recurring" ? (
+        <RecurringSeriesList
+          onEditOccurrence={(tx) => {
+            setEditing(tx);
+            setOpen(true);
+          }}
+        />
+      ) : (
+      <>
+
       {/* BULK ACTION BAR — solo se selezione attiva con almeno 1 elemento */}
       {selectionMode && selectedIds.size > 0 ? (
         <Card className="mb-3 border-primary/40 bg-accent/40 sticky top-2 z-20">
@@ -1360,6 +1391,9 @@ function TransactionsPageInner() {
           )}
         </CardContent>
       </Card>
+
+      </>
+      )}
 
       {/* DIALOG di modifica bulk */}
       <BulkEditDialog

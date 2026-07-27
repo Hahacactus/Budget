@@ -777,6 +777,55 @@ const it: Dict = {
   "tx.deleteSeriesFuture": "Tutta la serie ({n} future)",
   "tx.seriesDeleted": "{n} occorrenze della serie eliminate",
   "tx.confirmBulkDelete": "Eliminare {n} movimenti? Operazione irreversibile.",
+
+  // --- movimenti ricorrenti (vista dedicata) -------------------------------
+  "rec.tabTransactions": "Movimenti",
+  "rec.tabRecurring": "Ricorrenti",
+  "rec.empty": "Nessun movimento ricorrente",
+  "rec.emptyHint":
+    "Creane uno da “Nuovo movimento”: spunta “Movimento pianificato” e scegli ogni quanto ripeterlo.",
+  "rec.active": "Attivo",
+  "rec.stopped": "Interrotto",
+  "rec.stoppedHint": "Non genera più movimenti",
+  "rec.next": "Prossimo il {date}",
+  "rec.freqUnknown": "Cadenza irregolare",
+  "rec.freqWeeklyShort": "Settimanale",
+  "rec.freqMonthlyShort": "Mensile",
+  "rec.freqQuarterlyShort": "Trimestrale",
+  "rec.freqYearlyShort": "Annuale",
+  "rec.progress": "{done} di {total} avvenute",
+  "rec.remaining_one": "1 ancora da arrivare",
+  "rec.remaining_other": "{n} ancora da arrivare",
+  "rec.mixedAmount": "importo variabile",
+  "rec.expand": "Mostra le occorrenze",
+  "rec.collapse": "Nascondi le occorrenze",
+  // interruzione
+  "rec.stop": "Interrompi",
+  "rec.stopTitle": "Interrompere questo ricorrente?",
+  "rec.stopDesc":
+    "Le {n} occorrenze non ancora arrivate vengono eliminate e il ricorrente non prosegue più. I movimenti già avvenuti restano dove sono.",
+  "rec.stopConfirm": "Sì, basta così",
+  "rec.stopped_toast": "Ricorrente interrotto ({n} occorrenze future eliminate)",
+  // eliminazione completa
+  "rec.deleteAll": "Elimina tutto",
+  "rec.deleteAllTitle": "Eliminare tutto il ricorrente?",
+  "rec.deleteAllDesc":
+    "Vengono eliminati tutti i {n} movimenti della serie, comprese le {done} occorrenze già avvenute. Operazione irreversibile.",
+  "rec.deletedAll": "Ricorrente eliminato ({n} movimenti)",
+  // modifica
+  "rec.edit": "Modifica",
+  "rec.editTitle": "Modifica ricorrente",
+  "rec.editInfoSection": "Informazioni",
+  "rec.editCadenceSection": "Cadenza",
+  "rec.editHint":
+    "Le modifiche valgono dalla prossima occorrenza in poi. I movimenti già avvenuti restano com'erano.",
+  "rec.editNoFuture":
+    "Questo ricorrente è interrotto: non ci sono occorrenze future da modificare.",
+  "rec.editCadenceHint":
+    "Cambiando cadenza o durata, le {n} occorrenze future vengono rigenerate a partire dal {from}.",
+  "rec.editSaved": "Ricorrente aggiornato ({n} occorrenze)",
+  "rec.amount": "Importo",
+  "rec.occurrencesCount": "Numero di occorrenze",
   "tx.bulkDeleted": "{n} movimenti eliminati",
   "tx.bulkDeleteFailed": "Eliminazione bulk fallita",
   "tx.bulkUpdated": "{n} movimenti aggiornati",
@@ -1928,6 +1977,55 @@ const en: Dict = {
   "tx.deleteSeriesFuture": "Whole series ({n} future)",
   "tx.seriesDeleted": "{n} series occurrences deleted",
   "tx.confirmBulkDelete": "Delete {n} transactions? This cannot be undone.",
+
+  // --- recurring transactions (dedicated view) -----------------------------
+  "rec.tabTransactions": "Transactions",
+  "rec.tabRecurring": "Recurring",
+  "rec.empty": "No recurring transactions",
+  "rec.emptyHint":
+    "Create one from “New transaction”: tick “Planned transaction” and choose how often to repeat it.",
+  "rec.active": "Active",
+  "rec.stopped": "Stopped",
+  "rec.stoppedHint": "No longer generates transactions",
+  "rec.next": "Next on {date}",
+  "rec.freqUnknown": "Irregular",
+  "rec.freqWeeklyShort": "Weekly",
+  "rec.freqMonthlyShort": "Monthly",
+  "rec.freqQuarterlyShort": "Quarterly",
+  "rec.freqYearlyShort": "Yearly",
+  "rec.progress": "{done} of {total} occurred",
+  "rec.remaining_one": "1 still to come",
+  "rec.remaining_other": "{n} still to come",
+  "rec.mixedAmount": "varying amount",
+  "rec.expand": "Show occurrences",
+  "rec.collapse": "Hide occurrences",
+  // stopping
+  "rec.stop": "Stop",
+  "rec.stopTitle": "Stop this recurring transaction?",
+  "rec.stopDesc":
+    "The {n} occurrences that haven't happened yet are deleted and the recurrence stops here. Transactions that already occurred stay where they are.",
+  "rec.stopConfirm": "Yes, stop it",
+  "rec.stopped_toast": "Recurrence stopped ({n} future occurrences deleted)",
+  // full deletion
+  "rec.deleteAll": "Delete all",
+  "rec.deleteAllTitle": "Delete the whole recurrence?",
+  "rec.deleteAllDesc":
+    "All {n} transactions in the series are deleted, including the {done} that already occurred. This cannot be undone.",
+  "rec.deletedAll": "Recurrence deleted ({n} transactions)",
+  // editing
+  "rec.edit": "Edit",
+  "rec.editTitle": "Edit recurrence",
+  "rec.editInfoSection": "Details",
+  "rec.editCadenceSection": "Cadence",
+  "rec.editHint":
+    "Changes apply from the next occurrence onwards. Transactions that already occurred are left untouched.",
+  "rec.editNoFuture":
+    "This recurrence is stopped: there are no future occurrences to edit.",
+  "rec.editCadenceHint":
+    "Changing the cadence or duration regenerates the {n} future occurrences starting from {from}.",
+  "rec.editSaved": "Recurrence updated ({n} occurrences)",
+  "rec.amount": "Amount",
+  "rec.occurrencesCount": "Number of occurrences",
   "tx.bulkDeleted": "{n} transactions deleted",
   "tx.bulkDeleteFailed": "Bulk delete failed",
   "tx.bulkUpdated": "{n} transactions updated",

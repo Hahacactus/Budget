@@ -17,6 +17,7 @@ import type {
   Repository,
   ScanMemory,
   Transaction,
+  TransactionBulkChanges,
   Vendor,
 } from "./types";
 import type { StoreContextValue } from "./store-types";
@@ -647,6 +648,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                   }),
                   ...(resolvedChanges.checked !== undefined && {
                     checked: resolvedChanges.checked,
+                  }),
+                  ...(resolvedChanges.amount !== undefined && {
+                    amount: resolvedChanges.amount,
+                  }),
+                  ...(resolvedChanges.notes !== undefined && {
+                    notes: resolvedChanges.notes,
                   }),
                   updatedAt: now,
                 }

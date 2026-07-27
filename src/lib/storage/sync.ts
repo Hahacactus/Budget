@@ -43,6 +43,7 @@ import type {
   Repository,
   ScanMemory,
   Transaction,
+  TransactionBulkChanges,
   Vendor,
 } from "../types";
 import { App } from "@capacitor/app";
@@ -500,16 +501,7 @@ export class SyncRepository implements Repository {
     return res;
   }
 
-  async bulkUpdateTransactions(
-    ids: string[],
-    changes: {
-      categoryId?: string | null;
-      vendorId?: string;
-      vendor?: string;
-      accountId?: string;
-      checked?: boolean;
-    }
-  ) {
+  async bulkUpdateTransactions(ids: string[], changes: TransactionBulkChanges) {
     const res = await this.local.bulkUpdateTransactions(ids, changes);
     if (ids.length) this.enqueue("bulkUpdateTransactions", [ids, changes]);
     return res;

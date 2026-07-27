@@ -12,6 +12,7 @@ import type {
   Repository,
   ScanMemory,
   Transaction,
+  TransactionBulkChanges,
   Vendor,
 } from "../types";
 import {
@@ -633,16 +634,7 @@ export class SupabaseRepository implements Repository {
     return total;
   }
 
-  async bulkUpdateTransactions(
-    ids: string[],
-    changes: {
-      categoryId?: string | null;
-      vendorId?: string;
-      vendor?: string;
-      accountId?: string;
-      checked?: boolean;
-    }
-  ) {
+  async bulkUpdateTransactions(ids: string[], changes: TransactionBulkChanges) {
     if (!ids.length) return 0;
     const c = sb();
     // Costruisco il payload UPDATE solo coi campi effettivamente specificati.
@@ -655,6 +647,8 @@ export class SupabaseRepository implements Repository {
     if (changes.vendor !== undefined) payload.vendor = changes.vendor;
     if (changes.accountId !== undefined) payload.account_id = changes.accountId;
     if (changes.checked !== undefined) payload.checked = changes.checked;
+    if (changes.amount !== undefined) payload.amount = changes.amount;
+    if (changes.notes !== undefined) payload.notes = changes.notes;
     if (Object.keys(payload).length === 1) return 0; // solo updated_at = no-op
 
     const CHUNK = 500;

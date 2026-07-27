@@ -189,6 +189,20 @@ export interface AppState {
   scanMemory: ScanMemory[];
 }
 
+/** Campi modificabili in blocco su N movimenti con una sola UPDATE.
+ *  Whitelist deliberata: `date` e `kind` restano fuori perché cambiarli in
+ *  blocco snaturerebbe i movimenti (la data è ciò che distingue le occorrenze
+ *  di una serie ricorrente l'una dall'altra). */
+export interface TransactionBulkChanges {
+  categoryId?: string | null;
+  vendorId?: string;
+  vendor?: string;
+  accountId?: string;
+  checked?: boolean;
+  amount?: number;
+  notes?: string;
+}
+
 export interface Repository {
   load(): Promise<AppState>;
   // accounts
@@ -220,13 +234,7 @@ export interface Repository {
    *  toccate. Le tx restanti nello state vanno ricaricate dal repo. */
   bulkUpdateTransactions(
     ids: string[],
-    changes: {
-      categoryId?: string | null;
-      vendorId?: string;
-      vendor?: string;
-      accountId?: string;
-      checked?: boolean;
-    }
+    changes: TransactionBulkChanges
   ): Promise<number>;
   deleteTransaction(id: string): Promise<void>;
   /** Elimina tutti i movimenti collegati al fornitore. Usato per la pulizia
