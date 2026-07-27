@@ -632,6 +632,7 @@ const it: Dict = {
   "scan.totalBadge": "Totale {x}",
   "scan.amountNotFound": "Importo non rilevato",
   "scan.dateBadge": "Data {x}",
+  "scan.dateNotFound": "Data non rilevata — inseriscila tu",
   "scan.vendorUnrecognized":
     "Fornitore OCR non riconosciuto: clicca + nel form per crearlo",
   "scan.vendorRecognized": "Fornitore riconosciuto",
@@ -1831,6 +1832,7 @@ const en: Dict = {
   "scan.totalBadge": "Total {x}",
   "scan.amountNotFound": "Amount not detected",
   "scan.dateBadge": "Date {x}",
+  "scan.dateNotFound": "Date not detected — enter it yourself",
   "scan.vendorUnrecognized":
     "OCR vendor not recognized: click + in the form to create it",
   "scan.vendorRecognized": "Vendor recognized",

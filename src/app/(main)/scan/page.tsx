@@ -585,7 +585,9 @@ function FormStage({
               <Badge variant="outline">
                 {t("scan.dateBadge", { x: ocr.date })}
               </Badge>
-            ) : null}
+            ) : (
+              <Badge variant="warn">{t("scan.dateNotFound")}</Badge>
+            )}
             {suggestion.vendorName ? (
               <Badge
                 variant={
@@ -642,7 +644,11 @@ function FormStage({
             initial={{
               kind: "expense",
               amount: ocr?.amount ?? 0,
-              date: ocr?.date ?? new Date().toISOString().slice(0, 10),
+              // Data VUOTA se non è stata letta dallo scontrino: mettere quella
+              // di oggi sembrava un dato riconosciuto e finiva salvata sbagliata
+              // senza che nessuno se ne accorgesse. Meglio un campo da riempire
+              // (il salvataggio resta bloccato finché non lo è).
+              date: ocr?.date ?? "",
               vendorId: ocrVendorId,
               vendor: suggestion.vendorName ?? ocr?.vendor ?? "",
               notes: "",

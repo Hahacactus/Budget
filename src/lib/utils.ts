@@ -30,6 +30,11 @@ export function parseIsoDate(value: string): Date {
 
 export function formatDate(value: string | Date, opts?: Intl.DateTimeFormatOptions) {
   const d = typeof value === "string" ? parseIsoDate(value) : value;
+  // Data assente o non valida → stringa vuota invece di un'eccezione.
+  // `Intl.format` su un Date invalido lancia RangeError, e basta un campo data
+  // svuotato (o uno scontrino senza data leggibile) per far esplodere l'intera
+  // pagina: un'etichetta vuota è sempre preferibile a una schermata di errore.
+  if (Number.isNaN(d.getTime())) return "";
   return new Intl.DateTimeFormat(getIntlLocale(), {
     day: "2-digit",
     month: "short",

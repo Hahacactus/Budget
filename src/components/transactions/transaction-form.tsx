@@ -189,13 +189,26 @@ export function TransactionForm({
   const [recurFreq, setRecurFreq] = React.useState<"none" | RecurrenceFrequency>(
     "none"
   );
-  // "never" è possibile solo da quando il ricorrente è una regola: prima
-  // avrebbe voluto dire scrivere righe all'infinito.
+  // Si parte da "entro la data": è il modo in cui si ragiona su un abbonamento
+  // ("fino a quando"), non "quante volte". "Senza fine" è possibile solo da
+  // quando il ricorrente è una regola: prima avrebbe voluto dire righe infinite.
   const [endMode, setEndMode] = React.useState<"never" | "count" | "until">(
-    "never"
+    "until"
   );
   const [recurCount, setRecurCount] = React.useState(12);
   const [recurUntil, setRecurUntil] = React.useState("");
+
+  /** Data di fine proposta quando l'utente non ne ha ancora scelta una: un anno
+   *  dalla partenza. Serve a non lasciare il campo vuoto sotto un'etichetta che
+   *  promette una data — con la casella vuota "entro la data" non finirebbe mai. */
+  const suggestedUntil = React.useMemo(
+    () =>
+      values.date
+        ? generateOccurrenceDates(values.date, "yearly", 2)[1] ?? values.date
+        : "",
+    [values.date]
+  );
+  const effectiveUntil = recurUntil || suggestedUntil;
 
   /** La ricorrenza scelta, o null se è un pianificato singolo. La data di fine
    *  si deriva: con "N volte" è la data dell'ultima occorrenza. */
@@ -210,20 +223,31 @@ export function TransactionForm({
       );
       endDate = dates[dates.length - 1] ?? null;
     } else if (endMode === "until") {
-      endDate = recurUntil || null;
+      endDate = effectiveUntil;
     }
     return { frequency: recurFreq, endDate };
-  }, [values.planned, values.date, recurFreq, endMode, recurCount, recurUntil]);
+  }, [
+    values.planned,
+    values.date,
+    recurFreq,
+    endMode,
+    recurCount,
+    effectiveUntil,
+  ]);
 
   /** Anteprima: quante occorrenze e fino a quando. Solo testo — niente viene
    *  scritto prima del tempo. */
   const previewCount = React.useMemo(() => {
     if (!recurrence) return 1;
     if (endMode === "count") return Math.max(1, recurCount);
-    if (endMode === "until" && recurUntil)
-      return countOccurrencesUntil(values.date, recurrence.frequency, recurUntil);
+    if (endMode === "until")
+      return countOccurrencesUntil(
+        values.date,
+        recurrence.frequency,
+        effectiveUntil
+      );
     return 0; // senza fine
-  }, [recurrence, endMode, recurCount, recurUntil, values.date]);
+  }, [recurrence, endMode, recurCount, effectiveUntil, values.date]);
 
   // Su un conto condiviso le categorie sono quelle del PROPRIETARIO (già
   // filtrate dalle nascoste lato server).
@@ -337,6 +361,9 @@ export function TransactionForm({
   const canSubmit =
     !!values.amount &&
     values.amount > 0 &&
+    // La data può arrivare vuota dalla scansione quando lo scontrino non la
+    // mostra: senza questo controllo si salverebbe un movimento senza data.
+    !!values.date &&
     !!values.vendorId &&
     !!values.categoryId;
 
@@ -789,14 +816,16 @@ export function TransactionForm({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
+                        {/* Ordine voluto: si ragiona per "fino a quando", non
+                            per "quante volte". */}
+                        <SelectItem value="until">
+                          {t("txform.endUntil")}
+                        </SelectItem>
                         <SelectItem value="never">
                           {t("txform.endNever")}
                         </SelectItem>
                         <SelectItem value="count">
                           {t("txform.endCount")}
-                        </SelectItem>
-                        <SelectItem value="until">
-                          {t("txform.endUntil")}
                         </SelectItem>
                       </SelectContent>
                     </Select>
@@ -823,7 +852,7 @@ export function TransactionForm({
                     ) : (
                       <Input
                         type="date"
-                        value={recurUntil}
+                        value={effectiveUntil}
                         min={values.date}
                         onChange={(e) => setRecurUntil(e.target.value)}
                         className="flex-1"

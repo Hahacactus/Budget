@@ -124,6 +124,14 @@ eq(
   extractDate("DOCUMENTO N. 1036 290625\nGRAZIE E ARRIVEDERCI", NOW),
   "2025-06-29"
 );
+// Se la data non c'è, deve restare NULL fino in fondo: la pagina di scansione
+// lascia il campo vuoto invece di mettere oggi. Mettere la data odierna
+// sembrava un dato letto dallo scontrino e finiva salvata sbagliata.
+eq(
+  "data: scontrino senza data → null, nessun ripiego su oggi",
+  extractDate("SUPERMERCATO XYZ\nPANE 1,20\nTOTALE 1,20\nGRAZIE", NOW),
+  null
+);
 eq(
   "data: la P.IVA non genera date inventate",
   extractDate("P.IVA 04916380159\nGRAZIE", NOW),
