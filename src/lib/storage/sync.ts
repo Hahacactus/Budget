@@ -40,6 +40,7 @@ import type {
   InvestmentAsset,
   InvestmentTransaction,
   Portfolio,
+  RecurringRule,
   Repository,
   ScanMemory,
   Transaction,
@@ -107,6 +108,8 @@ type MutationMethod =
   | "upsertBudget"
   | "deleteBudget"
   | "upsertScanMemory"
+  | "upsertRecurringRule"
+  | "deleteRecurringRule"
   | "upsertPortfolio"
   | "deletePortfolio"
   | "upsertInvestmentAsset"
@@ -522,6 +525,17 @@ export class SyncRepository implements Repository {
     const res = await this.local.upsertBudget(b);
     this.enqueue("upsertBudget", [b]);
     return res;
+  }
+
+  async upsertRecurringRule(r: RecurringRule) {
+    const res = await this.local.upsertRecurringRule(r);
+    this.enqueue("upsertRecurringRule", [r]);
+    return res;
+  }
+
+  async deleteRecurringRule(id: string) {
+    await this.local.deleteRecurringRule(id);
+    this.enqueue("deleteRecurringRule", [id]);
   }
 
   async upsertScanMemory(m: ScanMemory) {

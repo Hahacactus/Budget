@@ -743,10 +743,13 @@ const it: Dict = {
   "txform.freqQuarterly": "Ogni trimestre",
   "txform.freqYearly": "Ogni anno",
   "txform.endMode": "Fine ricorrenza",
+  "txform.endNever": "Senza fine",
   "txform.endCount": "Numero di ripetizioni",
   "txform.endUntil": "Entro la data",
-  "txform.occurrencesPreview":
-    "Genererà {n} movimenti pianificati, dal {first} al {last}.",
+  "txform.recurrencePreview":
+    "Il primo movimento il {first}, poi uno alla volta quando arriva la sua data — {n} in tutto, fino al {last}.",
+  "txform.recurrencePreviewNoEnd":
+    "Il primo movimento il {first}, poi uno alla volta quando arriva la sua data. Senza fine: puoi interromperlo quando vuoi.",
   "txform.occurrencesPreviewOne": "Genererà 1 movimento pianificato il {first}.",
 
   // --- riga movimento ------------------------------------------------------
@@ -779,53 +782,51 @@ const it: Dict = {
   "tx.confirmBulkDelete": "Eliminare {n} movimenti? Operazione irreversibile.",
 
   // --- movimenti ricorrenti (vista dedicata) -------------------------------
+  "rec.created": "Movimento ricorrente creato",
   "rec.tabTransactions": "Movimenti",
   "rec.tabRecurring": "Ricorrenti",
   "rec.empty": "Nessun movimento ricorrente",
   "rec.emptyHint":
-    "Creane uno da “Nuovo movimento”: spunta “Movimento pianificato” e scegli ogni quanto ripeterlo.",
+    "Creane uno da “Nuovo movimento”: spunta “Movimento pianificato” e scegli ogni quanto ripeterlo. I movimenti nasceranno da soli, uno alla volta, quando arriva la loro data.",
   "rec.active": "Attivo",
   "rec.stopped": "Interrotto",
-  "rec.stoppedHint": "Non genera più movimenti",
+  "rec.stoppedHint": "Interrotto: non genera più movimenti",
+  "rec.finished": "Concluso",
+  "rec.finishedHint": "Arrivato alla fine prevista",
+  "rec.generated_one": "1 movimento generato",
+  "rec.generated_other": "{n} movimenti generati",
+  "rec.noneYet": "Nessun movimento generato finora: il primo arriverà alla sua data.",
+  "rec.until": "fino al {date}",
+  "rec.noEnd": "senza fine",
+  "rec.startedOn": "Prima occorrenza: {date} — è l'ancora della cadenza e non si sposta.",
+  "rec.resume": "Riprendi",
+  "rec.resumeTitle": "Riprendi questo ricorrente",
+  "rec.resumed": "Ricorrente ripreso",
+  "rec.deleteRule": "Elimina il ricorrente",
+  "rec.deleteRuleTitle": "Eliminare questo ricorrente?",
+  "rec.deleteRuleDesc": "Non genererà più nulla. I {n} movimenti già creati RESTANO: sono spese realmente avvenute.",
+  "rec.deletedRule": "Ricorrente eliminato",
   "rec.next": "Prossimo il {date}",
-  "rec.freqUnknown": "Cadenza irregolare",
   "rec.freqWeeklyShort": "Settimanale",
   "rec.freqMonthlyShort": "Mensile",
   "rec.freqQuarterlyShort": "Trimestrale",
   "rec.freqYearlyShort": "Annuale",
-  "rec.progress": "{done} di {total} avvenute",
-  "rec.remaining_one": "1 ancora da arrivare",
-  "rec.remaining_other": "{n} ancora da arrivare",
-  "rec.mixedAmount": "importo variabile",
   "rec.expand": "Mostra le occorrenze",
   "rec.collapse": "Nascondi le occorrenze",
   // interruzione
   "rec.stop": "Interrompi",
-  "rec.stopTitle": "Interrompere questo ricorrente?",
-  "rec.stopDesc":
-    "Le {n} occorrenze non ancora arrivate vengono eliminate e il ricorrente non prosegue più. I movimenti già avvenuti restano dove sono.",
-  "rec.stopConfirm": "Sì, basta così",
-  "rec.stopped_toast": "Ricorrente interrotto ({n} occorrenze future eliminate)",
+  "rec.stopTitle": "Interrompi questo ricorrente",
+  "rec.stopped_toast": "Ricorrente interrotto",
   // eliminazione completa
-  "rec.deleteAll": "Elimina tutto",
-  "rec.deleteAllTitle": "Eliminare tutto il ricorrente?",
-  "rec.deleteAllDesc":
-    "Vengono eliminati tutti i {n} movimenti della serie, comprese le {done} occorrenze già avvenute. Operazione irreversibile.",
-  "rec.deletedAll": "Ricorrente eliminato ({n} movimenti)",
   // modifica
   "rec.edit": "Modifica",
   "rec.editTitle": "Modifica ricorrente",
   "rec.editInfoSection": "Informazioni",
   "rec.editCadenceSection": "Cadenza",
   "rec.editHint":
-    "Le modifiche valgono dalla prossima occorrenza in poi. I movimenti già avvenuti restano com'erano.",
-  "rec.editNoFuture":
-    "Questo ricorrente è interrotto: non ci sono occorrenze future da modificare.",
-  "rec.editCadenceHint":
-    "Cambiando cadenza o durata, le {n} occorrenze future vengono rigenerate a partire dal {from}.",
-  "rec.editSaved": "Ricorrente aggiornato ({n} occorrenze)",
+    "Le modifiche valgono per i movimenti che devono ancora nascere. Quelli già creati restano com'erano.",
+  "rec.editSaved": "Ricorrente aggiornato",
   "rec.amount": "Importo",
-  "rec.occurrencesCount": "Numero di occorrenze",
   "tx.bulkDeleted": "{n} movimenti eliminati",
   "tx.bulkDeleteFailed": "Eliminazione bulk fallita",
   "tx.bulkUpdated": "{n} movimenti aggiornati",
@@ -1942,10 +1943,13 @@ const en: Dict = {
   "txform.freqQuarterly": "Every quarter",
   "txform.freqYearly": "Every year",
   "txform.endMode": "End of recurrence",
+  "txform.endNever": "No end",
   "txform.endCount": "Number of repetitions",
   "txform.endUntil": "By date",
-  "txform.occurrencesPreview":
-    "Will generate {n} planned transactions, from {first} to {last}.",
+  "txform.recurrencePreview":
+    "First transaction on {first}, then one at a time as each date arrives — {n} in total, until {last}.",
+  "txform.recurrencePreviewNoEnd":
+    "First transaction on {first}, then one at a time as each date arrives. No end: you can stop it whenever you want.",
   "txform.occurrencesPreviewOne":
     "Will generate 1 planned transaction on {first}.",
 
@@ -1979,53 +1983,51 @@ const en: Dict = {
   "tx.confirmBulkDelete": "Delete {n} transactions? This cannot be undone.",
 
   // --- recurring transactions (dedicated view) -----------------------------
+  "rec.created": "Recurring transaction created",
   "rec.tabTransactions": "Transactions",
   "rec.tabRecurring": "Recurring",
   "rec.empty": "No recurring transactions",
   "rec.emptyHint":
-    "Create one from “New transaction”: tick “Planned transaction” and choose how often to repeat it.",
+    "Create one from “New transaction”: tick “Planned transaction” and choose how often to repeat it. Transactions will appear on their own, one at a time, as each date arrives.",
   "rec.active": "Active",
   "rec.stopped": "Stopped",
-  "rec.stoppedHint": "No longer generates transactions",
+  "rec.stoppedHint": "Stopped: no longer generates transactions",
+  "rec.finished": "Finished",
+  "rec.finishedHint": "Reached its planned end",
+  "rec.generated_one": "1 transaction generated",
+  "rec.generated_other": "{n} transactions generated",
+  "rec.noneYet": "No transaction generated yet: the first one arrives on its date.",
+  "rec.until": "until {date}",
+  "rec.noEnd": "no end",
+  "rec.startedOn": "First occurrence: {date} — it anchors the cadence and does not move.",
+  "rec.resume": "Resume",
+  "rec.resumeTitle": "Resume this recurring transaction",
+  "rec.resumed": "Recurrence resumed",
+  "rec.deleteRule": "Delete the recurrence",
+  "rec.deleteRuleTitle": "Delete this recurring transaction?",
+  "rec.deleteRuleDesc": "It will not generate anything else. The {n} transactions already created STAY: they are real expenses.",
+  "rec.deletedRule": "Recurrence deleted",
   "rec.next": "Next on {date}",
-  "rec.freqUnknown": "Irregular",
   "rec.freqWeeklyShort": "Weekly",
   "rec.freqMonthlyShort": "Monthly",
   "rec.freqQuarterlyShort": "Quarterly",
   "rec.freqYearlyShort": "Yearly",
-  "rec.progress": "{done} of {total} occurred",
-  "rec.remaining_one": "1 still to come",
-  "rec.remaining_other": "{n} still to come",
-  "rec.mixedAmount": "varying amount",
   "rec.expand": "Show occurrences",
   "rec.collapse": "Hide occurrences",
   // stopping
   "rec.stop": "Stop",
-  "rec.stopTitle": "Stop this recurring transaction?",
-  "rec.stopDesc":
-    "The {n} occurrences that haven't happened yet are deleted and the recurrence stops here. Transactions that already occurred stay where they are.",
-  "rec.stopConfirm": "Yes, stop it",
-  "rec.stopped_toast": "Recurrence stopped ({n} future occurrences deleted)",
+  "rec.stopTitle": "Stop this recurring transaction",
+  "rec.stopped_toast": "Recurrence stopped",
   // full deletion
-  "rec.deleteAll": "Delete all",
-  "rec.deleteAllTitle": "Delete the whole recurrence?",
-  "rec.deleteAllDesc":
-    "All {n} transactions in the series are deleted, including the {done} that already occurred. This cannot be undone.",
-  "rec.deletedAll": "Recurrence deleted ({n} transactions)",
   // editing
   "rec.edit": "Edit",
   "rec.editTitle": "Edit recurrence",
   "rec.editInfoSection": "Details",
   "rec.editCadenceSection": "Cadence",
   "rec.editHint":
-    "Changes apply from the next occurrence onwards. Transactions that already occurred are left untouched.",
-  "rec.editNoFuture":
-    "This recurrence is stopped: there are no future occurrences to edit.",
-  "rec.editCadenceHint":
-    "Changing the cadence or duration regenerates the {n} future occurrences starting from {from}.",
-  "rec.editSaved": "Recurrence updated ({n} occurrences)",
+    "Changes apply to transactions not yet created. Those already created are left untouched.",
+  "rec.editSaved": "Recurrence updated",
   "rec.amount": "Amount",
-  "rec.occurrencesCount": "Number of occurrences",
   "tx.bulkDeleted": "{n} transactions deleted",
   "tx.bulkDeleteFailed": "Bulk delete failed",
   "tx.bulkUpdated": "{n} transactions updated",

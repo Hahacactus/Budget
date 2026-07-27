@@ -25,6 +25,7 @@ import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
 import { useT } from "@/lib/i18n/locale-context";
+import type { RecurrenceFrequency } from "@/lib/recurrence";
 import { errorMessage } from "@/lib/utils";
 
 interface AddTransactionDialogProps {
@@ -59,15 +60,18 @@ export function AddTransactionDialog({
     }
   };
 
+  // Ricorrente = REGOLA (i movimenti nascono a loro tempo); nessuna
+  // ricorrenza = un solo movimento pianificato. Vedi transactions/page.tsx.
   const handleSubmitPlanned = async (
     values: TransactionFormValues,
-    occurrenceDates: string[]
+    recurrence: {
+      frequency: RecurrenceFrequency;
+      endDate: string | null;
+    } | null
   ) => {
-    const seriesId = occurrenceDates.length > 1 ? uuid() : null;
     try {
-      const n = await store.bulkAddTransactions(
-        occurrenceDates.map((date) => ({
-          date,
+      if (recurrence) {
+        await store.addRecurringRule({
           kind: values.kind,
           accountId: values.accountId,
           categoryId: values.categoryId,
@@ -75,14 +79,15 @@ export function AddTransactionDialog({
           vendor: values.vendor,
           amount: values.amount,
           notes: values.notes,
-          checked: values.checked,
-          planned: true,
-          seriesId,
-        }))
-      );
-      toast.success(
-        t(n === 1 ? "tx.plannedCreated_one" : "tx.plannedCreated_other", { n })
-      );
+          frequency: recurrence.frequency,
+          startDate: values.date,
+          endDate: recurrence.endDate,
+        });
+        toast.success(t("rec.created"));
+      } else {
+        await store.addTransaction({ ...values, planned: true, seriesId: null });
+        toast.success(t("tx.plannedCreated_one"));
+      }
       setOpen(false);
       onCreated?.();
     } catch (e) {

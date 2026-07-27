@@ -14,6 +14,7 @@ import type {
   InvestmentAsset,
   InvestmentTransaction,
   Portfolio,
+  RecurringRule,
   Repository,
   ScanMemory,
   Transaction,
@@ -21,6 +22,7 @@ import type {
   Vendor,
 } from "./types";
 import type { StoreContextValue } from "./store-types";
+import { pendingWork } from "./recurring-rules";
 
 const StoreContext = React.createContext<StoreContextValue | null>(null);
 
@@ -35,6 +37,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     investmentAssets: [],
     investmentTransactions: [],
     scanMemory: [],
+    recurringRules: [],
   });
   const [ready, setReady] = React.useState(false);
   const repoRef = React.useRef<Repository | null>(null);
@@ -49,10 +52,58 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return repoRef.current;
   }, []);
 
+  /** Crea i movimenti che i ricorrenti dovevano già aver prodotto.
+   *
+   *  Gira dopo OGNI load (avvio, refresh-on-focus, ritorno online), che è
+   *  quanto basta perché non esiste un server a fare da sveglia: il momento in
+   *  cui l'utente guarda l'app è l'unico in cui il movimento deve esserci.
+   *
+   *  Non produce mai date future — quello lo garantisce `dueDates` — quindi
+   *  non possono più esistere righe "previste" che sporcano un saldo.
+   *
+   *  Se la scrittura fallisce si prosegue con i dati caricati: peggio di un
+   *  movimento in ritardo c'è solo un'app che non si apre. Al giro dopo si
+   *  riprova, e siccome il calcolo parte da ciò che esiste davvero, ripetere
+   *  non duplica nulla (l'indice unico (series_id, date) è la rete di
+   *  sicurezza contro due dispositivi che generano la stessa occorrenza). */
+  const materializeDue = React.useCallback(
+    async (data: AppState): Promise<AppState> => {
+      const work = pendingWork(data.recurringRules, data.transactions);
+      if (work.length === 0) return data;
+      const now = new Date().toISOString();
+      const created: Transaction[] = work.map((w) => ({
+        id: uuid(),
+        date: w.date,
+        kind: w.kind,
+        accountId: w.accountId,
+        categoryId: w.categoryId,
+        vendorId: w.vendorId,
+        vendor: w.vendor,
+        amount: w.amount,
+        notes: w.notes,
+        checked: false,
+        // NON pianificato: nasce il giorno in cui è realmente dovuto, quindi è
+        // un movimento reale a tutti gli effetti.
+        planned: false,
+        seriesId: w.ruleId,
+        createdAt: now,
+        updatedAt: now,
+      }));
+      try {
+        await repo.bulkInsertTransactions(created);
+        return { ...data, transactions: [...created, ...data.transactions] };
+      } catch (e) {
+        console.error("[recurring] generazione occorrenze fallita:", e);
+        return data;
+      }
+    },
+    [repo]
+  );
+
   const refresh = React.useCallback(async () => {
-    const data = await repo.load();
+    const data = await materializeDue(await repo.load());
     setState(data);
-  }, [repo]);
+  }, [repo, materializeDue]);
 
   const defaultAccountId = React.useCallback(() => {
     // NON facciamo fallback all'uuid legacy PRIMARY_ACCOUNT_ID: in multi-tenant
@@ -67,7 +118,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     let mounted = true;
     (async () => {
       try {
-        const data = await repo.load();
+        const data = await materializeDue(await repo.load());
         if (mounted) {
           setState(data);
           setReady(true);
@@ -80,7 +131,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, [repo]);
+    // materializeDue è una useCallback su [repo], e repo è una useMemo senza
+    // deps: entrambi stabili per tutta la vita del provider → l'effetto resta
+    // "una volta sola", come prima.
+  }, [repo, materializeDue]);
 
   // Refresh ON FOCUS / visibility change: se hai due tab aperte e ne aggiorni
   // una (es. elimini un movimento), tornando sull'altra ricarica i dati dal
@@ -159,6 +213,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       "transactions",
       "investment_transactions",
       "scan_memory",
+      "recurring_rules",
     ];
     (async () => {
       // IMPORTANTE: autentica la connessione Realtime col JWT dell'utente PRIMA
@@ -721,6 +776,77 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, budgets: s.budgets.filter((b) => b.id !== id) }));
   };
 
+  // ---- Movimenti ricorrenti (regole) ----
+  // Creare un ricorrente NON scrive movimenti futuri: scrive la regola e poi
+  // materializza subito solo ciò che è già dovuto (se la data di partenza è nel
+  // passato, il recupero arretrato parte da qui invece che al prossimo avvio).
+  const addRecurringRule: StoreContextValue["addRecurringRule"] = async (
+    input
+  ) => {
+    const nowIso = new Date().toISOString();
+    const rule: RecurringRule = {
+      id: uuid(),
+      kind: input.kind,
+      accountId: input.accountId || defaultAccountId(),
+      categoryId: input.categoryId ?? null,
+      vendorId: input.vendorId ?? null,
+      vendor:
+        input.vendor ??
+        state.vendors.find((v) => v.id === input.vendorId)?.name ??
+        "",
+      amount: input.amount,
+      notes: input.notes ?? "",
+      frequency: input.frequency,
+      startDate: input.startDate,
+      endDate: input.endDate ?? null,
+      active: true,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    await repo.upsertRecurringRule(rule);
+    const next = await materializeDue({
+      ...state,
+      recurringRules: [...state.recurringRules, rule],
+    });
+    setState(next);
+    return rule;
+  };
+
+  const updateRecurringRule: StoreContextValue["updateRecurringRule"] = async (
+    rule
+  ) => {
+    // updatedAt timbrato all'edit: è la chiave della LWW per-riga.
+    const updated: RecurringRule = {
+      ...rule,
+      updatedAt: new Date().toISOString(),
+    };
+    await repo.upsertRecurringRule(updated);
+    // I movimenti GIÀ generati restano com'erano: sono spese avvenute con quei
+    // valori. La modifica vale da qui in avanti — che è anche l'unico
+    // comportamento possibile senza riscrivere lo storico.
+    const next = await materializeDue({
+      ...state,
+      recurringRules: state.recurringRules.map((r) =>
+        r.id === updated.id ? updated : r
+      ),
+    });
+    setState(next);
+  };
+
+  const deleteRecurringRule: StoreContextValue["deleteRecurringRule"] = async (
+    id
+  ) => {
+    await repo.deleteRecurringRule(id);
+    setState((s) => ({
+      ...s,
+      recurringRules: s.recurringRules.filter((r) => r.id !== id),
+      // I movimenti generati sopravvivono, solo scollegati dalla regola.
+      transactions: s.transactions.map((t) =>
+        t.seriesId === id ? { ...t, seriesId: null } : t
+      ),
+    }));
+  };
+
   // ---- Scan memory (apprendimento scansione scontrini) ----
   const learnScanChoice: StoreContextValue["learnScanChoice"] = async (input) => {
     const nowIso = new Date().toISOString();
@@ -1073,6 +1199,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setBudget,
     deleteBudget,
     learnScanChoice,
+    addRecurringRule,
+    updateRecurringRule,
+    deleteRecurringRule,
     addPortfolio,
     updatePortfolio,
     deletePortfolio,

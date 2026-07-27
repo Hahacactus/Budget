@@ -76,12 +76,18 @@ interface TransactionFormProps {
   defaultAccountId: string;
   onSubmit: (values: TransactionFormValues) => Promise<void> | void;
   /** Se presente, abilita la sezione **Pianificato + Ricorrenza** (solo in
-   *  creazione, non in modifica). Riceve i valori base + l'elenco delle date
-   *  delle occorrenze da generare (length 1 = singolo pianificato). Il
-   *  chiamante crea le N righe (planned=true, seriesId condiviso) in bulk. */
+   *  creazione, non in modifica).
+   *
+   *  `recurrence` null = un singolo movimento pianificato nel futuro (una riga
+   *  sola, `planned: true`). Valorizzato = un RICORRENTE, e allora il chiamante
+   *  salva una REGOLA: i movimenti nasceranno uno alla volta quando la loro
+   *  data arriva, mai in anticipo. `endDate` null = senza fine. */
   onSubmitPlanned?: (
     values: TransactionFormValues,
-    occurrenceDates: string[]
+    recurrence: {
+      frequency: RecurrenceFrequency;
+      endDate: string | null;
+    } | null
   ) => Promise<void> | void;
   onCreateCategory?: (input: {
     name: string;
@@ -183,21 +189,41 @@ export function TransactionForm({
   const [recurFreq, setRecurFreq] = React.useState<"none" | RecurrenceFrequency>(
     "none"
   );
-  const [endMode, setEndMode] = React.useState<"count" | "until">("count");
+  // "never" è possibile solo da quando il ricorrente è una regola: prima
+  // avrebbe voluto dire scrivere righe all'infinito.
+  const [endMode, setEndMode] = React.useState<"never" | "count" | "until">(
+    "never"
+  );
   const [recurCount, setRecurCount] = React.useState(12);
   const [recurUntil, setRecurUntil] = React.useState("");
 
-  // Date delle occorrenze da generare: [data] se singolo, N date se ricorrente.
-  const occurrenceDates = React.useMemo(() => {
-    if (!values.planned || recurFreq === "none") return [values.date];
-    const count =
-      endMode === "count"
-        ? recurCount
-        : recurUntil
-          ? countOccurrencesUntil(values.date, recurFreq, recurUntil)
-          : 1;
-    return generateOccurrenceDates(values.date, recurFreq, count);
+  /** La ricorrenza scelta, o null se è un pianificato singolo. La data di fine
+   *  si deriva: con "N volte" è la data dell'ultima occorrenza. */
+  const recurrence = React.useMemo(() => {
+    if (!values.planned || recurFreq === "none") return null;
+    let endDate: string | null = null;
+    if (endMode === "count") {
+      const dates = generateOccurrenceDates(
+        values.date,
+        recurFreq,
+        Math.max(1, recurCount)
+      );
+      endDate = dates[dates.length - 1] ?? null;
+    } else if (endMode === "until") {
+      endDate = recurUntil || null;
+    }
+    return { frequency: recurFreq, endDate };
   }, [values.planned, values.date, recurFreq, endMode, recurCount, recurUntil]);
+
+  /** Anteprima: quante occorrenze e fino a quando. Solo testo — niente viene
+   *  scritto prima del tempo. */
+  const previewCount = React.useMemo(() => {
+    if (!recurrence) return 1;
+    if (endMode === "count") return Math.max(1, recurCount);
+    if (endMode === "until" && recurUntil)
+      return countOccurrencesUntil(values.date, recurrence.frequency, recurUntil);
+    return 0; // senza fine
+  }, [recurrence, endMode, recurCount, recurUntil, values.date]);
 
   // Su un conto condiviso le categorie sono quelle del PROPRIETARIO (già
   // filtrate dalle nascoste lato server).
@@ -299,7 +325,7 @@ export function TransactionForm({
       const finalValues = { ...values, vendor: vendorName };
       // Path pianificato (solo creazione): il chiamante genera le N occorrenze.
       if (showPlanned && values.planned && onSubmitPlanned) {
-        await onSubmitPlanned(finalValues, occurrenceDates);
+        await onSubmitPlanned(finalValues, recurrence);
       } else {
         await onSubmit(finalValues);
       }
@@ -756,13 +782,16 @@ export function TransactionForm({
                     <Select
                       value={endMode}
                       onValueChange={(v) =>
-                        setEndMode(v as "count" | "until")
+                        v && setEndMode(v as "never" | "count" | "until")
                       }
                     >
                       <SelectTrigger className="w-48">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
+                        <SelectItem value="never">
+                          {t("txform.endNever")}
+                        </SelectItem>
                         <SelectItem value="count">
                           {t("txform.endCount")}
                         </SelectItem>
@@ -771,7 +800,7 @@ export function TransactionForm({
                         </SelectItem>
                       </SelectContent>
                     </Select>
-                    {endMode === "count" ? (
+                    {endMode === "never" ? null : endMode === "count" ? (
                       <Input
                         type="number"
                         inputMode="numeric"
@@ -803,18 +832,22 @@ export function TransactionForm({
                   </div>
                 </div>
               ) : null}
+              {/* Anteprima onesta: dice quando arriverà il PRIMO movimento e
+                  che gli altri nascono a loro tempo, non subito. */}
               <p className="text-[11px] text-primary">
-                {occurrenceDates.length > 1
-                  ? t("txform.occurrencesPreview", {
-                      n: occurrenceDates.length,
-                      first: formatDate(occurrenceDates[0]!),
-                      last: formatDate(
-                        occurrenceDates[occurrenceDates.length - 1]!
-                      ),
+                {!recurrence
+                  ? t("txform.occurrencesPreviewOne", {
+                      first: formatDate(values.date),
                     })
-                  : t("txform.occurrencesPreviewOne", {
-                      first: formatDate(occurrenceDates[0]!),
-                    })}
+                  : recurrence.endDate
+                    ? t("txform.recurrencePreview", {
+                        n: previewCount,
+                        first: formatDate(values.date),
+                        last: formatDate(recurrence.endDate),
+                      })
+                    : t("txform.recurrencePreviewNoEnd", {
+                        first: formatDate(values.date),
+                      })}
               </p>
             </div>
           ) : null}

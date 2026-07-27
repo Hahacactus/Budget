@@ -8,11 +8,13 @@ import type {
   InvestmentSide,
   InvestmentTransaction,
   Portfolio,
+  RecurringRule,
   Transaction,
   TransactionBulkChanges,
   TransactionKind,
   Vendor,
 } from "./types";
+import type { RecurrenceFrequency } from "./recurrence";
 
 export interface StoreContextValue extends AppState {
   ready: boolean;
@@ -114,6 +116,28 @@ export interface StoreContextValue extends AppState {
     period?: BudgetPeriod
   ) => Promise<void>;
   deleteBudget: (id: string) => Promise<void>;
+  // movimenti ricorrenti (regole: il movimento nasce quando la data arriva)
+  /** Crea la regola e materializza subito le occorrenze già dovute (nessuna
+   *  futura: quelle nascono quando è il loro momento). */
+  addRecurringRule: (input: {
+    kind: TransactionKind;
+    accountId: string;
+    categoryId?: string | null;
+    vendorId?: string | null;
+    vendor?: string;
+    amount: number;
+    notes?: string;
+    frequency: RecurrenceFrequency;
+    startDate: string;
+    /** null/omesso = senza fine. */
+    endDate?: string | null;
+  }) => Promise<RecurringRule>;
+  /** Modifica la regola. Vale dalle occorrenze successive: quelle già create
+   *  restano com'erano (sono movimenti realmente avvenuti). Per interrompere
+   *  un ricorrente si passa `active: false`. */
+  updateRecurringRule: (rule: RecurringRule) => Promise<void>;
+  /** Elimina la regola. I movimenti già generati NON vengono toccati. */
+  deleteRecurringRule: (id: string) => Promise<void>;
   // scan memory (apprendimento scansione scontrini)
   /** Registra le scelte finali dell'utente per un esercente scansionato
    *  (una riga per impronta): al prossimo scontrino dello stesso esercente

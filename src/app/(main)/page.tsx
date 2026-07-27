@@ -47,6 +47,7 @@ import { globalTotals } from "@/lib/investments/holdings";
 import { monthKey, monthName, formatMoney, yearKey } from "@/lib/utils";
 import { useDashboardUIState } from "@/lib/ui-state-context";
 import { useT } from "@/lib/i18n/locale-context";
+import { upcomingDates } from "@/lib/recurring-rules";
 
 export default function DashboardPage() {
   // Store SCOPED: con lo switcher [I miei | <nome> | Insieme] gli array
@@ -82,8 +83,16 @@ export default function DashboardPage() {
       const d = new Date(today.getFullYear(), today.getMonth() + i, 1);
       set.add(monthKey(d));
     }
+    // …e i mesi FUTURI in cui è attesa un'occorrenza di un ricorrente. Prima
+    // arrivavano da soli perché le righe future esistevano; ora che non
+    // esistono più, senza questo il "In arrivo" non sarebbe raggiungibile.
+    const horizon = new Date(today.getFullYear(), today.getMonth() + 12, 0);
+    const horizonISO = monthKey(horizon) + "-28";
+    store.recurringRules.forEach((r) =>
+      upcomingDates(r, horizonISO).forEach((d) => set.add(monthKey(d)))
+    );
     return Array.from(set).sort().reverse();
-  }, [store.transactions, today]);
+  }, [store.transactions, store.recurringRules, today]);
 
   const yearOptions = React.useMemo(() => {
     // Mostriamo sempre: anno corrente, anno prossimo (per pianificare avanti),
@@ -172,14 +181,37 @@ export default function DashboardPage() {
         monthKey(tx.date) === selectedMonth &&
         (!selectedAccountId || tx.accountId === selectedAccountId)
     );
-    const income = txs
+    let income = txs
       .filter((tx) => tx.kind === "income")
       .reduce((s, tx) => s + tx.amount, 0);
-    const expense = txs
+    let expense = txs
       .filter((tx) => tx.kind === "expense")
       .reduce((s, tx) => s + tx.amount, 0);
-    return { income, expense, net: income - expense, count: txs.length };
-  }, [store.transactions, selectedMonth, selectedAccountId]);
+    let count = txs.length;
+
+    // I ricorrenti non hanno più righe future da sommare: le loro occorrenze
+    // in arrivo si CALCOLANO dalla regola. È la ragione per cui esiste ancora
+    // un "previsto" pur non esistendo movimenti futuri nel database.
+    const [y, m] = selectedMonth.split("-").map(Number);
+    const monthEnd = `${selectedMonth}-${String(
+      new Date(y ?? 1970, m ?? 1, 0).getDate()
+    ).padStart(2, "0")}`;
+    for (const rule of store.recurringRules) {
+      if (selectedAccountId && rule.accountId !== selectedAccountId) continue;
+      for (const date of upcomingDates(rule, monthEnd)) {
+        if (monthKey(date) !== selectedMonth) continue;
+        if (rule.kind === "income") income += rule.amount;
+        else expense += rule.amount;
+        count++;
+      }
+    }
+    return { income, expense, net: income - expense, count };
+  }, [
+    store.transactions,
+    store.recurringRules,
+    selectedMonth,
+    selectedAccountId,
+  ]);
 
   // Movimenti recenti del conto attivo
   const recent = React.useMemo(() => {

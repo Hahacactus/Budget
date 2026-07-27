@@ -62,6 +62,7 @@ import { getSystemVendorId, localizedVendorName } from "@/lib/seed";
 import { FilterCombobox, type ComboOption } from "@/components/transactions/filter-combobox";
 import { errorMessage, formatDate, formatMoney, monthKey, monthName, yearKey } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
+import type { RecurrenceFrequency } from "@/lib/recurrence";
 import type { Category, Transaction, TransactionKind } from "@/lib/types";
 import { useQuickCreate } from "@/components/transactions/use-quick-create";
 import { BackToTop } from "@/components/ui/back-to-top";
@@ -677,33 +678,50 @@ function TransactionsPageInner() {
     return doSaveTransaction(values);
   };
 
-  // Creazione movimenti PIANIFICATI (singolo o serie ricorrente). Le occorrenze
-  // arrivano già calcolate dal form; qui costruisco le N righe (planned=true,
-  // seriesId condiviso per le serie) e le inserisco con la bulk atomica. Niente
-  // controllo duplicati: una serie pianificata combacerebbe con sé stessa.
+  // Creazione di un PIANIFICATO singolo oppure di un RICORRENTE.
+  //
+  // Il ricorrente salva una REGOLA: i movimenti nascono uno alla volta quando
+  // la loro data arriva. Non si scrivono più righe future — erano loro a far
+  // comparire nella pagina Movimenti un "Saldo" diverso da quello di Dashboard
+  // e Conti, che invece le escludevano.
   const handleSubmitPlanned = async (
     values: TransactionFormValues,
-    occurrenceDates: string[]
+    recurrence: {
+      frequency: RecurrenceFrequency;
+      endDate: string | null;
+    } | null
   ) => {
-    const seriesId = occurrenceDates.length > 1 ? uuid() : null;
-    const inputs = occurrenceDates.map((date) => ({
-      date,
-      kind: values.kind,
-      accountId: values.accountId,
-      categoryId: values.categoryId,
-      vendorId: values.vendorId,
-      vendor: values.vendor,
-      amount: values.amount,
-      notes: values.notes,
-      checked: values.checked,
-      planned: true,
-      seriesId,
-    }));
     try {
-      const n = await store.bulkAddTransactions(inputs);
-      toast.success(
-        t(n === 1 ? "tx.plannedCreated_one" : "tx.plannedCreated_other", { n })
-      );
+      if (recurrence) {
+        await store.addRecurringRule({
+          kind: values.kind,
+          accountId: values.accountId,
+          categoryId: values.categoryId,
+          vendorId: values.vendorId,
+          vendor: values.vendor,
+          amount: values.amount,
+          notes: values.notes,
+          frequency: recurrence.frequency,
+          startDate: values.date,
+          endDate: recurrence.endDate,
+        });
+        toast.success(t("rec.created"));
+      } else {
+        await store.addTransaction({
+          date: values.date,
+          kind: values.kind,
+          accountId: values.accountId,
+          categoryId: values.categoryId,
+          vendorId: values.vendorId,
+          vendor: values.vendor,
+          amount: values.amount,
+          notes: values.notes,
+          checked: values.checked,
+          planned: true,
+          seriesId: null,
+        });
+        toast.success(t("tx.plannedCreated_one"));
+      }
       setOpen(false);
       setEditing(null);
     } catch (e) {

@@ -9,6 +9,7 @@ import type {
   InvestmentAsset,
   InvestmentTransaction,
   Portfolio,
+  RecurringRule,
   Repository,
   ScanMemory,
   Transaction,
@@ -38,6 +39,8 @@ import {
   toInvestmentTxRow,
   fromScanMemoryRow,
   toScanMemoryRow,
+  fromRecurringRuleRow,
+  toRecurringRuleRow,
   type TxRow,
 } from "./supabase-mappers";
 
@@ -227,7 +230,7 @@ export class SupabaseRepository implements Repository {
     // non venivano cancellati: semplicemente non venivano caricati.
     // loadAllTransactionsPaginated() risolve facendo round-trip multipli
     // di 1000 righe ciascuno, fino a un cap di MAX_TRANSACTIONS_LOAD = 10000.
-    const [accs, cats, vens, txs, bds, pfs, ias, itx, smem] = await Promise.all([
+    const [accs, cats, vens, txs, bds, pfs, ias, itx, smem, rrl] = await Promise.all([
       c.from("accounts").select("*").order("created_at"),
       c.from("categories").select("*").order("name"),
       c.from("vendors").select("*").order("name"),
@@ -237,6 +240,7 @@ export class SupabaseRepository implements Repository {
       c.from("investment_assets").select("*").order("name"),
       c.from("investment_transactions").select("*").order("date", { ascending: false }),
       c.from("scan_memory").select("*"),
+      c.from("recurring_rules").select("*").order("created_at"),
     ]);
     if (accs.error) throw accs.error;
     if (cats.error) throw cats.error;
@@ -255,6 +259,8 @@ export class SupabaseRepository implements Repository {
     const investmentTransactions: InvestmentTransaction[] = itx.error ? [] : (itx.data ?? []).map(fromInvestmentTxRow);
     // scan_memory può non esistere se la migrazione v9 non è stata applicata.
     const scanMemory: ScanMemory[] = smem.error ? [] : (smem.data ?? []).map(fromScanMemoryRow);
+    // recurring_rules può non esistere se la migrazione v12 non è stata applicata.
+    const recurringRules: RecurringRule[] = rrl.error ? [] : (rrl.data ?? []).map(fromRecurringRuleRow);
 
     const accounts = (accs.data ?? []).map(fromAccountRow);
     const categories = (cats.data ?? []).map(fromCategoryRow);
@@ -286,6 +292,7 @@ export class SupabaseRepository implements Repository {
         investmentAssets: [],
         investmentTransactions: [],
         scanMemory: [],
+        recurringRules: [],
       };
     }
 
@@ -313,6 +320,7 @@ export class SupabaseRepository implements Repository {
       investmentAssets,
       investmentTransactions,
       scanMemory,
+      recurringRules,
     };
   }
 
@@ -734,6 +742,31 @@ export class SupabaseRepository implements Repository {
     return m;
   }
 
+  async upsertRecurringRule(r: RecurringRule) {
+    const uid = await this.userId();
+    const { error } = await sb()
+      .from("recurring_rules")
+      .upsert({ ...toRecurringRuleRow(r), user_id: uid });
+    if (error) {
+      console.error("[supabase] upsertRecurringRule failed", { error });
+      throw enrichSupabaseError(error, "recurring_rules");
+    }
+    return r;
+  }
+
+  async deleteRecurringRule(id: string) {
+    // Prima si sganciano i movimenti già generati: sono spese realmente
+    // avvenute e devono sopravvivere alla regola che le ha create. Farlo DOPO
+    // la delete non funzionerebbe — non si saprebbe più quali erano.
+    const { error: unlink } = await sb()
+      .from("transactions")
+      .update({ series_id: null, updated_at: new Date().toISOString() })
+      .eq("series_id", id);
+    if (unlink) throw enrichSupabaseError(unlink, "transactions");
+    const { error } = await sb().from("recurring_rules").delete().eq("id", id);
+    if (error) throw enrichSupabaseError(error, "recurring_rules");
+  }
+
   async upsertPortfolio(p: Portfolio) {
     const uid = await this.userId();
     const { error } = await sb()
@@ -787,6 +820,7 @@ export class SupabaseRepository implements Repository {
       sb().from("transactions").delete().neq("id", ""),
       sb().from("budgets").delete().neq("id", ""),
       sb().from("scan_memory").delete().neq("id", ""),
+      sb().from("recurring_rules").delete().neq("id", ""),
       sb().from("categories").delete().neq("id", ""),
       sb().from("vendors").delete().neq("id", ""),
       sb().from("accounts").delete().neq("id", ""),

@@ -6,11 +6,13 @@ import type {
   InvestmentSide,
   InvestmentTransaction,
   Portfolio,
+  RecurringRule,
   ScanMemory,
   Transaction,
   TransactionKind,
   Vendor,
 } from "../types";
+import type { RecurrenceFrequency } from "../recurrence";
 import { RECEIPT_MARKER } from "./receipt-images";
 
 // =============================================================================
@@ -273,6 +275,57 @@ export const toScanMemoryRow = (m: ScanMemory) => ({
   account_id: m.accountId,
   created_at: m.createdAt,
   updated_at: m.updatedAt,
+});
+
+export interface RecurringRuleRow {
+  id: string;
+  kind: TransactionKind;
+  account_id: string;
+  category_id?: string | null;
+  vendor_id?: string | null;
+  vendor?: string | null;
+  amount: number | string;
+  notes?: string | null;
+  frequency: RecurrenceFrequency;
+  start_date: string;
+  end_date?: string | null;
+  active?: boolean | null;
+  created_at: string;
+  updated_at?: string | null;
+}
+
+export const fromRecurringRuleRow = (r: RecurringRuleRow): RecurringRule => ({
+  id: r.id,
+  kind: r.kind,
+  accountId: r.account_id,
+  categoryId: r.category_id ?? null,
+  vendorId: r.vendor_id ?? null,
+  vendor: r.vendor ?? "",
+  amount: Number(r.amount),
+  notes: r.notes ?? "",
+  frequency: r.frequency,
+  startDate: r.start_date,
+  endDate: r.end_date ?? null,
+  active: r.active ?? true,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at ?? r.created_at,
+});
+
+export const toRecurringRuleRow = (r: RecurringRule) => ({
+  id: r.id,
+  kind: r.kind,
+  account_id: r.accountId,
+  category_id: r.categoryId,
+  vendor_id: r.vendorId,
+  vendor: r.vendor,
+  amount: r.amount,
+  notes: r.notes,
+  frequency: r.frequency,
+  start_date: r.startDate,
+  end_date: r.endDate,
+  active: r.active,
+  created_at: r.createdAt,
+  updated_at: r.updatedAt,
 });
 
 export const fromBudgetRow = (r: BudgetRow): BudgetEntry => ({

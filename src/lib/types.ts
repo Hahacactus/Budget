@@ -1,3 +1,5 @@
+import type { RecurrenceFrequency } from "./recurrence";
+
 export type TransactionKind = "income" | "expense";
 
 export type InvestmentSide = "buy" | "sell";
@@ -177,6 +179,32 @@ export interface ScanMemory {
   updatedAt: string;
 }
 
+/** Un movimento ricorrente. È una REGOLA, non un elenco di righe: il movimento
+ *  viene creato solo quando la sua data arriva (vedi lib/recurring-rules.ts).
+ *  Così non esistono righe future e i saldi hanno un solo valore possibile. */
+export interface RecurringRule {
+  id: string;
+  kind: TransactionKind;
+  accountId: string;
+  categoryId: string | null;
+  vendorId: string | null;
+  /** Nome fornitore denormalizzato, come su Transaction. */
+  vendor: string;
+  amount: number;
+  notes: string;
+  frequency: RecurrenceFrequency;
+  /** Prima occorrenza, e ancora della cadenza: ogni occorrenza è
+   *  `startDate + N periodi`, mai "la precedente + 1 periodo". */
+  startDate: string;
+  /** null = senza fine. */
+  endDate: string | null;
+  /** false = interrotto: non genera più nulla, lo storico resta. */
+  active: boolean;
+  createdAt: string;
+  /** Ora dell'ultima modifica (ISO) — LWW per-riga del sync multi-dispositivo. */
+  updatedAt: string;
+}
+
 export interface AppState {
   accounts: Account[];
   categories: Category[];
@@ -187,6 +215,7 @@ export interface AppState {
   investmentAssets: InvestmentAsset[];
   investmentTransactions: InvestmentTransaction[];
   scanMemory: ScanMemory[];
+  recurringRules: RecurringRule[];
 }
 
 /** Campi modificabili in blocco su N movimenti con una sola UPDATE.
@@ -245,6 +274,9 @@ export interface Repository {
   deleteBudget(id: string): Promise<void>;
   // scan memory (apprendimento scansione scontrini)
   upsertScanMemory(m: ScanMemory): Promise<ScanMemory>;
+  // movimenti ricorrenti (regole)
+  upsertRecurringRule(r: RecurringRule): Promise<RecurringRule>;
+  deleteRecurringRule(id: string): Promise<void>;
   // investments
   upsertPortfolio(p: Portfolio): Promise<Portfolio>;
   deletePortfolio(id: string): Promise<void>;

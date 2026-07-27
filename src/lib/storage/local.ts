@@ -6,6 +6,7 @@ import type {
   InvestmentAsset,
   InvestmentTransaction,
   Portfolio,
+  RecurringRule,
   Repository,
   ScanMemory,
   Transaction,
@@ -59,6 +60,7 @@ function emptyState(): AppState {
     investmentAssets: [],
     investmentTransactions: [],
     scanMemory: [],
+    recurringRules: [],
   };
 }
 
@@ -137,6 +139,7 @@ function migrateToV3(s: AppState): AppState {
     portfolios: s.portfolios.map(stamp),
     investmentAssets: s.investmentAssets.map(stamp),
     scanMemory: (s.scanMemory ?? []).map(stamp),
+    recurringRules: (s.recurringRules ?? []).map(stamp),
   };
 }
 
@@ -179,6 +182,7 @@ function read(): AppState {
         investmentAssets: [],
         investmentTransactions: [],
         scanMemory: [],
+        recurringRules: [],
       };
       window.localStorage.setItem(KEY, JSON.stringify(seeded));
       return seeded;
@@ -202,6 +206,7 @@ function read(): AppState {
       investmentAssets: parsed.investmentAssets ?? [],
       investmentTransactions: parsed.investmentTransactions ?? [],
       scanMemory: parsed.scanMemory ?? [],
+      recurringRules: parsed.recurringRules ?? [],
     };
 
     // Migrazione v2 → v3 se necessario
@@ -498,6 +503,27 @@ export class LocalRepository implements Repository {
     else s.scanMemory[idx] = { ...m, id: s.scanMemory[idx].id };
     write(s);
     return m;
+  }
+
+  // ---- Movimenti ricorrenti (regole) ----
+  async upsertRecurringRule(r: RecurringRule) {
+    const s = read();
+    const idx = s.recurringRules.findIndex((x) => x.id === r.id);
+    if (idx === -1) s.recurringRules.push(r);
+    else s.recurringRules[idx] = r;
+    write(s);
+    return r;
+  }
+
+  async deleteRecurringRule(id: string) {
+    const s = read();
+    s.recurringRules = s.recurringRules.filter((x) => x.id !== id);
+    // I movimenti già generati NON si toccano: sono spese realmente avvenute.
+    // Restano, semplicemente senza più una regola che li rivendichi.
+    s.transactions = s.transactions.map((t) =>
+      t.seriesId === id ? { ...t, seriesId: null } : t
+    );
+    write(s);
   }
 
   // ---- Investments ----

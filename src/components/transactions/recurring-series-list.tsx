@@ -7,11 +7,11 @@ import {
   CalendarClock,
   ChevronDown,
   Pencil,
+  Play,
   Repeat,
   StopCircle,
   Trash2,
 } from "lucide-react";
-import { useToast } from "@/components/ui/toaster";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,22 +23,26 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useToast } from "@/components/ui/toaster";
 import { TransactionRow } from "@/components/transactions/transaction-row";
-import { isPending } from "@/lib/analytics";
 import { useScopedStore } from "@/lib/groups/scope-context";
 import { useT } from "@/lib/i18n/locale-context";
-import { buildRecurringSeries, type RecurringSeries } from "@/lib/recurring-series";
 import type { RecurrenceFrequency } from "@/lib/recurrence";
-import type { Transaction } from "@/lib/types";
+import {
+  generatedFor,
+  nextOccurrence,
+  ruleStatus,
+  type RuleStatus,
+} from "@/lib/recurring-rules";
+import type { RecurringRule, Transaction } from "@/lib/types";
 import { cn, errorMessage, formatDate, formatMoney } from "@/lib/utils";
-import { EditSeriesDialog } from "./edit-series-dialog";
+import { EditRuleDialog } from "./edit-series-dialog";
 
 // =============================================================================
-// Vista "Movimenti ricorrenti" — una scheda per SERIE, apribile a tendina.
+// Vista "Ricorrenti" — una scheda per REGOLA, apribile sui movimenti generati.
 // =============================================================================
-// Le occorrenze sono righe vere già scritte (vedi lib/recurring-series.ts): qui
-// si vedono raggruppate per serie, con lo stato in chiaro (Attivo / Interrotto)
-// così non resta il dubbio se un ricorrente stia ancora andando avanti.
+// I movimenti futuri non esistono: nascono quando la loro data arriva. Quindi
+// qui non si "cancellano le occorrenze future" — si spegne la regola.
 // =============================================================================
 
 const FREQ_LABEL: Record<RecurrenceFrequency, string> = {
@@ -46,6 +50,23 @@ const FREQ_LABEL: Record<RecurrenceFrequency, string> = {
   monthly: "rec.freqMonthlyShort",
   quarterly: "rec.freqQuarterlyShort",
   yearly: "rec.freqYearlyShort",
+};
+
+const STATUS_BADGE: Record<
+  RuleStatus,
+  { label: string; hint: string; variant: "primary" | "outline" | "warn" }
+> = {
+  active: { label: "rec.active", hint: "", variant: "primary" },
+  stopped: {
+    label: "rec.stopped",
+    hint: "rec.stoppedHint",
+    variant: "warn",
+  },
+  finished: {
+    label: "rec.finished",
+    hint: "rec.finishedHint",
+    variant: "outline",
+  },
 };
 
 export function RecurringSeriesList({
@@ -58,16 +79,27 @@ export function RecurringSeriesList({
   const store = useScopedStore();
   const toast = useToast();
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
-  const [editing, setEditing] = React.useState<RecurringSeries | null>(null);
-  const [confirm, setConfirm] = React.useState<{
-    series: RecurringSeries;
-    mode: "stop" | "deleteAll";
-  } | null>(null);
+  const [editing, setEditing] = React.useState<RecurringRule | null>(null);
+  const [confirmDelete, setConfirmDelete] =
+    React.useState<RecurringRule | null>(null);
 
-  const series = React.useMemo(
-    () => buildRecurringSeries(store.transactions),
-    [store.transactions]
-  );
+  const rules = React.useMemo(() => {
+    // Prima gli attivi, per prossima occorrenza più vicina: è quello che
+    // interessa davvero guardando questa pagina.
+    const withMeta = store.recurringRules.map((r) => ({
+      rule: r,
+      status: ruleStatus(r),
+      next: nextOccurrence(r),
+    }));
+    return withMeta.sort((a, b) => {
+      const aActive = a.status === "active";
+      const bActive = b.status === "active";
+      if (aActive !== bActive) return aActive ? -1 : 1;
+      if (aActive) return (a.next ?? "").localeCompare(b.next ?? "");
+      return b.rule.startDate.localeCompare(a.rule.startDate);
+    });
+  }, [store.recurringRules]);
+
   const categoryById = React.useMemo(
     () => new Map(store.categories.map((c) => [c.id, c])),
     [store.categories]
@@ -85,28 +117,28 @@ export function RecurringSeriesList({
       return next;
     });
 
-  const runConfirm = async () => {
-    if (!confirm) return;
-    const { series: s, mode } = confirm;
-    setConfirm(null);
+  const setActive = async (rule: RecurringRule, active: boolean) => {
     try {
-      if (mode === "stop") {
-        // Solo le occorrenze non ancora arrivate: quelle passate sono movimenti
-        // realmente avvenuti e non si toccano.
-        const ids = s.items.filter((x) => isPending(x)).map((x) => x.id);
-        if (!ids.length) return;
-        const n = await store.bulkDeleteTransactions(ids);
-        toast.success(t("rec.stopped_toast", { n }));
-      } else {
-        const n = await store.bulkDeleteTransactions(s.items.map((x) => x.id));
-        toast.success(t("rec.deletedAll", { n }));
-      }
+      await store.updateRecurringRule({ ...rule, active });
+      toast.success(t(active ? "rec.resumed" : "rec.stopped_toast"));
     } catch (e) {
-      toast.error(t("tx.bulkDeleteFailed"), errorMessage(e));
+      toast.error(t("common.saveFailed"), errorMessage(e));
     }
   };
 
-  if (series.length === 0) {
+  const runDelete = async () => {
+    const rule = confirmDelete;
+    setConfirmDelete(null);
+    if (!rule) return;
+    try {
+      await store.deleteRecurringRule(rule.id);
+      toast.success(t("rec.deletedRule"));
+    } catch (e) {
+      toast.error(t("common.saveFailed"), errorMessage(e));
+    }
+  };
+
+  if (rules.length === 0) {
     return (
       <EmptyState
         icon={Repeat}
@@ -119,19 +151,21 @@ export function RecurringSeriesList({
   return (
     <>
       <div className="space-y-3">
-        {series.map((s) => {
-          const open = expanded.has(s.id);
-          const mine = s.items.every((x) => store.isMineTx(x));
-          const editable = s.items.every((x) => store.canEditTx(x));
-          const isIncome = s.kind === "income";
+        {rules.map(({ rule, status, next }) => {
+          const open = expanded.has(rule.id);
+          const generated = generatedFor(rule, store.transactions);
+          const isIncome = rule.kind === "income";
+          const badge = STATUS_BADGE[status];
           return (
-            <Card key={s.id} className={cn(!s.active && "opacity-80")}>
+            <Card
+              key={rule.id}
+              className={cn(status !== "active" && "opacity-80")}
+            >
               <CardContent className="p-3 md:p-4">
-                {/* --- intestazione della serie --- */}
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <button
                     type="button"
-                    onClick={() => toggle(s.id)}
+                    onClick={() => toggle(rule.id)}
                     aria-expanded={open}
                     title={open ? t("rec.collapse") : t("rec.expand")}
                     className="flex min-w-0 flex-1 items-start gap-2.5 text-left"
@@ -150,15 +184,11 @@ export function RecurringSeriesList({
                           <ArrowDownRight className="h-4 w-4 shrink-0 text-expense" />
                         )}
                         <span className="truncate font-medium">
-                          {s.vendor || t("txrow.noVendor")}
+                          {rule.vendor || t("txrow.noVendor")}
                         </span>
-                        <Badge variant={s.active ? "primary" : "outline"}>
-                          {s.active ? t("rec.active") : t("rec.stopped")}
-                        </Badge>
+                        <Badge variant={badge.variant}>{t(badge.label)}</Badge>
                         <Badge variant="outline">
-                          {s.frequency
-                            ? t(FREQ_LABEL[s.frequency])
-                            : t("rec.freqUnknown")}
+                          {t(FREQ_LABEL[rule.frequency])}
                         </Badge>
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
@@ -168,130 +198,143 @@ export function RecurringSeriesList({
                             isIncome ? "text-income" : "text-expense"
                           )}
                         >
-                          {formatMoney(s.amount)}
-                          {s.mixedAmount ? ` · ${t("rec.mixedAmount")}` : ""}
+                          {formatMoney(rule.amount)}
                         </span>
-                        {s.active && s.nextDate ? (
+                        {status === "active" && next ? (
                           <span className="inline-flex items-center gap-1 text-primary">
                             <CalendarClock className="h-3.5 w-3.5" />
-                            {t("rec.next", { date: formatDate(s.nextDate) })}
+                            {t("rec.next", { date: formatDate(next) })}
                           </span>
                         ) : (
-                          <span>{t("rec.stoppedHint")}</span>
+                          <span>{t(badge.hint)}</span>
                         )}
                         <span>
-                          {t("rec.progress", {
-                            done: s.realizedCount,
-                            total: s.items.length,
-                          })}
+                          {t(
+                            generated.length === 1
+                              ? "rec.generated_one"
+                              : "rec.generated_other",
+                            { n: generated.length }
+                          )}
                         </span>
-                        {s.pendingCount > 0 ? (
+                        {rule.endDate ? (
                           <span>
-                            {t(
-                              s.pendingCount === 1
-                                ? "rec.remaining_one"
-                                : "rec.remaining_other",
-                              { n: s.pendingCount }
-                            )}
+                            {t("rec.until", {
+                              date: formatDate(rule.endDate),
+                            })}
                           </span>
-                        ) : null}
+                        ) : (
+                          <span>{t("rec.noEnd")}</span>
+                        )}
                       </div>
                     </div>
                   </button>
 
-                  {/* --- azioni sulla SERIE --- */}
-                  {mine ? (
-                    <div className="flex shrink-0 items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setEditing(rule)}
+                      title={t("rec.editTitle")}
+                    >
+                      <Pencil className="h-4 w-4" />
+                      <span className="sr-only md:not-sr-only">
+                        {t("rec.edit")}
+                      </span>
+                    </Button>
+                    {status === "stopped" ? (
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => setEditing(s)}
-                        title={t("rec.editTitle")}
+                        className="text-income"
+                        onClick={() => setActive(rule, true)}
+                        title={t("rec.resumeTitle")}
                       >
-                        <Pencil className="h-4 w-4" />
+                        <Play className="h-4 w-4" />
                         <span className="sr-only md:not-sr-only">
-                          {t("rec.edit")}
+                          {t("rec.resume")}
                         </span>
                       </Button>
-                      {s.active ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-warn"
-                          onClick={() => setConfirm({ series: s, mode: "stop" })}
-                          title={t("rec.stopTitle")}
-                        >
-                          <StopCircle className="h-4 w-4" />
-                          <span className="sr-only md:not-sr-only">
-                            {t("rec.stop")}
-                          </span>
-                        </Button>
-                      ) : null}
+                    ) : status === "active" ? (
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-expense"
-                        onClick={() =>
-                          setConfirm({ series: s, mode: "deleteAll" })
-                        }
-                        title={t("rec.deleteAllTitle")}
+                        className="text-warn"
+                        onClick={() => setActive(rule, false)}
+                        title={t("rec.stopTitle")}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <StopCircle className="h-4 w-4" />
+                        <span className="sr-only md:not-sr-only">
+                          {t("rec.stop")}
+                        </span>
                       </Button>
-                    </div>
-                  ) : null}
+                    ) : null}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-expense"
+                      onClick={() => setConfirmDelete(rule)}
+                      title={t("rec.deleteRuleTitle")}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
 
-                {/* --- occorrenze --- */}
                 {open ? (
                   <div className="mt-2 border-t border-border/60 pt-1">
-                    {s.items.map((tx) => {
-                      const cat = categoryById.get(tx.categoryId ?? "");
-                      return (
-                        <TransactionRow
-                          key={tx.id}
-                          transaction={tx}
-                          category={cat ?? undefined}
-                          parentCategory={
-                            cat?.parentId
-                              ? categoryById.get(cat.parentId)
-                              : undefined
-                          }
-                          account={accountById.get(tx.accountId)}
-                          onEdit={
-                            store.isMineTx(tx)
-                              ? () => onEditOccurrence(tx)
-                              : undefined
-                          }
-                          onDelete={
-                            editable
-                              ? async () => {
-                                  // Stessa conferma della lista principale: qui
-                                  // il cestino è a un pixel dalla matita.
-                                  if (
-                                    !window.confirm(
-                                      t("tx.confirmDeleteRow", {
-                                        vendor:
-                                          tx.vendor || t("tx.noVendorInline"),
-                                      })
+                    {generated.length === 0 ? (
+                      <p className="px-2 py-4 text-center text-xs text-muted-foreground">
+                        {t("rec.noneYet")}
+                      </p>
+                    ) : (
+                      generated.map((tx) => {
+                        const cat = categoryById.get(tx.categoryId ?? "");
+                        return (
+                          <TransactionRow
+                            key={tx.id}
+                            transaction={tx}
+                            category={cat ?? undefined}
+                            parentCategory={
+                              cat?.parentId
+                                ? categoryById.get(cat.parentId)
+                                : undefined
+                            }
+                            account={accountById.get(tx.accountId)}
+                            onEdit={
+                              store.isMineTx(tx)
+                                ? () => onEditOccurrence(tx)
+                                : undefined
+                            }
+                            onDelete={
+                              store.canEditTx(tx)
+                                ? async () => {
+                                    // Stessa conferma della lista principale:
+                                    // qui il cestino è a un pixel dalla matita.
+                                    if (
+                                      !window.confirm(
+                                        t("tx.confirmDeleteRow", {
+                                          vendor:
+                                            tx.vendor || t("tx.noVendorInline"),
+                                        })
+                                      )
                                     )
-                                  )
-                                    return;
-                                  try {
-                                    await store.deleteTransaction(tx.id);
-                                    toast.success(t("tx.deleted"));
-                                  } catch (e) {
-                                    toast.error(
-                                      t("common.saveFailed"),
-                                      errorMessage(e)
-                                    );
+                                      return;
+                                    try {
+                                      await store.deleteTransaction(tx.id);
+                                      toast.success(t("tx.deleted"));
+                                    } catch (e) {
+                                      toast.error(
+                                        t("common.saveFailed"),
+                                        errorMessage(e)
+                                      );
+                                    }
                                   }
-                                }
-                              : undefined
-                          }
-                        />
-                      );
-                    })}
+                                : undefined
+                            }
+                          />
+                        );
+                      })
+                    )}
                   </div>
                 ) : null}
               </CardContent>
@@ -300,65 +343,37 @@ export function RecurringSeriesList({
         })}
       </div>
 
-      <ConfirmSeriesDialog
-        state={confirm}
-        onCancel={() => setConfirm(null)}
-        onConfirm={runConfirm}
-      />
-      <EditSeriesDialog
-        series={editing}
-        onClose={() => setEditing(null)}
-      />
-    </>
-  );
-}
-
-function ConfirmSeriesDialog({
-  state,
-  onCancel,
-  onConfirm,
-}: {
-  state: { series: RecurringSeries; mode: "stop" | "deleteAll" } | null;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  const t = useT();
-  const stop = state?.mode === "stop";
-  return (
-    <Dialog open={!!state} onOpenChange={(o) => !o && onCancel()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {stop ? t("rec.stopTitle") : t("rec.deleteAllTitle")}
-          </DialogTitle>
-          <DialogDescription>
-            {state
-              ? stop
-                ? t("rec.stopDesc", { n: state.series.pendingCount })
-                : t("rec.deleteAllDesc", {
-                    n: state.series.items.length,
-                    done: state.series.realizedCount,
+      <Dialog
+        open={!!confirmDelete}
+        onOpenChange={(o) => !o && setConfirmDelete(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("rec.deleteRuleTitle")}</DialogTitle>
+            <DialogDescription>
+              {confirmDelete
+                ? t("rec.deleteRuleDesc", {
+                    n: generatedFor(confirmDelete, store.transactions).length,
                   })
-              : ""}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col gap-2 pt-2">
-          <Button
-            variant="outline"
-            className={
-              stop
-                ? "text-warn border-warn/40"
-                : "text-expense border-expense/40 hover:bg-expense-soft"
-            }
-            onClick={onConfirm}
-          >
-            {stop ? t("rec.stopConfirm") : t("rec.deleteAll")}
-          </Button>
-          <Button variant="ghost" onClick={onCancel}>
-            {t("common.cancel")}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+                : ""}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2 pt-2">
+            <Button
+              variant="outline"
+              className="text-expense border-expense/40 hover:bg-expense-soft"
+              onClick={runDelete}
+            >
+              {t("rec.deleteRule")}
+            </Button>
+            <Button variant="ghost" onClick={() => setConfirmDelete(null)}>
+              {t("common.cancel")}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <EditRuleDialog rule={editing} onClose={() => setEditing(null)} />
+    </>
   );
 }
