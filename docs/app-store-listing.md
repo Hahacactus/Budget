@@ -2,21 +2,35 @@
 
 > Tutto ciò che serve in **App Store Connect** il giorno della pubblicazione.
 > Copia/incolla. I limiti di caratteri Apple sono indicati accanto a ogni campo.
-> Aggiornato: 24 luglio 2026.
+> Aggiornato: 28 luglio 2026.
 
 ---
 
-## ⛔ PRIMA DI TUTTO: l'account demo (blocco di review molto comune)
+## ✅ Account demo — GIÀ CREATO E POPOLATO
 
-Apple **rifiuta** le app con login se il revisore non può entrare. Devi creare
-un account vero e scriverlo nelle note di review.
+Apple **rifiuta** le app con login se il revisore non può entrare, e un account
+vuoto fa sembrare l'app rotta. È già pronto:
 
-1. Registra un account con un'email che controlli (es. `demo+appstore@…`).
-2. **Popolalo**: 2 conti, qualche categoria, 15–20 movimenti su 2–3 mesi, 1 budget,
-   1 portafoglio con un titolo. Un account vuoto fa sembrare l'app rotta.
-3. Se l'email richiede conferma, **confermala** prima di sottomettere.
-4. Metti email e password nei campi *Sign-in required → Demo Account* di ASC
-   **e** ripetile nelle note (sotto).
+```
+Email:    demo.appstore@budgetbase.app
+Password: BudgetBase-Demo-2026
+```
+
+Email **già confermata**: il revisore entra al primo tentativo. Contiene 2 conti,
+9 categorie (2 sottocategorie), 9 fornitori, 41 movimenti su 4 mesi, un
+ricorrente attivo, 3 budget e un portafoglio con 3 acquisti.
+
+Va incollato nei campi *App Review Information → Sign-in required → Demo Account*
+di App Store Connect **e** ripetuto nelle note (§4).
+
+Ripopolare o rimuovere (script `scripts/seed-demo-account.mjs`):
+
+```bash
+node scripts/seed-demo-account.mjs           # ricrea i dati
+node scripts/seed-demo-account.mjs --delete  # elimina l'account
+```
+
+> Usalo anche per gli **screenshot**: così non finiscono online i tuoi dati veri.
 
 ---
 
@@ -142,10 +156,11 @@ Available in English and Italian. Free, no in-app purchases.
 
 ```
 DEMO ACCOUNT
-Email: <demo@example.com>
-Password: <password>
-The account is pre-populated with accounts, categories, transactions, a budget
-and an investment portfolio.
+Email: demo.appstore@budgetbase.app
+Password: BudgetBase-Demo-2026
+The account is pre-populated with 2 accounts, categories with subcategories,
+41 transactions over 4 months, a recurring transaction, budgets and an
+investment portfolio. The email is already confirmed.
 
 ABOUT THE APP
 BudgetBase is a free personal budgeting app. There are no in-app purchases, no
@@ -231,14 +246,23 @@ impostare il target solo-iPhone prima di sottomettere.
 
 ---
 
-## 7. Ordine delle operazioni il giorno del lancio
+## 7. Stato tecnico — verificato il 28/07/2026
 
-1. Xcode → Signing: team a pagamento selezionato (⚠️ se il **Team ID** è diverso
-   da `D47HTX9XTP`, aggiorna `DEVELOPMENT_TEAM` **e**
-   `public/.well-known/apple-app-site-association`, poi rideploya il sito).
-2. Crea l'**account demo** e popolalo (§0).
-3. Product → **Archive** → Distribute → App Store Connect → Upload.
-4. In ASC: scheda (§1–3), privacy labels (§5), screenshot (§6), note review (§4).
-5. **TestFlight**: installa la build sul tuo iPhone e provala firmata prima di
-   inviare in review.
-6. Submit for Review.
+Provato per davvero, non dedotto:
+
+| Cosa | Esito |
+|---|---|
+| `xcodebuild archive` Release per device | **ARCHIVE SUCCEEDED** |
+| Export `.ipa` per App Store | **EXPORT SUCCEEDED**, 3,8 MB |
+| Firma | `Apple Distribution: ALESSIO FILIPETTA (D47HTX9XTP)` |
+| Entitlement Associated Domains | presente e firmato |
+| `get-task-allow` | `false` (build di distribuzione, corretto) |
+| `PrivacyInfo.xcprivacy` nel bundle | presente |
+| Icona app (alpha) | nessuna trasparenza — non verrà rifiutata |
+| `ITSAppUsesNonExemptEncryption` | dichiarato `false` (niente domanda a ogni upload) |
+| Pagine legali online | privacy / cookie / termini / delete-account → 200 |
+| Versione | 1.0 (build 1) · iOS minimo 15.0 · iPhone + iPad |
+| Account demo | creato, popolato e **provato col login** |
+
+⚠️ Il **Team ID** è confermato `D47HTX9XTP`, lo stesso dichiarato in
+`public/.well-known/apple-app-site-association`: nessuna modifica necessaria.
