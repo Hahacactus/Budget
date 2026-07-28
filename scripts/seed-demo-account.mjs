@@ -21,6 +21,37 @@ import { randomUUID } from "node:crypto";
 const DEMO_EMAIL = "demo.appstore@budgetbase.app";
 const DEMO_PASSWORD = "BudgetBase-Demo-2026";
 
+// I dati demo esistono in due lingue: per gli SCREENSHOT dell'App Store la
+// scheda inglese non puo' mostrare categorie e fornitori in italiano.
+//   node scripts/seed-demo-account.mjs        → italiano
+//   node scripts/seed-demo-account.mjs --en   → inglese
+const EN = process.argv.includes("--en");
+const L = EN
+  ? {
+      accCorrente: "Checking account", accContante: "Cash",
+      stipendio: "Salary", spesa: "Groceries", casa: "Home",
+      trasporti: "Transport", tempoLibero: "Leisure", salute: "Health",
+      abbonamenti: "Subscriptions", bollette: "Utilities", ristoranti: "Restaurants",
+      sconosciuto: "Unknown", datore: "Employer", osteria: "The Old Tavern",
+      farmacia: "City Pharmacy", distributore: "Shell", supermercato: "Whole Foods",
+      energia: "British Gas", treni: "Rail Pass",
+      noteStipendio: "Monthly", noteBollette: "Electricity and gas",
+      noteTreno: "Rail season ticket", noteCena: "Dinner out",
+      portafoglio: "Long term", notePortafoglio: "Monthly plan",
+    }
+  : {
+      accCorrente: "Conto corrente", accContante: "Contante",
+      stipendio: "Stipendio", spesa: "Spesa", casa: "Casa",
+      trasporti: "Trasporti", tempoLibero: "Tempo libero", salute: "Salute",
+      abbonamenti: "Abbonamenti", bollette: "Bollette", ristoranti: "Ristoranti",
+      sconosciuto: "Sconosciuto", datore: "Datore di lavoro", osteria: "Osteria del Borgo",
+      farmacia: "Farmacia Centrale", distributore: "Distributore Q8", supermercato: "Esselunga",
+      energia: "Enel", treni: "Trenord",
+      noteStipendio: "Mensile", noteBollette: "Luce e gas",
+      noteTreno: "Abbonamento treno", noteCena: "Cena fuori",
+      portafoglio: "Lungo termine", notePortafoglio: "PAC mensile",
+    };
+
 const env = Object.fromEntries(
   readFileSync(new URL("../.env.local", import.meta.url), "utf8")
     .split("\n")
@@ -105,8 +136,8 @@ const ins = async (table, rows) => {
 const accCorrente = randomUUID();
 const accContante = randomUUID();
 await ins("accounts", [
-  { id: accCorrente, user_id: uid, name: "Conto corrente", color: "#3b82f6", initial_balance: 2400 },
-  { id: accContante, user_id: uid, name: "Contante", color: "#10b981", initial_balance: 150 },
+  { id: accCorrente, user_id: uid, name: L.accCorrente, color: "#3b82f6", initial_balance: 2400 },
+  { id: accContante, user_id: uid, name: L.accContante, color: "#10b981", initial_balance: 150 },
 ]);
 
 // --- categorie (con due sottocategorie, per mostrare i livelli) --------------
@@ -117,16 +148,16 @@ const cat = (name, kind, color, parent) => {
   return { id, user_id: uid, name, kind, color, parent_id: parent ?? null };
 };
 const catRows = [
-  cat("Stipendio", "income", "#22c55e"),
-  cat("Spesa", "expense", "#8b5cf6"),
-  cat("Casa", "expense", "#f59e0b"),
-  cat("Trasporti", "expense", "#06b6d4"),
-  cat("Tempo libero", "expense", "#ec4899"),
-  cat("Salute", "expense", "#ef4444"),
-  cat("Abbonamenti", "expense", "#6366f1"),
+  cat(L.stipendio, "income", "#22c55e"),
+  cat(L.spesa, "expense", "#8b5cf6"),
+  cat(L.casa, "expense", "#f59e0b"),
+  cat(L.trasporti, "expense", "#06b6d4"),
+  cat(L.tempoLibero, "expense", "#ec4899"),
+  cat(L.salute, "expense", "#ef4444"),
+  cat(L.abbonamenti, "expense", "#6366f1"),
 ];
-catRows.push(cat("Bollette", "expense", "#f59e0b", C["Casa"]));
-catRows.push(cat("Ristoranti", "expense", "#ec4899", C["Tempo libero"]));
+catRows.push(cat(L.bollette, "expense", "#f59e0b", C[L.casa]));
+catRows.push(cat(L.ristoranti, "expense", "#ec4899", C[L.tempoLibero]));
 await ins("categories", catRows);
 
 // --- fornitori --------------------------------------------------------------
@@ -137,15 +168,15 @@ const ven = (name, color, isSystem = false) => {
   return { id, user_id: uid, name, color, is_system: isSystem };
 };
 await ins("vendors", [
-  ven("Sconosciuto", "#94a3b8", true),
-  ven("Esselunga", "#dc2626"),
-  ven("Enel", "#0ea5e9"),
-  ven("Trenord", "#16a34a"),
+  ven(L.sconosciuto, "#94a3b8", true),
+  ven(L.supermercato, "#dc2626"),
+  ven(L.energia, "#0ea5e9"),
+  ven(L.treni, "#16a34a"),
   ven("Netflix", "#e11d48"),
-  ven("Farmacia Centrale", "#f43f5e"),
-  ven("Datore di lavoro", "#22c55e"),
-  ven("Osteria del Borgo", "#a855f7"),
-  ven("Distributore Q8", "#f97316"),
+  ven(L.farmacia, "#f43f5e"),
+  ven(L.datore, "#22c55e"),
+  ven(L.osteria, "#a855f7"),
+  ven(L.distributore, "#f97316"),
 ]);
 
 // --- movimenti: 4 mesi, ritmo credibile -------------------------------------
@@ -168,17 +199,17 @@ const tx = (monthsAgo, day, kind, catName, venName, amount, account, notes = "")
 const movimenti = [];
 for (let m = 3; m >= 0; m--) {
   movimenti.push(
-    tx(m, 27, "income", "Stipendio", "Datore di lavoro", 1850, accCorrente, "Mensile"),
-    tx(m, 3, "expense", "Bollette", "Enel", 68.4 + m * 3, accCorrente, "Luce e gas"),
-    tx(m, 5, "expense", "Spesa", "Esselunga", 82.35 - m * 2, accCorrente),
-    tx(m, 12, "expense", "Spesa", "Esselunga", 64.9 + m, accCorrente),
-    tx(m, 19, "expense", "Spesa", "Esselunga", 71.2, accCorrente),
-    tx(m, 8, "expense", "Trasporti", "Trenord", 39, accCorrente, "Abbonamento treno"),
-    tx(m, 15, "expense", "Trasporti", "Distributore Q8", 55.0 + m * 2, accCorrente),
-    tx(m, 21, "expense", "Ristoranti", "Osteria del Borgo", 46.5, accContante, "Cena fuori"),
+    tx(m, 27, "income", L.stipendio, L.datore, 1850, accCorrente, L.noteStipendio),
+    tx(m, 3, "expense", L.bollette, L.energia, 68.4 + m * 3, accCorrente, L.noteBollette),
+    tx(m, 5, "expense", L.spesa, L.supermercato, 82.35 - m * 2, accCorrente),
+    tx(m, 12, "expense", L.spesa, L.supermercato, 64.9 + m, accCorrente),
+    tx(m, 19, "expense", L.spesa, L.supermercato, 71.2, accCorrente),
+    tx(m, 8, "expense", L.trasporti, L.treni, 39, accCorrente, L.noteTreno),
+    tx(m, 15, "expense", L.trasporti, L.distributore, 55.0 + m * 2, accCorrente),
+    tx(m, 21, "expense", L.ristoranti, L.osteria, 46.5, accContante, L.noteCena),
   );
   if (m % 2 === 0)
-    movimenti.push(tx(m, 17, "expense", "Salute", "Farmacia Centrale", 24.8, accContante));
+    movimenti.push(tx(m, 17, "expense", L.salute, L.farmacia, 24.8, accContante));
 }
 await ins("transactions", movimenti);
 
@@ -191,7 +222,7 @@ await ins("recurring_rules", [
     user_id: uid,
     kind: "expense",
     account_id: accCorrente,
-    category_id: C["Abbonamenti"],
+    category_id: C[L.abbonamenti],
     vendor_id: V["Netflix"],
     vendor: "Netflix",
     amount: 12.99,
@@ -206,16 +237,16 @@ await ins("recurring_rules", [
 // --- budget del mese corrente ----------------------------------------------
 const mese = dayIn(0, 1).slice(0, 7);
 await ins("budgets", [
-  { id: randomUUID(), user_id: uid, month_key: mese, category_id: C["Spesa"], amount: 250, account_id: null, period: "monthly" },
-  { id: randomUUID(), user_id: uid, month_key: mese, category_id: C["Trasporti"], amount: 120, account_id: null, period: "monthly" },
-  { id: randomUUID(), user_id: uid, month_key: mese, category_id: C["Tempo libero"], amount: 100, account_id: null, period: "monthly" },
+  { id: randomUUID(), user_id: uid, month_key: mese, category_id: C[L.spesa], amount: 250, account_id: null, period: "monthly" },
+  { id: randomUUID(), user_id: uid, month_key: mese, category_id: C[L.trasporti], amount: 120, account_id: null, period: "monthly" },
+  { id: randomUUID(), user_id: uid, month_key: mese, category_id: C[L.tempoLibero], amount: 100, account_id: null, period: "monthly" },
 ]);
 
 // --- investimenti -----------------------------------------------------------
 const pf = randomUUID();
 const asset = randomUUID();
 await ins("investment_portfolios", [
-  { id: pf, user_id: uid, name: "Lungo termine", note: "PAC mensile", color: "#6366f1" },
+  { id: pf, user_id: uid, name: L.portafoglio, note: L.notePortafoglio, color: "#6366f1" },
 ]);
 await ins("investment_assets", [
   {
@@ -245,7 +276,7 @@ await ins("transactions", cashRows);
 
 console.log(`
 =================================================================
-ACCOUNT DEMO PRONTO — da incollare in App Store Connect
+ACCOUNT DEMO PRONTO (${EN ? "inglese" : "italiano"}) — da incollare in App Store Connect
 =================================================================
   Email:    ${DEMO_EMAIL}
   Password: ${DEMO_PASSWORD}
