@@ -38,7 +38,8 @@ node scripts/seed-demo-account.mjs --delete  # elimina l'account
 
 | Campo | Valore | Limite |
 |---|---|---|
-| **Name** | `BudgetBase` | 30 |
+| **Name (EN)** | `BudgetBase · Personal Budget` (28) | 30 |
+| **Name (IT)** | `BudgetBase · Budget personale` (29) | 30 |
 | **Subtitle (IT)** | `Spese, budget e scontrini` | 30 |
 | **Subtitle (EN)** | `Expenses, budget, receipts` | 30 |
 | **Categoria primaria** | Finanza / Finance | — |
@@ -51,9 +52,13 @@ node scripts/seed-demo-account.mjs --delete  # elimina l'account
 
 ### Keywords (100 caratteri, senza spazi dopo le virgole)
 
-**IT** — `budget,spese,bilancio,scontrini,risparmio,conti,finanze,soldi,entrate,uscite,investimenti`
+**IT** — `spese,bilancio,scontrini,risparmio,conti,finanze,soldi,entrate,uscite,investimenti,abbonamenti`
 
-**EN** — `budget,expenses,spending,receipts,savings,money,finance,tracker,accounts,investments`
+**EN** — `expenses,spending,receipts,savings,money,finance,tracker,accounts,investments,bills`
+
+> `budget` tolto da ENTRAMBE le lingue: e' gia' nel nome localizzato, che Apple
+> indicizza. Ripeterlo non aggiunge peso in ricerca, occupa e basta. Lo spazio
+> liberato e' andato a `bills` (EN) e `abbonamenti` (IT).
 
 > Non ripetere "BudgetBase": il nome è già indicizzato. Non usare nomi di
 > concorrenti (violazione).
@@ -193,6 +198,12 @@ DATA / PERMISSIONS
 • Face ID: only to unlock the app; no biometric data is accessed or stored by us.
 • Sign-in is email + password (no third-party social login, so Sign in with
   Apple is not applicable).
+
+COPYRIGHT / PRIVACY POLICY NAME
+The account holder and the app's author are two different people. The copyright
+notice and the data controller named in the privacy policy refer to the author,
+who operates the backend; the account holder distributes the app. Both names are
+accurate for their respective roles.
 
 Thank you for reviewing.
 ```

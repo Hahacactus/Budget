@@ -50,3 +50,8 @@ next-env.d.ts
 # Tesseract language files (scaricati a runtime dai test OCR)
 *.traineddata
 .claude/
+
+# artefatti di build Gradle (rigenerati). Il lato iOS e' gia' coperto da ios/.gitignore
+/android/build
+/android/app/build
+/android/.gradle
