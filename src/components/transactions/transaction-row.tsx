@@ -62,11 +62,16 @@ function TransactionRowImpl({
   // Pianificato "in attesa" = pianificato con data ancora futura. Solo questi
   // mostrano il badge: un pianificato la cui data è arrivata conta come reale.
   const pending = isPending(transaction);
+  // Movimento di cassa collegato a un'operazione di investimento: è read-only.
+  // Non è selezionabile per il bulk-delete perché cancellarlo lascerebbe
+  // orfana la corrispondente investment_transactions (P&L e saldo divergono).
+  // Si elimina dalla sezione Investimenti, che rimuove entrambe le righe.
+  const locked = !!transaction.investmentTxId;
   // In modalità selezione, click in qualunque punto della riga toggla la
   // selezione — molto più veloce di mirare al checkbox a sinistra. I bottoni
   // edit/delete e il checkbox stesso usano stopPropagation per non triggerare.
   const rowClickHandler =
-    selectable && onToggleSelect ? onToggleSelect : undefined;
+    selectable && !locked && onToggleSelect ? onToggleSelect : undefined;
   const hasNotes = !!transaction.notes && transaction.notes.trim().length > 0;
   return (
     <div
@@ -88,6 +93,7 @@ function TransactionRowImpl({
           <Checkbox
             checked={selected}
             onCheckedChange={onToggleSelect}
+            disabled={locked}
             aria-label={t("txrow.selectAria", { vendor: transaction.vendor || "" })}
             // Stop propagation: la riga ha già il click handler per selezionare.
             onClick={(e) => e.stopPropagation()}

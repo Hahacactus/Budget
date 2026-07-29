@@ -737,7 +737,14 @@ function TransactionsPageInner() {
   };
 
   const handleBulkDelete = async () => {
-    const ids = Array.from(selectedIds);
+    // Difesa in profondità: la selezione già esclude i movimenti collegati a
+    // un'operazione di investimento (checkbox disabilitata), ma li ri-filtriamo
+    // qui perché una selezione rimasta in stato da prima resterebbe valida.
+    // Cancellare la riga di cassa orfanerebbe investment_transactions.
+    const linkedIds = new Set(
+      store.transactions.filter((tx) => tx.investmentTxId).map((tx) => tx.id)
+    );
+    const ids = Array.from(selectedIds).filter((id) => !linkedIds.has(id));
     if (ids.length === 0) return;
     if (!window.confirm(t("tx.confirmBulkDelete", { n: ids.length }))) return;
     try {
@@ -955,8 +962,16 @@ function TransactionsPageInner() {
               <button
                 type="button"
                 onClick={() => {
-                  // Seleziona tutti i movimenti correntemente filtrati
-                  setSelectedIds(new Set(filtered.map((tx) => tx.id)));
+                  // Seleziona tutti i movimenti correntemente filtrati, esclusi
+                  // quelli collegati a un'operazione di investimento: sono
+                  // read-only e cancellarli orfanerebbe investment_transactions.
+                  setSelectedIds(
+                    new Set(
+                      filtered
+                        .filter((tx) => !tx.investmentTxId)
+                        .map((tx) => tx.id)
+                    )
+                  );
                 }}
                 className="ml-2 text-xs text-primary hover:underline"
               >
