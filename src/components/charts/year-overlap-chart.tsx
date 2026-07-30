@@ -11,7 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import { CHART_COLORS_THEMED } from "./colors";
-import { formatMoney, MONTHS_IT } from "@/lib/utils";
+import { formatAxisTick, formatMoney, MONTHS_IT } from "@/lib/utils";
 import type { MonthSummary } from "@/lib/analytics";
 
 interface YearOverlapChartProps {
@@ -76,7 +76,7 @@ export function YearOverlapChart({
           tickLine={false}
           axisLine={false}
           width={56}
-          tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
+          tickFormatter={formatAxisTick}
         />
         <Tooltip
           cursor={{ fill: CHART_COLORS_THEMED.cursor, opacity: 0.4 }}

@@ -11,7 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import { CHART_COLORS_THEMED } from "./colors";
-import { formatMoney } from "@/lib/utils";
+import { formatAxisTick, formatMoney } from "@/lib/utils";
 
 export interface ComparisonDatum {
   /** Etichetta sull'asse X (es. "Entrate", "Uscite", "Saldo") */
@@ -73,7 +73,7 @@ export function ComparisonBars({
           tickLine={false}
           axisLine={false}
           width={56}
-          tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
+          tickFormatter={formatAxisTick}
         />
         <Tooltip
           cursor={{ fill: CHART_COLORS_THEMED.cursor, opacity: 0.4 }}

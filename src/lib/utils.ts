@@ -16,6 +16,29 @@ export function formatMoney(value: number, currency?: string) {
   }).format(value);
 }
 
+/** Etichetta compatta per le tacche degli assi dei grafici.
+ *
+ *  Serve un formato corto (lo spazio a sinistra dell'asse è poco) che pero'
+ *  resti ESATTO: la versione precedente era `${(v/1000).toFixed(0)}k` e
+ *  arrotondava all'intero di migliaia, quindi tacche diverse finivano con la
+ *  stessa etichetta — un asse 0/500/1000/1500/2000 si leggeva
+ *  "0k, 1k, 1k, 2k, 2k" — e sotto i mille collassava tutto a "0k". In un'app
+ *  di finanza un 500 etichettato "1k" non e' solo brutto: e' un numero falso.
+ *
+ *  Regole: sotto mille il numero pieno; da mille in su una cifra decimale solo
+ *  se serve (1500 → "1,5k", 2000 → "2k"); da un milione in su la stessa cosa
+ *  con "M". Il separatore decimale segue la lingua attiva. */
+export function formatAxisTick(value: number): string {
+  const abs = Math.abs(value);
+  const nf = (v: number, digits: number) =>
+    new Intl.NumberFormat(getIntlLocale(), {
+      maximumFractionDigits: digits,
+    }).format(v);
+  if (abs < 1000) return nf(value, 0);
+  if (abs < 1_000_000) return `${nf(value / 1000, 1)}k`;
+  return `${nf(value / 1_000_000, 1)}M`;
+}
+
 /** Parse SICURO di una data ISO `yyyy-mm-dd` come MEZZANOTTE LOCALE.
  *  `new Date("yyyy-mm-dd")` la interpreta come mezzanotte UTC: nei fusi a
  *  OVEST di UTC i getter locali (`getFullYear`/`getMonth`/`getDate`) tornano

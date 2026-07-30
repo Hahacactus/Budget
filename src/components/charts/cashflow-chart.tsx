@@ -10,7 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import { CHART_COLORS_THEMED } from "./colors";
-import { formatMoney } from "@/lib/utils";
+import { formatAxisTick, formatMoney } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
 import type { MonthSummary } from "@/lib/analytics";
 
@@ -54,7 +54,7 @@ export function CashflowChart({ data }: CashflowChartProps) {
           tickLine={false}
           axisLine={false}
           width={56}
-          tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
+          tickFormatter={formatAxisTick}
         />
         <Tooltip
           cursor={{ stroke: CHART_COLORS_THEMED.grid, strokeWidth: 1 }}
