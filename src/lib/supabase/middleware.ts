@@ -13,11 +13,26 @@ import { withSecureFlag } from "./cookie-options";
  *   - asset statici Next         (gestiti dal matcher in src/middleware.ts)
  */
 export async function updateSession(request: NextRequest) {
+  // Senza le chiavi Supabase NON c'e' nessuna autenticazione cloud da
+  // applicare: l'app gira in modalita' localStorage (stessa condizione di
+  // `isConfigured()` in storage/supabase.ts, che sceglie LocalRepository).
+  // Prima si arrivava lo stesso a createServerClient con due `!` su variabili
+  // vuote, e il client lanciava "Your project's URL and Key are required":
+  // ogni pagina rispondeva 500, invece del fallback locale documentato.
+  // Lasciamo passare: non c'e' sessione da rinfrescare ne' dati remoti da
+  // proteggere, i dati vivono nel browser.
+  if (
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  ) {
+    return NextResponse.next({ request });
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
       cookies: {
         getAll() {
