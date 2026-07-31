@@ -13,7 +13,14 @@ const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      "inline-flex h-10 items-center justify-center rounded-xl bg-secondary/70 p-1 text-muted-foreground",
+      // `max-w-full` + scorrimento orizzontale: con etichette lunghe (es. le 4
+      // linguette dei Report) la barra sfondava lo schermo sui telefoni
+      // stretti — misurato 402px su 375, con l'ultima linguetta tagliata e la
+      // pagina che scorreva di lato. `justify-start` invece di `justify-center`
+      // perche' con l'overflow il centraggio rende irraggiungibile la prima
+      // linguetta; a parita' di spazio l'aspetto e' identico (la lista e'
+      // inline-flex, quindi larga quanto il contenuto).
+      "inline-flex h-10 max-w-full items-center justify-start overflow-x-auto rounded-xl bg-secondary/70 p-1 text-muted-foreground no-scrollbar",
       className
     )}
     {...props}
@@ -28,7 +35,9 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex items-center justify-center whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium ring-offset-background transition-all duration-200",
+      // `shrink-0`: dentro una lista che scorre le linguette non devono
+      // comprimersi, altrimenti il testo va a capo invece di scorrere.
+      "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium ring-offset-background transition-all duration-200",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
       "disabled:pointer-events-none disabled:opacity-50",
       "data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-soft",
