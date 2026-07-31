@@ -238,6 +238,15 @@ Purchases, Usage Data, Diagnostics, Advertising Data, Sensitive Info.
 
 ## 6. Screenshot — cosa serve davvero
 
+> ⚠️ **Gli 8 screenshot iPad in `~/Desktop/BudgetBase-Screenshots/ipad-13-*`
+> vanno RIFATTI prima di qualunque nuova sottomissione.** Contengono tutti un
+> arco grigio nell'angolo in basso a destra. Non e' un difetto dell'app: e' un
+> artefatto del **simulatore iPad**, che compare anche in Safari sullo stesso
+> simulatore e finisce in ogni cattura `simctl`. I 12 screenshot iPhone sono
+> puliti. Rifarli da un iPad reale, oppure verificare l'angolo prima di
+> caricarli. Non ritoccarli a mano: provato, il tratto e' sopra il margine
+> della pagina ma vicino ai bordi delle card e il ritocco le rovina.
+
 ⚠️ Il target è **iPhone + iPad** (`TARGETED_DEVICE_FAMILY = "1,2"`): App Store
 Connect chiederà **anche** gli screenshot iPad. Se non vuoi curarli, valuta di
 impostare il target solo-iPhone prima di sottomettere.
