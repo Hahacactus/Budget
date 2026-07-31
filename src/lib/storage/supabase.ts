@@ -96,6 +96,13 @@ export class SupabaseRepository implements Repository {
   isRemote = true;
   private userIdPromise: Promise<string> | null = null;
   private authSubscription: { unsubscribe: () => void } | null = null;
+  /** load() in corso. Due chiamate sovrapposte (mount + refresh-on-focus, o il
+   *  doppio effetto di StrictMode) leggevano entrambe "zero conti" e
+   *  chiamavano entrambe bootstrapNewUser: l'utente appena registrato si
+   *  ritrovava DUE conti "Principale" (riprodotto: creati a 36 ms di
+   *  distanza). Condividendo la promise in volo il bootstrap resta uno solo,
+   *  e la seconda chiamata riceve lo stesso stato invece di rifare il giro. */
+  private loadPromise: Promise<AppState> | null = null;
 
   constructor() {
     // SEC: invalida il cache userId quando cambia la sessione (sign-out,
@@ -217,6 +224,15 @@ export class SupabaseRepository implements Repository {
   }
 
   async load(): Promise<AppState> {
+    // Serializza le chiamate sovrapposte (vedi loadPromise).
+    if (this.loadPromise) return this.loadPromise;
+    this.loadPromise = this.loadInner().finally(() => {
+      this.loadPromise = null;
+    });
+    return this.loadPromise;
+  }
+
+  private async loadInner(): Promise<AppState> {
     const c = sb();
     // Le RLS filtrano già per user_id = auth.uid(), quindi le SELECT non
     // hanno bisogno di un .eq("user_id", ...) esplicito. Il join client
