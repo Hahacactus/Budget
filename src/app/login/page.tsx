@@ -32,6 +32,7 @@ import {
 } from "@/lib/native-credentials";
 import { WelcomeGate } from "@/components/onboarding/welcome-gate";
 import { createClient } from "@/lib/supabase/client";
+import { useT } from "@/lib/i18n/locale-context";
 
 export default function LoginPage() {
   // useSearchParams richiede di essere wrapped in Suspense in Next 14.
@@ -50,24 +51,27 @@ type Mode = "signin" | "signup";
  *  Gli errori arrivano via redirect dalle route handler /api/auth/* (vedi
  *  src/app/api/auth/signin/route.ts). Messaggi volutamente generici per non
  *  rivelare se un'email esiste (anti-enumeration). */
+/** Ritorna la CHIAVE di traduzione del messaggio d'errore, non il testo:
+ *  la schermata di accesso era l'unica dell'app con le stringhe scritte a
+ *  mano in italiano, quindi un utente inglese vedeva comunque l'italiano. */
 function messageForError(code: string | null): string | null {
   switch (code) {
     case "missing":
-      return "Inserisci email e password.";
+      return "login.err.missing";
     case "invalid":
-      return "Email o password non corretti.";
+      return "login.err.invalid";
     case "unconfirmed":
-      return "Email non ancora confermata. Controlla la tua casella di posta per il link di conferma.";
+      return "login.err.unconfirmed";
     case "exists":
-      return "Email già registrata. Usa «Accedi», oppure reimposta la password.";
+      return "login.err.exists";
     case "weak":
-      return "La password deve essere lunga almeno 8 caratteri.";
+      return "login.err.weak";
     case "pwned":
-      return "Questa password è già comparsa in violazioni di dati note: chi attacca la prova per prima. Scegline un'altra.";
+      return "login.err.pwned";
     case "ratelimit":
-      return "Troppi tentativi. Riprova tra qualche minuto.";
+      return "login.err.ratelimit";
     default:
-      return code ? "Si è verificato un errore. Riprova." : null;
+      return code ? "login.err.generic" : null;
   }
 }
 
@@ -86,6 +90,7 @@ function codeForSupabaseError(message: string): string {
 
 function LoginPageInner() {
   const params = useSearchParams();
+  const t = useT();
   const router = useRouter();
   // SEC: validiamo `next` per prevenire open-redirect. Accettiamo SOLO path
   // interni che iniziano con "/" e non "//..." (protocol-relative URL).
@@ -317,17 +322,17 @@ function LoginPageInner() {
           </p>
           <h1 className="text-2xl font-semibold tracking-tight">
             {forgot
-              ? "Password dimenticata"
+              ? t("login.title.forgot")
               : mode === "signin"
-                ? "Accedi al budget personale"
-                : "Crea il tuo account"}
+                ? t("login.title.signin")
+                : t("login.title.signup")}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {forgot
-              ? "Ti inviamo via email un link per impostarne una nuova."
+              ? t("login.sub.forgot")
               : mode === "signin"
-                ? "Inserisci email e password per accedere."
-                : "Crea un account per iniziare a tracciare il tuo budget. I tuoi dati restano privati e isolati."}
+                ? t("login.sub.signin")
+                : t("login.sub.signup")}
           </p>
         </div>
 
@@ -348,7 +353,7 @@ function LoginPageInner() {
                 : "text-muted-foreground"
             )}
           >
-            Accedi
+            {t("login.tabSignin")}
           </button>
           <button
             type="button"
@@ -360,7 +365,7 @@ function LoginPageInner() {
                 : "text-muted-foreground"
             )}
           >
-            Crea account
+            {t("login.tabSignup")}
           </button>
         </div>
 
@@ -403,7 +408,7 @@ function LoginPageInner() {
                 }}
               >
                 <ArrowLeft className="h-4 w-4" />
-                Torna al login
+                {t("login.backToLogin")}
               </Button>
             </div>
           ) : (
@@ -433,7 +438,7 @@ function LoginPageInner() {
                   )}
                 >
                   <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-                  <span>{error}</span>
+                  <span>{t(error)}</span>
                 </div>
               ) : null}
               <Button
@@ -448,7 +453,7 @@ function LoginPageInner() {
                     Invio in corso…
                   </>
                 ) : (
-                  "Invia il link di reimpostazione"
+                  t("login.sendReset")
                 )}
               </Button>
               <button
@@ -460,7 +465,7 @@ function LoginPageInner() {
                 className="mx-auto flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                Torna al login
+                {t("login.backToLogin")}
               </button>
             </form>
           )
@@ -509,7 +514,7 @@ function LoginPageInner() {
                   }}
                   className="text-xs font-medium text-primary hover:underline"
                 >
-                  Password dimenticata?
+                  {t("login.forgotLink")}
                 </button>
               ) : null}
             </div>
@@ -524,7 +529,7 @@ function LoginPageInner() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={
-                  mode === "signup" ? "Almeno 8 caratteri" : "••••••••"
+                  mode === "signup" ? t("login.pwdPlaceholder") : "••••••••"
                 }
                 required
                 className="pr-10"
@@ -534,7 +539,7 @@ function LoginPageInner() {
                 type="button"
                 onClick={() => setShowPwd((s) => !s)}
                 className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground hover:bg-secondary"
-                aria-label={showPwd ? "Nascondi password" : "Mostra password"}
+                aria-label={showPwd ? t("login.hidePwd") : t("login.showPwd")}
                 tabIndex={-1}
               >
                 {showPwd ? (
@@ -546,8 +551,7 @@ function LoginPageInner() {
             </div>
             {mode === "signup" ? (
               <p className="text-[11px] text-muted-foreground">
-                Almeno 8 caratteri. Usa una password diversa da quelle che usi
-                altrove.
+                {t("login.pwdHint")}
               </p>
             ) : null}
             {/* NATIVO: nel WebView iOS non compare il suggerimento di password
@@ -563,7 +567,7 @@ function LoginPageInner() {
                 className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
               >
                 <Wand2 className="h-3.5 w-3.5" />
-                Genera una password sicura
+                {t("login.generatePwd")}
               </button>
             ) : null}
           </div>
@@ -577,7 +581,7 @@ function LoginPageInner() {
               )}
             >
               <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-              <span>{error}</span>
+              <span>{t(error)}</span>
             </div>
           ) : null}
 
@@ -595,12 +599,12 @@ function LoginPageInner() {
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                {mode === "signin" ? "Accesso in corso…" : "Creazione…"}
+                {mode === "signin" ? t("login.signingIn") : t("login.creating")}
               </>
             ) : mode === "signin" ? (
-              "Accedi"
+              t("login.tabSignin")
             ) : (
-              "Crea account"
+              t("login.tabSignup")
             )}
           </Button>
         </form>
@@ -613,24 +617,24 @@ function LoginPageInner() {
         >
           {mode === "signin" ? (
             <>
-              Non hai ancora un account?{" "}
+              {t("login.noAccount")}{" "}
               <button
                 type="button"
                 onClick={() => switchMode("signup")}
                 className="text-primary font-medium hover:underline"
               >
-                Crea account
+                {t("login.tabSignup")}
               </button>
             </>
           ) : (
             <>
-              Hai già un account?{" "}
+              {t("login.hasAccount")}{" "}
               <button
                 type="button"
                 onClick={() => switchMode("signin")}
                 className="text-primary font-medium hover:underline"
               >
-                Accedi
+                {t("login.tabSignin")}
               </button>
             </>
           )}
