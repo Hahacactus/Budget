@@ -2,6 +2,12 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { withSecureFlag } from "./cookie-options";
 
+/** Cookie di sessione Supabase: `sb-<ref>-auth-token`, eventualmente spezzato
+ *  in `.0`, `.1`, … quando la sessione supera la dimensione massima. */
+function isAuthCookie(c: { name: string }): boolean {
+  return c.name.startsWith("sb-") && c.name.includes("-auth-token");
+}
+
 /**
  * Aggiorna la sessione (refresh del token) ad ogni request, e applica la
  * regola "se non autenticato → redirect a /login". È il punto di
@@ -56,7 +62,28 @@ export async function updateSession(request: NextRequest) {
   // refreshata correttamente (vedi doc ufficiale @supabase/ssr).
   const {
     data: { user },
+    error: userError,
   } = await supabase.auth.getUser();
+
+  // Sessione ROTTA (refresh token revocato/scaduto/non trovato): senza questo
+  // blocco il cookie guasto restava, e OGNI richiesta lo ripresentava. Il
+  // middleware gira anche sui prefetch di Next: la sidebar ha 12 link, quindi
+  // una sola visita generava ~12 tentativi di refresh, tutti falliti, in
+  // continuazione. Misurato in produzione: 12,5 richieste/secondo a
+  // /token?grant_type=refresh_token, che saturavano il rate limit auth del
+  // progetto e bloccavano il login a TUTTI gli utenti, su ogni dispositivo.
+  // Cancellando i cookie di sessione la richiesta dopo non ha piu' nulla da
+  // rinnovare: l'utente viene mandato al login e il ciclo si spegne.
+  if (!user && userError && request.cookies.getAll().some(isAuthCookie)) {
+    const url = request.nextUrl.clone();
+    url.pathname = request.nextUrl.pathname === "/" ? "/scarica" : "/login";
+    url.search = "";
+    const redirect = NextResponse.redirect(url);
+    for (const c of request.cookies.getAll()) {
+      if (isAuthCookie(c)) redirect.cookies.delete(c.name);
+    }
+    return redirect;
+  }
 
   const path = request.nextUrl.pathname;
   // SEC: allowlist esplicito di rotte pubbliche, niente prefix-match aperto su
