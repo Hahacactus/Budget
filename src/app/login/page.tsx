@@ -308,7 +308,10 @@ function LoginPageInner() {
   };
 
   return (
-    <Card className="w-full max-w-sm shadow-soft-lg border-border/60">
+    // Su iPad la card da 384px galleggiava in mezzo a uno schermo da 1032:
+    // sembrava una schermata da telefono lasciata li'. Cresce con lo spazio
+    // disponibile invece di restare fissa; sotto i 640px non cambia nulla.
+    <Card className="w-full max-w-sm sm:max-w-md lg:max-w-lg shadow-soft-lg border-border/60">
       <CardContent className="p-6 md:p-8">
         <div className="flex flex-col items-center text-center mb-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
