@@ -20,12 +20,26 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
 
 ---
 
-## Stato (29 luglio 2026)
+## Stato (1 agosto 2026)
 
-- **iOS: build inviata all'App Store, in attesa di revisione.** Testi, screenshot
-  e risposte dei moduli in `docs/app-store-listing.md`. Nome sullo store
-  `BudgetBase · Personal Budget` / `BudgetBase · Budget personale` — "BudgetBase"
-  da solo era già riservato da un altro sviluppatore.
+- **iOS: build RIFIUTATA — Guideline 5.6, Developer Code of Conduct, stato
+  "Review Suspended".** La lettera non indica una schermata né un difetto
+  preciso e dichiara la app *non ricandidabile*: **rimandare una build ora non
+  viene nemmeno guardata** e conta come recidiva. L'unica strada aperta è
+  l'**appello all'App Review Board** — inviato il 1 agosto, risposta via email
+  all'indirizzo dell'Apple Account (Alessio), senza tempi garantiti. Si rimanda
+  solo dopo che Apple riabilita la scheda.
+- Testi, screenshot e risposte dei moduli in `docs/app-store-listing.md`. Nome
+  sullo store `BudgetBase · Personal Budget` / `BudgetBase · Budget personale`
+  ("BudgetBase" da solo era già riservato da un altro sviluppatore).
+- **La build inviata NON contiene i fix di fine luglio** (schermata di accesso,
+  tempesta di refresh, grafici, conto doppio, linguette). Alla riapertura serve
+  `npm run build:native` → `npx cap sync ios` → archivio nuovo con **build
+  number incrementato**.
+- **Gli 8 screenshot iPad vanno rifatti**: l'arco grigio in basso a destra è la
+  cornice della finestra del Simulatore, non un bug della app — catturare senza
+  chrome (`xcrun simctl io … screenshot`) o da device reale. Non ritoccarli a
+  pixel: già provato, distrugge bordi e ombre delle card.
 - **Android**: progetto generato e compilato, parità OCR verificata su emulatore.
   **Mai provato su device reale** (fotocamera dal vivo, biometrico, share sheet).
 - **In sospeso, lato utente**: configurazione email su Supabase Dashboard
@@ -35,6 +49,25 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   chat una volta).
 - `SUPABASE_SERVICE_ROLE_KEY` **non è su Vercel Preview**: le deploy di preview
   non possono eliminare account.
+
+---
+
+## Chiusura di ogni lavoro
+
+Alla fine di **ogni** task, prima di dire che è finito, aggiorna i file che il
+lavoro ha reso obsoleti. Non è un extra: un `.md` che descrive uno stato che non
+esiste più è peggio di nessun `.md`.
+
+1. **`CLAUDE.md`** — se cambia lo stato del progetto, una regola o una trappola
+   verificata sul campo. **Sostituendo la riga vecchia, mai accumulando**: qui
+   non si tiene la cronologia (sta in `git log`), si tiene *com'è adesso*.
+   Se il file cresce a ogni task, lo stai usando male.
+2. **`docs/*`** — listing/checklist App Store, i18n, setup email: stessa regola.
+3. **Testi legali** (`privacy`, `cookie`, `termini` + testi di consenso) — se il
+   lavoro tocca dati, permessi o servizi terzi, allineali **senza aspettare che
+   te lo chieda**, e dillo.
+4. **Messaggio di commit** — descrive l'effetto per l'utente, non il file
+   toccato.
 
 ---
 
@@ -231,6 +264,15 @@ navigazione.
   `//host`, `/\host`, URL assolute e i trick dot-segment (`/..//host`).
 - Nel nativo l'auth è client-side (sessione in Capacitor Preferences) e
   `AuthGate` sostituisce il middleware.
+- ⚠️ **Un cookie di sessione rotto va cancellato, non ripresentato.** Il
+  middleware gira anche sui *prefetch* di `<Link>`: con 12 voci di menu una sola
+  visita tentava ~12 refresh, tutti falliti, all'infinito. Misurato in
+  produzione: 12,5 richieste/s a `/token?grant_type=refresh_token`, rate limit
+  auth del progetto saturato e **login bloccato a TUTTI gli utenti su ogni
+  dispositivo** ("troppi tentativi" senza aver sbagliato nulla). Il limite auth
+  di Supabase è **per progetto**, non per utente né per IP: un solo client
+  impazzito mette fuori uso l'intera app. Se ricompare, i log stanno in
+  Supabase → Logs → Auth, e si guarda `remote_addr` + `grant_type`.
 
 ---
 
@@ -381,6 +423,12 @@ File chiave: `middleware.ts`, `api/auth/*`, `api/account/delete`,
 
 - **Android mai provato su un device reale**: fotocamera dal vivo, sblocco
   biometrico e share sheet dell'export sono verificati solo su emulatore.
+- **Nel simulatore iOS non si può iniettare una sessione dall'esterno.** La
+  sessione nativa vive nelle Capacitor Preferences, ma scriverla nel plist del
+  container non ha effetto (provato: cancellare le chiavi non riporta nemmeno il
+  carosello di benvenuto — la app non le rilegge). Conseguenza: le schermate
+  dietro al login (fotocamera, Face ID, share sheet, OCR ML Kit) si verificano
+  **solo** dopo un accesso digitato a mano nel simulatore.
 - Tesseract (solo web) è lento e al primo caricamento scarica i modelli: serve
   rete. Su iOS e Android l'OCR è nativo e offline.
 - L'aria-label "Menu di navigazione" del `mobile-drawer` **non va tradotta** senza
