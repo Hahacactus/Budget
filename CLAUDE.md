@@ -42,6 +42,11 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   pixel: già provato, distrugge bordi e ombre delle card.
 - **Android**: progetto generato e compilato, parità OCR verificata su emulatore.
   **Mai provato su device reale** (fotocamera dal vivo, biometrico, share sheet).
+  Pubblicazione su Play **non avviata**: manca l'account (25 $ una tantum) e la
+  chiave di firma. Il `signingConfig` legge `android/keystore.properties`
+  (ignorato da git), assente = build di release non firmata. Procedura completa
+  in `docs/play-store-setup.md`. ⚠️ Il `java` di sistema è **Java 8**: le build
+  Android vogliono `JAVA_HOME` sul JDK 21 di Android Studio.
 - **In sospeso, lato utente**: configurazione email su Supabase Dashboard
   (redirect allowlist `/login/confirmed` e `/login/reset` ⭐obbligatoria, template,
   SMTP) → istruzioni in `docs/supabase-email-setup.md`; dominio del sito
@@ -456,6 +461,7 @@ File chiave: `middleware.ts`, `api/auth/*`, `api/account/delete`,
 |---|---|
 | `docs/app-store-listing.md` | testi, screenshot e risposte dei moduli App Store |
 | `docs/app-store-checklist.md` | requisiti e stato tecnico iOS/Play |
+| `docs/play-store-setup.md` | Google Play: account, firma, moduli, test chiuso |
 | `docs/i18n.md` | traduzione: architettura, aggiungere una lingua |
 | `docs/supabase-email-setup.md` | template email e configurazione Dashboard |
 

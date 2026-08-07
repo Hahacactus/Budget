@@ -1,0 +1,155 @@
+# Pubblicazione su Google Play — procedura
+
+> Stato: **non avviata**. Nessun account Play Console, nessun keystore.
+> Il progetto Android compila, ha `applicationId app.budgetbase`, `targetSdk 36`
+> e dichiara il solo permesso `INTERNET`.
+
+## Costo
+
+**25 USD una tantum** (~23 €), non annuale — a differenza dei 99 $/anno di Apple.
+Si paga con carta alla creazione dell'account. Non c'è altro da pagare.
+
+## Tempi reali
+
+**Non si pubblica oggi.** Il vincolo non è tecnico: gli account personali aperti
+dopo novembre 2023 devono prima far girare un **test chiuso con almeno 12 tester
+iscritti, ininterrotto per 14 giorni**, e solo dopo possono chiedere l'accesso
+alla produzione. Sommando verifica identità, test e revisione: **3-5 settimane**.
+
+⚠️ Google ha già cambiato questa regola una volta: **verifica il numero e i
+giorni esatti dentro la Console** quando ci arrivi, non fidarti di questo file.
+
+Gli account **organizzazione** ne sono esenti, ma richiedono un numero D-U-N-S e
+una società vera: per una persona fisica non è una strada.
+
+---
+
+## Fase 1 — Account (giorno 1)
+
+1. **Decidi l'intestatario.** Non deve essere lo stesso di Apple. Il nome dello
+   sviluppatore **è pubblico** sulla scheda Play.
+2. Vai su `play.google.com/console`, accedi con l'account Google che vuoi
+   legare per sempre a questa app, scegli **account personale**, paga i 25 $.
+3. **Verifica identità**: documento + indirizzo. Richiede da poche ore a
+   qualche giorno. Finché non passa non si pubblica niente.
+4. **Email di contatto pubblica**: compare sulla scheda. Usane una dedicata, non
+   quella personale.
+
+## Fase 2 — Chiave di firma (30 minuti, la fai TU)
+
+La chiave firma ogni aggiornamento. Chi ce l'ha può pubblicare aggiornamenti a
+tuo nome: la password la scegli tu e non deve passare da nessuna parte.
+
+```bash
+keytool -genkeypair -v \
+  -keystore ~/Documents/budgetbase-upload.jks \
+  -alias budgetbase-upload \
+  -keyalg RSA -keysize 4096 -validity 10000 \
+  -storetype PKCS12
+```
+
+Poi crea `android/keystore.properties` (già ignorato da git) con il **percorso
+assoluto**:
+
+```properties
+storeFile=/Users/lollo/Documents/budgetbase-upload.jks
+storePassword=<quella che hai scelto>
+keyAlias=budgetbase-upload
+keyPassword=<quella che hai scelto>
+```
+
+**Backup della chiave**: copia il `.jks` e le due password nel gestore di
+password. Il file sta **fuori** dalla cartella del progetto di proposito.
+
+> Attiva **Play App Signing** quando la Console te lo chiede (è il default):
+> Google custodisce la chiave vera e questa diventa solo una "upload key",
+> resettabile se la perdi. Senza, perdere il file = non poter più aggiornare
+> l'app, mai.
+
+## Fase 3 — Build firmata (10 minuti)
+
+```bash
+npm run build:native && npx cap sync android
+```
+
+```bash
+cd android && JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew bundleRelease
+```
+
+Esce `android/app/build/outputs/bundle/release/app-release.aab` — è il file da
+caricare (AAB, non APK: Play non accetta più gli APK per le app nuove).
+
+⚠️ Il `java` di sistema è **Java 8** e non basta: serve il JDK 21 di Android
+Studio, da cui la variabile `JAVA_HOME` qui sopra.
+
+⚠️ Senza `npx cap sync android` carichi il JavaScript vecchio.
+
+## Fase 4 — Prova su un telefono vero (mezza giornata) ⚠️
+
+**Mai fatta.** È il rischio tecnico più concreto di tutta l'operazione: emulatore
+e device reale divergono proprio dove quest'app lavora.
+
+Installa l'AAB con `bstool`/Android Studio su un Android fisico e verifica:
+
+- [ ] **Fotocamera dal vivo** — la scansione usa `<input type=file capture>` e
+      funziona solo perché il permesso `CAMERA` **non** è dichiarato. Su device
+      reale è la prima cosa che può rompersi.
+- [ ] **OCR ML Kit** su uno scontrino vero, non su uno screenshot
+- [ ] **Sblocco biometrico** (impronta, non PIN)
+- [ ] **Share sheet** dell'export Excel
+- [ ] Login, sincronizzazione, uso offline con la rete spenta
+
+## Fase 5 — Materiali della scheda
+
+I **testi** si riusano da `app-store-listing.md` (IT + EN già pronti). Le
+**immagini no**: servono formati Android.
+
+| Cosa | Formato | Stato |
+|---|---|---|
+| Icona | 512×512 PNG | da esportare |
+| Immagine in evidenza | **1024×500** — obbligatoria | **non esiste** |
+| Screenshot telefono | 2-8, min 320 px lato corto | da catturare |
+| Screenshot tablet 7" e 10" | facoltativi ma senza c'è la nota "non ottimizzata per tablet" | da catturare |
+| Descrizione breve | 80 caratteri | riadatta da listing |
+| Descrizione completa | 4000 caratteri | riusa da listing |
+
+Screenshot dall'emulatore: `adb exec-out screencap -p > shot.png` (niente
+cornice della finestra, stesso problema avuto su iOS).
+
+## Fase 6 — Moduli della Console
+
+- **Privacy policy URL** → `/privacy` del sito, obbligatorio.
+- **Sicurezza dei dati** — dichiara: email e nome (account), dati finanziari
+  inseriti dall'utente, foto (scontrini). Cifrati in transito, cancellabili
+  dall'utente, **nessuna condivisione con terzi, nessun tracciamento
+  pubblicitario**. Deve combaciare con la privacy policy.
+- **Classificazione contenuti** — questionario IARC, si compila in 5 minuti.
+- **Pubblico di destinazione** — adulti. Non selezionare fasce di età infantili
+  o scattano le regole Families, molto più severe.
+- **Funzionalità finanziarie** — ⚠️ modulo dedicato. BudgetBase **non** presta
+  denaro, non muove fondi, non tratta cripto: dichiara *nessuna funzionalità
+  finanziaria*. Dichiararlo a caso attiva verifiche pesanti.
+- **Annunci**: no. **App di notizie**: no. **App governativa**: no.
+
+## Fase 7 — Test chiuso → produzione
+
+1. Crea una release in **Test chiuso**, carica l'AAB.
+2. Raccogli **12 persone** con account Google, iscrivile alla lista tester,
+   falle **installare davvero** l'app (l'iscrizione da sola non conta).
+3. Lascia correre **14 giorni pieni**. Se qualcuno si disiscrive e si scende
+   sotto la soglia, il conteggio riparte.
+4. Chiedi l'**accesso alla produzione**: Google fa una revisione manuale della
+   scheda e del test.
+5. Approvato → promuovi la release in produzione.
+
+---
+
+## Note che valgono soldi
+
+- `applicationId app.budgetbase` **è immutabile dopo la prima pubblicazione**.
+  Compare nell'URL della scheda. Ora è giusto: non toccarlo.
+- `versionCode` va **incrementato a ogni caricamento**, anche per un test
+  scartato. Ora è `1`. Play rifiuta un numero già usato, per sempre.
+- Il rifiuto Apple in corso (Guideline 5.6) **non ha effetto su Play**: sono
+  due revisioni indipendenti. Pubblicare qui mentre si aspetta l'appello è
+  tempo speso bene.
