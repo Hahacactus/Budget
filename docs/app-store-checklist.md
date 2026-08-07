@@ -67,26 +67,16 @@ verificata su emulatore, ma non è mai stata provata su un dispositivo reale.
 impacchettata con Bubblewrap ma una **vera app Capacitor** sullo stesso bundle di
 iOS. Di conseguenza **`assetlinks.json` non serve** — riguarda solo le TWA.
 
-Da fare:
+👉 **La procedura completa sta in [`play-store-setup.md`](play-store-setup.md)**:
+account, chiave di firma, build dell'AAB, moduli della Console e il test chiuso
+da 12 tester × 14 giorni che decide i tempi. Qui restano solo i due numeri che
+lì non servono.
 
-- [ ] **Provarla su un telefono vero**: fotocamera dal vivo, sblocco biometrico,
-      share sheet dell'export Excel. È il passo che manca per davvero.
-- [ ] Account **Google Play Developer** — 25 $ una tantum.
-- [ ] **Keystore di firma** dedicato, conservato fuori dal repo e con backup:
-      perderlo significa non poter più aggiornare l'app.
-- [ ] Generare l'**`.aab`** (`./gradlew bundleRelease`). L'APK di debug pesa
-      51 MB per via delle librerie OCR native su 4 ABI; l'AAB si divide per
-      architettura e l'utente ne scarica ~15-20 MB.
-- [ ] **Target API level**: Google alza la soglia ogni anno, scadenza 31 agosto.
-      Verificare prima di sottomettere.
-- [ ] **Data safety form** — le stesse quattro categorie dichiarate su App Store
-      (email, dati finanziari, ID utente, foto), tutte legate all'utente, nessun
-      tracciamento. Va dichiarata anche l'eliminazione account, in-app e via URL.
-- [ ] **Content rating**: questionario IARC.
-- [ ] **Asset scheda**: icona 512, feature graphic 1024×500, almeno 2 screenshot
-      telefono, descrizione breve ed estesa, URL privacy. Gli screenshot si
-      possono riusare da `~/Desktop/BudgetBase-Screenshots` ridimensionandoli.
-- [ ] Rilascio a fasi: test interno → chiuso → produzione.
+- **Peso**: l'APK di debug pesa 51 MB per via delle librerie OCR native su 4
+  ABI; l'AAB si divide per architettura e l'utente ne scarica ~15-20 MB.
+- **Target API level**: Google alza la soglia ogni anno con scadenza **31
+  agosto**. Ora siamo su `targetSdk 36`, in regola — ricontrollare prima di
+  ogni sottomissione.
 
 ---
 
