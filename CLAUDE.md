@@ -57,6 +57,30 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
 
 ---
 
+## Direzione decisa (8 agosto 2026) — non ancora implementata
+
+L'utente **non vuole poter vedere i dati degli utenti**, né lui né Supabase.
+Decisioni prese, in ordine di esecuzione:
+
+1. **Immagini scontrini fuori dal cloud** — restano solo sul dispositivo. È la
+   categoria più rivelatrice (luogo, ora, salute se è una farmacia) ed è l'unica
+   che il server non ha bisogno di sincronizzare. Costo: si perdono su un
+   secondo dispositivo.
+2. **Modalità solo-locale** come opzione dell'utente. ⚠️ In tensione con la
+   sincronizzazione e la condivisione, che la scheda dello store già promette:
+   o diventa una scelta esplicita all'onboarding, o esclude la cifratura E2E
+   (che risolve lo stesso problema **mantenendo** il sync). Da sciogliere prima
+   di scrivere codice.
+3. **Cifratura end-to-end** — architettura verificata come fattibile: nessuna
+   rotta `/api` tocca i dati dell'app, l'analytics è tutta in `src/lib/analytics`
+   (funzioni pure lato client), la ricerca è client-side. Il server è solo un
+   backend di sincronizzazione. Ostacoli veri: la **condivisione fra utenti**
+   (serve key-wrapping per membro) e il **reset password** (senza codice di
+   recupero = dati persi). Non toglie il ruolo di Titolare, ma attiva
+   l'esonero dell'art. 34 par. 3 lett. a in caso di violazione.
+
+---
+
 ## Chiusura di ogni lavoro
 
 Alla fine di **ogni** task, prima di dire che è finito, aggiorna i file che il
