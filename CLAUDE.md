@@ -98,15 +98,30 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
        utente ha in più una coppia di chiavi per ricevere quelle altrui.
        ⚠️ La revoca smette di essere retroattiva: chi ha già decifrato
        conserva. È inevitabile con la E2EE, va scritto nei Termini.
-  - ⏳ Da fare: coppia di chiavi per utente · chiavi per conto + incarto per
-    membro · aggancio ai mapper (`supabase-mappers.ts`) · sblocco all'accesso e
-    chiave nel Keychain · migrazione delle righe esistenti · caduta dei `check`.
-  - ⚠️ **Nodo aperto**: un membro che legge un conto condiviso deve vedere i
-    nomi di **categorie e fornitori**, che però appartengono al proprietario e
-    sarebbero cifrati con la sua chiave personale. `transactions.vendor` è già
-    denormalizzato sulla riga (quindi si risolve con la chiave del conto); per
-    la categoria serve decidere: denormalizzare anche quel nome, oppure dare una
-    chiave al gruppo. **Da sciogliere prima di scrivere i mapper.**
+  - ✅ **Primitive di condivisione** in `crypto.ts`: coppia RSA-OAEP 3072 per
+    utente (3072 e non 4096 — misurato: keygen 40 ms contro 838 ms, per un
+    margine che arriva comunque oltre il 2030), incarto di una chiave con la
+    pubblica del destinatario, chiave privata incartata dalla password.
+  - ✅ **`group_keys` + `group_labels`** (`supabase_e2ee_group_keys.sql`).
+  - **Gerarchia delle chiavi — quattro livelli, decisa e da non reinventare:**
+
+    | Chiave | Copre | Dove sta |
+    |---|---|---|
+    | coppia RSA per utente | riceve le chiavi altrui | pubblica in chiaro, privata incartata dalla password |
+    | chiave personale | ciò che non si condivide: categorie, budget, memoria scansioni | `user_keys.wrapped_dek` |
+    | chiave per conto | i contenuti dei movimenti di quel conto | incartata per ogni membro |
+    | chiave di gruppo | il dizionario delle etichette condivise | `group_keys`, una riga per membro |
+
+  - **Perché serve il dizionario** (`group_labels`): un membro che apre un conto
+    condiviso vede importi e date ma non *di cosa si tratta*, perché il nome
+    della categoria è cifrato con la chiave personale del proprietario. I
+    fornitori no — `transactions.vendor` è già denormalizzato sulla riga e
+    viaggia con la chiave del conto. Scartata l'alternativa di denormalizzare
+    anche il nome della categoria: avrebbe reso costoso rinominarla (riscrivere
+    tutti i movimenti) invece che una riga per gruppo.
+  - ⏳ Da fare: aggancio ai mapper (`supabase-mappers.ts`) · sblocco all'accesso
+    e chiave nel Keychain · migrazione delle righe esistenti · caduta dei
+    `check` · Termini: **la revoca non è retroattiva**.
   - Restano in chiaro per necessità: `user_id`, `id`, le FK, `date`
     (paginazione) e `updated_at` (guardia LWW).
   - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,
@@ -439,7 +454,8 @@ Tutte in radice, additive e idempotenti, **tutte già applicate live**.
 | `supabase_receipts_storage.sql` | bucket privato `receipts` + 4 policy per-utente |
 | `supabase_hardening.sql` | vincoli `amount >= 0`, limiti di lunghezza, MIME del bucket |
 | `supabase_recurring_rules.sql` | `recurring_rules` + indice unico `(series_id, date)` |
-| `supabase_e2ee_keys.sql` | `user_keys`: la DEK incartata dalla password. **Fuori da realtime di proposito** |
+| `supabase_e2ee_keys.sql` | `user_keys`: la chiave personale incartata dalla password. **Fuori da realtime di proposito** |
+| `supabase_e2ee_group_keys.sql` | `group_keys` (chiave di gruppo incartata per ogni membro) + `group_labels` (dizionario condiviso) |
 
 ⚠️ Applicare le `create function` **senza** test che sollevano eccezioni nella
 stessa transazione, o il rollback si porta via anche la funzione.

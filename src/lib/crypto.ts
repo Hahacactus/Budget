@@ -16,6 +16,21 @@
 // Se la DEK derivasse direttamente dalla password, cambiarla significherebbe
 // ricifrare l'intero database.
 //
+// LE QUATTRO CHIAVI, perche' la condivisione resta viva:
+//
+//   coppia RSA per utente   riceve le chiavi altrui. Pubblica in chiaro sul
+//                           server, privata incartata dalla password.
+//   chiave personale (DEK)  cio' che non si condivide: categorie, budget,
+//                           memoria delle scansioni.
+//   chiave per conto        i contenuti dei movimenti di quel conto. E'
+//                           l'unita' che si condivide, quindi e' l'unita' che
+//                           ha una chiave propria.
+//   chiave di gruppo        il "dizionario" delle etichette condivise
+//                           (`group_labels`): senza, un membro vedrebbe importi
+//                           e date senza sapere di cosa si tratta, perche' il
+//                           nome della categoria e' cifrato con la chiave
+//                           personale del proprietario.
+//
 // COSA IL SERVER VEDE COMUNQUE, e non e' un difetto ma una scelta:
 //   - `user_id`, `id`, le foreign key: servono a RLS e integrita' referenziale
 //   - `date`: serve alla paginazione (`order by date desc`, cap 1000 righe)
