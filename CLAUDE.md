@@ -75,16 +75,31 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
   `scripts/test-storage-mode.ts`.
   **Nessuna migrazione locale↔cloud**: si passa esportando in Excel e
   reimportando. Costruirla sarebbe over-engineering, l'import esiste già.
-- ⏳ **Cifratura end-to-end** — la direzione scelta, non ancora scritta.
-  Fattibilità verificata: nessuna rotta `/api` tocca i dati dell'app,
-  `src/lib/analytics` sono funzioni pure lato client, la ricerca è client-side.
-  Il server è già solo un backend di sincronizzazione. Ostacoli veri: la
-  **condivisione fra utenti** (serve key-wrapping per membro, e la revoca
-  smette di essere retroattiva) e il **recupero** — la chiave va nel Keychain
-  iOS / Keystore Android, che si sincronizza da sé, così non serve un codice di
-  recupero obbligatorio. Non toglie il ruolo di Titolare, ma attiva l'esonero
-  dell'art. 34 par. 3 lett. a. **Non farla mentre la scheda App Store è
-  sospesa**: un errore lì significa dati illeggibili per sempre.
+- 🔨 **Cifratura end-to-end — in corso.** L'app **non si pubblica** finché non
+  è finita: è una decisione dell'utente, quindi non c'è fretta e si fa bene.
+  - ✅ **Nucleo**: `src/lib/crypto.ts` — AES-256-GCM per i contenuti, DEK
+    casuale incartata da una KEK derivata dalla password (PBKDF2-SHA256 600k).
+    Due livelli perché il cambio password deve re-incartare la sola chiave, non
+    ricifrare 4482 movimenti. Involucri con prefisso `fvenc1:` /
+    `fvkey1:`: il carattere di controllo rende impossibile confondere un
+    testo utente con un cifrato, e il numero di versione permetterà di passare
+    ad Argon2id senza toccare i dati. `decryptText` lascia passare il testo in
+    chiaro **di proposito**, per la migrazione: va tolto quando è finita.
+    29 asserzioni in `scripts/test-crypto.ts`.
+  - ⏳ Da fare: tabella `user_keys` + RLS · aggancio ai mapper
+    (`supabase-mappers.ts`) · sblocco all'accesso e DEK nel Keychain ·
+    migrazione delle righe esistenti · **condivisione fra utenti**
+    (key-wrapping per membro; la revoca smette di essere retroattiva) ·
+    caduta dei `check` su `amount` e lunghezze.
+  - Restano in chiaro per necessità: `user_id`, `id`, le FK, `date`
+    (paginazione) e `updated_at` (guardia LWW). Il server sa *che* esiste un
+    movimento e *quando*, non di quanto né di chi.
+  - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,
+    quindi le iterazioni si applicano). È la raccomandazione OWASP, ma PBKDF2
+    è parallelizzabile su GPU: Argon2id sarebbe più solido e costerebbe una
+    dipendenza WASM. Decisione rimandata, il formato la consente.
+  - Non toglie il ruolo di Titolare, ma attiva l'esonero dell'art. 34 par. 3
+    lett. a in caso di violazione.
 - La **web app è destinata a sparire** (resta il sito pubblico: `/privacy`,
   `/termini`, `/scarica`, `/delete-account` sono richiesti da Apple). È questo
   che rende la E2EE forte davvero: nel nativo il codice è firmato e non si può
@@ -137,6 +152,7 @@ node --experimental-strip-types scripts/test-ocr-parse.ts
 node --experimental-strip-types scripts/test-recurrence.ts
 node --experimental-strip-types scripts/test-onboarding-steps.ts
 node --experimental-strip-types scripts/test-storage-mode.ts
+node --experimental-strip-types scripts/test-crypto.ts   # nucleo E2EE
 node --experimental-strip-types scripts/test-search-price.ts
 node --experimental-strip-types scripts/test-pwned-password.ts
 bash scripts/test-date-helpers.sh      # helper date in 3 fusi orari
