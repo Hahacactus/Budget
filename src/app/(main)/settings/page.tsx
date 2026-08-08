@@ -39,6 +39,7 @@ import { apiUrl, clearLoginMarker, isNative } from "@/lib/native";
 import { removeSharedCredential } from "@/lib/native-credentials";
 import { useSyncStatus, syncNow } from "@/lib/use-sync-status";
 import { AppLockSetting } from "@/components/native/app-lock-setting";
+import { EncryptionSetting } from "@/components/native/encryption-setting";
 import { TutorialSetting } from "@/components/onboarding/tutorial-setting";
 import { LegalModal } from "@/components/legal/legal-modal";
 import type { LegalDoc } from "@/components/legal/legal-meta";
@@ -497,6 +498,8 @@ export default function SettingsPage() {
           locale={locale === "en" ? "en" : "it"}
           onClose={() => setLegalDoc(null)}
         />
+
+        {!localOnly ? <EncryptionSetting /> : null}
 
         {/* Zona pericolosa — eliminazione account (richiesta App Store/Play).
             Nascosta senza account: `/api/account/delete` non avrebbe nulla da

@@ -291,10 +291,17 @@ export class SupabaseRepository implements Repository {
       .from("user_keys")
       .select("wrapped_dek, public_key, wrapped_private_key, recovery_wrapped_dek, recovery_wrapped_private_key")
       .maybeSingle();
-    // Tabella assente (migrazione SQL non applicata) o nessuna riga: in
-    // entrambi i casi l'utente non ha chiavi, e l'app continua in chiaro.
-    if (error || !data) return null;
-    return data as StoredKeys;
+    // ⚠️ Un ERRORE non e' "nessuna chiave". Trattarli allo stesso modo era una
+    // mina: chi chiama, non trovando chiavi, ne genera di NUOVE e sovrascrive
+    // quelle buone — cioe' rende illeggibili per sempre i dati gia' cifrati.
+    // Un problema di rete deve fermare tutto, non provocare una riscrittura.
+    if (error) {
+      // PGRST205 = tabella sconosciuta: migrazione SQL non applicata. Quello
+      // si', e' legittimamente "questo progetto non ha ancora le chiavi".
+      if (error.code === "PGRST205" || error.code === "42P01") return null;
+      throw enrichSupabaseError(error, "user_keys");
+    }
+    return (data as StoredKeys | null) ?? null;
   }
 
   /** Crea le chiavi di un utente nuovo. Da chiamare alla registrazione, prima
@@ -353,7 +360,15 @@ export class SupabaseRepository implements Repository {
     for (const t of ["accounts", "investment_portfolios"] as const) {
       const { data } = await c.from(t).select("id, wrapped_key");
       for (const row of (data ?? []) as { id: string; wrapped_key: string | null }[]) {
-        if (row.wrapped_key) continue;
+        if (row.wrapped_key) {
+          // ⚠️ NON basta saltare: la chiave esiste ma non e' ancora APERTA, e
+          // senza il portachiavi popolato i movimenti di questo conto
+          // verrebbero cifrati con la chiave PERSONALE — illeggibili a chi
+          // riceve il conto condiviso, e senza nessun sintomo fino a quel
+          // giorno. Succedeva a ogni migrazione ripresa.
+          await openAccountKey(row.id, row.wrapped_key, ks.personal);
+          continue;
+        }
         const { key, wrapped } = await createAccountKey(ks.personal);
         const { error } = await c.from(t).update({ wrapped_key: wrapped }).eq("id", row.id);
         if (error) throw enrichSupabaseError(error, t);

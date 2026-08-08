@@ -100,3 +100,23 @@ async function migrateQuietly(repo: SupabaseRepository): Promise<void> {
     console.error("[e2ee] migrazione interrotta", repo.lastMigrationError);
   }
 }
+
+/** Lo stato della cifratura, per l'interfaccia. Il motivo per cui esiste: la
+ *  migrazione e' best-effort e tace quando fallisce — giusto, perche' nessuno
+ *  deve restare fuori dai propri dati per un errore crittografico, ma senza
+ *  questo non c'e' modo di accorgersene. */
+export function encryptionState(): { lastError: string | null } {
+  return { lastError: remote()?.lastMigrationError ?? null };
+}
+
+/** Fa partire la migrazione a mano, e LANCIA se fallisce.
+ *  Al contrario di quella automatica: qui l'utente ha chiesto esplicitamente,
+ *  quindi ha diritto di sapere com'e' andata. Restituisce quante righe ha
+ *  cifrato. */
+export async function runMigrationNow(): Promise<number> {
+  const repo = remote();
+  if (!repo) throw new Error("Nessun account: non c'e' niente da cifrare");
+  const summary = await repo.migrateToE2EE();
+  repo.lastMigrationError = null;
+  return summary.reduce((n, s) => n + s.migrated, 0);
+}
