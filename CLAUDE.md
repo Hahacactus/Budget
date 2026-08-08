@@ -135,7 +135,20 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     3. `unlockWithRecoveryCode` — codice da 120 bit, alfabeto senza caratteri
        ambigui, tollerante su minuscole e spazi. **Facoltativo e nascosto nelle
        impostazioni**: chi non lo cerca non deve sapere che esiste.
-  - ⏳ Da fare: aggancio ai mapper (`supabase-mappers.ts`) · cablaggio di
+  - ✅ **Quali campi si cifrano**: `src/lib/storage/crypto-rows.ts`, con la
+    mappa tabella→campi. Sta **fra PostgREST e i mapper**, che restano funzioni
+    pure sincrone: renderli async avrebbe voluto dire riscrivere ogni
+    `.map(fromTxRow)` di `supabase.ts` come `Promise.all`.
+    Restano in chiaro per necessità: `id`, `user_id`, le FK, `date`
+    (paginazione), `created_at`/`updated_at` (guardia LWW), e gli enum chiusi
+    (`kind`, `period`, `frequency`, `checked`, `planned`) — cifrarli non
+    nasconderebbe nulla e romperebbe i `check`. In chiaro anche i **prezzi di
+    mercato**: sono dati pubblici di borsa, uguali per tutti.
+    ⚠️ **Gli importi non hanno valore di ripiego**: una decifratura fallita
+    **interrompe il caricamento** invece di produrre uno zero che falserebbe
+    saldi e report in silenzio. 42 asserzioni in `scripts/test-crypto-rows.sh`,
+    fra cui che gli importi non si arrotondino nel giro.
+  - ⏳ Da fare: cablaggio in `supabase.ts` (quale chiave per quale riga) ·
     `crypto-session` in login/signup/AuthGate/cambio password · UI del codice di
     recupero · migrazione delle righe esistenti · caduta dei `check` · avviso
     nel flusso di reset · Termini: **la revoca non è retroattiva**.
@@ -215,7 +228,8 @@ node --experimental-strip-types scripts/test-storage-mode.ts
 node --experimental-strip-types scripts/test-crypto.ts   # nucleo E2EE
 node --experimental-strip-types scripts/test-search-price.ts
 node --experimental-strip-types scripts/test-pwned-password.ts
-sh scripts/test-crypto-session.sh   # ciclo di vita delle chiavi
+sh scripts/test-crypto-session.sh       # ciclo di vita delle chiavi E2EE
+sh scripts/test-crypto-rows.sh          # quali campi si cifrano
 bash scripts/test-date-helpers.sh      # helper date in 3 fusi orari
 bash scripts/test-recurring-rules.sh   # motore ricorrenze sui moduli compilati
 ```

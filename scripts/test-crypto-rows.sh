@@ -1,0 +1,158 @@
+#!/bin/sh
+# =============================================================================
+# test-crypto-rows.sh — cosa si cifra, e cosa deve restare intatto.
+# =============================================================================
+# È lo strato che tocca i soldi: se un importo si arrotonda nel giro
+# cifra/decifra l'utente perde denaro senza accorgersene, e se un campo
+# strutturale (id, date, kind) finisse cifrato per sbaglio si romperebbero RLS,
+# paginazione e guardia LWW.
+#
+# Compilato perché il modulo importa `../crypto` senza estensione.
+# Uso: sh scripts/test-crypto-rows.sh
+set -e
+cd "$(dirname "$0")/.."
+OUT="$(mktemp -d "$PWD/.tmp-cr-XXXXXX")"
+trap 'rm -rf "$OUT"' EXIT
+node_modules/.bin/tsc --module commonjs --target es2022 --moduleResolution node \
+  --esModuleInterop --skipLibCheck --outDir "$OUT" \
+  src/lib/storage/crypto-rows.ts
+
+cat > "$OUT/run.cjs" <<'JS'
+const { encryptRow, decryptRow, encryptRows, decryptRows } =
+  require("./storage/crypto-rows.js");
+const { generateDek, isEncrypted } = require("./crypto.js");
+
+let failures = 0;
+const eq = (label, got, want) => {
+  if (JSON.stringify(got) !== JSON.stringify(want)) {
+    failures++;
+    console.error(`FAIL ${label}: ${JSON.stringify(got)} != ${JSON.stringify(want)}`);
+  } else console.log(`ok   ${label}`);
+};
+const throws = async (label, fn) => {
+  try {
+    await fn();
+    failures++;
+    console.error(`FAIL ${label}: doveva lanciare, non ha lanciato`);
+  } catch {
+    console.log(`ok   ${label}`);
+  }
+};
+
+(async () => {
+  const key = await generateDek();
+  const other = await generateDek();
+
+  const tx = {
+    id: "11111111-1111-1111-1111-111111111111",
+    user_id: "22222222-2222-2222-2222-222222222222",
+    date: "2026-03-03",
+    kind: "expense",
+    account_id: "33333333-3333-3333-3333-333333333333",
+    category_id: null,
+    vendor: "Farmacia Comunale",
+    amount: 47.3,
+    notes: "medicinali",
+    checked: false,
+    planned: false,
+    receipt_image: "@receipt",
+    created_at: "2026-03-03T10:00:00Z",
+    updated_at: "2026-03-03T10:00:00Z",
+  };
+
+  const enc = await encryptRow("transactions", tx, key);
+
+  // --- Cio' che DEVE restare in chiaro ---------------------------------------
+  // Se uno di questi finisse cifrato si romperebbero RLS, paginazione o LWW.
+  for (const f of ["id", "user_id", "date", "kind", "account_id", "checked",
+                   "planned", "created_at", "updated_at"]) {
+    eq(`intatto: ${f}`, enc[f], tx[f]);
+  }
+
+  // --- Cio' che DEVE essere cifrato ------------------------------------------
+  eq("vendor cifrato", isEncrypted(enc.vendor), true);
+  eq("notes cifrate", isEncrypted(enc.notes), true);
+  eq("amount cifrato", isEncrypted(enc.amount), true);
+  eq("il cifrato non contiene il nome",
+     JSON.stringify(enc).includes("Farmacia"), false);
+  eq("il cifrato non contiene l'importo",
+     JSON.stringify(enc).includes("47.3"), false);
+
+  // --- Andata e ritorno -------------------------------------------------------
+  const dec = await decryptRow("transactions", enc, key);
+  eq("vendor torna", dec.vendor, "Farmacia Comunale");
+  eq("notes tornano", dec.notes, "medicinali");
+  // L'importo torna come STRINGA: chi legge lo converte, ma il giro non deve
+  // arrotondarlo per conto suo.
+  eq("amount torna esatto", dec.amount, "47.3");
+  eq("category_id null resta null", dec.category_id, null);
+
+  // --- Importi che scoprono gli arrotondamenti -------------------------------
+  for (const v of [0, 0.01, 1234567.89, 999999999.99, 0.1 + 0.2]) {
+    const r = await encryptRow("transactions", { amount: v }, key);
+    const back = await decryptRow("transactions", r, key);
+    eq(`importo esatto ${v}`, back.amount, String(v));
+  }
+
+  // --- null ed ""  non diventano involucri -----------------------------------
+  const vuoti = await encryptRow("transactions",
+    { vendor: null, notes: "", amount: 0 }, key);
+  eq("null resta null", vuoti.vendor, null);
+  eq("stringa vuota resta vuota", vuoti.notes, "");
+  eq("zero viene comunque cifrato", isEncrypted(vuoti.amount), true);
+
+  // --- Niente doppia cifratura ------------------------------------------------
+  const due = await encryptRow("transactions", enc, key);
+  eq("ri-cifrare non raddoppia", due.vendor, enc.vendor);
+
+  // --- Migrazione: il chiaro passa intatto -----------------------------------
+  const misto = await decryptRow("transactions",
+    { vendor: "Vecchio in chiaro", amount: "12.5", notes: null }, key);
+  eq("testo in chiaro passa", misto.vendor, "Vecchio in chiaro");
+  eq("numero in chiaro passa", misto.amount, "12.5");
+  eq("null passa", misto.notes, null);
+
+  // --- Chiave sbagliata: si FERMA, non inventa numeri ------------------------
+  await throws("chiave sbagliata → interrompe",
+    () => decryptRow("transactions", enc, other));
+  try {
+    await decryptRow("transactions", enc, other);
+  } catch (e) {
+    eq("l'errore dice dove", /transactions\./.test(e.message), true);
+  }
+
+  // --- Altre tabelle ----------------------------------------------------------
+  const cat = await encryptRow("categories",
+    { id: "c1", name: "Salute", kind: "expense", color: "#fff" }, key);
+  eq("categoria: nome cifrato", isEncrypted(cat.name), true);
+  eq("categoria: kind intatto", cat.kind, "expense");
+  eq("categoria: colore intatto", cat.color, "#fff");
+
+  const bud = await encryptRow("budgets",
+    { id: "b1", month_key: "2026-03", amount: 300, period: "monthly" }, key);
+  eq("budget: importo cifrato", isEncrypted(bud.amount), true);
+  eq("budget: month_key intatto", bud.month_key, "2026-03");
+  eq("budget: period intatto", bud.period, "monthly");
+
+  const sm = await encryptRow("scan_memory",
+    { id: "s1", fingerprint: "IT01234567890", account_id: "a1" }, key);
+  eq("scansioni: impronta cifrata", isEncrypted(sm.fingerprint), true);
+
+  const ass = await encryptRow("investment_assets",
+    { id: "a1", symbol: "VWCE", name: "Vanguard FTSE All-World",
+      last_price: 128.4, manual_price: null }, key);
+  eq("titoli: simbolo cifrato", isEncrypted(ass.symbol), true);
+  eq("titoli: prezzo di mercato IN CHIARO", ass.last_price, 128.4);
+
+  // --- Liste ------------------------------------------------------------------
+  const lista = await encryptRows("transactions",
+    [{ amount: 1 }, { amount: 2 }], key);
+  const rilista = await decryptRows("transactions", lista, key);
+  eq("liste andata e ritorno", rilista.map((r) => r.amount), ["1", "2"]);
+
+  console.log(failures ? `\n${failures} FALLITI` : "\ntutti ok");
+  process.exit(failures ? 1 : 0);
+})();
+JS
+
+cd "$OUT" && node run.cjs

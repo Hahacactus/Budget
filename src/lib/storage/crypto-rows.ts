@@ -1,0 +1,175 @@
+// =============================================================================
+// crypto-rows.ts — cosa si cifra, e come le righe entrano ed escono cifrate
+// =============================================================================
+// Sta FRA PostgREST e i mapper. I mapper (`supabase-mappers.ts`) restano
+// funzioni pure sincrone; la cifratura è asincrona, e renderli async avrebbe
+// significato riscrivere ogni `.map(fromTxRow)` di `supabase.ts` come
+// `Promise.all`. Qui le righe si trasformano in un passaggio solo:
+//
+//   lettura:   PostgREST → decryptRows() → fromXRow()  → stato
+//   scrittura: stato      → toXRow()      → encryptRow() → PostgREST
+//
+// COSA SI CIFRA — deciso l'8 agosto 2026: testi E IMPORTI.
+// Il server sa CHE esiste un movimento e QUANDO. Non di quanto, non di chi,
+// non perché.
+//
+// COSA RESTA IN CHIARO, per necessità e non per dimenticanza:
+//   id, user_id, le FK  RLS e integrità referenziale
+//   date, start_date    paginazione (`order by date desc`, cap 1000 righe)
+//   created_at/updated_at  guardia LWW `fv_lww_guard`
+//   kind, checked, planned, period, frequency, active
+//                       valori da un insieme chiuso e minuscolo: cifrarli non
+//                       nasconderebbe nulla (bastano due cifrati per dedurre
+//                       quale è "expense") e romperebbe i `check` del DB
+//   color, icon         estetica, nessuna informazione personale
+//
+// ⚠️ GLI IMPORTI NON HANNO UN VALORE DI RIPIEGO.
+// Se un testo non si decifra, mostrarlo come segnaposto è brutto ma innocuo.
+// Se un IMPORTO non si decifra, ogni ripiego è una bugia: uno zero silenzioso
+// falserebbe saldi, budget e report senza che nessuno se ne accorga. Per questo
+// una decifratura fallita **interrompe il caricamento** invece di produrre
+// numeri plausibili e sbagliati. In un'app che conta soldi, "nessun dato" è
+// sempre meglio di "dato sbagliato".
+// =============================================================================
+
+import { encryptText, decryptText, isEncrypted } from "../crypto";
+
+/** Tabelle che hanno almeno un campo cifrato. */
+export type EncryptedTable =
+  | "accounts"
+  | "categories"
+  | "vendors"
+  | "transactions"
+  | "budgets"
+  | "recurring_rules"
+  | "scan_memory"
+  | "investment_portfolios"
+  | "investment_assets"
+  | "investment_transactions";
+
+/** I campi TESTUALI cifrati, per tabella. */
+const TEXT_FIELDS: Record<EncryptedTable, readonly string[]> = {
+  accounts: ["name"],
+  categories: ["name"],
+  vendors: ["name", "notes"],
+  // `vendor` è il nome denormalizzato sulla riga: è ciò che permette a un
+  // membro di un gruppo di leggere il fornitore senza avere la chiave
+  // personale del proprietario (vedi `group_labels` per le categorie).
+  transactions: ["vendor", "notes"],
+  budgets: [],
+  recurring_rules: ["vendor", "notes"],
+  // L'impronta dell'esercente: identifica un negozio, quindi un luogo.
+  scan_memory: ["fingerprint"],
+  investment_portfolios: ["name", "note"],
+  investment_assets: ["symbol", "name", "isin", "exchange"],
+  investment_transactions: ["notes"],
+};
+
+/** I campi NUMERICI cifrati. Diventano testo nel database: i `check
+ *  (amount >= 0)` e i tipi `numeric` cadono, perché il server non vede più un
+ *  numero. */
+const NUMERIC_FIELDS: Record<EncryptedTable, readonly string[]> = {
+  accounts: ["initial_balance"],
+  categories: [],
+  vendors: [],
+  transactions: ["amount"],
+  budgets: ["amount"],
+  recurring_rules: ["amount"],
+  scan_memory: [],
+  investment_portfolios: [],
+  // I prezzi di mercato NON si cifrano: sono dati pubblici di borsa, uguali
+  // per tutti, e servono alla cache dei prezzi che non deve bumpare updatedAt.
+  // Quantità e prezzo d'acquisto sì: quelli dicono quanto possiedi.
+  investment_assets: [],
+  investment_transactions: ["quantity", "price", "fees"],
+};
+
+type Row = Record<string, unknown>;
+
+/** Cifra i campi previsti. Chi chiama passa la chiave giusta per quella riga:
+ *  la personale per ciò che non si condivide, quella del conto per i movimenti
+ *  di un conto condiviso. */
+export async function encryptRow<T extends Row>(
+  table: EncryptedTable,
+  row: T,
+  key: CryptoKey
+): Promise<T> {
+  const out: Row = { ...row };
+  for (const f of TEXT_FIELDS[table]) {
+    const v = out[f];
+    // `null` resta `null`: cifrare l'assenza di un valore creerebbe un
+    // involucro dove il database si aspetta NULL, e le colonne nullable
+    // perderebbero significato.
+    if (typeof v === "string" && v !== "" && !isEncrypted(v)) {
+      out[f] = await encryptText(v, key);
+    }
+  }
+  for (const f of NUMERIC_FIELDS[table]) {
+    const v = out[f];
+    if (typeof v === "number") {
+      out[f] = await encryptText(String(v), key);
+    } else if (typeof v === "string" && v !== "" && !isEncrypted(v)) {
+      // Già stringa (PostgREST restituisce i numeric come stringa): si cifra
+      // il testo così com'è, senza passare da Number — un arrotondamento qui
+      // sarebbe una perdita di denaro silenziosa.
+      out[f] = await encryptText(v, key);
+    }
+  }
+  return out as T;
+}
+
+/** Decifra i campi previsti.
+ *
+ *  I valori ancora in chiaro passano intatti (`decryptText` lo fa apposta):
+ *  durante la migrazione le due forme convivono nella stessa tabella.
+ *
+ *  Un involucro che NON si apre fa lanciare: vedi la nota in testa al file. */
+export async function decryptRow<T extends Row>(
+  table: EncryptedTable,
+  row: T,
+  key: CryptoKey
+): Promise<T> {
+  const out: Row = { ...row };
+  for (const f of [...TEXT_FIELDS[table], ...NUMERIC_FIELDS[table]]) {
+    const v = out[f];
+    if (typeof v === "string" && v !== "") {
+      out[f] = await failLoudly(table, f, () => decryptText(v, key));
+    }
+  }
+  return out as T;
+}
+
+export async function decryptRows<T extends Row>(
+  table: EncryptedTable,
+  rows: T[],
+  key: CryptoKey
+): Promise<T[]> {
+  return Promise.all(rows.map((r) => decryptRow(table, r, key)));
+}
+
+export async function encryptRows<T extends Row>(
+  table: EncryptedTable,
+  rows: T[],
+  key: CryptoKey
+): Promise<T[]> {
+  return Promise.all(rows.map((r) => encryptRow(table, r, key)));
+}
+
+/** Trasforma il fallimento crittografico in un errore che dice DOVE è
+ *  successo. Senza, l'utente vedrebbe "OperationError" — il messaggio che
+ *  WebCrypto dà per qualunque cosa vada storta — e nessuno saprebbe da dove
+ *  partire. */
+async function failLoudly<T>(
+  table: string,
+  field: string,
+  fn: () => Promise<T>
+): Promise<T> {
+  try {
+    return await fn();
+  } catch {
+    throw new Error(
+      `Impossibile decifrare ${table}.${field}: chiave sbagliata o dato danneggiato. ` +
+        `Il caricamento è stato interrotto per non mostrare importi errati.`
+    );
+  }
+}
