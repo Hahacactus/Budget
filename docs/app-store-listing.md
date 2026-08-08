@@ -13,8 +13,21 @@
 
 ## ✅ Account demo — GIÀ CREATO E POPOLATO
 
-Apple **rifiuta** le app con login se il revisore non può entrare, e un account
-vuoto fa sembrare l'app rotta. È già pronto:
+⭐ **Da agosto 2026 il login non è più un punto di rottura.** Nella schermata di
+accesso c'è **«Usa senza account»**: il revisore entra nell'app completa senza
+digitare nulla. Nella risposta al campo *Sign-in required* conviene dirlo
+esplicitamente — è la contromisura diretta al rischio "il revisore non riesce
+ad entrare", che resta l'ipotesi più concreta dietro il rifiuto 5.6.
+
+Testo suggerito per le note di review:
+
+> A sign-in is **not required** to evaluate the app. On the sign-in screen, tap
+> **"Use without an account"** to access the full app with data stored on the
+> device. Demo credentials are provided below only to review the optional
+> account features (multi-device sync and sharing).
+
+L'account demo resta comunque necessario per far provare sincronizzazione e
+condivisione. È già pronto:
 
 ```
 Email:    demo.appstore@budgetbase.app
@@ -227,17 +240,24 @@ Alla domanda iniziale rispondi **"Yes, we collect data from this app"**, poi:
 | Contact Info | **Email Address** | ✅ Sì | ❌ No | App Functionality |
 | Financial Info | **Other Financial Info** | ✅ Sì | ❌ No | App Functionality |
 | Identifiers | **User ID** | ✅ Sì | ❌ No | App Functionality |
-| User Content | **Photos or Videos** | ✅ Sì | ❌ No | App Functionality |
 
 **NON** spuntare: Location, Contacts, Health, Browsing History, Search History,
 Purchases, Usage Data, Diagnostics, Advertising Data, Sensitive Info.
+
+⚠️ **«Photos or Videos» NON va più spuntato.** Per Apple un dato è *collected*
+solo se **trasmesso fuori dal dispositivo**: le foto degli scontrini non
+lasciano più il telefono (OCR on-device, upload sul bucket rimosso). Tolto
+anche da `PrivacyInfo.xcprivacy`. Se un giorno l'upload torna — anche cifrato
+end-to-end — va rimesso in **entrambi** i posti.
 
 **Tracking**: alla domanda "Do you or your partners use data for tracking?" →
 **No**. (Nessun ATT prompt necessario.)
 
 > Note per te: *Other Financial Info* copre importi, movimenti e dati di
-> portafoglio inseriti dall'utente. *Photos or Videos* copre le immagini degli
-> scontrini salvate. *User ID* è l'identificativo dell'account.
+> portafoglio inseriti dall'utente. *User ID* è l'identificativo dell'account.
+> Le tre voci restano dovute perché l'app **può** creare un account: si dichiara
+> ciò che si raccoglie quando lo si raccoglie, anche se esiste una modalità
+> senza account che non raccoglie nulla.
 
 ---
 
