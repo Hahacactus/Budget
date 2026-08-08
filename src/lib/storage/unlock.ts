@@ -69,13 +69,40 @@ export async function unlockKeysAfterSignIn(password: string): Promise<void> {
 }
 
 /** Riavvio dell'app: la chiave è nel Keychain, la password non serve.
- *  ⚠️ Non fa partire la migrazione: quella vuole la coppia RSA, che dal
- *  Keychain non torna (vedi `canReceiveShares`). Partirà al prossimo accesso
- *  con password. */
+ *
+ *  ⚠️ RIPROVA ANCHE LA MIGRAZIONE, e non è un di più. Alla migrazione serve la
+ *  sola chiave personale — la coppia RSA riguarda la condivisione, non la
+ *  cifratura delle righe — e quella dal Keychain torna. Senza questo, un
+ *  account che resta connesso per mesi non riproverebbe MAI dopo un errore: i
+ *  dati resterebbero in chiaro a tempo indeterminato e nessuno se ne
+ *  accorgerebbe, che è esattamente com'è andata l'8 agosto. */
 export async function unlockKeysFromDevice(): Promise<boolean> {
   if (!isNative()) return false;
   try {
-    return await unlockFromDevice();
+    if (!(await unlockFromDevice())) return false;
+    const repo = remote();
+    // Atteso e non lanciato in parallelo: finché resta roba in chiaro, farla
+    // finire PRIMA del `load()` evita che le due cose si pestino sulla stessa
+    // riga. Quando non c'è più niente da fare il flag qui sotto la salta del
+    // tutto, quindi l'avvio normale non paga niente.
+    if (repo && !(await alreadyMigrated(repo))) await migrateQuietly(repo);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Per QUESTO utente non è rimasto niente da cifrare. Il valore è l'uid e non
+ *  un `true`: su un dispositivo con più account, il flag di uno non deve
+ *  zittire la migrazione di un altro.
+ *
+ *  Serve solo a non rileggere tutte le tabelle a ogni avvio: se sparisce, si
+ *  perde traffico, mai dati. */
+const MIGRATED_KEY = "familyvault.e2ee.migrated";
+
+async function alreadyMigrated(repo: SupabaseRepository): Promise<boolean> {
+  try {
+    return localStorage.getItem(MIGRATED_KEY) === (await repo.userId());
   } catch {
     return false;
   }
@@ -90,6 +117,7 @@ async function migrateQuietly(repo: SupabaseRepository): Promise<void> {
     const summary = await repo.migrateToE2EE();
     const total = summary.reduce((n, s) => n + s.migrated, 0);
     repo.lastMigrationError = null;
+    await rememberMigrated(repo, true);
     if (total > 0) console.info(`[e2ee] migrate ${total} righe`);
   } catch (e) {
     // ⚠️ Un errore qui NON deve restare solo in console: sul telefono nessuno
@@ -97,7 +125,21 @@ async function migrateQuietly(repo: SupabaseRepository): Promise<void> {
     // giorni senza che se ne accorgesse nessuno. Lo si conserva, cosi' le
     // Impostazioni possono dire "la cifratura non e' attiva, ecco perche'".
     repo.lastMigrationError = errorMessage(e);
+    await rememberMigrated(repo, false);
     console.error("[e2ee] migrazione interrotta", repo.lastMigrationError);
+  }
+}
+
+/** Ricorda (o dimentica) che per questo utente non resta niente da cifrare.
+ *  Dimenticare al primo errore è il punto: un tentativo andato male non deve
+ *  lasciare in piedi un "è tutto a posto" che salta i tentativi successivi. */
+async function rememberMigrated(repo: SupabaseRepository, done: boolean): Promise<void> {
+  try {
+    if (done) localStorage.setItem(MIGRATED_KEY, await repo.userId());
+    else localStorage.removeItem(MIGRATED_KEY);
+  } catch {
+    // Storage pieno o non disponibile: si rileggerà al prossimo avvio. Costa
+    // qualche richiesta, non correttezza.
   }
 }
 
@@ -116,7 +158,11 @@ export function encryptionState(): { lastError: string | null } {
 export async function runMigrationNow(): Promise<number> {
   const repo = remote();
   if (!repo) throw new Error("Nessun account: non c'e' niente da cifrare");
+  // Dimenticato prima di provare: se questa lancia, il flag non deve restare
+  // su "fatto" e far saltare il tentativo automatico al prossimo avvio.
+  await rememberMigrated(repo, false);
   const summary = await repo.migrateToE2EE();
   repo.lastMigrationError = null;
+  await rememberMigrated(repo, true);
   return summary.reduce((n, s) => n + s.migrated, 0);
 }

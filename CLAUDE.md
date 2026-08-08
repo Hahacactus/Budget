@@ -184,6 +184,12 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     il dispositivo, quindi non esiste una versione SQL di questa operazione —
     né una branch Supabase su cui provarla (le branch replicano lo schema, non
     i dati).
+    ⚠️ **Ne segue che è PER-ACCOUNT**: i dati di un account restano in chiaro
+    finché *quell'* account non fa un accesso nell'app nativa. Non è un difetto
+    ed è inutile cercarlo nel codice — verificato l'8 agosto, quando su 4482
+    movimenti ne risultavano cifrati 2248: i restanti erano di account che non
+    accedevano da luglio. Prima di indagare un "non si cifra", guardare
+    `user_keys` e `auth.users.last_sign_in_at`.
   - ✅ **Orchestrazione**: `SupabaseRepository.migrateToE2EE()` legge, migra a
     lotti e riscrive; `createKeys()` / `unlockKeys()` gestiscono la riga
     `user_keys`. La migrazione dà **prima** una chiave a ogni conto e
@@ -192,9 +198,15 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
   - ✅ **Cablato all'accesso**: `src/lib/storage/unlock.ts` è il ponte fra
     "ho fatto l'accesso" e "posso leggere i miei dati". Registrazione → chiavi
     create prima di ogni scrittura; accesso → sblocco + migrazione silenziosa;
-    riavvio → chiave dal Keychain, senza password; logout → chiavi cancellate
-    insieme ai dati locali. Tutto **best-effort**: se la cifratura non si
-    attiva l'utente entra lo stesso e vede i dati in chiaro.
+    riavvio → chiave dal Keychain **e la migrazione riprova** (le serve la sola
+    chiave personale: la coppia RSA riguarda la condivisione); logout → chiavi
+    cancellate insieme ai dati locali. Tutto **best-effort**: se la cifratura
+    non si attiva l'utente entra lo stesso e vede i dati in chiaro.
+    ⚠️ **Senza il tentativo al riavvio un account che resta connesso non
+    riproverebbe mai** dopo un errore, e i dati resterebbero in chiaro a tempo
+    indeterminato. Il flag `familyvault.e2ee.migrated` (vale l'uid, non `true`,
+    perché su un dispositivo con più account non deve zittire gli altri) salta
+    la rilettura quando non è rimasto niente da fare.
     ⚠️ **Solo nativo.** Sul web l'accesso passa da una POST a una Route
     Handler e da un redirect: la password non esiste mai sul client, quindi gli
     involucri non si possono aprire. Coerente con la web app che sparirà.

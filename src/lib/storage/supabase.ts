@@ -198,7 +198,7 @@ export class SupabaseRepository implements Repository {
    *  ad ogni mutation. Il cache viene invalidato automaticamente al cambio
    *  di sessione (vedi onAuthStateChange nel constructor) per prevenire
    *  cross-tenant write su logout/login senza reload della pagina. */
-  private async userId(): Promise<string> {
+  async userId(): Promise<string> {
     if (!this.userIdPromise) {
       this.userIdPromise = (async () => {
         const { data, error } = await sb().auth.getUser();
