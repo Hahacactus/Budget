@@ -86,14 +86,29 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     ad Argon2id senza toccare i dati. `decryptText` lascia passare il testo in
     chiaro **di proposito**, per la migrazione: va tolto quando è finita.
     29 asserzioni in `scripts/test-crypto.ts`.
-  - ⏳ Da fare: tabella `user_keys` + RLS · aggancio ai mapper
-    (`supabase-mappers.ts`) · sblocco all'accesso e DEK nel Keychain ·
-    migrazione delle righe esistenti · **condivisione fra utenti**
-    (key-wrapping per membro; la revoca smette di essere retroattiva) ·
-    caduta dei `check` su `amount` e lunghezze.
+  - ✅ **Tabella `user_keys`** (`supabase_e2ee_keys.sql`): la DEK incartata,
+    RLS strict, guardia LWW, **fuori da realtime di proposito**.
+  - **DECISO l'8 agosto, non rimetterlo in discussione senza motivo:**
+    1. **Si cifrano testi E IMPORTI.** Il server saprà solo *che* esiste un
+       movimento e *quando*. Conseguenza: cadono i `check (amount >= 0)` e i
+       tetti di lunghezza, e `amount` diventa testo — ogni calcolo dipende
+       dalla decifratura riuscita.
+    2. **La condivisione resta.** Quindi le chiavi vanno organizzate **per
+       conto/portafoglio**, non per utente: è l'unità che si condivide. Ogni
+       utente ha in più una coppia di chiavi per ricevere quelle altrui.
+       ⚠️ La revoca smette di essere retroattiva: chi ha già decifrato
+       conserva. È inevitabile con la E2EE, va scritto nei Termini.
+  - ⏳ Da fare: coppia di chiavi per utente · chiavi per conto + incarto per
+    membro · aggancio ai mapper (`supabase-mappers.ts`) · sblocco all'accesso e
+    chiave nel Keychain · migrazione delle righe esistenti · caduta dei `check`.
+  - ⚠️ **Nodo aperto**: un membro che legge un conto condiviso deve vedere i
+    nomi di **categorie e fornitori**, che però appartengono al proprietario e
+    sarebbero cifrati con la sua chiave personale. `transactions.vendor` è già
+    denormalizzato sulla riga (quindi si risolve con la chiave del conto); per
+    la categoria serve decidere: denormalizzare anche quel nome, oppure dare una
+    chiave al gruppo. **Da sciogliere prima di scrivere i mapper.**
   - Restano in chiaro per necessità: `user_id`, `id`, le FK, `date`
-    (paginazione) e `updated_at` (guardia LWW). Il server sa *che* esiste un
-    movimento e *quando*, non di quanto né di chi.
+    (paginazione) e `updated_at` (guardia LWW).
   - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,
     quindi le iterazioni si applicano). È la raccomandazione OWASP, ma PBKDF2
     è parallelizzabile su GPU: Argon2id sarebbe più solido e costerebbe una

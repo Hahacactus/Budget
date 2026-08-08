@@ -20,6 +20,14 @@ import {
   rewrapDek,
   exportDek,
   importDek,
+  generateUserKeyPair,
+  exportPublicKey,
+  importPublicKey,
+  wrapPrivateKey,
+  unwrapPrivateKey,
+  wrapKeyForRecipient,
+  unwrapKeyFromSender,
+  generateAccountKey,
 } from "../src/lib/crypto.ts";
 
 let failures = 0;
@@ -120,6 +128,54 @@ const raw = await exportDek(dek);
 const restored = await importDek(raw);
 eq("DEK dal Keychain decifra", await decryptText(box1, restored), secret);
 eq("export stabile", await exportDek(restored), raw);
+
+// --- Condivisione: consegnare una chiave senza farla vedere al server --------
+// Alice possiede un conto, lo condivide con Bruno. Il server trasporta e non
+// capisce; Carla, che non e' nel gruppo, non deve poter aprire niente.
+const alice = await generateUserKeyPair();
+const bruno = await generateUserKeyPair();
+const carla = await generateUserKeyPair();
+
+const contoKey = await generateAccountKey();
+const movimento = await encryptText("Affitto 850,00", contoKey);
+
+// La chiave pubblica di Bruno viaggia in chiaro: e' pubblica per definizione.
+const brunoPubB64 = await exportPublicKey(bruno.publicKey);
+const brunoPub = await importPublicKey(brunoPubB64);
+
+const perBruno = await wrapKeyForRecipient(contoKey, brunoPub);
+eq("l'incarto non contiene la chiave", perBruno.includes(await exportDek(contoKey)), false);
+
+const brunoKey = await unwrapKeyFromSender(perBruno, bruno.privateKey);
+eq("Bruno legge il movimento condiviso", await decryptText(movimento, brunoKey), "Affitto 850,00");
+
+await throws("Carla non apre l'incarto di Bruno", () =>
+  unwrapKeyFromSender(perBruno, carla.privateKey));
+await throws("incarto malformato → errore", () =>
+  unwrapKeyFromSender("non-un-incarto", bruno.privateKey));
+
+// Alice resta capace di leggere il proprio conto.
+eq("Alice legge il proprio conto", await decryptText(movimento, contoKey), "Affitto 850,00");
+
+// --- La chiave privata si recupera su un dispositivo nuovo -------------------
+const PRIV_PWD = "password-di-bruno-12";
+const wrappedPriv = await wrapPrivateKey(bruno.privateKey, PRIV_PWD);
+const brunoAltrove = await unwrapPrivateKey(wrappedPriv, PRIV_PWD);
+const contoKeyAltrove = await unwrapKeyFromSender(perBruno, brunoAltrove);
+eq(
+  "chiave privata recuperata → legge il conto condiviso",
+  await decryptText(movimento, contoKeyAltrove),
+  "Affitto 850,00"
+);
+await throws("password sbagliata → niente chiave privata", () =>
+  unwrapPrivateKey(wrappedPriv, "password-sbagliata-1"));
+
+// Le chiavi pubbliche di due utenti diversi non coincidono.
+eq(
+  "chiavi pubbliche distinte",
+  (await exportPublicKey(alice.publicKey)) === (await exportPublicKey(bruno.publicKey)),
+  false
+);
 
 console.log(failures ? `\n${failures} FALLITI` : "\ntutti ok");
 process.exit(failures ? 1 : 0);

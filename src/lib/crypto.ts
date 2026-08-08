@@ -191,25 +191,30 @@ async function deriveKek(password: string, salt: Uint8Array<ArrayBuffer>): Promi
  *  sul server: senza la password non e' apribile, e la password il server non
  *  la vede mai (l'autenticazione usa un hash, che e' un'altra cosa). */
 export async function wrapDek(dek: CryptoKey, password: string): Promise<string> {
+  return wrapRawWithPassword(await subtle().exportKey("raw", dek), password);
+}
+
+/** Motore condiviso da `wrapDek` e `wrapPrivateKey`: incarta byte qualunque con
+ *  una chiave derivata dalla password. Averlo in un posto solo evita che i due
+ *  percorsi divergano su salt, IV o numero di iterazioni. */
+async function wrapRawWithPassword(raw: ArrayBuffer, password: string): Promise<string> {
   const salt = randomBytes(SALT_BYTES);
   const kek = await deriveKek(password, salt);
   const iv = randomBytes(IV_BYTES);
-  const raw = await subtle().exportKey("raw", dek);
   const ct = await subtle().encrypt({ name: "AES-GCM", iv }, kek, raw);
   return `${KEY_PREFIX}${toB64(salt)}:${toB64(iv)}:${toB64(new Uint8Array(ct))}`;
 }
 
-/** Apre la DEK. Password sbagliata => il tag GCM non torna e la decifratura
- *  fallisce: e' anche il modo in cui si verifica una password senza che il
- *  server sappia nulla. */
-export async function unwrapDek(wrapped: string, password: string): Promise<CryptoKey> {
+async function unwrapRawWithPassword(
+  wrapped: string,
+  password: string
+): Promise<ArrayBuffer> {
   if (!wrapped.startsWith(KEY_PREFIX)) throw new Error("Chiave incartata malformata");
   const [saltB64, ivB64, ctB64] = wrapped.slice(KEY_PREFIX.length).split(":");
   if (!saltB64 || !ivB64 || !ctB64) throw new Error("Chiave incartata malformata");
   const kek = await deriveKek(password, fromB64(saltB64));
-  let raw: ArrayBuffer;
   try {
-    raw = await subtle().decrypt(
+    return await subtle().decrypt(
       { name: "AES-GCM", iv: fromB64(ivB64) },
       kek,
       fromB64(ctB64)
@@ -217,10 +222,23 @@ export async function unwrapDek(wrapped: string, password: string): Promise<Cryp
   } catch {
     throw new Error("Password errata");
   }
+}
+
+/** Apre la DEK. Password sbagliata => il tag GCM non torna e la decifratura
+ *  fallisce: e' anche il modo in cui si verifica una password senza che il
+ *  server sappia nulla. */
+export async function unwrapDek(wrapped: string, password: string): Promise<CryptoKey> {
+  const raw = await unwrapRawWithPassword(wrapped, password);
   return subtle().importKey("raw", raw, { name: "AES-GCM", length: 256 }, true, [
     "encrypt",
     "decrypt",
   ]);
+}
+
+/** Nuova chiave per un'unita' condivisibile (un conto, un portafoglio). Stesso
+ *  tipo della DEK: la differenza non e' nella chiave ma in chi la possiede. */
+export async function generateAccountKey(): Promise<CryptoKey> {
+  return generateDek();
 }
 
 /** Re-incarta la stessa DEK con una password nuova. E' TUTTO quello che serve
@@ -244,6 +262,91 @@ export async function rewrapDek(
 
 export async function exportDek(dek: CryptoKey): Promise<string> {
   return toB64(new Uint8Array(await subtle().exportKey("raw", dek)));
+}
+
+// -----------------------------------------------------------------------------
+// Condivisione fra utenti — coppia di chiavi asimmetriche
+// -----------------------------------------------------------------------------
+// Con la E2EE la RLS non basta piu': decide CHI puo' scaricare una riga, ma per
+// leggerla serve anche la chiave. Quindi ogni unita' condivisibile (un conto, un
+// portafoglio) ha una chiave propria, e condividerla significa consegnarla agli
+// altri membri senza farla passare in chiaro dal server.
+//
+// Il meccanismo: ogni utente ha una coppia di chiavi. La pubblica sta sul server
+// in chiaro (e' pubblica); la privata e' incartata dalla password, come la DEK.
+// Chi condivide prende la chiave del conto, la cifra con la chiave PUBBLICA del
+// destinatario, e deposita il risultato. Solo il destinatario puo' aprirlo.
+//
+// RSA-OAEP a 3072 bit. Misurato: keygen 40 ms, incarto+apertura 2,2 ms, chiave
+// pubblica 422 byte. A 4096 il keygen sale a 838 ms — venti volte tanto per un
+// margine che a 3072 arriva comunque ben oltre il 2030.
+//
+// ⚠️ LIMITE STRUTTURALE, da scrivere nei Termini: la revoca non e' retroattiva.
+// Chi ha gia' scaricato e decifrato conserva quei dati, e togliergli il permesso
+// non glieli cancella dal dispositivo. Vale per Signal come per noi.
+
+const RSA_PARAMS = {
+  name: "RSA-OAEP",
+  modulusLength: 3072,
+  publicExponent: new Uint8Array([1, 0, 1]),
+  hash: "SHA-256",
+} as const;
+
+const SHARE_PREFIX = "fvshr1:";
+
+export async function generateUserKeyPair(): Promise<CryptoKeyPair> {
+  return subtle().generateKey(RSA_PARAMS, true, ["encrypt", "decrypt"]);
+}
+
+/** La chiave pubblica viaggia in chiaro: e' pubblica per definizione. */
+export async function exportPublicKey(pub: CryptoKey): Promise<string> {
+  return toB64(new Uint8Array(await subtle().exportKey("spki", pub)));
+}
+
+export async function importPublicKey(b64: string): Promise<CryptoKey> {
+  return subtle().importKey("spki", fromB64(b64), RSA_PARAMS, true, ["encrypt"]);
+}
+
+/** Incarta la chiave privata con la password, come si fa con la DEK: serve a
+ *  poterla riavere su un dispositivo nuovo. Stesso formato `fvkey1:`. */
+export async function wrapPrivateKey(priv: CryptoKey, password: string): Promise<string> {
+  return wrapRawWithPassword(await subtle().exportKey("pkcs8", priv), password);
+}
+
+export async function unwrapPrivateKey(
+  wrapped: string,
+  password: string
+): Promise<CryptoKey> {
+  const raw = await unwrapRawWithPassword(wrapped, password);
+  return subtle().importKey("pkcs8", raw, RSA_PARAMS, true, ["decrypt"]);
+}
+
+/** Consegna una chiave (di un conto, di un portafoglio) a un altro utente,
+ *  cifrandola con la sua chiave pubblica. Il server trasporta e non capisce. */
+export async function wrapKeyForRecipient(
+  key: CryptoKey,
+  recipientPublicKey: CryptoKey
+): Promise<string> {
+  const raw = await subtle().exportKey("raw", key);
+  const ct = await subtle().encrypt({ name: "RSA-OAEP" }, recipientPublicKey, raw);
+  return `${SHARE_PREFIX}${toB64(new Uint8Array(ct))}`;
+}
+
+/** Apre una chiave ricevuta da qualcun altro con la propria chiave privata. */
+export async function unwrapKeyFromSender(
+  wrapped: string,
+  myPrivateKey: CryptoKey
+): Promise<CryptoKey> {
+  if (!wrapped.startsWith(SHARE_PREFIX)) throw new Error("Chiave condivisa malformata");
+  const raw = await subtle().decrypt(
+    { name: "RSA-OAEP" },
+    myPrivateKey,
+    fromB64(wrapped.slice(SHARE_PREFIX.length))
+  );
+  return subtle().importKey("raw", raw, { name: "AES-GCM", length: 256 }, true, [
+    "encrypt",
+    "decrypt",
+  ]);
 }
 
 export async function importDek(raw: string): Promise<CryptoKey> {
