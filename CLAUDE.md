@@ -201,12 +201,18 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
   - ✅ **Termini**: la revoca della condivisione **non è retroattiva**, scritto
     in italiano e inglese. ✅ **Avviso nel reset password**: è l'unico momento
     in cui l'utente può ancora fermarsi prima di rendere illeggibili i dati.
-  - ✅ **Importi in `text`, `check` caduti** (in coda a `supabase_e2ee_keys.sql`).
-    ⚠️ **Va fatto PRIMA della migrazione dei dati, non dopo** — il contrario di
-    quello che sembra, e sbagliarlo costa: con le colonne ancora `numeric` la
-    migrazione fallisce sulla prima tabella con un errore di tipo e, essendo
-    best-effort, **lo fa in silenzio**. Successo mostrato all'utente, zero righe
-    cifrate. Verificato sul campo l'8 agosto.
+  - ✅ **Lo schema deve accettare il cifrato PRIMA che la migrazione parta**
+    (in coda a `supabase_e2ee_keys.sql`). ⚠️ È il contrario di quello che
+    sembra, e l'ho sbagliato **due volte**: prima i `numeric` degli importi
+    (un testo cifrato non ci entra), poi i tetti di lunghezza sui testi (un
+    ISIN di 12 caratteri cifrato ne diventa 53). Ogni volta la migrazione si
+    fermava sulla prima tabella incompatibile. Regola per le colonne future:
+    **un campo che verrà cifrato dev'essere `text` e con un tetto ≈ 1,34·n + 25**.
+  - ⚠️ **Un campo cifrato con la chiave sbagliata è invisibile a
+    `needsMigration`**: è già cifrato, quindi sembra fatto. La migrazione lo
+    riconosce provando ad aprirlo con la chiave che gli spetta, e in lettura
+    `decryptRowTryKeys` ripiega sulla personale — senza, `load()` si
+    interrompeva e l'app appariva **vuota**. Successo l'8 agosto su 19 righe.
   - ⚠️ **Ogni `.select()` che deve coprire una tabella intera va PAGINATA**:
     PostgREST tronca a 1000 righe e restituisce un successo. Vale per la
     migrazione come per `load()` — `selectAllPaginated()` in `supabase.ts`.

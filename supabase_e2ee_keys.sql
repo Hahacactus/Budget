@@ -135,3 +135,52 @@ alter table public.recurring_rules         alter column amount          type tex
 alter table public.investment_transactions alter column quantity        type text using quantity::text;
 alter table public.investment_transactions alter column price           type text using price::text;
 alter table public.investment_transactions alter column fees            type text using fees::text;
+
+-- =============================================================================
+-- Tetti di lunghezza sui campi CIFRATI — anche questi PRIMA della migrazione
+-- =============================================================================
+-- Stessa lezione degli importi, imparata due volte. I `check` misuravano il
+-- testo in chiaro: un ISIN di 12 caratteri, cifrato, ne diventa 53 e il
+-- vincolo lo rifiutava. La migrazione si fermava su investment_assets.
+--
+-- Alzati e non tolti: un tetto contro righe abnormi serve ancora. Quello che
+-- non ha senso e' misurare un testo cifrato col metro del testo in chiaro.
+-- La validazione vera resta nel client, dove il testo e' leggibile.
+--
+-- Regola: base64(n+16 byte) + involucro ≈ 1,34·n + 25. I valori sotto sono
+-- abbondantemente sopra la soglia (200 -> ~313, 2000 -> ~2713).
+-- =============================================================================
+
+alter table public.accounts                drop constraint if exists accounts_name_maxlen;
+alter table public.categories              drop constraint if exists categories_name_maxlen;
+alter table public.vendors                 drop constraint if exists vendors_name_maxlen;
+alter table public.vendors                 drop constraint if exists vendors_notes_maxlen;
+alter table public.transactions            drop constraint if exists transactions_vendor_maxlen;
+alter table public.transactions            drop constraint if exists transactions_notes_maxlen;
+alter table public.recurring_rules         drop constraint if exists recurring_rules_vendor_check;
+alter table public.recurring_rules         drop constraint if exists recurring_rules_notes_check;
+alter table public.scan_memory             drop constraint if exists scan_memory_fingerprint_maxlen;
+alter table public.investment_portfolios   drop constraint if exists investment_portfolios_name_maxlen;
+alter table public.investment_portfolios   drop constraint if exists investment_portfolios_note_maxlen;
+alter table public.investment_assets       drop constraint if exists investment_assets_symbol_maxlen;
+alter table public.investment_assets       drop constraint if exists investment_assets_name_maxlen;
+alter table public.investment_assets       drop constraint if exists investment_assets_isin_maxlen;
+alter table public.investment_assets       drop constraint if exists investment_assets_exchange_maxlen;
+alter table public.investment_transactions drop constraint if exists investment_transactions_notes_maxlen;
+
+alter table public.accounts                add constraint accounts_name_maxlen                 check (name is null or length(name) <= 1024);
+alter table public.categories              add constraint categories_name_maxlen               check (name is null or length(name) <= 1024);
+alter table public.vendors                 add constraint vendors_name_maxlen                  check (name is null or length(name) <= 1024);
+alter table public.vendors                 add constraint vendors_notes_maxlen                 check (notes is null or length(notes) <= 8192);
+alter table public.transactions            add constraint transactions_vendor_maxlen           check (vendor is null or length(vendor) <= 1024);
+alter table public.transactions            add constraint transactions_notes_maxlen            check (notes is null or length(notes) <= 8192);
+alter table public.recurring_rules         add constraint recurring_rules_vendor_check         check (vendor is null or length(vendor) <= 1024);
+alter table public.recurring_rules         add constraint recurring_rules_notes_check          check (notes is null or length(notes) <= 8192);
+alter table public.scan_memory             add constraint scan_memory_fingerprint_maxlen       check (fingerprint is null or length(fingerprint) <= 1024);
+alter table public.investment_portfolios   add constraint investment_portfolios_name_maxlen    check (name is null or length(name) <= 1024);
+alter table public.investment_portfolios   add constraint investment_portfolios_note_maxlen    check (note is null or length(note) <= 8192);
+alter table public.investment_assets       add constraint investment_assets_symbol_maxlen      check (symbol is null or length(symbol) <= 1024);
+alter table public.investment_assets       add constraint investment_assets_name_maxlen        check (name is null or length(name) <= 1024);
+alter table public.investment_assets       add constraint investment_assets_isin_maxlen        check (isin is null or length(isin) <= 1024);
+alter table public.investment_assets       add constraint investment_assets_exchange_maxlen    check (exchange is null or length(exchange) <= 1024);
+alter table public.investment_transactions add constraint investment_transactions_notes_maxlen check (notes is null or length(notes) <= 8192);
