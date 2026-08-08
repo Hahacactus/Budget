@@ -9,6 +9,7 @@ import {
   EyeOff,
   KeyRound,
   CheckCircle2,
+  ShieldAlert,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -188,6 +189,32 @@ export default function ResetPasswordPage() {
                 Scegli una password di almeno {MIN_PASSWORD_LENGTH} caratteri, diversa da quelle
                 che usi altrove.
               </p>
+            </div>
+            {/* AVVISO E2EE — non è pignoleria legale, è l'unica occasione in
+                cui l'utente può ancora fermarsi. I dati sono cifrati con una
+                chiave che si apre solo con la vecchia password: reimpostarla
+                da un dispositivo dove l'app non è installata li rende
+                illeggibili per sempre, e nessuno può rimediare. */}
+            <div className="mb-5 flex gap-2.5 rounded-xl border border-expense/40 bg-expense/5 p-3.5 text-left text-sm">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-expense" />
+              <div className="space-y-1.5 text-muted-foreground">
+                <p className="font-medium text-foreground">
+                  Se hai già dei movimenti, leggi prima questo
+                </p>
+                <p>
+                  I tuoi dati sono cifrati con una chiave che si apre solo con
+                  la <strong>vecchia</strong> password. Reimpostandola qui, quei
+                  dati restano leggibili solo se completi l’operazione{" "}
+                  <strong>dal dispositivo dove l’app è già installata e in
+                  uso</strong>.
+                </p>
+                <p>
+                  Da un dispositivo nuovo servirebbe il codice di recupero. Se
+                  non ne hai uno e ricordi la vecchia password, chiudi questa
+                  pagina e cambiala dalle impostazioni dell’app: è la strada
+                  sicura.
+                </p>
+              </div>
             </div>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">

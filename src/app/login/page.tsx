@@ -35,6 +35,10 @@ import { WelcomeGate } from "@/components/onboarding/welcome-gate";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n/locale-context";
 import { setStorageMode, resetRepository } from "@/lib/storage";
+import {
+  setUpKeysForNewUser,
+  unlockKeysAfterSignIn,
+} from "@/lib/storage/unlock";
 
 export default function LoginPage() {
   // useSearchParams richiede di essere wrapped in Suspense in Next 14.
@@ -167,6 +171,9 @@ function LoginPageInner() {
         return;
       }
       await setLoginMarker();
+      // Apre le chiavi E2EE e, se restano dati in chiaro, li migra. Non blocca
+      // l'accesso se fallisce: si vedrebbero comunque i propri dati.
+      await unlockKeysAfterSignIn(cred.password);
       router.replace(nextUrl || "/");
     } catch {
       setError(messageForError("generic"));
@@ -241,6 +248,7 @@ function LoginPageInner() {
           // l'eventuale conferma di sistema sopravvive alla navigazione.
           void saveSharedCredential(email.trim(), password);
           await setLoginMarker();
+          await unlockKeysAfterSignIn(password);
           router.replace(nextUrl || "/");
         } else {
           // Stesso controllo della route server (/api/auth/signup): nell'app
@@ -276,6 +284,8 @@ function LoginPageInner() {
             return;
           }
           await setLoginMarker();
+          // Prima di qualunque dato: cosi' non nasce mai una riga in chiaro.
+          await setUpKeysForNewUser(password);
           router.replace("/");
         }
       } catch {

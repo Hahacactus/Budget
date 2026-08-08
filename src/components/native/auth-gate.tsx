@@ -4,7 +4,10 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { purgeLocalData } from "@/lib/storage/sync";
+import { lock, forgetDeviceKey } from "@/lib/crypto-session";
+import { clearKeyRing } from "@/lib/storage/key-ring";
 import { isLocalOnly } from "@/lib/storage/mode";
+import { unlockKeysFromDevice } from "@/lib/storage/unlock";
 import {
   isNative,
   IS_NATIVE_BUILD,
@@ -61,6 +64,11 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         if (cancelled) return;
         if (session) {
           await setLoginMarker();
+          // Riavvio dell'app: la chiave e' nel Keychain e la password non
+          // serve. Se non c'e' (reinstallazione, dispositivo nuovo) si entra
+          // lo stesso: i dati restano cifrati e illeggibili finche' non si
+          // rientra con la password, ma l'app non si blocca.
+          await unlockKeysFromDevice();
           setReady(true);
           return;
         }
@@ -85,6 +93,11 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         // SEC: pulizia TOTALE dei dati locali (stato + coda sync + mirror):
         // il prossimo login potrebbe essere un altro utente.
         purgeLocalData();
+        // E le chiavi con loro: senza, i dati locali del prossimo utente
+        // sarebbero decifrabili con la chiave del precedente.
+        lock();
+        clearKeyRing();
+        void forgetDeviceKey();
         void clearLoginMarker();
         router.replace("/login");
       }

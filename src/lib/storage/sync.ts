@@ -209,6 +209,13 @@ export class SyncRepository implements Repository {
   };
   private listeners = new Set<(s: SyncStatus) => void>();
 
+  /** Il backend remoto, per le operazioni che non passano dalla coda: sblocco
+   *  delle chiavi E2EE e migrazione. Un accessore e non un cast sul campo
+   *  privato, cosi' rinominarlo resta un errore di compilazione. */
+  get remoteRepository(): SupabaseRepository {
+    return this.remote;
+  }
+
   constructor(local: LocalRepository, remote: SupabaseRepository) {
     this.local = local;
     this.remote = remote;

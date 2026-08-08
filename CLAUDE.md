@@ -183,12 +183,22 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     `user_keys`. La migrazione dà **prima** una chiave a ogni conto e
     portafoglio: senza, i movimenti finirebbero sotto la chiave personale e
     sarebbero illeggibili a chi riceve il conto condiviso.
-  - ⏳ Da fare — **è tutto interfaccia utente, il motore è finito**: chiamare
-    `createKeys` alla registrazione e `unlockKeys` all'accesso · far partire
-    `migrateToE2EE` una volta per utente · chiedere la vecchia password al
-    cambio · UI del codice di recupero · avviso nel flusso di reset · caduta dei
-    `check` (solo **dopo** che tutti hanno migrato) · Termini: **la revoca non è
-    retroattiva**.
+  - ✅ **Cablato all'accesso**: `src/lib/storage/unlock.ts` è il ponte fra
+    "ho fatto l'accesso" e "posso leggere i miei dati". Registrazione → chiavi
+    create prima di ogni scrittura; accesso → sblocco + migrazione silenziosa;
+    riavvio → chiave dal Keychain, senza password; logout → chiavi cancellate
+    insieme ai dati locali. Tutto **best-effort**: se la cifratura non si
+    attiva l'utente entra lo stesso e vede i dati in chiaro.
+    ⚠️ **Solo nativo.** Sul web l'accesso passa da una POST a una Route
+    Handler e da un redirect: la password non esiste mai sul client, quindi gli
+    involucri non si possono aprire. Coerente con la web app che sparirà.
+  - ✅ **Termini**: la revoca della condivisione **non è retroattiva**, scritto
+    in italiano e inglese. ✅ **Avviso nel reset password**: è l'unico momento
+    in cui l'utente può ancora fermarsi prima di rendere illeggibili i dati.
+  - ⏳ Da fare: **UI del codice di recupero** (facoltativa, nascosta nelle
+    impostazioni) · chiedere la vecchia password al cambio · caduta dei `check`
+    — solo **dopo** che tutti hanno migrato, prima romperebbe le scritture di
+    chi non ha ancora chiavi.
   - Restano in chiaro per necessità: `user_id`, `id`, le FK, `date`
     (paginazione) e `updated_at` (guardia LWW).
   - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,

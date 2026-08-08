@@ -238,6 +238,16 @@ function TermsIt() {
         Il Titolare non interviene nei rapporti tra i membri di un gruppo e non
         risponde dell’uso che questi facciano delle informazioni ricevute.
       </p>
+      <p>
+        <strong>La revoca non ha effetto retroattivo.</strong> I contenuti sono
+        cifrati end-to-end: condividere significa consegnare a un altro membro
+        la chiave con cui aprirli. Revocando la condivisione quel membro smette
+        di ricevere aggiornamenti, ma <strong>ciò che ha già consultato o
+        salvato sul proprio dispositivo resta in suo possesso</strong> e il
+        Titolare non ha alcun modo tecnico di cancellarlo. È una conseguenza
+        inevitabile della cifratura end-to-end, non un difetto del Servizio:
+        l’utente ne tenga conto <em>prima</em> di condividere.
+      </p>
 
       <h2>10. Nessuna consulenza finanziaria — dati di mercato</h2>
       <p>
@@ -534,6 +544,17 @@ function TermsEn() {
       <p>
         The Owner does not intervene in the relationships between group members
         and is not liable for the use they make of the information they receive.
+      </p>
+      <p>
+        <strong>Revoking access is not retroactive.</strong> Content is
+        end-to-end encrypted: sharing means handing another member the key that
+        opens it. Revoking a share stops that member from receiving further
+        updates, but{" "}
+        <strong>whatever they have already viewed or saved on their own device
+        remains in their possession</strong>, and the Owner has no technical
+        means of deleting it. This is an unavoidable consequence of end-to-end
+        encryption, not a defect of the Service: please take it into account{" "}
+        <em>before</em> sharing.
       </p>
 
       <h2>10. No financial advice — market data</h2>

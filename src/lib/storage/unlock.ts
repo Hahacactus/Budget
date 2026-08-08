@@ -1,0 +1,96 @@
+// =============================================================================
+// unlock.ts — il ponte fra "ho fatto l'accesso" e "posso leggere i miei dati"
+// =============================================================================
+// Chiamato dalle schermate di accesso e registrazione. Tutto quello che c'è
+// qui dentro è **best-effort**: se la cifratura non riesce ad attivarsi,
+// l'utente entra lo stesso e vede i propri dati in chiaro. È la condizione di
+// ogni account esistente oggi, e non può diventare un motivo per non far
+// entrare qualcuno nel proprio budget.
+//
+// ⚠️ SOLO NATIVO, e non per pigrizia. Sul web l'accesso passa da una POST a
+// una Route Handler e da un redirect: la password esiste solo sul server, e
+// dopo la navigazione il client non ce l'ha più. Senza password non si aprono
+// gli involucri. Dato che la web app è destinata a sparire (resta il sito
+// pubblico), la cifratura è una proprietà dell'app nativa — dove il codice è
+// firmato e non sostituibile di nascosto, che è anche ciò che la rende forte
+// davvero.
+// =============================================================================
+
+import { getRepository } from "./index";
+import { SupabaseRepository } from "./supabase";
+import { SyncRepository } from "./sync";
+import { unlockFromDevice } from "../crypto-session";
+import { isNative } from "../native";
+import { errorMessage } from "../utils";
+
+/** Il SupabaseRepository sottostante, comunque sia configurato lo storage.
+ *  Nel nativo è avvolto dal SyncRepository; in modalità locale non c'è. */
+function remote(): SupabaseRepository | null {
+  const repo = getRepository();
+  if (repo instanceof SupabaseRepository) return repo;
+  if (repo instanceof SyncRepository) return repo.remoteRepository;
+  return null;
+}
+
+/** Registrazione: genera le chiavi e le deposita incartate. Da chiamare PRIMA
+ *  che venga scritto qualunque dato, così non nasce mai una riga in chiaro. */
+export async function setUpKeysForNewUser(password: string): Promise<void> {
+  if (!isNative()) return;
+  const repo = remote();
+  if (!repo) return;
+  try {
+    await repo.createKeys(password);
+  } catch (e) {
+    // Non blocca la registrazione: l'utente entra e i dati restano in chiaro
+    // finché non riprova. Meglio un account funzionante non ancora cifrato che
+    // un account che non si crea.
+    console.error("[e2ee] creazione chiavi fallita", errorMessage(e));
+  }
+}
+
+/** Accesso: apre gli involucri e, se ci sono ancora dati in chiaro, avvia la
+ *  migrazione. Entrambe le cose in silenzio — l'utente non deve sapere che
+ *  esistono, deve solo vedere i propri movimenti. */
+export async function unlockKeysAfterSignIn(password: string): Promise<void> {
+  if (!isNative()) return;
+  const repo = remote();
+  if (!repo) return;
+  try {
+    const had = await repo.unlockKeys(password);
+    if (!had) {
+      // Account creato prima della cifratura: gli si danno le chiavi ora, e la
+      // migrazione sotto porterà i dati esistenti sotto chiave.
+      await repo.createKeys(password);
+    }
+    await migrateQuietly(repo);
+  } catch (e) {
+    console.error("[e2ee] sblocco fallito", errorMessage(e));
+  }
+}
+
+/** Riavvio dell'app: la chiave è nel Keychain, la password non serve.
+ *  ⚠️ Non fa partire la migrazione: quella vuole la coppia RSA, che dal
+ *  Keychain non torna (vedi `canReceiveShares`). Partirà al prossimo accesso
+ *  con password. */
+export async function unlockKeysFromDevice(): Promise<boolean> {
+  if (!isNative()) return false;
+  try {
+    return await unlockFromDevice();
+  } catch {
+    return false;
+  }
+}
+
+/** La migrazione, senza rumore. Un fallimento non è grave: i dati restano in
+ *  chiaro e leggibili, e si riproverà al prossimo accesso. Ciò che NON deve
+ *  succedere è che l'utente resti fuori dai propri dati, ed è il motivo per
+ *  cui questo `catch` non rilancia. */
+async function migrateQuietly(repo: SupabaseRepository): Promise<void> {
+  try {
+    const summary = await repo.migrateToE2EE();
+    const total = summary.reduce((n, s) => n + s.migrated, 0);
+    if (total > 0) console.info(`[e2ee] migrate ${total} righe`);
+  } catch (e) {
+    console.error("[e2ee] migrazione interrotta", errorMessage(e));
+  }
+}
