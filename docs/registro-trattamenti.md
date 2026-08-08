@@ -119,6 +119,27 @@ trasferiti dati personali.
 
 ---
 
+## Come si risponde a una richiesta di accesso (art. 15)
+
+Termine: **1 mese**. In ordine di preferenza:
+
+1. **Rimanda all'export dell'app.** Impostazioni → Esporta produce già movimenti,
+   conti, categorie, budget e investimenti in un formato strutturato. Il
+   Considerando 63 GDPR incoraggia esplicitamente l'accesso diretto tramite il
+   servizio stesso. È la strada migliore: l'utente si serve da solo e tu non
+   maneggi i dati finanziari di nessuno.
+2. **Se non può accedere** (ha perso l'account, o chiede tutto per iscritto):
+   `scripts/gdpr-export-user.sql` nel SQL Editor di Supabase, un uuid da
+   sostituire, esce un JSON unico.
+3. **Immagini scontrini**: non sono nel database. Storage → bucket `receipts` →
+   cartella con l'uuid dell'utente.
+4. **Informazioni su finalità, destinatari e conservazione**: rimanda alla
+   Privacy Policy, è ammesso.
+
+⚠️ **Verifica sempre che la richiesta arrivi dall'email registrata**
+(art. 12 par. 6). Spedire lo storico finanziario alla persona sbagliata è a sua
+volta una violazione di dati.
+
 ## Registro delle violazioni (art. 33 par. 5)
 
 Obbligatorio **anche per le violazioni non notificate**: va documentato il fatto,
