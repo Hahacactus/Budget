@@ -95,6 +95,29 @@ const NUMERIC_FIELDS: Record<EncryptedTable, readonly string[]> = {
 // a un Record. Dentro si lavora comunque su una copia indicizzabile.
 type Row = Record<string, unknown>;
 
+/** I campi cifrati di una tabella. Serve alla migrazione per sapere cosa
+ *  guardare quando decide se una riga ha ancora lavoro da fare: senza,
+ *  quell'elenco andrebbe duplicato altrove e le due copie divergerebbero. */
+export function encryptedFieldsOf(table: EncryptedTable): readonly string[] {
+  return [...TEXT_FIELDS[table], ...NUMERIC_FIELDS[table]];
+}
+
+/** Le tabelle in cui c'è davvero qualcosa da cifrare, nell'ordine in cui vanno
+ *  migrate: i conti per primi, perché ogni riga che appartiene a un conto ha
+ *  bisogno che la sua chiave esista già. */
+export const MIGRATION_ORDER: readonly EncryptedTable[] = [
+  "accounts",
+  "investment_portfolios",
+  "categories",
+  "vendors",
+  "transactions",
+  "budgets",
+  "recurring_rules",
+  "scan_memory",
+  "investment_assets",
+  "investment_transactions",
+];
+
 /** Cifra i campi previsti. Chi chiama passa la chiave giusta per quella riga:
  *  la personale per ciò che non si condivide, quella del conto per i movimenti
  *  di un conto condiviso. */

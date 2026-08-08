@@ -178,10 +178,17 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     il dispositivo, quindi non esiste una versione SQL di questa operazione —
     né una branch Supabase su cui provarla (le branch replicano lo schema, non
     i dati).
-  - ⏳ Da fare: `crypto-session` in login/signup/AuthGate/cambio password ·
-    orchestrazione della migrazione nel repository (leggere→migrare→riscrivere)
-    · UI del codice di recupero · caduta dei `check` · avviso nel flusso di
-    reset · Termini: **la revoca non è retroattiva**.
+  - ✅ **Orchestrazione**: `SupabaseRepository.migrateToE2EE()` legge, migra a
+    lotti e riscrive; `createKeys()` / `unlockKeys()` gestiscono la riga
+    `user_keys`. La migrazione dà **prima** una chiave a ogni conto e
+    portafoglio: senza, i movimenti finirebbero sotto la chiave personale e
+    sarebbero illeggibili a chi riceve il conto condiviso.
+  - ⏳ Da fare — **è tutto interfaccia utente, il motore è finito**: chiamare
+    `createKeys` alla registrazione e `unlockKeys` all'accesso · far partire
+    `migrateToE2EE` una volta per utente · chiedere la vecchia password al
+    cambio · UI del codice di recupero · avviso nel flusso di reset · caduta dei
+    `check` (solo **dopo** che tutti hanno migrato) · Termini: **la revoca non è
+    retroattiva**.
   - Restano in chiaro per necessità: `user_id`, `id`, le FK, `date`
     (paginazione) e `updated_at` (guardia LWW).
   - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,

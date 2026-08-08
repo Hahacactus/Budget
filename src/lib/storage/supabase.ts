@@ -1,9 +1,33 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { v4 as uuid } from "uuid";
 import { createClient as createBrowserSupabaseClient } from "../supabase/client";
-import { getKeySession } from "../crypto-session";
-import { decryptRows, encryptRow, type EncryptedTable } from "./crypto-rows";
-import { openAccountKey, keyForAccount } from "./key-ring";
+import {
+  getKeySession,
+  provisionKeys,
+  unlockWithPassword,
+  type StoredKeys,
+} from "../crypto-session";
+import {
+  decryptRows,
+  encryptRow,
+  encryptedFieldsOf,
+  MIGRATION_ORDER,
+  type EncryptedTable,
+} from "./crypto-rows";
+import {
+  openAccountKey,
+  keyForAccount,
+  createAccountKey,
+  rememberAccountKey,
+  clearKeyRing,
+} from "./key-ring";
+import {
+  chunk,
+  needsMigration,
+  encryptBatchVerified,
+  type MigrationProgress,
+} from "./migrate-e2ee";
+
 import type {
   Account,
   AppState,
@@ -83,6 +107,25 @@ function sb() {
 // immagini caricate prima del cambio — si legge e si cancella, non si scrive
 // più — e si svuota da sé man mano che i vecchi movimenti vengono eliminati.
 const RECEIPTS_BUCKET = "receipts";
+
+/** A quale conto/portafoglio appartiene una riga — cioè quale chiave la apre.
+ *  Le tabelle che non appartengono a nessuno usano la chiave personale. */
+function ownerAccountOf(
+  table: EncryptedTable,
+  row: Record<string, unknown>
+): string | null {
+  const field =
+    table === "accounts" || table === "investment_portfolios"
+      ? "id"
+      : table === "investment_transactions"
+        ? "portfolio_id"
+        : table === "transactions" || table === "budgets" || table === "recurring_rules"
+          ? "account_id"
+          : null;
+  if (!field) return null;
+  const v = row[field];
+  return typeof v === "string" ? v : null;
+}
 
 export class SupabaseRepository implements Repository {
   isRemote = true;
@@ -213,6 +256,120 @@ export class SupabaseRepository implements Repository {
     }
 
     return { account, vendor, categories };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Chiavi E2EE — lettura, creazione, sblocco
+  // ---------------------------------------------------------------------------
+
+  /** La riga `user_keys` dell'utente, o null se non ha ancora chiavi. */
+  private async fetchStoredKeys(): Promise<StoredKeys | null> {
+    const { data, error } = await sb()
+      .from("user_keys")
+      .select("wrapped_dek, public_key, wrapped_private_key, recovery_wrapped_dek, recovery_wrapped_private_key")
+      .maybeSingle();
+    // Tabella assente (migrazione SQL non applicata) o nessuna riga: in
+    // entrambi i casi l'utente non ha chiavi, e l'app continua in chiaro.
+    if (error || !data) return null;
+    return data as StoredKeys;
+  }
+
+  /** Crea le chiavi di un utente nuovo. Da chiamare alla registrazione, prima
+   *  che venga scritto qualunque dato: così non nasce mai una riga in chiaro. */
+  async createKeys(password: string): Promise<void> {
+    const uid = await this.userId();
+    const { stored } = await provisionKeys(password);
+    const { error } = await sb()
+      .from("user_keys")
+      .upsert({ ...stored, user_id: uid }, { onConflict: "user_id" });
+    if (error) throw enrichSupabaseError(error, "user_keys");
+  }
+
+  /** Sblocca le chiavi con la password. Restituisce `false` se l'utente non ha
+   *  ancora chiavi — non è un errore: è ogni utente esistente prima che la
+   *  migrazione giri, e l'app deve continuare a funzionare in chiaro. */
+  async unlockKeys(password: string): Promise<boolean> {
+    const stored = await this.fetchStoredKeys();
+    if (!stored) return false;
+    const { upgrade } = await unlockWithPassword(stored, password);
+    // Righe create prima della coppia RSA: si completano da sole, in silenzio.
+    if (upgrade) {
+      const uid = await this.userId();
+      await sb().from("user_keys").update(upgrade).eq("user_id", uid);
+    }
+    clearKeyRing();
+    return true;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Migrazione: accendere la cifratura sui dati che esistono già
+  // ---------------------------------------------------------------------------
+
+  /** Cifra tutto ciò che è ancora in chiaro. Idempotente e riprendibile: si può
+   *  interrompere e richiamare, e riparte da dove serve.
+   *
+   *  ⚠️ Richiede chiavi sbloccate. Gira sul CLIENT perché le chiavi non
+   *  lasciano il dispositivo — non esiste una versione SQL di questa
+   *  operazione. */
+  async migrateToE2EE(
+    onProgress?: (p: MigrationProgress) => void
+  ): Promise<{ table: EncryptedTable; migrated: number }[]> {
+    const ks = getKeySession();
+    if (!ks) throw new Error("Chiavi bloccate: la migrazione non può iniziare");
+    const c = sb();
+    const uid = await this.userId();
+    const summary: { table: EncryptedTable; migrated: number }[] = [];
+
+    // PRIMA di tutto: ogni conto e portafoglio deve avere la sua chiave. Senza,
+    // i movimenti non saprebbero con cosa cifrarsi e finirebbero sotto la
+    // chiave personale — cioè illeggibili a chi riceve il conto condiviso.
+    for (const t of ["accounts", "investment_portfolios"] as const) {
+      const { data } = await c.from(t).select("id, wrapped_key");
+      for (const row of (data ?? []) as { id: string; wrapped_key: string | null }[]) {
+        if (row.wrapped_key) continue;
+        const { key, wrapped } = await createAccountKey(ks.personal);
+        const { error } = await c.from(t).update({ wrapped_key: wrapped }).eq("id", row.id);
+        if (error) throw enrichSupabaseError(error, t);
+        rememberAccountKey(row.id, key);
+      }
+    }
+
+    for (const table of MIGRATION_ORDER) {
+      const fields = encryptedFieldsOf(table);
+      if (fields.length === 0) continue;
+      const { data, error } = await c.from(table).select("*");
+      if (error) {
+        // Tabella assente (migrazione SQL non applicata su questo progetto):
+        // si salta, non si interrompe tutto il resto.
+        summary.push({ table, migrated: 0 });
+        continue;
+      }
+      const rows = (data ?? []) as Record<string, unknown>[];
+      const todo = needsMigration(table, rows, fields);
+      let done = 0;
+      for (const batch of chunk(todo)) {
+        const keyed = new Map<CryptoKey, Record<string, unknown>[]>();
+        for (const r of batch) {
+          const owner = ownerAccountOf(table, r);
+          const k = keyForAccount(owner, ks.personal);
+          const list = keyed.get(k) ?? [];
+          list.push(r);
+          keyed.set(k, list);
+        }
+        const encrypted: Record<string, unknown>[] = [];
+        for (const [k, list] of keyed) {
+          encrypted.push(...(await encryptBatchVerified(table, list, k)));
+        }
+        const { error: wErr } = await c
+          .from(table)
+          .upsert(encrypted.map((r) => ({ ...r, user_id: uid })), { onConflict: "id" });
+        if (wErr) throw enrichSupabaseError(wErr, table);
+        done += batch.length;
+        onProgress?.({ table, done, total: todo.length });
+      }
+      summary.push({ table, migrated: done });
+    }
+    return summary;
   }
 
   async load(): Promise<AppState> {
