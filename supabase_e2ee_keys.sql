@@ -103,3 +103,35 @@ create trigger fv_lww_guard_user_keys
   for each row execute function public.fv_lww_guard();
 
 -- Nessun indice su user_id: è già la chiave primaria.
+
+-- =============================================================================
+-- Importi in TESTO — va applicato PRIMA della migrazione dei dati
+-- =============================================================================
+-- ⚠️ L'ORDINE E' L'OPPOSTO DI QUELLO CHE SEMBRA. Verificato sul campo: con le
+-- colonne ancora `numeric`, scrivere un importo cifrato fallisce con un errore
+-- di tipo, la migrazione si ferma sulla prima tabella e — essendo best-effort —
+-- lo fa in SILENZIO. Le colonne devono accettare testo prima, non dopo.
+--
+-- La conversione dei valori esistenti e' esatta: Postgres rende il numero nella
+-- sua forma decimale, senza arrotondare. Verificato su 4482 movimenti
+-- confrontando la somma totale prima e dopo.
+--
+-- I `check` sui numeri cadono per forza: non hanno senso su un testo cifrato,
+-- e il server non deve piu' sapere se un importo e' positivo. La validazione
+-- resta dove puo' esistere davvero, cioe' nel client.
+-- =============================================================================
+
+alter table public.budgets                 drop constraint if exists budgets_amount_nonneg;
+alter table public.transactions            drop constraint if exists transactions_amount_nonneg;
+alter table public.recurring_rules         drop constraint if exists recurring_rules_amount_check;
+alter table public.investment_transactions drop constraint if exists investment_transactions_fees_nonneg;
+alter table public.investment_transactions drop constraint if exists investment_transactions_price_check;
+alter table public.investment_transactions drop constraint if exists investment_transactions_quantity_check;
+
+alter table public.transactions            alter column amount          type text using amount::text;
+alter table public.accounts                alter column initial_balance type text using initial_balance::text;
+alter table public.budgets                 alter column amount          type text using amount::text;
+alter table public.recurring_rules         alter column amount          type text using amount::text;
+alter table public.investment_transactions alter column quantity        type text using quantity::text;
+alter table public.investment_transactions alter column price           type text using price::text;
+alter table public.investment_transactions alter column fees            type text using fees::text;

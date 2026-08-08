@@ -108,6 +108,29 @@ function sb() {
 // più — e si svuota da sé man mano che i vecchi movimenti vengono eliminati.
 const RECEIPTS_BUCKET = "receipts";
 
+/** SELECT * di una tabella intera, a pagine da 1000.
+ *
+ *  PostgREST ha un tetto di 1000 righe per risposta e NON avvisa quando taglia:
+ *  restituisce mille righe e un successo. Qualunque lettura destinata a coprire
+ *  tutta una tabella deve passare da qui. */
+async function selectAllPaginated(
+  table: string
+): Promise<Record<string, unknown>[]> {
+  const PAGE = 1000;
+  const out: Record<string, unknown>[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await sb()
+      .from(table)
+      .select("*")
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    const page = (data ?? []) as Record<string, unknown>[];
+    out.push(...page);
+    if (page.length < PAGE) return out;
+  }
+}
+
 /** A quale conto/portafoglio appartiene una riga — cioè quale chiave la apre.
  *  Le tabelle che non appartengono a nessuno usano la chiave personale. */
 function ownerAccountOf(
@@ -305,6 +328,10 @@ export class SupabaseRepository implements Repository {
   // Migrazione: accendere la cifratura sui dati che esistono già
   // ---------------------------------------------------------------------------
 
+  /** L'ultimo errore della migrazione, per poterlo mostrare invece di lasciarlo
+   *  morire in una console che sul telefono nessuno apre. */
+  lastMigrationError: string | null = null;
+
   /** Cifra tutto ciò che è ancora in chiaro. Idempotente e riprendibile: si può
    *  interrompere e richiamare, e riparte da dove serve.
    *
@@ -337,14 +364,19 @@ export class SupabaseRepository implements Repository {
     for (const table of MIGRATION_ORDER) {
       const fields = encryptedFieldsOf(table);
       if (fields.length === 0) continue;
-      const { data, error } = await c.from(table).select("*");
-      if (error) {
+      // ⚠️ PAGINATO. PostgREST tronca ogni SELECT a 1000 righe: con
+      // `select("*")` secco la migrazione avrebbe toccato i primi 1000
+      // movimenti e lasciato gli altri 3482 in chiaro PER SEMPRE, senza dare
+      // nessun errore. È la stessa trappola documentata per `load()`.
+      let rows: Record<string, unknown>[] = [];
+      try {
+        rows = await selectAllPaginated(table);
+      } catch {
         // Tabella assente (migrazione SQL non applicata su questo progetto):
         // si salta, non si interrompe tutto il resto.
         summary.push({ table, migrated: 0 });
         continue;
       }
-      const rows = (data ?? []) as Record<string, unknown>[];
       const todo = needsMigration(table, rows, fields);
       let done = 0;
       for (const batch of chunk(todo)) {

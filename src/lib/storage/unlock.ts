@@ -89,8 +89,14 @@ async function migrateQuietly(repo: SupabaseRepository): Promise<void> {
   try {
     const summary = await repo.migrateToE2EE();
     const total = summary.reduce((n, s) => n + s.migrated, 0);
+    repo.lastMigrationError = null;
     if (total > 0) console.info(`[e2ee] migrate ${total} righe`);
   } catch (e) {
-    console.error("[e2ee] migrazione interrotta", errorMessage(e));
+    // ⚠️ Un errore qui NON deve restare solo in console: sul telefono nessuno
+    // la apre, e la prima volta la migrazione e' fallita in silenzio per due
+    // giorni senza che se ne accorgesse nessuno. Lo si conserva, cosi' le
+    // Impostazioni possono dire "la cifratura non e' attiva, ecco perche'".
+    repo.lastMigrationError = errorMessage(e);
+    console.error("[e2ee] migrazione interrotta", repo.lastMigrationError);
   }
 }

@@ -195,10 +195,18 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
   - ✅ **Termini**: la revoca della condivisione **non è retroattiva**, scritto
     in italiano e inglese. ✅ **Avviso nel reset password**: è l'unico momento
     in cui l'utente può ancora fermarsi prima di rendere illeggibili i dati.
+  - ✅ **Importi in `text`, `check` caduti** (in coda a `supabase_e2ee_keys.sql`).
+    ⚠️ **Va fatto PRIMA della migrazione dei dati, non dopo** — il contrario di
+    quello che sembra, e sbagliarlo costa: con le colonne ancora `numeric` la
+    migrazione fallisce sulla prima tabella con un errore di tipo e, essendo
+    best-effort, **lo fa in silenzio**. Successo mostrato all'utente, zero righe
+    cifrate. Verificato sul campo l'8 agosto.
+  - ⚠️ **Ogni `.select()` che deve coprire una tabella intera va PAGINATA**:
+    PostgREST tronca a 1000 righe e restituisce un successo. Vale per la
+    migrazione come per `load()` — `selectAllPaginated()` in `supabase.ts`.
   - ⏳ Da fare: **UI del codice di recupero** (facoltativa, nascosta nelle
-    impostazioni) · chiedere la vecchia password al cambio · caduta dei `check`
-    — solo **dopo** che tutti hanno migrato, prima romperebbe le scritture di
-    chi non ha ancora chiavi.
+    impostazioni) · chiedere la vecchia password al cambio · mostrare
+    `lastMigrationError` nelle Impostazioni.
   - Restano in chiaro per necessità: `user_id`, `id`, le FK, `date`
     (paginazione) e `updated_at` (guardia LWW).
   - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,
