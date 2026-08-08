@@ -148,10 +148,21 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     **interrompe il caricamento** invece di produrre uno zero che falserebbe
     saldi e report in silenzio. 42 asserzioni in `scripts/test-crypto-rows.sh`,
     fra cui che gli importi non si arrotondino nel giro.
-  - ⏳ Da fare: cablaggio in `supabase.ts` (quale chiave per quale riga) ·
-    `crypto-session` in login/signup/AuthGate/cambio password · UI del codice di
-    recupero · migrazione delle righe esistenti · caduta dei `check` · avviso
-    nel flusso di reset · Termini: **la revoca non è retroattiva**.
+  - ✅ **Quale chiave apre quale riga**: `src/lib/storage/key-ring.ts`.
+    I movimenti usano la chiave del loro **conto**, tutto il resto la personale.
+    ⚠️ **Ogni conto ha la sua chiave dalla nascita, condiviso o no**
+    (`accounts.wrapped_key`, incartata con la personale del proprietario):
+    condividere diventa "incarta una chiave che esiste già", istantaneo. Con la
+    chiave assegnata solo al momento della condivisione avremmo dovuto
+    **ricifrare tutti i movimenti del conto** — migliaia di righe, e se si
+    interrompe a metà il conto resta in due forme. 18 asserzioni in
+    `scripts/test-key-ring.sh`. Le chiavi aperte stanno in una cache per conto:
+    un `load()` di 4482 movimenti su 3 conti fa 3 aperture, non 4482.
+  - ⏳ Da fare: cablaggio vero in `supabase.ts` (chiamare encrypt/decrypt nel
+    load e nelle scritture) · `crypto-session` in login/signup/AuthGate/cambio
+    password · UI del codice di recupero · migrazione delle righe esistenti ·
+    caduta dei `check` · avviso nel flusso di reset · Termini: **la revoca non
+    è retroattiva**.
   - Restano in chiaro per necessità: `user_id`, `id`, le FK, `date`
     (paginazione) e `updated_at` (guardia LWW).
   - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,
@@ -230,6 +241,7 @@ node --experimental-strip-types scripts/test-search-price.ts
 node --experimental-strip-types scripts/test-pwned-password.ts
 sh scripts/test-crypto-session.sh       # ciclo di vita delle chiavi E2EE
 sh scripts/test-crypto-rows.sh          # quali campi si cifrano
+sh scripts/test-key-ring.sh             # quale chiave apre quale riga
 bash scripts/test-date-helpers.sh      # helper date in 3 fusi orari
 bash scripts/test-recurring-rules.sh   # motore ricorrenze sui moduli compilati
 ```
