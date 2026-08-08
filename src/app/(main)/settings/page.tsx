@@ -16,6 +16,7 @@ import {
   Mail,
   Trash2,
   AlertTriangle,
+  HardDrive,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -41,6 +42,7 @@ import { TutorialSetting } from "@/components/onboarding/tutorial-setting";
 import { LegalModal } from "@/components/legal/legal-modal";
 import type { LegalDoc } from "@/components/legal/legal-meta";
 import { purgeLocalData } from "@/lib/storage/sync";
+import { isLocalOnly } from "@/lib/storage/mode";
 import { useLocale, useT } from "@/lib/i18n/locale-context";
 import {
   CURRENCIES,
@@ -59,6 +61,10 @@ export default function SettingsPage() {
   const t = useT();
   const [email, setEmail] = React.useState<string | null>(null);
   const [signingOut, setSigningOut] = React.useState(false);
+  // Letto in effect e non nel render: la pagina è pre-renderizzata statica e
+  // localStorage non esiste in SSR (hydration mismatch).
+  const [localOnly, setLocalOnly] = React.useState(false);
+  React.useEffect(() => setLocalOnly(isLocalOnly()), []);
   const [refreshing, setRefreshing] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
@@ -179,29 +185,53 @@ export default function SettingsPage() {
         description={t("settings.description")}
       />
       <div className="grid gap-4 max-w-2xl">
-        {/* Account */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Mail className="h-4 w-4" /> {t("settings.account")}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              {email
-                ? t("settings.connectedAs", { email })
-                : t("settings.loadingAccount")}
-            </p>
-            <Button
-              variant="outline"
-              onClick={handleSignOut}
-              disabled={signingOut}
-            >
-              <LogOut className="h-4 w-4" />{" "}
-              {signingOut ? t("settings.signingOut") : t("settings.signOut")}
-            </Button>
-          </CardContent>
-        </Card>
+        {/* Account — oppure, senza account, dove vivono i dati.
+            In modalità locale non c'è né una email da mostrare né una sessione
+            da chiudere: la card "Account" sarebbe vuota e il pulsante Esci non
+            porterebbe da nessuna parte. */}
+        {localOnly ? (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <HardDrive className="h-4 w-4" /> {t("settings.storage.title")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <p className="text-sm font-medium">
+                {t("settings.storage.local.state")}
+              </p>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {t("settings.storage.local.desc")}
+              </p>
+              <p className="text-xs text-muted-foreground leading-relaxed pt-1">
+                {t("settings.storage.toCloud")}
+              </p>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Mail className="h-4 w-4" /> {t("settings.account")}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                {email
+                  ? t("settings.connectedAs", { email })
+                  : t("settings.loadingAccount")}
+              </p>
+              <Button
+                variant="outline"
+                onClick={handleSignOut}
+                disabled={signingOut}
+              >
+                <LogOut className="h-4 w-4" />{" "}
+                {signingOut ? t("settings.signingOut") : t("settings.signOut")}
+              </Button>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Aspetto */}
         <Card>
@@ -450,7 +480,12 @@ export default function SettingsPage() {
           onClose={() => setLegalDoc(null)}
         />
 
-        {/* Zona pericolosa — eliminazione account (richiesta App Store/Play) */}
+        {/* Zona pericolosa — eliminazione account (richiesta App Store/Play).
+            Nascosta senza account: `/api/account/delete` non avrebbe nulla da
+            eliminare, e Apple pretende il percorso di eliminazione solo per le
+            app che un account lo creano. Chi usa la modalità locale elimina i
+            propri dati disinstallando l'app. */}
+        {!localOnly ? (
         <Card className="border-expense/40">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base text-expense">
@@ -510,6 +545,7 @@ export default function SettingsPage() {
             )}
           </CardContent>
         </Card>
+        ) : null}
       </div>
     </div>
   );

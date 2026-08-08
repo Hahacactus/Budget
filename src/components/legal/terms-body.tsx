@@ -73,6 +73,23 @@ function TermsIt() {
         grado di diligenza esigibile è valutato con minor rigore, nei limiti
         dell’art. 1229 c.c.
       </p>
+      <p>
+        <strong>Due modalità d’uso.</strong> L’app nativa può essere usata{" "}
+        <strong>senza account</strong>, con i dati esclusivamente sul
+        dispositivo, oppure <strong>con un account</strong>, che aggiunge
+        sincronizzazione fra dispositivi e condivisione. La scelta è dell’utente
+        e si compie al primo avvio.
+      </p>
+      <p>
+        Nella modalità senza account l’utente è consapevole che i propri dati
+        esistono in <strong>una sola copia, sul suo dispositivo</strong>: il
+        Titolare non ne detiene alcuna copia, non può recuperarli in nessun caso
+        e non può fornire assistenza in caso di perdita. Disinstallando l’app,
+        perdendo il dispositivo o cancellando i dati dell’applicazione i
+        contenuti <strong>sono perduti in modo definitivo</strong>.
+        L’esportazione periodica è l’unica forma di backup disponibile ed è
+        onere esclusivo dell’utente.
+      </p>
 
       <h2>4. Ambito territoriale</h2>
       <p>
@@ -367,6 +384,22 @@ function TermsEn() {
         Service is provided free of charge, the standard of diligence required of
         the Owner is assessed less strictly, within the limits of Article 1229 of
         the Italian Civil Code.
+      </p>
+      <p>
+        <strong>Two ways to use it.</strong> The native app can be used{" "}
+        <strong>without an account</strong>, with your data staying on your
+        device only, or <strong>with an account</strong>, which adds syncing
+        across devices and sharing. The choice is yours and is made on first
+        launch.
+      </p>
+      <p>
+        In the no-account mode you acknowledge that your data exists in{" "}
+        <strong>a single copy, on your device</strong>: the Owner holds no copy
+        of it, cannot recover it under any circumstances, and cannot provide any
+        assistance if it is lost. Uninstalling the app, losing the device or
+        clearing the app’s data means the content is{" "}
+        <strong>permanently lost</strong>. Exporting periodically is the only
+        backup available and is solely your responsibility.
       </p>
 
       <h2>4. Territorial scope</h2>

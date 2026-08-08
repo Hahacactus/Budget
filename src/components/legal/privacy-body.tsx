@@ -208,14 +208,44 @@ function PrivacyIt() {
 
       <h2>9. App nativa, archiviazione locale e sincronizzazione</h2>
       <p>
-        Nell’app nativa i dati sono salvati anche <strong>localmente sul
-        dispositivo</strong> (per il funzionamento offline) e sincronizzati con
-        il cloud (Supabase) quando il dispositivo è online, con aggiornamento in
-        tempo reale tra i dispositivi dell’utente. Alcune preferenze operative
-        (ad es. conto attivo, lingua, impostazioni dell’interfaccia e stato del
-        tutorial) sono salvate sul dispositivo. Disinstallando l’app o
-        cancellando i dati dell’applicazione, la copia locale viene rimossa dal
-        dispositivo.
+        <strong>Modalità «solo su questo dispositivo».</strong> All’avvio l’app
+        nativa permette di scegliere di usarla <strong>senza creare un
+        account</strong>. In questa modalità <strong>nessun dato lascia il
+        dispositivo</strong>: non viene raccolto alcun indirizzo email, non
+        viene creato alcun account e il Titolare non riceve, non conserva e non
+        può vedere nulla di ciò che l’utente inserisce. Non essendoci alcun
+        trattamento di dati personali da parte del Titolare, in questa modalità
+        le sezioni precedenti relative ai dati dell’app non trovano
+        applicazione. Restano validi soltanto i paragrafi su OCR, sblocco
+        biometrico e — se si usa la sezione Investimenti — l’invio del solo
+        simbolo o ISIN ai fornitori di dati di mercato.
+      </p>
+      <p>
+        La contropartita è che i dati esistono in una sola copia: non si
+        sincronizzano fra dispositivi, non sono condivisibili e{" "}
+        <strong>non sono recuperabili</strong> se l’app viene disinstallata o il
+        dispositivo viene perso. Si raccomanda l’esportazione periodica.
+      </p>
+      <p>
+        <strong>Modalità con account.</strong> I dati sono salvati{" "}
+        <strong>localmente sul dispositivo</strong> (per il funzionamento
+        offline) e sincronizzati con il cloud (Supabase) quando il dispositivo è
+        online, con aggiornamento in tempo reale tra i dispositivi dell’utente.
+        Alcune preferenze operative (ad es. conto attivo, lingua, impostazioni
+        dell’interfaccia e stato del tutorial) sono salvate sul dispositivo.
+        Disinstallando l’app o cancellando i dati dell’applicazione, la copia
+        locale viene rimossa dal dispositivo.
+      </p>
+      <p>
+        <strong>Immagini degli scontrini: restano sempre sul dispositivo.</strong>{" "}
+        Anche usando un account, le fotografie degli scontrini{" "}
+        <strong>non vengono caricate sui nostri server</strong> — né in modalità
+        locale né in modalità sincronizzata. Sono la categoria di dati più
+        rivelatrice trattata dall’app e non sono necessarie al funzionamento dei
+        report: il Titolare ha scelto di non riceverle affatto. Ne consegue che
+        una fotografia scattata su un dispositivo non compare sugli altri e si
+        perde reinstallando l’app; il movimento a cui è associata, invece, si
+        sincronizza normalmente.
       </p>
 
       <h2>10. Diritti dell’interessato</h2>
@@ -483,12 +513,40 @@ function PrivacyEn() {
 
       <h2>9. Native app, local storage and synchronization</h2>
       <p>
-        In the native app, data is also stored <strong>locally on the device</strong>{" "}
-        (for offline use) and synced with the cloud (Supabase) when online, with
-        real-time updates across your devices. Some operational preferences
-        (e.g. active account, language, interface settings and tutorial state)
-        are stored on the device. Uninstalling the app or clearing its data
-        removes the local copy from the device.
+        <strong>“This device only” mode.</strong> On first launch the native app
+        lets you choose to use it <strong>without creating an account</strong>.
+        In this mode <strong>no data leaves your device</strong>: no email
+        address is collected, no account is created, and the Owner does not
+        receive, store or have any way of seeing anything you enter. As there is
+        no processing of personal data by the Owner, the preceding sections
+        about app data do not apply in this mode. Only the paragraphs on OCR,
+        biometric unlock and — if you use the Investments section — the sending
+        of the ticker or ISIN alone to market-data providers remain relevant.
+      </p>
+      <p>
+        The trade-off is that your data exists in a single copy: it does not
+        sync across devices, it cannot be shared, and it{" "}
+        <strong>cannot be recovered</strong> if you uninstall the app or lose
+        the device. Exporting periodically is recommended.
+      </p>
+      <p>
+        <strong>Account mode.</strong> Data is stored{" "}
+        <strong>locally on the device</strong> (for offline use) and synced with
+        the cloud (Supabase) when online, with real-time updates across your
+        devices. Some operational preferences (e.g. active account, language,
+        interface settings and tutorial state) are stored on the device.
+        Uninstalling the app or clearing its data removes the local copy from
+        the device.
+      </p>
+      <p>
+        <strong>Receipt images always stay on your device.</strong> Even when
+        you use an account, photographs of receipts{" "}
+        <strong>are never uploaded to our servers</strong> — neither in local
+        mode nor in synced mode. They are the most revealing category of data
+        the app handles and they are not needed for reports to work: the Owner
+        has chosen not to receive them at all. As a result, a photo taken on one
+        device does not appear on the others and is lost if you reinstall the
+        app; the transaction it belongs to syncs normally.
       </p>
 
       <h2>10. Your rights as a data subject</h2>

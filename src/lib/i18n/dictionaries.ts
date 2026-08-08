@@ -195,6 +195,18 @@ const it: Dict = {
   "login.creating": "Creazione…",
   "login.noAccount": "Non hai ancora un account?",
   "login.hasAccount": "Hai già un account?",
+  "login.localOnly.cta": "Usa senza account",
+  "login.localOnly.hint":
+    "I dati restano solo su questo dispositivo: niente da registrare, niente sincronizzazione con altri dispositivi.",
+  "settings.storage.title": "Dove vivono i tuoi dati",
+  "settings.storage.local.state": "Solo su questo dispositivo",
+  "settings.storage.local.desc":
+    "Nessun account, nessun dato sui nostri server. Se disinstalli l'app o perdi il dispositivo, i dati non sono recuperabili: esportali ogni tanto.",
+  "settings.storage.cloud.state": "Su questo dispositivo e nel tuo account",
+  "settings.storage.cloud.desc":
+    "I dati si sincronizzano fra i tuoi dispositivi e puoi condividerli. Restano leggibili solo da te e da chi scegli.",
+  "settings.storage.toCloud":
+    "Per passare all'account: esporta i dati in Excel, crea l'account, reimportali.",
   "chrome.synced": "Sincronizzato (Supabase)",
   "chrome.local": "Locale (questo dispositivo)",
 
@@ -1432,6 +1444,18 @@ const en: Dict = {
   "login.creating": "Creating…",
   "login.noAccount": "Don't have an account yet?",
   "login.hasAccount": "Already have an account?",
+  "login.localOnly.cta": "Use without an account",
+  "login.localOnly.hint":
+    "Your data stays on this device only: nothing to sign up for, no syncing across devices.",
+  "settings.storage.title": "Where your data lives",
+  "settings.storage.local.state": "On this device only",
+  "settings.storage.local.desc":
+    "No account, no data on our servers. If you uninstall the app or lose the device, the data cannot be recovered: export it from time to time.",
+  "settings.storage.cloud.state": "On this device and in your account",
+  "settings.storage.cloud.desc":
+    "Your data syncs across your devices and can be shared. It stays readable only by you and by the people you choose.",
+  "settings.storage.toCloud":
+    "To switch to an account: export your data to Excel, create the account, then import it back.",
   "chrome.synced": "Synced (Supabase)",
   "chrome.local": "Local (this device)",
 

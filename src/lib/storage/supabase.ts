@@ -72,25 +72,14 @@ function sb() {
 }
 
 // -----------------------------------------------------------------------------
-// Immagini scontrino → Supabase STORAGE (bucket privato "receipts").
+// Immagini scontrino — bucket privato "receipts", ORMAI IN SOLA LETTURA.
 // -----------------------------------------------------------------------------
-// La colonna transactions.receipt_image contiene solo il marker "@receipt":
-// il binario vive nel bucket al path <uid>/<txId> (RLS per-utente, vedi
-// supabase_receipts_storage.sql). Vantaggi: il load() non trasferisce più i
-// base64 di TUTTI gli scontrini a ogni avvio, e il Postgres (500 MB free)
-// non si riempie di immagini (lo Storage ha 1 GB dedicato).
+// La colonna transactions.receipt_image contiene solo il marker "@receipt".
+// Il caricamento è stato TOLTO (vedi pushReceiptImage): le nuove immagini
+// restano sul dispositivo e non arrivano mai qui. Il bucket sopravvive per le
+// immagini caricate prima del cambio — si legge e si cancella, non si scrive
+// più — e si svuota da sé man mano che i vecchi movimenti vengono eliminati.
 const RECEIPTS_BUCKET = "receipts";
-
-/** Decodifica un dataURL in Blob SENZA fetch() (la CSP non consente data:). */
-function dataUrlToBlob(dataUrl: string): Blob {
-  const comma = dataUrl.indexOf(",");
-  const head = dataUrl.slice(0, comma);
-  const mime = /data:([^;,]+)/.exec(head)?.[1] ?? "image/jpeg";
-  const bin = atob(dataUrl.slice(comma + 1));
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return new Blob([bytes], { type: mime });
-}
 
 export class SupabaseRepository implements Repository {
   isRemote = true;
@@ -542,22 +531,27 @@ export class SupabaseRepository implements Repository {
     if (e2) throw e2;
   }
 
-  /** Carica il dataURL dell'immagine scontrino sul bucket (upsert). Va fatto
-   *  PRIMA della scrittura riga: mai un marker in tabella senza file. Un
-   *  errore qui fa fallire l'intera op → la coda di sync la ritenta. */
-  private async pushReceiptImage(uid: string, t: Transaction): Promise<void> {
-    if (!t.receiptImage?.startsWith("data:")) return; // marker/null: file già su
-    const blob = dataUrlToBlob(t.receiptImage);
-    const { error } = await sb()
-      .storage.from(RECEIPTS_BUCKET)
-      .upload(`${uid}/${t.id}`, blob, {
-        upsert: true,
-        contentType: blob.type,
-      });
-    if (error) {
-      console.error("[supabase] upload scontrino fallito", { error });
-      throw new Error(`Upload immagine scontrino: ${error.message}`);
-    }
+  /** Le immagini scontrino NON si caricano più: restano sul dispositivo.
+   *
+   *  Sono il dato più rivelatore che l'app tocchi — luogo, ora, abitudini, e
+   *  se è uno scontrino di farmacia si sconfina nell'art. 9 GDPR (salute).
+   *  Sono anche l'unico dato che il server non ha alcun bisogno di vedere: la
+   *  riga del movimento, che è ciò che serve a report e budget, viaggia
+   *  comunque. Togliendole dal bucket, la categoria più delicata smette
+   *  semplicemente di esistere lato nostro.
+   *
+   *  Il PULL resta attivo (`pullReceiptImages`): chi ha già immagini caricate
+   *  se le ritrova e non perde niente. Il bucket si svuota da sé man mano che
+   *  i vecchi movimenti vengono eliminati.
+   *
+   *  Costo accettato: uno scontrino fotografato sul telefono non compare sul
+   *  tablet, e si perde reinstallando l'app. Il movimento no.
+   *
+   *  ponytail: metodo tenuto al posto della cancellazione dei call site — se
+   *  la E2EE arriverà, qui dentro tornerà un upload, ma cifrato.
+   */
+  private async pushReceiptImage(_uid: string, _t: Transaction): Promise<void> {
+    return;
   }
 
   /** Rimuove i file scontrino dei movimenti eliminati. BEST-EFFORT: un file

@@ -57,27 +57,38 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
 
 ---
 
-## Direzione decisa (8 agosto 2026) — non ancora implementata
+## Minimizzazione dei dati — direzione presa (8 agosto 2026)
 
-L'utente **non vuole poter vedere i dati degli utenti**, né lui né Supabase.
-Decisioni prese, in ordine di esecuzione:
+L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
 
-1. **Immagini scontrini fuori dal cloud** — restano solo sul dispositivo. È la
-   categoria più rivelatrice (luogo, ora, salute se è una farmacia) ed è l'unica
-   che il server non ha bisogno di sincronizzare. Costo: si perdono su un
-   secondo dispositivo.
-2. **Modalità solo-locale** come opzione dell'utente. ⚠️ In tensione con la
-   sincronizzazione e la condivisione, che la scheda dello store già promette:
-   o diventa una scelta esplicita all'onboarding, o esclude la cifratura E2E
-   (che risolve lo stesso problema **mantenendo** il sync). Da sciogliere prima
-   di scrivere codice.
-3. **Cifratura end-to-end** — architettura verificata come fattibile: nessuna
-   rotta `/api` tocca i dati dell'app, l'analytics è tutta in `src/lib/analytics`
-   (funzioni pure lato client), la ricerca è client-side. Il server è solo un
-   backend di sincronizzazione. Ostacoli veri: la **condivisione fra utenti**
-   (serve key-wrapping per membro) e il **reset password** (senza codice di
-   recupero = dati persi). Non toglie il ruolo di Titolare, ma attiva
-   l'esonero dell'art. 34 par. 3 lett. a in caso di violazione.
+- ✅ **Immagini scontrini mai più caricate.** `pushReceiptImage` è un no-op: le
+  foto restano sul dispositivo. Il bucket `receipts` è in **sola lettura** —
+  serve solo alle immagini caricate prima del cambio, e si svuota da sé. È la
+  categoria più rivelatrice (luogo, ora, salute se è una farmacia) e non serve
+  ai report.
+- ✅ **Modalità «solo su questo dispositivo».** `src/lib/storage/mode.ts` è il
+  punto di verità unico; la leggono `getRepository()` e `AuthGate`. Senza
+  account non esce niente: nessun client Supabase creato, nessuna email
+  raccolta. Si sceglie dal login (solo nativo: sul web il gate è il middleware,
+  che gira sul server e non vede `localStorage`). Default `cloud`, così chi ha
+  già un account non si accorge di nulla. Fixture:
+  `scripts/test-storage-mode.ts`.
+  **Nessuna migrazione locale↔cloud**: si passa esportando in Excel e
+  reimportando. Costruirla sarebbe over-engineering, l'import esiste già.
+- ⏳ **Cifratura end-to-end** — la direzione scelta, non ancora scritta.
+  Fattibilità verificata: nessuna rotta `/api` tocca i dati dell'app,
+  `src/lib/analytics` sono funzioni pure lato client, la ricerca è client-side.
+  Il server è già solo un backend di sincronizzazione. Ostacoli veri: la
+  **condivisione fra utenti** (serve key-wrapping per membro, e la revoca
+  smette di essere retroattiva) e il **recupero** — la chiave va nel Keychain
+  iOS / Keystore Android, che si sincronizza da sé, così non serve un codice di
+  recupero obbligatorio. Non toglie il ruolo di Titolare, ma attiva l'esonero
+  dell'art. 34 par. 3 lett. a. **Non farla mentre la scheda App Store è
+  sospesa**: un errore lì significa dati illeggibili per sempre.
+- La **web app è destinata a sparire** (resta il sito pubblico: `/privacy`,
+  `/termini`, `/scarica`, `/delete-account` sono richiesti da Apple). È questo
+  che rende la E2EE forte davvero: nel nativo il codice è firmato e non si può
+  sostituire di nascosto.
 
 ---
 
@@ -125,6 +136,7 @@ Fixture (Node con strip-types, nessun framework):
 node --experimental-strip-types scripts/test-ocr-parse.ts
 node --experimental-strip-types scripts/test-recurrence.ts
 node --experimental-strip-types scripts/test-onboarding-steps.ts
+node --experimental-strip-types scripts/test-storage-mode.ts
 node --experimental-strip-types scripts/test-search-price.ts
 node --experimental-strip-types scripts/test-pwned-password.ts
 bash scripts/test-date-helpers.sh      # helper date in 3 fusi orari

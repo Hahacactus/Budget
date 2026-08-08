@@ -11,6 +11,7 @@ import {
   Wand2,
   ArrowLeft,
   MailCheck,
+  HardDrive,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ import {
 import { WelcomeGate } from "@/components/onboarding/welcome-gate";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n/locale-context";
+import { setStorageMode, resetRepository } from "@/lib/storage";
 
 export default function LoginPage() {
   // useSearchParams richiede di essere wrapped in Suspense in Next 14.
@@ -189,6 +191,16 @@ function LoginPageInner() {
     setError(null);
     setForgot(false);
     setForgotSent(false);
+  };
+
+  /** Entra senza account, con i dati solo sul dispositivo. Nessuna chiamata di
+   *  rete: si scrive la scelta, si butta via il repository memoizzato (che
+   *  altrimenti resterebbe quello scelto al primo `getRepository()`) e si entra.
+   *  Niente `setLoginMarker()` — non c'è nessun login di cui tenere traccia. */
+  const handleLocalOnly = () => {
+    setStorageMode("local");
+    resetRepository();
+    router.replace("/");
   };
 
   const action = mode === "signin" ? "/api/auth/signin" : "/api/auth/signup";
@@ -642,6 +654,31 @@ function LoginPageInner() {
             </>
           )}
         </p>
+
+        {/*
+          Terza via: usare l'app SENZA account, con i dati solo sul dispositivo.
+          Esiste solo nella build NATIVA: sul web il gate è il middleware, che
+          gira sul server e non può leggere localStorage — offrirla lì
+          porterebbe a un redirect a /login in loop.
+          Volutamente sotto e in tono minore: è una scelta legittima, non la
+          strada consigliata (niente sincronizzazione, niente recupero).
+        */}
+        {IS_NATIVE_BUILD && !forgot ? (
+          <div className="mt-6 border-t border-border pt-5">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={handleLocalOnly}
+            >
+              <HardDrive className="h-4 w-4" />
+              {t("login.localOnly.cta")}
+            </Button>
+            <p className="mt-2 text-center text-xs text-muted-foreground leading-relaxed">
+              {t("login.localOnly.hint")}
+            </p>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );

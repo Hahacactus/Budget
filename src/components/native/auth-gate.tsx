@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { purgeLocalData } from "@/lib/storage/sync";
+import { isLocalOnly } from "@/lib/storage/mode";
 import {
   isNative,
   IS_NATIVE_BUILD,
@@ -41,6 +42,14 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     if (!isNative()) return;
+    // Modalità "solo questo dispositivo": non esiste un account da verificare.
+    // Il controllo sta QUI e non nel render perché il primo render deve
+    // combaciare con l'HTML pre-renderizzato (localStorage non esiste in SSR):
+    // leggerlo durante il render darebbe hydration mismatch.
+    if (isLocalOnly()) {
+      setReady(true);
+      return;
+    }
     let cancelled = false;
     const supabase = createClient();
 
