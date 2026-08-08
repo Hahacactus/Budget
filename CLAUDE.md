@@ -165,10 +165,23 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     la migrazione invece che con un rilascio "tutto o niente".
     Nel `load()` **l'ordine non è arbitrario**: i conti per primi, perché
     aprono le chiavi con cui tutto il resto si decifra.
+  - ✅ **Migrazione**: `src/lib/storage/migrate-e2ee.ts`, provata su **4482
+    righe** (la dimensione vera) in `scripts/test-migrate-e2ee.sh` — 0,11 ms a
+    riga, quindi ~0,5 s per l'intero database. È **idempotente** (rieseguirla
+    non fa danni), **riprendibile a lotti da 200**, e **verifica ogni lotto
+    ridecifrandolo prima di considerarlo fatto**: una chiave sbagliata produce
+    un cifrato validissimo che non si riaprirà mai, e l'errore deve emergere
+    sul primo lotto — quando gli originali sono ancora in chiaro nel database.
+    Uno stato misto (metà cifrato, metà no) è **legittimo**: `decryptText` fa
+    passare il chiaro, l'app funziona, e la ripresa finisce il lavoro.
+    ⚠️ **Gira sul CLIENT e non può essere altrimenti**: le chiavi non lasciano
+    il dispositivo, quindi non esiste una versione SQL di questa operazione —
+    né una branch Supabase su cui provarla (le branch replicano lo schema, non
+    i dati).
   - ⏳ Da fare: `crypto-session` in login/signup/AuthGate/cambio password ·
-    UI del codice di recupero · **migrazione delle righe esistenti** (è lei che
-    accende tutto) · caduta dei `check` · avviso nel flusso di reset ·
-    Termini: **la revoca non è retroattiva**.
+    orchestrazione della migrazione nel repository (leggere→migrare→riscrivere)
+    · UI del codice di recupero · caduta dei `check` · avviso nel flusso di
+    reset · Termini: **la revoca non è retroattiva**.
   - Restano in chiaro per necessità: `user_id`, `id`, le FK, `date`
     (paginazione) e `updated_at` (guardia LWW).
   - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,
@@ -248,6 +261,7 @@ node --experimental-strip-types scripts/test-pwned-password.ts
 sh scripts/test-crypto-session.sh       # ciclo di vita delle chiavi E2EE
 sh scripts/test-crypto-rows.sh          # quali campi si cifrano
 sh scripts/test-key-ring.sh             # quale chiave apre quale riga
+sh scripts/test-migrate-e2ee.sh         # migrazione su 4482 righe
 bash scripts/test-date-helpers.sh      # helper date in 3 fusi orari
 bash scripts/test-recurring-rules.sh   # motore ricorrenze sui moduli compilati
 ```
