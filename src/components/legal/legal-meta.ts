@@ -8,16 +8,39 @@
 export type LegalDoc = "privacy" | "cookie" | "termini";
 export type LegalLocale = "it" | "en";
 
-/** Email di contatto legale (privacy/GDPR + supporto). */
+/** Email di contatto legale (privacy/GDPR + supporto).
+ *
+ *  ⚠️ NON si puo' togliere: l'art. 13 GDPR impone i dati di contatto del
+ *  Titolare, e i diritti degli artt. 15-22 devono essere esercitabili da
+ *  qualche parte. Quello che si puo' fare e' NON usare la propria casella
+ *  personale: metti qui un indirizzo dedicato (es. privacy@<dominio>), cosi'
+ *  le richieste arrivano dove le leggi quando vuoi tu e la posta di tutti i
+ *  giorni resta pulita. Cambiando questa costante cambiano tutti e tre i
+ *  documenti in una volta. */
 export const LEGAL_EMAIL = "lollofilipetta@gmail.com";
 
-/** Titolare del trattamento (persona fisica residente in Italia). */
+/** Titolare del trattamento (persona fisica residente in Italia).
+ *  E' un ruolo di FATTO, non una scelta redazionale: e' Titolare chi decide
+ *  finalita' e mezzi del trattamento (art. 4 n. 7 GDPR). Chi ha scritto e
+ *  gestisce il Servizio e' Titolare anche se la scheda dello store e'
+ *  intestata ad altri. */
 export const LEGAL_CONTROLLER = "Lorenzo Filipetta";
+
+/** Intestatario dell'account sviluppatore, se DIVERSO dal Titolare.
+ *
+ *  ⚠️ Il nome mostrato sulla scheda App Store / Google Play e' cio' che
+ *  l'utente vede come fornitore dell'app. Se non coincide con il Titolare, la
+ *  discrepanza va DICHIARATA: taciuta e' un difetto di trasparenza (art. 12
+ *  GDPR) e, per Apple, un problema di identita' dello sviluppatore
+ *  (Developer Code of Conduct — la stessa famiglia della Guideline 5.6).
+ *  Mettere `null` quando l'account e' intestato al Titolare: la frase sparisce
+ *  da sola dai documenti. */
+export const LEGAL_PUBLISHER: string | null = "Alessio Filipetta";
 
 /** Data ultimo aggiornamento dei documenti. */
 export const LEGAL_UPDATED: Record<LegalLocale, string> = {
-  it: "14 luglio 2026",
-  en: "July 14, 2026",
+  it: "8 agosto 2026",
+  en: "August 8, 2026",
 };
 
 export const LEGAL_TITLES: Record<LegalDoc, Record<LegalLocale, string>> = {

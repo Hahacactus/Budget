@@ -1,5 +1,10 @@
 import * as React from "react";
-import { LEGAL_EMAIL, LEGAL_CONTROLLER, type LegalLocale } from "./legal-meta";
+import {
+  LEGAL_EMAIL,
+  LEGAL_CONTROLLER,
+  LEGAL_PUBLISHER,
+  type LegalLocale,
+} from "./legal-meta";
 
 // Corpo della Privacy Policy (contenuto `.legal-prose`), condiviso tra la pagina
 // web pubblica e il viewer legale in-app. Riceve solo la lingua; il wrapper
@@ -20,6 +25,19 @@ function PrivacyIt() {
         («il Titolare»). Per qualsiasi questione relativa ai dati personali è
         possibile contattare il Titolare all’indirizzo {mail}.
       </p>
+      {LEGAL_PUBLISHER && (
+        <p>
+          L’app è pubblicata sugli store digitali tramite l’account sviluppatore
+          intestato a <strong>{LEGAL_PUBLISHER}</strong>, che compare come
+          distributore sulla scheda dello store.{" "}
+          <strong>
+            L’intestatario dell’account non è Titolare del trattamento, non
+            accede ai dati degli utenti e non ne determina finalità o mezzi
+          </strong>
+          : ogni richiesta relativa ai dati personali va rivolta al Titolare
+          indicato sopra.
+        </p>
+      )}
 
       <h2>2. Tipologie di dati trattati</h2>
       <ul>
@@ -293,6 +311,19 @@ function PrivacyEn() {
         (the “Controller”). For any matter relating to personal data you can
         contact the Controller at {mail}.
       </p>
+      {LEGAL_PUBLISHER && (
+        <p>
+          The app is published on digital stores through the developer account
+          held by <strong>{LEGAL_PUBLISHER}</strong>, who appears as the
+          distributor on the store listing.{" "}
+          <strong>
+            The account holder is not the data controller, does not access users’
+            data and does not determine the purposes or means of processing
+          </strong>
+          : any request concerning personal data should be addressed to the
+          Controller named above.
+        </p>
+      )}
 
       <h2>2. Types of data processed</h2>
       <ul>

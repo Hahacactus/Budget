@@ -1,7 +1,20 @@
 import * as React from "react";
-import { LEGAL_EMAIL, LEGAL_CONTROLLER, type LegalLocale } from "./legal-meta";
+import {
+  LEGAL_EMAIL,
+  LEGAL_CONTROLLER,
+  LEGAL_PUBLISHER,
+  type LegalLocale,
+} from "./legal-meta";
 
 // Corpo dei Termini di Servizio, condiviso tra pagina web pubblica e viewer in-app.
+//
+// ⚠️ Prima di "irrigidire" una clausola: nei contratti con i consumatori una
+// clausola vessatoria e' NULLA (artt. 33-36 Codice del Consumo, dir. 93/13/CEE)
+// e la nullita' opera solo a favore del consumatore — il resto del contratto
+// resta in piedi. Una limitazione piu' aggressiva non protegge di piu': fa
+// cadere la clausola e lascia in piedi l'obbligo. Lo stesso vale per l'art. 1229
+// c.c., che rende nulla qualunque esclusione di responsabilita' per dolo o
+// colpa grave. Il testo qui sotto sta gia' vicino al massimo opponibile.
 export function TermsBody({ locale }: { locale: LegalLocale }) {
   return locale === "en" ? <TermsEn /> : <TermsIt />;
 }
@@ -20,19 +33,58 @@ function TermsIt() {
         non accetta i Termini, è tenuto a non utilizzare il Servizio.
       </p>
 
-      <h2>2. Natura del Servizio</h2>
+      <h2>2. Chi eroga il Servizio</h2>
       <p>
-        BudgetBase è un progetto personale, senza scopo di lucro, offerto
-        gratuitamente da <strong>{LEGAL_CONTROLLER}</strong> («il Titolare»). Il
-        Servizio è fornito «così com’è» (<em>as is</em>) e «come disponibile» (
+        Il Servizio è realizzato e gestito da{" "}
+        <strong>{LEGAL_CONTROLLER}</strong>, persona fisica residente in Italia
+        («il Titolare»), che è anche Titolare del trattamento dei dati personali
+        ai sensi del Regolamento (UE) 2016/679. Il Titolare è il solo referente
+        per qualsiasi questione relativa al Servizio e ai dati: {mail}.
+      </p>
+      {LEGAL_PUBLISHER && (
+        <p>
+          L’app è distribuita sugli store digitali attraverso l’account
+          sviluppatore intestato a <strong>{LEGAL_PUBLISHER}</strong>, che ne è
+          l’intestatario ai soli fini della pubblicazione e del rapporto
+          contrattuale con il gestore dello store.{" "}
+          <strong>
+            L’intestatario dell’account non partecipa allo sviluppo né alla
+            gestione del Servizio e non tratta i dati personali degli utenti
+          </strong>
+          : ogni comunicazione va indirizzata al Titolare.
+        </p>
+      )}
+
+      <h2>3. Natura del Servizio</h2>
+      <p>
+        BudgetBase è un progetto personale, <strong>gratuito e senza scopo di
+        lucro</strong>. Non è un servizio professionale, non è un servizio
+        finanziario o di pagamento, non custodisce denaro e non esegue
+        operazioni per conto dell’utente: è uno strumento di annotazione e
+        organizzazione di dati che l’utente inserisce da sé.
+      </p>
+      <p>
+        Il Servizio è fornito «così com’è» (<em>as is</em>) e «come disponibile» (
         <em>as available</em>). Nei limiti consentiti dalla legge applicabile, il
         Titolare non garantisce la continuità del Servizio, l’assenza di errori o
         l’idoneità a scopi specifici dell’utente. L’app nativa può funzionare
         offline salvando i dati sul dispositivo e sincronizzandoli con il cloud
-        quando torna la connessione.
+        quando torna la connessione. Trattandosi di una prestazione gratuita, il
+        grado di diligenza esigibile è valutato con minor rigore, nei limiti
+        dell’art. 1229 c.c.
       </p>
 
-      <h2>3. Account e credenziali</h2>
+      <h2>4. Ambito territoriale</h2>
+      <p>
+        Il Servizio è erogato dall’Italia ed è concepito per utenti residenti
+        nell’Unione Europea e nello Spazio Economico Europeo. Il Titolare non
+        rivolge attivamente il Servizio ad altri Paesi e non garantisce che
+        contenuti e funzioni siano conformi alle leggi di ordinamenti diversi.
+        Chi accede da un Paese terzo lo fa di propria iniziativa ed è
+        responsabile del rispetto delle norme locali applicabili.
+      </p>
+
+      <h2>5. Account e credenziali</h2>
       <p>
         La registrazione richiede la creazione di un account tramite indirizzo
         email e password. L’utente:
@@ -43,15 +95,24 @@ function TermsIt() {
           le attività svolte tramite il proprio account;
         </li>
         <li>
+          si impegna a scegliere una password robusta, a non riutilizzarla su
+          altri servizi e a non comunicarla a terzi;
+        </li>
+        <li>
           si impegna a fornire informazioni veritiere, accurate e aggiornate;
         </li>
         <li>
-          si impegna a notificare tempestivamente al Titolare qualsiasi accesso
-          non autorizzato al proprio account, scrivendo a {mail}.
+          si impegna a modificare immediatamente la password e a notificarlo
+          tempestivamente al Titolare, scrivendo a {mail}, qualora sospetti un
+          accesso non autorizzato al proprio account.
         </li>
       </ul>
+      <p>
+        L’account è personale. L’utente non può cederlo, condividerne le
+        credenziali o consentirne l’uso a terzi.
+      </p>
 
-      <h2>4. Uso consentito</h2>
+      <h2>6. Uso consentito</h2>
       <p>
         L’utente si impegna a utilizzare il Servizio in modo lecito e per
         finalità personali. In particolare, è vietato:
@@ -67,16 +128,67 @@ function TermsIt() {
         </li>
         <li>
           sovraccaricare, compromettere o interferire con il corretto
-          funzionamento dell’infrastruttura tecnica del Servizio;
+          funzionamento dell’infrastruttura tecnica del Servizio, anche tramite
+          strumenti automatizzati;
         </li>
         <li>violare diritti di proprietà intellettuale o altri diritti di terzi;</li>
         <li>
           utilizzare il Servizio per scopi illeciti, fraudolenti o lesivi di
-          diritti altrui.
+          diritti altrui;
+        </li>
+        <li>
+          inserire nel Servizio dati personali di terzi senza averne titolo, o
+          categorie particolari di dati ai sensi dell’art. 9 GDPR.
         </li>
       </ul>
+      <p>
+        In caso di violazione, il Titolare può sospendere o chiudere l’account,
+        dandone comunicazione all’utente quando ciò sia possibile e non
+        pregiudichi la sicurezza del Servizio o di altri utenti.
+      </p>
 
-      <h2>5. Dati e contenuti dell’utente</h2>
+      <h2>7. Responsabilità dell’utente</h2>
+      <p>
+        L’utente è l’unico responsabile, nei limiti consentiti dalla legge
+        applicabile:
+      </p>
+      <ul>
+        <li>
+          <strong>dei dati che inserisce</strong> e della loro esattezza: il
+          Servizio si limita a registrare, calcolare e rappresentare ciò che
+          l’utente immette, e non ne verifica la correttezza;
+        </li>
+        <li>
+          <strong>delle decisioni</strong> — finanziarie, fiscali, patrimoniali o
+          di altra natura — che assume sulla base dei dati, dei calcoli o dei
+          report prodotti dal Servizio;
+        </li>
+        <li>
+          <strong>dei propri backup</strong>: il Servizio mette a disposizione
+          l’esportazione dei dati, ma spetta all’utente utilizzarla con la
+          periodicità che ritiene adeguata;
+        </li>
+        <li>
+          <strong>della sicurezza del proprio dispositivo</strong> e delle
+          credenziali di accesso, incluse le protezioni di sistema come codice di
+          sblocco e riconoscimento biometrico;
+        </li>
+        <li>
+          <strong>di ciò che sceglie di condividere</strong> con altri utenti e
+          delle persone che invita in un gruppo (§ 9);
+        </li>
+        <li>
+          <strong>degli adempimenti fiscali e contabili</strong> che lo
+          riguardano: il Servizio non li assolve né li sostituisce.
+        </li>
+      </ul>
+      <p>
+        L’utente tiene indenne il Titolare da pretese di terzi derivanti da un
+        proprio uso del Servizio in violazione dei presenti Termini o della
+        legge, nei limiti in cui tale manleva sia validamente opponibile.
+      </p>
+
+      <h2>8. Dati e contenuti dell’utente</h2>
       <p>
         I dati e i contenuti inseriti dall’utente nel Servizio (movimenti,
         categorie, budget, investimenti, ecc.) restano di esclusiva proprietà
@@ -88,37 +200,47 @@ function TermsIt() {
         Si raccomanda all’utente di effettuare esportazioni e backup periodici
         dei propri dati tramite la funzione di export Excel disponibile nell’app.{" "}
         <strong>Il Servizio non costituisce un sistema di archiviazione
-        garantita</strong>: il Titolare non risponde della perdita di dati
-        derivante da malfunzionamenti tecnici, cessazione del Servizio o altri
-        eventi al di fuori del suo controllo.
+        garantita</strong>: nei limiti consentiti dalla legge, il Titolare non
+        risponde della perdita di dati derivante da malfunzionamenti tecnici,
+        cessazione del Servizio o altri eventi al di fuori del suo controllo.
       </p>
 
-      <h2>6. Condivisione tra utenti (funzione «Condivisione»)</h2>
+      <h2>9. Condivisione tra utenti (funzione «Condivisione»)</h2>
       <p>
         Il Servizio consente di creare o unirsi a un gruppo e di condividere con
         gli altri membri, in modo <strong>selettivo e volontario</strong>,
         determinati conti e portafogli, con permesso di sola lettura o di
         modifica. L’utente è l’unico responsabile di ciò che sceglie di
-        condividere e delle persone che invita nel gruppo, ed è tenuto a rispettarne
-        la riservatezza. Concedendo il permesso di modifica, l’utente accetta che
-        altri membri possano aggiungere o eliminare movimenti nei conti condivisi.
-        La condivisione può essere revocata in qualsiasi momento.
+        condividere e delle persone che invita nel gruppo, ed è tenuto a
+        rispettarne la riservatezza. Concedendo il permesso di modifica, l’utente
+        accetta che altri membri possano aggiungere o eliminare movimenti nei
+        conti condivisi. La condivisione può essere revocata in qualsiasi
+        momento.
+      </p>
+      <p>
+        Il Titolare non interviene nei rapporti tra i membri di un gruppo e non
+        risponde dell’uso che questi facciano delle informazioni ricevute.
       </p>
 
-      <h2>7. Nessuna consulenza finanziaria — dati di mercato</h2>
+      <h2>10. Nessuna consulenza finanziaria — dati di mercato</h2>
       <p>
         I contenuti, i calcoli, i report e le visualizzazioni forniti dal
         Servizio, inclusa la sezione <strong>Investimenti</strong>, hanno finalità
         esclusivamente informative e organizzative. Nulla di quanto presente in
         BudgetBase costituisce consulenza finanziaria, fiscale, contabile o di
-        investimento, né deve essere interpretato come tale. Le quotazioni e i
-        grafici provengono da <strong>fornitori terzi</strong> e possono essere
-        ritardati, incompleti o inesatti; il Titolare non ne garantisce
-        l’accuratezza né la continua disponibilità. Per decisioni finanziarie
+        investimento, né sollecitazione al pubblico risparmio, né deve essere
+        interpretato come tale. Il Titolare non è un intermediario finanziario né
+        un consulente abilitato.
+      </p>
+      <p>
+        Le quotazioni e i grafici provengono da <strong>fornitori terzi</strong> e
+        possono essere ritardati, incompleti o inesatti; il Titolare non ne
+        garantisce l’accuratezza né la continua disponibilità e non risponde di
+        decisioni assunte facendovi affidamento. Per decisioni finanziarie
         rilevanti l’utente è invitato a rivolgersi a professionisti qualificati.
       </p>
 
-      <h2>8. Proprietà intellettuale</h2>
+      <h2>11. Proprietà intellettuale</h2>
       <p>
         Il software, il nome «BudgetBase», il logo e gli elementi grafici
         dell’applicazione sono di proprietà del Titolare. L’uso del Servizio non
@@ -128,7 +250,7 @@ function TermsIt() {
         Servizio per le finalità previste dai presenti Termini.
       </p>
 
-      <h2>9. Limitazione di responsabilità</h2>
+      <h2>12. Limitazione di responsabilità</h2>
       <p>
         Nei limiti massimi consentiti dalla legge applicabile, il Titolare non è
         responsabile per perdita di dati, mancato guadagno, interruzione
@@ -136,44 +258,58 @@ function TermsIt() {
         dall’uso o dall’impossibilità di usare il Servizio.
       </p>
       <p>
-        Restano in ogni caso impregiudicati i diritti inderogabili riconosciuti
-        ai consumatori dalla normativa italiana ed europea: nessuna disposizione
-        dei presenti Termini esclude o limita una responsabilità che non può
-        essere legalmente esclusa o limitata.
+        <strong>Cosa significa in concreto.</strong> Alcune responsabilità non
+        possono essere escluse per legge: in particolare quelle per dolo o colpa
+        grave (art. 1229 c.c.), per danni alla persona e i diritti che la
+        normativa italiana ed europea riconosce ai consumatori in via
+        inderogabile. Le limitazioni previste da questo articolo valgono quindi
+        solo fin dove la legge le consente, e non oltre. Dove la legge non le
+        consente, prevale la legge e il resto dei Termini resta valido.
       </p>
 
-      <h2>10. Modifiche, sospensione e cessazione</h2>
+      <h2>13. Modifiche, sospensione e cessazione</h2>
       <p>
         Il Titolare si riserva il diritto di modificare, sospendere o cessare il
         Servizio, in tutto o in parte, in qualsiasi momento, adoperandosi per
         fornire un ragionevole preavviso quando ciò sia ragionevolmente
-        possibile. L’utente può cessare l’utilizzo del Servizio ed eliminare il
-        proprio account in qualsiasi momento dalle impostazioni dell’app.
+        possibile, così da consentire all’utente di esportare i propri dati.
+        L’utente può cessare l’utilizzo del Servizio ed eliminare il proprio
+        account in qualsiasi momento dalle impostazioni dell’app.
       </p>
 
-      <h2>11. Modifiche ai Termini</h2>
+      <h2>14. Modifiche ai Termini</h2>
       <p>
         Il Titolare può aggiornare i presenti Termini. Le modifiche saranno
         pubblicate con la nuova data di aggiornamento indicata in cima al
-        documento. L’uso continuato del Servizio dopo la pubblicazione delle
-        modifiche costituisce accettazione dei nuovi Termini. In caso di modifiche
-        sostanziali, il Titolare si adopererà per informare gli utenti con un
-        avviso nell’app.
+        documento. In caso di modifiche sostanziali, il Titolare si adopererà per
+        informare gli utenti con un avviso nell’app. L’uso continuato del
+        Servizio dopo la pubblicazione delle modifiche costituisce accettazione
+        dei nuovi Termini; l’utente che non intenda accettarle può cessare
+        l’utilizzo ed eliminare il proprio account.
       </p>
 
-      <h2>12. Legge applicabile e foro competente</h2>
+      <h2>15. Legge applicabile e foro competente</h2>
       <p>
         I presenti Termini sono regolati dalla legge italiana. Per qualsiasi
         controversia sarà competente il Tribunale del luogo di residenza o
         domicilio del Titolare, fatti salvi i fori inderogabili previsti a tutela
         dei consumatori — in particolare il foro del luogo di residenza o
         domicilio elettivo del consumatore, ai sensi degli artt. 33 e ss. del
-        Codice del Consumo (d.lgs. 206/2005). I presenti Termini sono pubblicati
-        in italiano e in inglese; in caso di discrepanza prevale la versione
-        italiana.
+        Codice del Consumo (d.lgs. 206/2005).
+      </p>
+      <p>
+        Il consumatore residente in un altro Stato conserva in ogni caso la
+        protezione delle disposizioni inderogabili del proprio Paese di residenza
+        abituale, ai sensi dell’art. 6 del Regolamento (CE) 593/2008 («Roma I»).
+        I presenti Termini sono pubblicati in italiano e in inglese; in caso di
+        discrepanza prevale la versione italiana.
+      </p>
+      <p>
+        Se una clausola dei presenti Termini risultasse nulla o inefficace, le
+        restanti clausole conservano piena validità.
       </p>
 
-      <h2>13. Contatti</h2>
+      <h2>16. Contatti</h2>
       <p>
         Per qualsiasi comunicazione relativa ai presenti Termini: {mail}.
       </p>
@@ -193,18 +329,57 @@ function TermsEn() {
         you must not use the Service.
       </p>
 
-      <h2>2. Nature of the Service</h2>
+      <h2>2. Who provides the Service</h2>
       <p>
-        BudgetBase is a personal, non-profit project offered free of charge by{" "}
-        <strong>{LEGAL_CONTROLLER}</strong> (the “Owner”). The Service is provided
-        “as is” and “as available”. To the extent permitted by applicable law, the
-        Owner does not guarantee the continuity of the Service, the absence of
-        errors, or its fitness for your specific purposes. The native app can work
-        offline by storing data on the device and syncing it with the cloud when a
-        connection is available.
+        The Service is built and operated by <strong>{LEGAL_CONTROLLER}</strong>,
+        a natural person resident in Italy (the “Owner”), who is also the data
+        controller under Regulation (EU) 2016/679. The Owner is the sole point of
+        contact for any matter concerning the Service and your data: {mail}.
+      </p>
+      {LEGAL_PUBLISHER && (
+        <p>
+          The app is distributed on digital stores through the developer account
+          held by <strong>{LEGAL_PUBLISHER}</strong>, who holds it solely for the
+          purposes of publication and of the contractual relationship with the
+          store operator.{" "}
+          <strong>
+            The account holder takes no part in the development or operation of
+            the Service and does not process users’ personal data
+          </strong>
+          : all communications should be addressed to the Owner.
+        </p>
+      )}
+
+      <h2>3. Nature of the Service</h2>
+      <p>
+        BudgetBase is a personal project, <strong>free of charge and
+        non-profit</strong>. It is not a professional service, not a financial or
+        payment service; it holds no money and carries out no transactions on your
+        behalf. It is a tool for recording and organising data that you enter
+        yourself.
+      </p>
+      <p>
+        The Service is provided “as is” and “as available”. To the extent
+        permitted by applicable law, the Owner does not guarantee the continuity
+        of the Service, the absence of errors, or its fitness for your specific
+        purposes. The native app can work offline by storing data on the device
+        and syncing it with the cloud when a connection is available. As the
+        Service is provided free of charge, the standard of diligence required of
+        the Owner is assessed less strictly, within the limits of Article 1229 of
+        the Italian Civil Code.
       </p>
 
-      <h2>3. Account and credentials</h2>
+      <h2>4. Territorial scope</h2>
+      <p>
+        The Service is operated from Italy and is intended for users resident in
+        the European Union and the European Economic Area. The Owner does not
+        actively direct the Service to other countries and does not warrant that
+        its content and features comply with the laws of other jurisdictions. If
+        you access the Service from a third country, you do so on your own
+        initiative and are responsible for complying with applicable local law.
+      </p>
+
+      <h2>5. Account and credentials</h2>
       <p>
         Registering requires creating an account with an email address and
         password. You:
@@ -214,14 +389,22 @@ function TermsEn() {
           are responsible for keeping your credentials confidential and for all
           activity carried out through your account;
         </li>
+        <li>
+          agree to choose a strong password, not to reuse it on other services and
+          not to disclose it to third parties;
+        </li>
         <li>agree to provide truthful, accurate and up-to-date information;</li>
         <li>
-          agree to promptly notify the Owner of any unauthorized access to your
-          account, by writing to {mail}.
+          agree to change your password immediately and to promptly notify the
+          Owner at {mail} if you suspect unauthorized access to your account.
         </li>
       </ul>
+      <p>
+        The account is personal. You may not transfer it, share its credentials or
+        allow third parties to use it.
+      </p>
 
-      <h2>4. Permitted use</h2>
+      <h2>6. Permitted use</h2>
       <p>
         You agree to use the Service lawfully and for personal purposes. In
         particular, it is prohibited to:
@@ -234,13 +417,62 @@ function TermsEn() {
         </li>
         <li>
           overload, compromise or interfere with the proper functioning of the
-          Service’s technical infrastructure;
+          Service’s technical infrastructure, including by automated means;
         </li>
         <li>infringe intellectual property rights or other third-party rights;</li>
-        <li>use the Service for unlawful, fraudulent or harmful purposes.</li>
+        <li>use the Service for unlawful, fraudulent or harmful purposes;</li>
+        <li>
+          enter third parties’ personal data without being entitled to do so, or
+          special categories of data within the meaning of Article 9 GDPR.
+        </li>
       </ul>
+      <p>
+        In the event of a breach, the Owner may suspend or close your account,
+        notifying you where this is possible and does not prejudice the security
+        of the Service or of other users.
+      </p>
 
-      <h2>5. User data and content</h2>
+      <h2>7. Your responsibilities</h2>
+      <p>
+        To the extent permitted by applicable law, you are solely responsible:
+      </p>
+      <ul>
+        <li>
+          <strong>for the data you enter</strong> and its accuracy: the Service
+          merely records, calculates and displays what you input, and does not
+          verify it;
+        </li>
+        <li>
+          <strong>for the decisions</strong> — financial, tax, asset-related or
+          otherwise — that you make on the basis of the data, calculations or
+          reports produced by the Service;
+        </li>
+        <li>
+          <strong>for your own backups</strong>: the Service provides a data
+          export feature, but it is up to you to use it as often as you consider
+          appropriate;
+        </li>
+        <li>
+          <strong>for the security of your device</strong> and access
+          credentials, including system protections such as passcode and
+          biometric unlock;
+        </li>
+        <li>
+          <strong>for what you choose to share</strong> with other users and for
+          the people you invite to a group (§ 9);
+        </li>
+        <li>
+          <strong>for your tax and accounting obligations</strong>: the Service
+          neither discharges nor replaces them.
+        </li>
+      </ul>
+      <p>
+        You will hold the Owner harmless from third-party claims arising from your
+        use of the Service in breach of these Terms or of the law, to the extent
+        such an indemnity is validly enforceable.
+      </p>
+
+      <h2>8. User data and content</h2>
       <p>
         The data and content you enter in the Service (transactions, categories,
         budgets, investments, etc.) remain your exclusive property. The Owner
@@ -250,12 +482,13 @@ function TermsEn() {
       <p>
         You are encouraged to export and back up your data periodically using the
         Excel export feature.{" "}
-        <strong>The Service is not a guaranteed storage system</strong>: the Owner
-        is not liable for data loss resulting from technical malfunctions,
-        discontinuation of the Service, or other events beyond its control.
+        <strong>The Service is not a guaranteed storage system</strong>: to the
+        extent permitted by law, the Owner is not liable for data loss resulting
+        from technical malfunctions, discontinuation of the Service, or other
+        events beyond its control.
       </p>
 
-      <h2>6. Sharing between users (the “Sharing” feature)</h2>
+      <h2>9. Sharing between users (the “Sharing” feature)</h2>
       <p>
         The Service lets you create or join a group and share, in a{" "}
         <strong>selective and voluntary</strong> way, specific accounts and
@@ -265,21 +498,29 @@ function TermsEn() {
         permission, you agree that other members may add or delete transactions in
         the shared accounts. Sharing can be revoked at any time.
       </p>
+      <p>
+        The Owner does not intervene in the relationships between group members
+        and is not liable for the use they make of the information they receive.
+      </p>
 
-      <h2>7. No financial advice — market data</h2>
+      <h2>10. No financial advice — market data</h2>
       <p>
         The content, calculations, reports and visualizations provided by the
         Service, including the <strong>Investments</strong> section, are for
         informational and organizational purposes only. Nothing in BudgetBase
-        constitutes financial, tax, accounting or investment advice, nor should it
-        be interpreted as such. Prices and charts are provided by{" "}
-        <strong>third-party providers</strong> and may be delayed, incomplete or
-        inaccurate; the Owner does not guarantee their accuracy or continued
-        availability. For significant financial decisions, consult qualified
-        professionals.
+        constitutes financial, tax, accounting or investment advice, nor an offer
+        of securities to the public, nor should it be interpreted as such. The
+        Owner is neither a financial intermediary nor a licensed adviser.
+      </p>
+      <p>
+        Prices and charts are provided by <strong>third-party providers</strong>{" "}
+        and may be delayed, incomplete or inaccurate; the Owner does not guarantee
+        their accuracy or continued availability and is not liable for decisions
+        taken in reliance on them. For significant financial decisions, consult
+        qualified professionals.
       </p>
 
-      <h2>8. Intellectual property</h2>
+      <h2>11. Intellectual property</h2>
       <p>
         The software, the name “BudgetBase”, the logo and the graphic elements of the
         application are the property of the Owner. Use of the Service transfers no
@@ -289,7 +530,7 @@ function TermsEn() {
         these Terms.
       </p>
 
-      <h2>9. Limitation of liability</h2>
+      <h2>12. Limitation of liability</h2>
       <p>
         To the maximum extent permitted by applicable law, the Owner is not liable
         for loss of data, loss of profit, business interruption, or indirect,
@@ -297,41 +538,57 @@ function TermsEn() {
         to use, the Service.
       </p>
       <p>
-        In any case, the mandatory rights granted to consumers under Italian and
-        European law remain unaffected: nothing in these Terms excludes or limits
-        any liability that cannot lawfully be excluded or limited.
+        <strong>What this means in practice.</strong> Some liabilities cannot be
+        excluded by law: in particular liability for wilful misconduct or gross
+        negligence (Article 1229 of the Italian Civil Code), liability for
+        personal injury, and the rights that Italian and European law grant to
+        consumers on a mandatory basis. The limitations in this section therefore
+        apply only as far as the law allows, and no further. Where the law does
+        not allow them, the law prevails and the remainder of these Terms stays in
+        force.
       </p>
 
-      <h2>10. Changes, suspension and termination</h2>
+      <h2>13. Changes, suspension and termination</h2>
       <p>
         The Owner reserves the right to modify, suspend or discontinue the
         Service, in whole or in part, at any time, endeavouring to give reasonable
-        notice where reasonably possible. You may stop using the Service and delete
-        your account at any time from the app settings.
+        notice where reasonably possible, so that you can export your data. You
+        may stop using the Service and delete your account at any time from the
+        app settings.
       </p>
 
-      <h2>11. Changes to the Terms</h2>
+      <h2>14. Changes to the Terms</h2>
       <p>
         The Owner may update these Terms. Changes will be published with the new
-        update date shown at the top of the document. Continued use of the Service
-        after the changes are published constitutes acceptance of the new Terms.
-        For material changes, the Owner will endeavour to inform users with a
-        notice in the app.
+        update date shown at the top of the document. For material changes, the
+        Owner will endeavour to inform users with a notice in the app. Continued
+        use of the Service after the changes are published constitutes acceptance
+        of the new Terms; if you do not wish to accept them, you may stop using
+        the Service and delete your account.
       </p>
 
-      <h2>12. Governing law and jurisdiction</h2>
+      <h2>15. Governing law and jurisdiction</h2>
       <p>
         These Terms are governed by Italian law. Any dispute shall be subject to
         the jurisdiction of the court of the Owner’s place of residence or
         domicile, without prejudice to the mandatory venues provided by
         consumer-protection law — in particular the court of the consumer’s place
         of residence or elected domicile (Articles 33 et seq. of the Italian
-        Consumer Code, Legislative Decree 206/2005). These Terms are published in
-        Italian and English; in case of any discrepancy, the Italian version
-        prevails.
+        Consumer Code, Legislative Decree 206/2005).
+      </p>
+      <p>
+        Consumers resident in another State retain in any case the protection of
+        the mandatory provisions of their country of habitual residence, pursuant
+        to Article 6 of Regulation (EC) 593/2008 (“Rome I”). These Terms are
+        published in Italian and English; in case of any discrepancy, the Italian
+        version prevails.
+      </p>
+      <p>
+        If any provision of these Terms is held void or unenforceable, the
+        remaining provisions shall remain in full force and effect.
       </p>
 
-      <h2>13. Contact</h2>
+      <h2>16. Contact</h2>
       <p>For any communication relating to these Terms: {mail}.</p>
     </>
   );
