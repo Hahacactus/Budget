@@ -72,17 +72,80 @@ export async function requestSavedCredential(): Promise<{
 
 /** Salva (o aggiorna) la credenziale nel gestore password di sistema,
  *  associata al dominio. Best-effort: il login non dipende da questo. */
+// Email gia' proposte al gestore su QUESTO dispositivo. Senza, ogni accesso
+// riproponeva "Vuoi salvare la password?" e l'utente si ritrovava la lista
+// piena di doppioni (misurato: 12 voci per 3 indirizzi).
+const OFFERED_KEY = "familyvault.credentials.offered";
+
+function alreadyOffered(email: string): boolean {
+  try {
+    const raw = window.localStorage.getItem(OFFERED_KEY);
+    return raw ? (JSON.parse(raw) as string[]).includes(email) : false;
+  } catch {
+    return false;
+  }
+}
+
+function rememberOffered(email: string): void {
+  try {
+    const raw = window.localStorage.getItem(OFFERED_KEY);
+    const list = raw ? (JSON.parse(raw) as string[]) : [];
+    if (!list.includes(email)) {
+      list.push(email);
+      window.localStorage.setItem(OFFERED_KEY, JSON.stringify(list));
+    }
+  } catch {
+    /* storage negato: al massimo si riproporra' il salvataggio */
+  }
+}
+
+/** Dimentica che una credenziale e' gia' stata proposta. Da chiamare quando la
+ *  password CAMBIA: quella nuova va riproposta al gestore, altrimenti resterebbe
+ *  salvata la vecchia. */
+export function forgetOfferedCredential(email: string): void {
+  try {
+    const raw = window.localStorage.getItem(OFFERED_KEY);
+    if (!raw) return;
+    const list = (JSON.parse(raw) as string[]).filter(
+      (e) => e !== normalizeEmail(email)
+    );
+    window.localStorage.setItem(OFFERED_KEY, JSON.stringify(list));
+  } catch {
+    /* niente da fare */
+  }
+}
+
+/** iOS distingue `Mario@x.com` da `mario@x.com` e crea DUE voci per lo stesso
+ *  account. Le email non sono sensibili alle maiuscole: si normalizza sempre. */
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+/**
+ * Salva la credenziale nel gestore di sistema.
+ *
+ * ⚠️ Chiede conferma all'utente, quindi NON va invocata a ogni accesso: iOS
+ * mostrerebbe il foglio "Vuoi salvare la password?" ogni volta, e ogni "Salva"
+ * puo' aggiungere una voce invece di aggiornarla. Il marcatore `offered` fa in
+ * modo che si proponga una volta sola per indirizzo, su questo dispositivo.
+ * `force` serve al cambio password, dove riproporre e' proprio cio' che si
+ * vuole.
+ */
 export async function saveSharedCredential(
   email: string,
-  password: string
+  password: string,
+  force = false
 ): Promise<void> {
   if (!isNative() || !email || !password) return;
+  const username = normalizeEmail(email);
+  if (!force && alreadyOffered(username)) return;
   try {
     await SharedWebCredentials.save({
       domain: CREDENTIAL_DOMAIN,
-      username: email,
+      username,
       password,
     });
+    rememberOffered(username);
   } catch (e) {
     // Tipico: AASA non ancora propagato dalla CDN Apple, o rifiuto utente.
     console.warn("[credentials] salvataggio nel gestore di sistema fallito:", e);
