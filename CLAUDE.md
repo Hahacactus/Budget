@@ -462,6 +462,7 @@ File chiave: `middleware.ts`, `api/auth/*`, `api/account/delete`,
 | `docs/app-store-listing.md` | testi, screenshot e risposte dei moduli App Store |
 | `docs/app-store-checklist.md` | requisiti e stato tecnico iOS/Play |
 | `docs/play-store-setup.md` | Google Play: account, firma, moduli, test chiuso |
+| `docs/registro-trattamenti.md` | registro art. 30 GDPR + registro delle violazioni |
 | `docs/i18n.md` | traduzione: architettura, aggiungere una lingua |
 | `docs/supabase-email-setup.md` | template email e configurazione Dashboard |
 
