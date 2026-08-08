@@ -207,6 +207,11 @@ const it: Dict = {
     "I dati si sincronizzano fra i tuoi dispositivi e puoi condividerli. Restano leggibili solo da te e da chi scegli.",
   "settings.storage.toCloud":
     "Per passare all'account: esporta i dati in Excel, crea l'account, reimportali.",
+  "settings.storage.useAccount": "Accedi con il tuo account",
+  "login.localOnly.confirmTitle": "Hai già un account?",
+  "login.localOnly.confirmBody":
+    "Senza account l'app parte VUOTA: i movimenti che hai già non compaiono, perché restano nel tuo account. Scegli questa modalità solo se vuoi ricominciare da zero su questo dispositivo. Si può tornare indietro dalle impostazioni.",
+  "login.localOnly.confirmCta": "Continua senza account",
   "chrome.synced": "Sincronizzato (Supabase)",
   "chrome.local": "Locale (questo dispositivo)",
 
@@ -1456,6 +1461,11 @@ const en: Dict = {
     "Your data syncs across your devices and can be shared. It stays readable only by you and by the people you choose.",
   "settings.storage.toCloud":
     "To switch to an account: export your data to Excel, create the account, then import it back.",
+  "settings.storage.useAccount": "Sign in with your account",
+  "login.localOnly.confirmTitle": "Do you already have an account?",
+  "login.localOnly.confirmBody":
+    "Without an account the app starts EMPTY: the transactions you already have will not appear, because they stay in your account. Choose this only if you want to start fresh on this device. You can switch back from settings.",
+  "login.localOnly.confirmCta": "Continue without an account",
   "chrome.synced": "Synced (Supabase)",
   "chrome.local": "Local (this device)",
 

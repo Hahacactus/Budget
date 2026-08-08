@@ -75,6 +75,12 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
   `scripts/test-storage-mode.ts`.
   **Nessuna migrazione locale↔cloud**: si passa esportando in Excel e
   reimportando. Costruirla sarebbe over-engineering, l'import esiste già.
+  ⚠️ **La scelta deve essere reversibile e confermata.** Il bottone «Usa senza
+  account» sta sotto il form di accesso ed è facilissimo toccarlo per sbaglio
+  quando il login non riesce al primo colpo: chi ha già un account si ritrovava
+  l'app **vuota** e — mancando una via di ritorno — nessun modo di uscirne
+  (successo l'8 agosto). Ora chiede conferma dicendo che l'app partirà vuota, e
+  le Impostazioni hanno «Accedi con il tuo account» per tornare al cloud.
 - 🔨 **Cifratura end-to-end — in corso.** L'app **non si pubblica** finché non
   è finita: è una decisione dell'utente, quindi non c'è fretta e si fa bene.
   - ✅ **Nucleo**: `src/lib/crypto.ts` — AES-256-GCM per i contenuti, DEK

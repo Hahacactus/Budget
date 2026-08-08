@@ -204,7 +204,18 @@ function LoginPageInner() {
    *  rete: si scrive la scelta, si butta via il repository memoizzato (che
    *  altrimenti resterebbe quello scelto al primo `getRepository()`) e si entra.
    *  Niente `setLoginMarker()` — non c'è nessun login di cui tenere traccia. */
+  const [confirmLocal, setConfirmLocal] = React.useState(false);
+
   const handleLocalOnly = () => {
+    // ⚠️ CONFERMA OBBLIGATORIA. Questo bottone sta sotto il form di accesso, ed
+    // e' facilissimo toccarlo per sbaglio quando il login non riesce al primo
+    // colpo. Chi ha gia' un account si ritrovava l'app VUOTA senza capire
+    // perche', e — prima della via di ritorno nelle Impostazioni — non aveva
+    // nessun modo di uscirne. Successo davvero, l'8 agosto.
+    if (!confirmLocal) {
+      setConfirmLocal(true);
+      return;
+    }
     setStorageMode("local");
     resetRepository();
     router.replace("/");
@@ -675,18 +686,44 @@ function LoginPageInner() {
         */}
         {IS_NATIVE_BUILD && !forgot ? (
           <div className="mt-6 border-t border-border pt-5">
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={handleLocalOnly}
-            >
-              <HardDrive className="h-4 w-4" />
-              {t("login.localOnly.cta")}
-            </Button>
-            <p className="mt-2 text-center text-xs text-muted-foreground leading-relaxed">
-              {t("login.localOnly.hint")}
-            </p>
+            {confirmLocal ? (
+              <div className="rounded-xl border border-expense/40 bg-expense/5 p-3.5 text-sm">
+                <p className="font-medium text-foreground">
+                  {t("login.localOnly.confirmTitle")}
+                </p>
+                <p className="mt-1.5 text-muted-foreground leading-relaxed">
+                  {t("login.localOnly.confirmBody")}
+                </p>
+                <div className="mt-3 flex gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => setConfirmLocal(false)}
+                  >
+                    {t("common.cancel")}
+                  </Button>
+                  <Button type="button" className="flex-1" onClick={handleLocalOnly}>
+                    {t("login.localOnly.confirmCta")}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={handleLocalOnly}
+                >
+                  <HardDrive className="h-4 w-4" />
+                  {t("login.localOnly.cta")}
+                </Button>
+                <p className="mt-2 text-center text-xs text-muted-foreground leading-relaxed">
+                  {t("login.localOnly.hint")}
+                </p>
+              </>
+            )}
           </div>
         ) : null}
       </CardContent>

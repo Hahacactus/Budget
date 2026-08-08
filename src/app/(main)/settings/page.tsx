@@ -17,6 +17,7 @@ import {
   Trash2,
   AlertTriangle,
   HardDrive,
+  Cloud,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -42,7 +43,8 @@ import { TutorialSetting } from "@/components/onboarding/tutorial-setting";
 import { LegalModal } from "@/components/legal/legal-modal";
 import type { LegalDoc } from "@/components/legal/legal-meta";
 import { purgeLocalData } from "@/lib/storage/sync";
-import { isLocalOnly } from "@/lib/storage/mode";
+import { isLocalOnly, setStorageMode } from "@/lib/storage/mode";
+import { resetRepository } from "@/lib/storage";
 import { useLocale, useT } from "@/lib/i18n/locale-context";
 import {
   CURRENCIES,
@@ -206,6 +208,22 @@ export default function SettingsPage() {
               <p className="text-xs text-muted-foreground leading-relaxed pt-1">
                 {t("settings.storage.toCloud")}
               </p>
+              {/* LA VIA DI RITORNO. Senza, chi tocca «Usa senza account» dal
+                  login resta chiuso nella modalità locale per sempre: nessuna
+                  schermata la disattivava, e chi aveva già un account vedeva
+                  l'app vuota senza capire perché. I dati locali NON si
+                  toccano — vivono in un altro store e restano lì. */}
+              <Button
+                variant="outline"
+                className="w-full mt-1"
+                onClick={() => {
+                  setStorageMode("cloud");
+                  resetRepository();
+                  router.replace("/login");
+                }}
+              >
+                <Cloud className="h-4 w-4" /> {t("settings.storage.useAccount")}
+              </Button>
             </CardContent>
           </Card>
         ) : (
