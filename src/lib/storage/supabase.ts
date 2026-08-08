@@ -1,6 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { v4 as uuid } from "uuid";
 import { createClient as createBrowserSupabaseClient } from "../supabase/client";
+import { getKeySession } from "../crypto-session";
+import { decryptRows, encryptRow, type EncryptedTable } from "./crypto-rows";
+import { openAccountKey, keyForAccount } from "./key-ring";
 import type {
   Account,
   AppState,
@@ -221,6 +224,72 @@ export class SupabaseRepository implements Repository {
     return this.loadPromise;
   }
 
+  // ---------------------------------------------------------------------------
+  // Cifratura end-to-end — aggancio al percorso dei dati
+  // ---------------------------------------------------------------------------
+  // INERTE finché le chiavi non esistono: senza sessione sbloccata questi
+  // metodi restituiscono le righe intatte. È ciò che permette di avere il
+  // percorso già in piedi mentre i dati sono ancora in chiaro, e di accenderlo
+  // con la migrazione invece che con un rilascio "tutto o niente".
+
+  /** Le righe dei CONTI, in due tempi: prima si apre la chiave di ciascuno
+   *  (l'involucro `wrapped_key` si apre con la personale), poi si decifrano
+   *  nome e saldo con la chiave del conto — che è quella che i membri di un
+   *  gruppo ricevono. Va fatto PRIMA di tutto il resto: senza le chiavi dei
+   *  conti aperte, i movimenti non saprebbero con cosa decifrarsi. */
+  private async decryptAccountRows<T extends { id: string; wrapped_key?: string | null }>(
+    rows: T[]
+  ): Promise<T[]> {
+    const ks = getKeySession();
+    if (!ks) return rows;
+    const out: T[] = [];
+    for (const r of rows) {
+      const key = await openAccountKey(r.id, r.wrapped_key, ks.personal);
+      const [dec] = await decryptRows("accounts", [r], key);
+      out.push(dec);
+    }
+    return out;
+  }
+
+  /** Righe che appartengono a un conto: ognuna con la chiave del proprio. */
+  private async decryptByAccount<T extends object>(
+    table: EncryptedTable,
+    rows: T[],
+    accountField: string
+  ): Promise<T[]> {
+    const ks = getKeySession();
+    if (!ks) return rows;
+    return Promise.all(
+      rows.map((r) => {
+        const owner = (r as Record<string, unknown>)[accountField];
+        const key = keyForAccount(typeof owner === "string" ? owner : null, ks.personal);
+        return decryptRows(table, [r], key).then(([d]) => d);
+      })
+    );
+  }
+
+  /** Righe che non si condividono: chiave personale. */
+  private async decryptPersonal<T extends object>(
+    table: EncryptedTable,
+    rows: T[]
+  ): Promise<T[]> {
+    const ks = getKeySession();
+    if (!ks) return rows;
+    return decryptRows(table, rows, ks.personal);
+  }
+
+  /** In scrittura: la riga esce cifrata con la chiave giusta. `accountId` null
+   *  significa "usa la personale". */
+  private async encryptOut<T extends object>(
+    table: EncryptedTable,
+    row: T,
+    accountId?: string | null
+  ): Promise<T> {
+    const ks = getKeySession();
+    if (!ks) return row;
+    return encryptRow(table, row, keyForAccount(accountId, ks.personal));
+  }
+
   private async loadInner(): Promise<AppState> {
     const c = sb();
     // Le RLS filtrano già per user_id = auth.uid(), quindi le SELECT non
@@ -249,26 +318,43 @@ export class SupabaseRepository implements Repository {
     ]);
     if (accs.error) throw accs.error;
     if (cats.error) throw cats.error;
+
+    // E2EE — l'ordine NON è arbitrario: i conti per primi, perché aprono le
+    // chiavi con cui tutto il resto si decifra. Inerte senza sessione sbloccata.
+    const accRows = await this.decryptAccountRows(accs.data ?? []);
+    const catRows = await this.decryptPersonal("categories", cats.data ?? []);
+    const venRows = vens.error ? [] : await this.decryptPersonal("vendors", vens.data ?? []);
+    const txRows = await this.decryptByAccount("transactions", txs.data ?? [], "account_id");
+    const bdgRows = await this.decryptByAccount("budgets", bds.data ?? [], "account_id");
+    const rrlRows = rrl.error
+      ? []
+      : await this.decryptByAccount("recurring_rules", rrl.data ?? [], "account_id");
+    const pfRows = pfs.error
+      ? []
+      : await this.decryptAccountRows(pfs.data ?? []);
+    const iasRows = ias.error ? [] : await this.decryptPersonal("investment_assets", ias.data ?? []);
+    const itxRows = itx.error
+      ? []
+      : await this.decryptByAccount("investment_transactions", itx.data ?? [], "portfolio_id");
+    const smRows = smem.error ? [] : await this.decryptPersonal("scan_memory", smem.data ?? []);
     // Per vendors, se la tabella non esiste ancora (utente non ha rieseguito
     // lo schema), restituiamo un array vuoto e lasciamo che la UI proponga il
     // fix one-click. Non blocchiamo il load delle altre entità.
-    const vendors: Vendor[] = vens.error
-      ? []
-      : (vens.data ?? []).map(fromVendorRow);
+    const vendors: Vendor[] = venRows.map(fromVendorRow);
     if (txs.error) throw txs.error;
     if (bds.error) throw bds.error;
     // Le tabelle investimenti potrebbero non esistere se la migrazione non è
     // ancora stata applicata (stessa guardia usata per vendors).
-    const portfolios: Portfolio[] = pfs.error ? [] : (pfs.data ?? []).map(fromPortfolioRow);
-    const investmentAssets: InvestmentAsset[] = ias.error ? [] : (ias.data ?? []).map(fromAssetRow);
-    const investmentTransactions: InvestmentTransaction[] = itx.error ? [] : (itx.data ?? []).map(fromInvestmentTxRow);
+    const portfolios: Portfolio[] = pfRows.map(fromPortfolioRow);
+    const investmentAssets: InvestmentAsset[] = iasRows.map(fromAssetRow);
+    const investmentTransactions: InvestmentTransaction[] = itxRows.map(fromInvestmentTxRow);
     // scan_memory può non esistere se la migrazione v9 non è stata applicata.
-    const scanMemory: ScanMemory[] = smem.error ? [] : (smem.data ?? []).map(fromScanMemoryRow);
+    const scanMemory: ScanMemory[] = smRows.map(fromScanMemoryRow);
     // recurring_rules può non esistere se la migrazione v12 non è stata applicata.
-    const recurringRules: RecurringRule[] = rrl.error ? [] : (rrl.data ?? []).map(fromRecurringRuleRow);
+    const recurringRules: RecurringRule[] = rrlRows.map(fromRecurringRuleRow);
 
-    const accounts = (accs.data ?? []).map(fromAccountRow);
-    const categories = (cats.data ?? []).map(fromCategoryRow);
+    const accounts = accRows.map(fromAccountRow);
+    const categories = catRows.map(fromCategoryRow);
 
     // BOOTSTRAP NUOVO UTENTE: il segnale critico è "non ha accounts".
     // Senza account l'utente non può creare nessun movimento (FK violation),
@@ -319,8 +405,8 @@ export class SupabaseRepository implements Repository {
       accounts,
       categories,
       vendors,
-      transactions: (txs.data ?? []).map(fromTxRow),
-      budgets: (bds.data ?? []).map(fromBudgetRow),
+      transactions: txRows.map(fromTxRow),
+      budgets: bdgRows.map(fromBudgetRow),
       portfolios,
       investmentAssets,
       investmentTransactions,
@@ -391,7 +477,7 @@ export class SupabaseRepository implements Repository {
     };
     const { error } = await sb()
       .from("vendors")
-      .insert({ ...toVendorRow(v), user_id: uid });
+      .insert({ ...(await this.encryptOut("vendors", toVendorRow(v))), user_id: uid });
     if (error) throw enrichSupabaseError(error, "vendors");
     return v;
   }
@@ -400,7 +486,7 @@ export class SupabaseRepository implements Repository {
     const uid = await this.userId();
     const { error } = await sb()
       .from("accounts")
-      .upsert({ ...toAccountRow(a), user_id: uid }, { onConflict: "id" });
+      .upsert({ ...(await this.encryptOut("accounts", toAccountRow(a), a.id)), user_id: uid }, { onConflict: "id" });
     if (error) {
       // SEC: niente payload nei log — contiene PII (nome conto, saldo).
       // Error code + table sono sufficienti per debug.
@@ -441,7 +527,7 @@ export class SupabaseRepository implements Repository {
     const uid = await this.userId();
     const { error } = await sb()
       .from("categories")
-      .upsert({ ...toCategoryRow(c), user_id: uid }, { onConflict: "id" });
+      .upsert({ ...(await this.encryptOut("categories", toCategoryRow(c))), user_id: uid }, { onConflict: "id" });
     if (error) {
       console.error("[supabase] upsertCategory failed", { error });
       throw enrichSupabaseError(error, "categories");
@@ -460,7 +546,7 @@ export class SupabaseRepository implements Repository {
     const { error } = await sb()
       .from("categories")
       .upsert(
-        items.map((c) => ({ ...toCategoryRow(c), user_id: uid })),
+        await Promise.all(items.map(async (c) => ({ ...(await this.encryptOut("categories", toCategoryRow(c))), user_id: uid }))),
         { onConflict: "id" }
       );
     if (error) throw error;
@@ -471,7 +557,7 @@ export class SupabaseRepository implements Repository {
     const uid = await this.userId();
     const { error } = await sb()
       .from("vendors")
-      .upsert({ ...toVendorRow(v), user_id: uid }, { onConflict: "id" });
+      .upsert({ ...(await this.encryptOut("vendors", toVendorRow(v))), user_id: uid }, { onConflict: "id" });
     if (error) {
       console.error("[supabase] upsertVendor failed", { error });
       throw enrichSupabaseError(error, "vendors");
@@ -488,7 +574,7 @@ export class SupabaseRepository implements Repository {
     const { data, error } = await sb()
       .from("vendors")
       .upsert(
-        items.map((v) => ({ ...toVendorRow(v), user_id: uid })),
+        await Promise.all(items.map(async (v) => ({ ...(await this.encryptOut("vendors", toVendorRow(v))), user_id: uid }))),
         { onConflict: "id" }
       )
       .select("*");
@@ -577,7 +663,7 @@ export class SupabaseRepository implements Repository {
     await this.pushReceiptImage(uid, t);
     const { error } = await sb()
       .from("transactions")
-      .upsert({ ...toTxRow(t), user_id: uid }, { onConflict: "id" });
+      .upsert({ ...(await this.encryptOut("transactions", toTxRow(t), t.accountId)), user_id: uid }, { onConflict: "id" });
     if (error) {
       console.error("[supabase] upsertTransaction failed", { error });
       throw enrichSupabaseError(error, "transactions");
@@ -600,7 +686,7 @@ export class SupabaseRepository implements Repository {
       const { data, error } = await c
         .from("transactions")
         .upsert(
-          slice.map((t) => ({ ...toTxRow(t), user_id: uid })),
+          await Promise.all(slice.map(async (t) => ({ ...(await this.encryptOut("transactions", toTxRow(t), t.accountId)), user_id: uid }))),
           { onConflict: "id" }
         )
         .select("*");
@@ -721,7 +807,7 @@ export class SupabaseRepository implements Repository {
     const uid = await this.userId();
     const { error } = await sb()
       .from("budgets")
-      .upsert({ ...toBudgetRow(b), user_id: uid }, { onConflict: "id" });
+      .upsert({ ...(await this.encryptOut("budgets", toBudgetRow(b), b.accountId)), user_id: uid }, { onConflict: "id" });
     if (error) {
       console.error("[supabase] upsertBudget failed", { error });
       throw enrichSupabaseError(error, "budgets");
@@ -742,7 +828,7 @@ export class SupabaseRepository implements Repository {
     const { error } = await sb()
       .from("scan_memory")
       .upsert(
-        { ...toScanMemoryRow(m), user_id: uid },
+        { ...(await this.encryptOut("scan_memory", toScanMemoryRow(m))), user_id: uid },
         { onConflict: "user_id,fingerprint" }
       );
     if (error) {
@@ -756,7 +842,7 @@ export class SupabaseRepository implements Repository {
     const uid = await this.userId();
     const { error } = await sb()
       .from("recurring_rules")
-      .upsert({ ...toRecurringRuleRow(r), user_id: uid });
+      .upsert({ ...(await this.encryptOut("recurring_rules", toRecurringRuleRow(r), r.accountId)), user_id: uid });
     if (error) {
       console.error("[supabase] upsertRecurringRule failed", { error });
       throw enrichSupabaseError(error, "recurring_rules");
@@ -781,7 +867,7 @@ export class SupabaseRepository implements Repository {
     const uid = await this.userId();
     const { error } = await sb()
       .from("investment_portfolios")
-      .upsert({ ...toPortfolioRow(p), user_id: uid }, { onConflict: "id" });
+      .upsert({ ...(await this.encryptOut("investment_portfolios", toPortfolioRow(p), p.id)), user_id: uid }, { onConflict: "id" });
     if (error) throw enrichSupabaseError(error, "investment_portfolios");
     return p;
   }
@@ -797,7 +883,7 @@ export class SupabaseRepository implements Repository {
     const uid = await this.userId();
     const { data, error } = await sb()
       .from("investment_assets")
-      .upsert({ ...toAssetRow(a), user_id: uid }, { onConflict: "id" })
+      .upsert({ ...(await this.encryptOut("investment_assets", toAssetRow(a))), user_id: uid }, { onConflict: "id" })
       .select("*")
       .limit(1);
     if (error) throw enrichSupabaseError(error, "investment_assets");
@@ -810,7 +896,7 @@ export class SupabaseRepository implements Repository {
     // Ordine: prima il trade (la cassa lo referenzia via investment_tx_id).
     const { error: e1 } = await c
       .from("investment_transactions")
-      .upsert({ ...toInvestmentTxRow(t), user_id: uid }, { onConflict: "id" });
+      .upsert({ ...(await this.encryptOut("investment_transactions", toInvestmentTxRow(t), t.portfolioId)), user_id: uid }, { onConflict: "id" });
     if (e1) throw enrichSupabaseError(e1, "investment_transactions");
     const { error: e2 } = await c
       .from("transactions")

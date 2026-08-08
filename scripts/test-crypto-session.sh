@@ -142,6 +142,19 @@ const throws = async (label, fn) => {
   const rec = await createRecoveryCode();
   eq("formato del codice", /^[A-Z0-9]{4}(-[A-Z0-9]{4}){5}$/.test(rec.code), true);
   eq("niente caratteri ambigui", /[ILO01]/.test(rec.code), false);
+  // Il sorteggio deve essere uniforme: con 31 simboli il modulo secco
+  // favorirebbe i primi 8. Su 2000 codici la distorsione salterebbe fuori.
+  {
+    const freq = new Map();
+    for (let i = 0; i < 2000; i++)
+      for (const ch of (await createRecoveryCode()).code.replace(/-/g, ""))
+        freq.set(ch, (freq.get(ch) || 0) + 1);
+    const counts = [...freq.values()];
+    const atteso = (2000 * 24) / 31;
+    const scarto = Math.max(...counts.map((c) => Math.abs(c - atteso) / atteso));
+    eq("simboli tutti presenti", freq.size, 31);
+    eq(`sorteggio uniforme (scarto max ${(scarto * 100).toFixed(1)}%)`, scarto < 0.12, true);
+  }
   eq("involucro di recupero presente",
      (rec.stored.recovery_wrapped_dek || "").length > 40, true);
   // Il codice NON deve finire in cio' che si deposita sul server.

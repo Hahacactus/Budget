@@ -269,19 +269,32 @@ export async function generateAccountKey(): Promise<CryptoKey> {
 // discussione, quindi non serve nemmeno la protezione di PBKDF2 — che pero'
 // si applica comunque, gratis, perche' riusa la stessa strada della password.
 
-const RECOVERY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+// Niente I, L, O, 0, 1: sono le coppie che si confondono ricopiando a mano.
+// Restano 31 simboli — NON una potenza di due, e questo cambia come si sorteggia.
+const RECOVERY_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const RECOVERY_GROUPS = 6;
 const RECOVERY_GROUP_LEN = 4;
 
 /** Genera un codice tipo `K7QM-3XPA-...`. Va mostrato UNA volta e mai
- *  conservato: dopo, di lui resta solo cio' che ha chiuso. */
+ *  conservato: dopo, di lui resta solo cio' che ha chiuso.
+ *
+ *  ⚠️ RIFIUTO CAMPIONARIO, non modulo. Con 31 simboli, `byte % 31` non e'
+ *  uniforme: 256 = 8x31 + 8, quindi i primi 8 caratteri uscirebbero 9 volte su
+ *  256 contro 8 delle altre. La perdita di entropia sarebbe minima, ma un
+ *  generatore di segreti storto e' il tipo di difetto che nessuno nota e che
+ *  poi si cita nei postmortem. Si scartano i byte oltre l'ultimo multiplo
+ *  intero (>= 248) e si ripesca. */
 export function generateRecoveryCode(): string {
   const n = RECOVERY_GROUPS * RECOVERY_GROUP_LEN;
-  // Rifiuto modulo: prendere `b % 32` da 0-255 non e' uniforme (256 non e'
-  // multiplo di 32 per i valori scartati); qui 256/32 = 8 esatto, quindi il
-  // modulo e' uniforme e va bene cosi'.
-  const bytes = randomBytes(n);
-  const chars = Array.from(bytes, (b) => RECOVERY_ALPHABET[b % RECOVERY_ALPHABET.length]);
+  const limit = 256 - (256 % RECOVERY_ALPHABET.length); // 248
+  const chars: string[] = [];
+  while (chars.length < n) {
+    for (const b of randomBytes(n)) {
+      if (b >= limit) continue;
+      chars.push(RECOVERY_ALPHABET[b % RECOVERY_ALPHABET.length]);
+      if (chars.length === n) break;
+    }
+  }
   const groups: string[] = [];
   for (let i = 0; i < n; i += RECOVERY_GROUP_LEN) {
     groups.push(chars.slice(i, i + RECOVERY_GROUP_LEN).join(""));

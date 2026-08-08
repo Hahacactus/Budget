@@ -49,6 +49,12 @@ export type EncryptedTable =
 
 /** I campi TESTUALI cifrati, per tabella. */
 const TEXT_FIELDS: Record<EncryptedTable, readonly string[]> = {
+  // ⚠️ Nome e saldo iniziale di un conto usano la chiave DEL CONTO, non quella
+  // personale: un membro che riceve un conto condiviso deve poterlo vedere, e
+  // la chiave del conto è esattamente ciò che gli viene consegnato. Con la
+  // chiave personale vedrebbe i movimenti senza sapere a quale conto
+  // appartengono. `wrapped_key` non è in lista di proposito: è l'involucro che
+  // si apre con la personale, e da lì viene tutto il resto.
   accounts: ["name"],
   categories: ["name"],
   vendors: ["name", "notes"],
@@ -84,17 +90,20 @@ const NUMERIC_FIELDS: Record<EncryptedTable, readonly string[]> = {
   investment_transactions: ["quantity", "price", "fees"],
 };
 
+// `object` e non `Record<string, unknown>`: le `interface` di TypeScript (TxRow,
+// AccountRow…) non hanno index signature implicita e non sarebbero assegnabili
+// a un Record. Dentro si lavora comunque su una copia indicizzabile.
 type Row = Record<string, unknown>;
 
 /** Cifra i campi previsti. Chi chiama passa la chiave giusta per quella riga:
  *  la personale per ciò che non si condivide, quella del conto per i movimenti
  *  di un conto condiviso. */
-export async function encryptRow<T extends Row>(
+export async function encryptRow<T extends object>(
   table: EncryptedTable,
   row: T,
   key: CryptoKey
 ): Promise<T> {
-  const out: Row = { ...row };
+  const out: Row = { ...(row as Row) };
   for (const f of TEXT_FIELDS[table]) {
     const v = out[f];
     // `null` resta `null`: cifrare l'assenza di un valore creerebbe un
@@ -124,12 +133,12 @@ export async function encryptRow<T extends Row>(
  *  durante la migrazione le due forme convivono nella stessa tabella.
  *
  *  Un involucro che NON si apre fa lanciare: vedi la nota in testa al file. */
-export async function decryptRow<T extends Row>(
+export async function decryptRow<T extends object>(
   table: EncryptedTable,
   row: T,
   key: CryptoKey
 ): Promise<T> {
-  const out: Row = { ...row };
+  const out: Row = { ...(row as Row) };
   for (const f of [...TEXT_FIELDS[table], ...NUMERIC_FIELDS[table]]) {
     const v = out[f];
     if (typeof v === "string" && v !== "") {
@@ -139,7 +148,7 @@ export async function decryptRow<T extends Row>(
   return out as T;
 }
 
-export async function decryptRows<T extends Row>(
+export async function decryptRows<T extends object>(
   table: EncryptedTable,
   rows: T[],
   key: CryptoKey
@@ -147,7 +156,7 @@ export async function decryptRows<T extends Row>(
   return Promise.all(rows.map((r) => decryptRow(table, r, key)));
 }
 
-export async function encryptRows<T extends Row>(
+export async function encryptRows<T extends object>(
   table: EncryptedTable,
   rows: T[],
   key: CryptoKey

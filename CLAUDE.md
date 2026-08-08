@@ -158,11 +158,17 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     interrompe a metà il conto resta in due forme. 18 asserzioni in
     `scripts/test-key-ring.sh`. Le chiavi aperte stanno in una cache per conto:
     un `load()` di 4482 movimenti su 3 conti fa 3 aperture, non 4482.
-  - ⏳ Da fare: cablaggio vero in `supabase.ts` (chiamare encrypt/decrypt nel
-    load e nelle scritture) · `crypto-session` in login/signup/AuthGate/cambio
-    password · UI del codice di recupero · migrazione delle righe esistenti ·
-    caduta dei `check` · avviso nel flusso di reset · Termini: **la revoca non
-    è retroattiva**.
+  - ✅ **Cablato in `supabase.ts`**: `load()` decifra e le 14 scritture cifrano.
+    ⚠️ **Inerte finché non esiste una sessione sbloccata**: senza chiavi i
+    metodi restituiscono le righe intatte. È voluto — permette di avere il
+    percorso in piedi mentre i dati sono ancora in chiaro, e di accenderlo con
+    la migrazione invece che con un rilascio "tutto o niente".
+    Nel `load()` **l'ordine non è arbitrario**: i conti per primi, perché
+    aprono le chiavi con cui tutto il resto si decifra.
+  - ⏳ Da fare: `crypto-session` in login/signup/AuthGate/cambio password ·
+    UI del codice di recupero · **migrazione delle righe esistenti** (è lei che
+    accende tutto) · caduta dei `check` · avviso nel flusso di reset ·
+    Termini: **la revoca non è retroattiva**.
   - Restano in chiaro per necessità: `user_id`, `id`, le FK, `date`
     (paginazione) e `updated_at` (guardia LWW).
   - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,
