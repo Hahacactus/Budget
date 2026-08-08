@@ -52,6 +52,28 @@ alter table public.user_keys
   add constraint user_keys_public_key_len          check (public_key is null or length(public_key) <= 2048),
   add constraint user_keys_wrapped_private_key_len check (wrapped_private_key is null or length(wrapped_private_key) <= 8192);
 
+-- --- Codice di recupero (facoltativo) ---------------------------------------
+-- Una SECONDA copia degli stessi involucri, chiusa con un codice casuale
+-- invece che con la password. Copre il solo caso che nient'altro copre:
+-- password dimenticata E nessun dispositivo dove l'app sia ancora sbloccata.
+--
+-- ⚠️ Il codice NON sta qui e non deve stare da nessuna parte lato server: se
+-- ci fosse, chiunque legga questa tabella aprirebbe tutto. Si mostra all'utente
+-- una volta sola, al momento della generazione.
+--
+-- NULL per chi non l'ha mai generato, che è il caso normale.
+alter table public.user_keys
+  add column if not exists recovery_wrapped_dek         text,
+  add column if not exists recovery_wrapped_private_key text,
+  add column if not exists recovery_created_at          timestamptz;
+
+alter table public.user_keys
+  drop constraint if exists user_keys_recovery_dek_len,
+  drop constraint if exists user_keys_recovery_priv_len;
+alter table public.user_keys
+  add constraint user_keys_recovery_dek_len  check (recovery_wrapped_dek is null or length(recovery_wrapped_dek) <= 1024),
+  add constraint user_keys_recovery_priv_len check (recovery_wrapped_private_key is null or length(recovery_wrapped_private_key) <= 8192);
+
 -- --- RLS strict: ognuno vede e tocca SOLO la propria riga --------------------
 alter table public.user_keys enable row level security;
 

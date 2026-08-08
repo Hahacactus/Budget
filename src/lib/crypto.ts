@@ -256,6 +256,81 @@ export async function generateAccountKey(): Promise<CryptoKey> {
   return generateDek();
 }
 
+// -----------------------------------------------------------------------------
+// Codice di recupero
+// -----------------------------------------------------------------------------
+// Una SECONDA copia degli involucri, chiusa con un codice casuale invece che
+// con la password. Serve al solo caso che nient'altro copre: password
+// dimenticata E nessun dispositivo dove l'app sia ancora sbloccata.
+//
+// Alfabeto senza caratteri ambigui: niente I/L/O/0/1, perche' questo codice
+// viene ricopiato a mano su un foglio e riletto mesi dopo, magari male.
+// 24 caratteri da 32 simboli = 120 bit di entropia: indovinarlo e' fuori
+// discussione, quindi non serve nemmeno la protezione di PBKDF2 — che pero'
+// si applica comunque, gratis, perche' riusa la stessa strada della password.
+
+const RECOVERY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const RECOVERY_GROUPS = 6;
+const RECOVERY_GROUP_LEN = 4;
+
+/** Genera un codice tipo `K7QM-3XPA-...`. Va mostrato UNA volta e mai
+ *  conservato: dopo, di lui resta solo cio' che ha chiuso. */
+export function generateRecoveryCode(): string {
+  const n = RECOVERY_GROUPS * RECOVERY_GROUP_LEN;
+  // Rifiuto modulo: prendere `b % 32` da 0-255 non e' uniforme (256 non e'
+  // multiplo di 32 per i valori scartati); qui 256/32 = 8 esatto, quindi il
+  // modulo e' uniforme e va bene cosi'.
+  const bytes = randomBytes(n);
+  const chars = Array.from(bytes, (b) => RECOVERY_ALPHABET[b % RECOVERY_ALPHABET.length]);
+  const groups: string[] = [];
+  for (let i = 0; i < n; i += RECOVERY_GROUP_LEN) {
+    groups.push(chars.slice(i, i + RECOVERY_GROUP_LEN).join(""));
+  }
+  return groups.join("-");
+}
+
+/** Normalizza cio' che l'utente digita: minuscole, spazi e trattini mancanti
+ *  non devono far fallire un recupero che sarebbe altrimenti corretto. */
+export function normalizeRecoveryCode(input: string): string {
+  return input.toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+export async function wrapDekWithRecoveryCode(
+  dek: CryptoKey,
+  code: string
+): Promise<string> {
+  return wrapRawWithPassword(await subtle().exportKey("raw", dek), normalizeRecoveryCode(code));
+}
+
+export async function unwrapDekWithRecoveryCode(
+  wrapped: string,
+  code: string
+): Promise<CryptoKey> {
+  const raw = await unwrapRawWithPassword(wrapped, normalizeRecoveryCode(code));
+  return subtle().importKey("raw", raw, { name: "AES-GCM", length: 256 }, true, [
+    "encrypt",
+    "decrypt",
+  ]);
+}
+
+export async function wrapPrivateKeyWithRecoveryCode(
+  priv: CryptoKey,
+  code: string
+): Promise<string> {
+  return wrapRawWithPassword(
+    await subtle().exportKey("pkcs8", priv),
+    normalizeRecoveryCode(code)
+  );
+}
+
+export async function unwrapPrivateKeyWithRecoveryCode(
+  wrapped: string,
+  code: string
+): Promise<CryptoKey> {
+  const raw = await unwrapRawWithPassword(wrapped, normalizeRecoveryCode(code));
+  return subtle().importKey("pkcs8", raw, RSA_PARAMS, true, ["decrypt"]);
+}
+
 /** Re-incarta la stessa DEK con una password nuova. E' TUTTO quello che serve
  *  al cambio password: i contenuti non si toccano. */
 export async function rewrapDek(

@@ -124,17 +124,21 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     Keystore Android** (via `@capgo/capacitor-native-biometric`, **mai** nelle
     Capacitor Preferences: su iOS sono `NSUserDefaults`, un plist che finisce
     nei backup). Le righe create prima della coppia RSA si completano da sole al
-    primo accesso. 21 asserzioni in `scripts/test-crypto-session.sh`.
-  - ⚠️ **Il reset password via email NON recupera i dati.** L'involucro si apre
-    solo con la password che l'ha chiuso: `rewrapForNewPassword` va chiamata da
-    un dispositivo già sbloccato, dove la chiave è in memoria. Chi dimentica la
-    password **e** non ha più nessun dispositivo sbloccato perde tutto, e non
-    esiste modo di aiutarlo. Va detto all'utente **prima**: il flusso di reset
-    deve avvisare, e serve una decisione sul codice di recupero facoltativo.
+    primo accesso. 41 asserzioni in `scripts/test-crypto-session.sh`.
+  - ✅ **Password dimenticata — tre reti**, in ordine di solidità. Nessuna
+    sostituisce le altre, e chi non ha nessuna delle tre perde i dati:
+    1. `rewrapWithOldPassword` — l'utente esibisce la **vecchia password**.
+       Non dipende da niente, funziona su qualunque dispositivo. ⚠️ Il cambio
+       password **deve chiederla**, non fidarsi della sessione attiva.
+    2. `rewrapForNewPassword` — ripiego per il reset via email: solo da un
+       dispositivo dove l'app è ancora sbloccata.
+    3. `unlockWithRecoveryCode` — codice da 120 bit, alfabeto senza caratteri
+       ambigui, tollerante su minuscole e spazi. **Facoltativo e nascosto nelle
+       impostazioni**: chi non lo cerca non deve sapere che esiste.
   - ⏳ Da fare: aggancio ai mapper (`supabase-mappers.ts`) · cablaggio di
-    `crypto-session` in login/signup/AuthGate · migrazione delle righe
-    esistenti · caduta dei `check` · avviso nel flusso di reset password ·
-    Termini: **la revoca non è retroattiva**.
+    `crypto-session` in login/signup/AuthGate/cambio password · UI del codice di
+    recupero · migrazione delle righe esistenti · caduta dei `check` · avviso
+    nel flusso di reset · Termini: **la revoca non è retroattiva**.
   - Restano in chiaro per necessità: `user_id`, `id`, le FK, `date`
     (paginazione) e `updated_at` (guardia LWW).
   - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,

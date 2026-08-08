@@ -17,14 +17,24 @@
 //   3. AVVII SUCCESSIVI — la chiave si legge dal Keychain e la password non
 //      serve. È solo una cache: la verità resta l'involucro sul server.
 //
-// ⚠️ IL PUNTO CHE FA MALE — RECUPERO PASSWORD.
-// L'involucro si apre solo con la password che l'ha chiuso. Un "password
-// dimenticata" via email rimette dentro l'account ma NON restituisce la chiave:
-// i dati resterebbero illeggibili per sempre. Per questo `rewrapForNewPassword`
-// esiste e va chiamata durante il cambio password DA UN DISPOSITIVO SBLOCCATO,
-// dove la chiave è ancora nel Keychain. Chi dimentica la password E non ha più
-// nessun dispositivo sbloccato perde i dati, e non c'è modo di aiutarlo: è il
-// prezzo della cifratura end-to-end, e va detto all'utente prima, non dopo.
+// ⚠️ IL PUNTO CHE FA MALE — LA PASSWORD DIMENTICATA.
+// L'involucro si apre solo con la password che l'ha chiuso, quindi un reset via
+// email rimette dentro l'account ma NON restituisce la chiave. Tre reti, in
+// ordine di solidità — nessuna sostituisce le altre:
+//
+//   1. `rewrapWithOldPassword`  l'utente esibisce la VECCHIA password. Non
+//      dipende da niente: funziona su qualunque dispositivo, anche appena
+//      installato. Per questo il cambio password deve CHIEDERLA, invece di
+//      fidarsi della sessione attiva.
+//   2. `rewrapForNewPassword`   ripiego per il reset via email: funziona solo
+//      da un dispositivo dove l'app è ancora sbloccata (chiave in memoria o
+//      nel Keychain).
+//   3. `unlockWithRecoveryCode` l'ultima rete, per chi ha generato il codice.
+//      Facoltativo e nascosto nelle impostazioni: chi non lo cerca non deve
+//      nemmeno sapere che esiste.
+//
+// Chi non ha nessuna delle tre perde i dati, e non c'è modo di aiutarlo: è il
+// prezzo della cifratura end-to-end, e va detto all'utente PRIMA, non dopo.
 //
 // La chiave NON passa mai da localStorage né dalle Capacitor Preferences: su
 // iOS quelle sono NSUserDefaults, cioè un plist che finisce nei backup. Il
@@ -42,6 +52,11 @@ import {
   exportPublicKey,
   exportDek,
   importDek,
+  generateRecoveryCode,
+  wrapDekWithRecoveryCode,
+  unwrapDekWithRecoveryCode,
+  wrapPrivateKeyWithRecoveryCode,
+  unwrapPrivateKeyWithRecoveryCode,
 } from "./crypto";
 import { isNative } from "./native";
 
@@ -67,11 +82,15 @@ export function canReceiveShares(): boolean {
   return session?.privateKey != null;
 }
 
-/** Ciò che vive nella riga `user_keys`. */
+/** Ciò che vive nella riga `user_keys`. I campi `recovery_*` sono una SECONDA
+ *  copia degli involucri, chiusa con il codice di recupero invece che con la
+ *  password. Null per chi non l'ha mai generato, che è il caso normale. */
 export type StoredKeys = {
   wrapped_dek: string;
   public_key: string | null;
   wrapped_private_key: string | null;
+  recovery_wrapped_dek?: string | null;
+  recovery_wrapped_private_key?: string | null;
 };
 
 // -----------------------------------------------------------------------------
@@ -180,6 +199,83 @@ export async function rewrapForNewPassword(
       ? await wrapPrivateKey(session.privateKey, newPassword)
       : null,
   };
+}
+
+/** Cambio password fatto BENE: si esibisce la vecchia, si riaprono gli
+ *  involucri con quella, si richiudono con la nuova.
+ *
+ *  È la strada migliore delle tre, perché non dipende da niente: non dal
+ *  Keychain, non dal fatto che l'app sia sbloccata, non dal fatto che l'utente
+ *  si sia ricordato di generare un codice di recupero. Se sa la vecchia
+ *  password, i dati si salvano — su qualunque dispositivo, anche appena
+ *  installato.
+ *
+ *  Per questo il cambio password deve CHIEDERE la vecchia, e non limitarsi a
+ *  fidarsi della sessione attiva. */
+export async function rewrapWithOldPassword(
+  stored: StoredKeys,
+  oldPassword: string,
+  newPassword: string
+): Promise<Pick<StoredKeys, "wrapped_dek" | "wrapped_private_key">> {
+  const personal = await unwrapDek(stored.wrapped_dek, oldPassword);
+  const privateKey = stored.wrapped_private_key
+    ? await unwrapPrivateKey(stored.wrapped_private_key, oldPassword)
+    : null;
+  return {
+    wrapped_dek: await wrapDek(personal, newPassword),
+    wrapped_private_key: privateKey
+      ? await wrapPrivateKey(privateKey, newPassword)
+      : null,
+  };
+}
+
+// -----------------------------------------------------------------------------
+// 2-bis. Codice di recupero — l'ultima rete
+// -----------------------------------------------------------------------------
+// Copre il solo caso che nient'altro copre: password dimenticata E nessun
+// dispositivo dove l'app sia ancora sbloccata.
+//
+// Volutamente FACOLTATIVO e non proposto alla registrazione: chi non lo cerca
+// non deve nemmeno sapere che esiste. Chi ci tiene lo trova nelle impostazioni.
+
+/** Genera il codice e gli involucri di recupero. Il codice torna UNA volta:
+ *  va mostrato all'utente e non conservato da nessuna parte, né qui né sul
+ *  server — altrimenti chiunque legga il database aprirebbe tutto. */
+export async function createRecoveryCode(): Promise<{
+  code: string;
+  stored: Pick<StoredKeys, "recovery_wrapped_dek" | "recovery_wrapped_private_key">;
+}> {
+  if (!session) throw new Error("Chiavi bloccate: impossibile creare il codice");
+  const code = generateRecoveryCode();
+  return {
+    code,
+    stored: {
+      recovery_wrapped_dek: await wrapDekWithRecoveryCode(session.personal, code),
+      recovery_wrapped_private_key: session.privateKey
+        ? await wrapPrivateKeyWithRecoveryCode(session.privateKey, code)
+        : null,
+    },
+  };
+}
+
+/** Sblocco col codice, dopo un reset password. Attiva la sessione ma NON
+ *  aggiorna gli involucri: chi chiama deve poi richiuderli con la password
+ *  nuova, altrimenti al prossimo accesso servirebbe di nuovo il codice. */
+export async function unlockWithRecoveryCode(
+  stored: StoredKeys,
+  code: string
+): Promise<KeySession> {
+  if (!stored.recovery_wrapped_dek) {
+    throw new Error("Nessun codice di recupero impostato per questo account");
+  }
+  const personal = await unwrapDekWithRecoveryCode(stored.recovery_wrapped_dek, code);
+  const privateKey = stored.recovery_wrapped_private_key
+    ? await unwrapPrivateKeyWithRecoveryCode(stored.recovery_wrapped_private_key, code)
+    : null;
+  const s: KeySession = { personal, privateKey, publicKeyB64: stored.public_key };
+  session = s;
+  await rememberDeviceKey(personal);
+  return s;
 }
 
 // -----------------------------------------------------------------------------

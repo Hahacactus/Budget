@@ -24,6 +24,7 @@ node_modules/.bin/tsc --module commonjs --target es2022 --moduleResolution node 
 cat > "$OUT/run.cjs" <<'JS'
 const {
   provisionKeys, unlockWithPassword, rewrapForNewPassword,
+  rewrapWithOldPassword, createRecoveryCode, unlockWithRecoveryCode,
   getKeySession, isUnlocked, canReceiveShares, lock,
 } = require("./crypto-session.js");
 const { encryptText, decryptText } = require("./crypto.js");
@@ -116,6 +117,56 @@ const throws = async (label, fn) => {
   lock();
   await throws("bloccato → niente cambio password",
     () => rewrapForNewPassword("qualunque-cosa1"));
+
+  // --- Rete 1: la VECCHIA password, senza sessione aperta -------------------
+  // E' la strada migliore: non dipende dal Keychain ne' da una sessione viva.
+  lock();
+  const OLD = PWD, NEXT = "password-terza-2027";
+  const r5 = await rewrapWithOldPassword(stored, OLD, NEXT);
+  eq("cambio a chiavi bloccate: funziona con la vecchia password",
+     typeof r5.wrapped_dek, "string");
+  const dopo5 = {
+    wrapped_dek: r5.wrapped_dek,
+    public_key: stored.public_key,
+    wrapped_private_key: r5.wrapped_private_key,
+  };
+  const r6 = await unlockWithPassword(dopo5, NEXT);
+  eq("e i dati restano leggibili",
+     await decryptText(nota, r6.session.personal), "Bolletta luce 84,20");
+  eq("con la condivisione intatta", canReceiveShares(), true);
+  await throws("vecchia password sbagliata → rifiuta",
+    () => rewrapWithOldPassword(stored, "password-sbagliata1", NEXT));
+
+  // --- Rete 3: il codice di recupero ----------------------------------------
+  await unlockWithPassword(stored, PWD);
+  const rec = await createRecoveryCode();
+  eq("formato del codice", /^[A-Z0-9]{4}(-[A-Z0-9]{4}){5}$/.test(rec.code), true);
+  eq("niente caratteri ambigui", /[ILO01]/.test(rec.code), false);
+  eq("involucro di recupero presente",
+     (rec.stored.recovery_wrapped_dek || "").length > 40, true);
+  // Il codice NON deve finire in cio' che si deposita sul server.
+  eq("il codice non e' nel deposito",
+     JSON.stringify(rec.stored).includes(rec.code.replace(/-/g, "")), false);
+
+  const conRecupero = { ...stored, ...rec.stored };
+  lock();
+  const s7 = await unlockWithRecoveryCode(conRecupero, rec.code);
+  eq("il codice apre i dati",
+     await decryptText(nota, s7.personal), "Bolletta luce 84,20");
+
+  // Tollerante su come l'utente lo ricopia dal foglio.
+  lock();
+  const s8 = await unlockWithRecoveryCode(conRecupero, rec.code.toLowerCase().replace(/-/g, " "));
+  eq("tollera minuscole e spazi",
+     await decryptText(nota, s8.personal), "Bolletta luce 84,20");
+
+  await throws("codice sbagliato → non apre",
+    () => unlockWithRecoveryCode(conRecupero, "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF"));
+  await throws("nessun codice impostato → errore chiaro",
+    () => unlockWithRecoveryCode(stored, rec.code));
+
+  lock();
+  await throws("bloccato → niente codice di recupero", () => createRecoveryCode());
 
   console.log(failures ? `\n${failures} FALLITI` : "\ntutti ok");
   process.exit(failures ? 1 : 0);
