@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createRouteClient } from "@/lib/supabase/route";
 import { safeNext } from "@/lib/safe-redirect";
-import { isPasswordPwned } from "@/lib/pwned-password";
+import { isPasswordPwned, MIN_PASSWORD_LENGTH } from "@/lib/pwned-password";
 
 /** Origin check anti-CSRF: se l'header Origin è presente DEVE combaciare con
  *  l'host della richiesta. Safari può omettere Origin su submit same-origin →
@@ -59,13 +59,13 @@ export async function POST(request: NextRequest) {
   if (email.length > 254 || password.length > 200) {
     return redirectToLogin(request, { error: "invalid", email: "", next });
   }
-  // Min 8 caratteri: più severo del default Supabase per ridurre brute-force
+  // Lunghezza minima (MIN_PASSWORD_LENGTH): più severa del default Supabase per ridurre brute-force
   // sul signup pubblico. Validazione anche lato client (native minLength).
-  if (password.length < 8) {
+  if (password.length < MIN_PASSWORD_LENGTH) {
     return redirectToLogin(request, { error: "weak", email, next });
   }
   // Password già comparse in violazioni note: sono le prime provate in un
-  // attacco a dizionario, quindi "8 caratteri" non basta a renderle sicure.
+  // attacco a dizionario: la sola lunghezza non basta a renderle sicure.
   // Sostituisce la protezione equivalente di Supabase (solo piano Pro).
   // Non blocca se il servizio è irraggiungibile — vedi lib/pwned-password.ts.
   if (await isPasswordPwned(password)) {

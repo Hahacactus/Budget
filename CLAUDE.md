@@ -107,6 +107,19 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
 
 ---
 
+## Nel dubbio si chiede
+
+Se c'è un bivio o due letture possibili della richiesta, **fermati e chiedi**
+invece di scegliere in silenzio e tirare dritto. Serve a garantire che utente e
+assistente abbiano in mente la stessa cosa *prima* che venga scritto codice: una
+scelta ragionevole ma non condivisa produce lavoro fatto sulla base sbagliata.
+
+Vale per le decisioni che cambiano **materialmente** il lavoro (quali campi
+cifrare, se una funzione sopravvive, se una scelta è reversibile), non per le
+convenzioni ordinarie — quelle si decidono e si dichiarano.
+
+---
+
 ## Chiusura di ogni lavoro
 
 Alla fine di **ogni** task, prima di dire che è finito, aggiorna i file che il
@@ -411,6 +424,7 @@ Tutte in radice, additive e idempotenti, **tutte già applicate live**.
 | `supabase_receipts_storage.sql` | bucket privato `receipts` + 4 policy per-utente |
 | `supabase_hardening.sql` | vincoli `amount >= 0`, limiti di lunghezza, MIME del bucket |
 | `supabase_recurring_rules.sql` | `recurring_rules` + indice unico `(series_id, date)` |
+| `supabase_e2ee_keys.sql` | `user_keys`: la DEK incartata dalla password. **Fuori da realtime di proposito** |
 
 ⚠️ Applicare le `create function` **senza** test che sollevano eccezioni nella
 stessa transazione, o il rollback si porta via anche la funzione.

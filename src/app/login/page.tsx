@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { safeNext } from "@/lib/safe-redirect";
-import { isPasswordPwned } from "@/lib/pwned-password";
+import { isPasswordPwned, MIN_PASSWORD_LENGTH } from "@/lib/pwned-password";
 import {
   isNative,
   setLoginMarker,
@@ -84,7 +84,7 @@ function codeForSupabaseError(message: string): string {
   if (msg.includes("invalid login credentials")) return "invalid";
   if (msg.includes("email not confirmed")) return "unconfirmed";
   if (msg.includes("already registered")) return "exists";
-  if (msg.includes("at least 8") || msg.includes("password should be"))
+  if (msg.includes("at least") || msg.includes("password should be"))
     return "weak";
   if (msg.includes("rate limit") || msg.includes("too many")) return "ratelimit";
   return "generic";
@@ -453,7 +453,7 @@ function LoginPageInner() {
                   )}
                 >
                   <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-                  <span>{t(error)}</span>
+                  <span>{t(error, { n: MIN_PASSWORD_LENGTH })}</span>
                 </div>
               ) : null}
               <Button
@@ -548,7 +548,7 @@ function LoginPageInner() {
                 }
                 required
                 className="pr-10"
-                minLength={mode === "signup" ? 8 : undefined}
+                minLength={mode === "signup" ? MIN_PASSWORD_LENGTH : undefined}
               />
               <button
                 type="button"
@@ -566,7 +566,7 @@ function LoginPageInner() {
             </div>
             {mode === "signup" ? (
               <p className="text-[11px] text-muted-foreground">
-                {t("login.pwdHint")}
+                {t("login.pwdHint", { n: MIN_PASSWORD_LENGTH })}
               </p>
             ) : null}
             {/* NATIVO: nel WebView iOS non compare il suggerimento di password
@@ -596,7 +596,7 @@ function LoginPageInner() {
               )}
             >
               <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
-              <span>{t(error)}</span>
+              <span>{t(error, { n: MIN_PASSWORD_LENGTH })}</span>
             </div>
           ) : null}
 
@@ -608,7 +608,7 @@ function LoginPageInner() {
               submitting ||
               !email.trim() ||
               !password ||
-              (mode === "signup" && password.length < 8)
+              (mode === "signup" && password.length < MIN_PASSWORD_LENGTH)
             }
           >
             {submitting ? (

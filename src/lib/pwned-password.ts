@@ -1,6 +1,28 @@
 // =============================================================================
-// pwned-password.ts — rifiuta le password già comparse in violazioni note
+// pwned-password.ts — politica delle password + rifiuto di quelle già violate
 // =============================================================================
+
+/**
+ * Lunghezza minima della password. **Unico punto di verità**: prima il numero
+ * era ripetuto in sei file e nei dizionari, e cambiarlo significava trovarli
+ * tutti.
+ *
+ * 12 e non 8 perché è la leva più efficace che esista qui: ogni carattere in
+ * più moltiplica per ~40-90 volte il costo di indovinare offline. Passare da 8
+ * a 12 vale, da solo, più di qualsiasi cambio di algoritmo di derivazione —
+ * incluso il passaggio da PBKDF2 ad Argon2id, che costerebbe una dipendenza
+ * WASM e 64 MB di memoria a ogni accesso (vedi `crypto.ts`).
+ *
+ * ⚠️ NESSUNA regola di composizione (maiuscole, cifre, simboli obbligatori),
+ * ed è una scelta, non una dimenticanza. Il NIST le ha ritirate dalle proprie
+ * linee guida (SP 800-63B) perché in pratica producono password *peggiori*:
+ * obbligato a mettere un simbolo, l'utente scrive `Password1!` — che soddisfa
+ * ogni regola ed è tra le prime provate in qualunque attacco a dizionario.
+ * Quello che funziona davvero è lunghezza + controllo delle password già
+ * violate, che è esattamente ciò che fa questo file.
+ */
+export const MIN_PASSWORD_LENGTH = 12;
+
 // Sostituisce la funzione "Leaked password protection" di Supabase, che è
 // disponibile solo sul piano Pro. Stessa fonte dati (HaveIBeenPwned), gratuita
 // e senza chiave API.
@@ -14,7 +36,7 @@
 // FAIL-OPEN deliberato: se il servizio è irraggiungibile o lento, la
 // registrazione PROCEDE. Un controllo di robustezza non deve poter bloccare
 // l'accesso al proprio budget quando una dipendenza esterna ha problemi; il
-// requisito minimo (8 caratteri) resta comunque applicato.
+// requisito minimo di lunghezza resta comunque applicato.
 //
 // Isomorfo: usa Web Crypto e fetch, disponibili sia nelle route server (Node)
 // sia nel browser e nel WebView nativo — serve in entrambi, perché nell'app

@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
-import { isPasswordPwned } from "@/lib/pwned-password";
+import { isPasswordPwned, MIN_PASSWORD_LENGTH } from "@/lib/pwned-password";
 import { isNative } from "@/lib/native";
 import { saveSharedCredential } from "@/lib/native-credentials";
 
@@ -119,8 +119,8 @@ export default function ResetPasswordPage() {
             msg.includes("different from the old") ||
               msg.includes("same password")
               ? "La nuova password deve essere diversa da quella attuale."
-              : msg.includes("at least 8") || msg.includes("password should be")
-                ? "La password deve essere lunga almeno 8 caratteri."
+              : msg.includes("at least") || msg.includes("password should be")
+                ? `La password deve essere lunga almeno ${MIN_PASSWORD_LENGTH} caratteri.`
                 : "Non è stato possibile aggiornare la password. Riprova."
           );
           setSubmitting(false);
@@ -185,7 +185,7 @@ export default function ResetPasswordPage() {
                 Imposta la nuova password
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">
-                Scegli una password di almeno 8 caratteri, diversa da quelle
+                Scegli una password di almeno {MIN_PASSWORD_LENGTH} caratteri, diversa da quelle
                 che usi altrove.
               </p>
             </div>
@@ -201,7 +201,7 @@ export default function ResetPasswordPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Almeno 8 caratteri"
                     required
-                    minLength={8}
+                    minLength={MIN_PASSWORD_LENGTH}
                     className="pr-10"
                   />
                   <button
@@ -234,7 +234,7 @@ export default function ResetPasswordPage() {
                 type="submit"
                 className="w-full"
                 size="lg"
-                disabled={submitting || password.length < 8}
+                disabled={submitting || password.length < MIN_PASSWORD_LENGTH}
               >
                 {submitting ? (
                   <>
