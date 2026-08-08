@@ -205,3 +205,34 @@ async function failLoudly<T>(
     );
   }
 }
+
+/** Decifra provando PIU' chiavi, nell'ordine, e tenendo la prima che apre.
+ *
+ *  Serve perche' durante la migrazione una riga puo' essere finita sotto una
+ *  chiave diversa da quella che le spetta: e' successo davvero l'8 agosto —
+ *  movimenti cifrati con la chiave personale invece che con quella del conto,
+ *  perche' il portachiavi non era ancora popolato. Al caricamento successivo
+ *  la chiave "giusta" non li apriva e `load()` si interrompeva, lasciando
+ *  l'utente davanti a un'app vuota.
+ *
+ *  Non e' un buco: tutte le chiavi passate qui appartengono allo stesso utente,
+ *  che ha gia' il diritto di leggere quella riga. E' solo tolleranza verso uno
+ *  stato transitorio che la migrazione poi normalizza.
+ *
+ *  Se NESSUNA chiave apre, si rilancia: un importo che non si decifra non deve
+ *  diventare uno zero silenzioso. */
+export async function decryptRowTryKeys<T extends object>(
+  table: EncryptedTable,
+  row: T,
+  keys: readonly CryptoKey[]
+): Promise<T> {
+  let last: unknown;
+  for (const key of keys) {
+    try {
+      return await decryptRow(table, row, key);
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last instanceof Error ? last : new Error(`Nessuna chiave apre ${table}`);
+}

@@ -8,7 +8,9 @@ import {
   type StoredKeys,
 } from "../crypto-session";
 import {
+  decryptRow,
   decryptRows,
+  decryptRowTryKeys,
   encryptRow,
   encryptedFieldsOf,
   MIGRATION_ORDER,
@@ -392,7 +394,25 @@ export class SupabaseRepository implements Repository {
         summary.push({ table, migrated: 0 });
         continue;
       }
-      const todo = needsMigration(table, rows, fields);
+      // Non basta "ha campi in chiaro": vanno riprese anche le righe cifrate
+      // con la chiave sbagliata, che sono gia' cifrate e quindi invisibili a
+      // `needsMigration`. Si riconoscono provando ad aprirle con la chiave che
+      // spetta loro: se non si apre, va rifatta.
+      const todo: Record<string, unknown>[] = [];
+      for (const r of rows) {
+        if (needsMigration(table, [r], fields).length > 0) {
+          todo.push(r);
+          continue;
+        }
+        const owner = ownerAccountOf(table, r);
+        const k = keyForAccount(owner, ks.personal);
+        if (k === ks.personal) continue; // gia' sotto la chiave giusta
+        try {
+          await decryptRow(table, r, k);
+        } catch {
+          todo.push(r); // cifrata con un'altra chiave: da normalizzare
+        }
+      }
       let done = 0;
       for (const batch of chunk(todo)) {
         const keyed = new Map<CryptoKey, Record<string, unknown>[]>();
@@ -405,7 +425,18 @@ export class SupabaseRepository implements Repository {
         }
         const encrypted: Record<string, unknown>[] = [];
         for (const [k, list] of keyed) {
-          encrypted.push(...(await encryptBatchVerified(table, list, k)));
+          // NORMALIZZA: si riporta prima la riga in chiaro provando anche la
+          // chiave personale, poi la si ricifra con quella che le spetta. Senza
+          // questo passaggio, una riga finita sotto la chiave sbagliata ci
+          // resterebbe per sempre — `encryptRow` salta cio' che e' gia' cifrato
+          // e non si accorgerebbe che e' cifrato MALE.
+          const plain: Record<string, unknown>[] = [];
+          for (const r of list) {
+            plain.push(
+              await decryptRowTryKeys(table, r, k === ks.personal ? [k] : [k, ks.personal])
+            );
+          }
+          encrypted.push(...(await encryptBatchVerified(table, plain, k)));
         }
         const { error: wErr } = await c
           .from(table)
@@ -467,7 +498,10 @@ export class SupabaseRepository implements Repository {
       rows.map((r) => {
         const owner = (r as Record<string, unknown>)[accountField];
         const key = keyForAccount(typeof owner === "string" ? owner : null, ks.personal);
-        return decryptRows(table, [r], key).then(([d]) => d);
+        // La personale come RIPIEGO: durante la migrazione una riga puo' essere
+        // finita sotto di lei invece che sotto quella del conto. Senza questo,
+        // `load()` si interrompeva e l'app appariva vuota.
+        return decryptRowTryKeys(table, r, key === ks.personal ? [key] : [key, ks.personal]);
       })
     );
   }
