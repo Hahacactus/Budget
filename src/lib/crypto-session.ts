@@ -1,0 +1,242 @@
+// =============================================================================
+// crypto-session.ts — le chiavi vive della sessione: creazione, sblocco, cache
+// =============================================================================
+// `crypto.ts` sa fare la matematica ma non sa nulla di utenti, database o
+// dispositivi. Qui c'è il contorno: da dove arrivano le chiavi, dove restano
+// mentre l'app è aperta, e dove sopravvivono fra un avvio e l'altro.
+//
+// I TRE MOMENTI
+//
+//   1. REGISTRAZIONE — si generano chiave personale e coppia RSA, si incartano
+//      con la password e si depositano in `user_keys`. È l'unico momento in cui
+//      esistono chiavi che il server non ha ancora visto (incartate).
+//
+//   2. ACCESSO — si scarica la riga, si aprono gli involucri con la password,
+//      si tengono in memoria e si mette una copia nel Keychain.
+//
+//   3. AVVII SUCCESSIVI — la chiave si legge dal Keychain e la password non
+//      serve. È solo una cache: la verità resta l'involucro sul server.
+//
+// ⚠️ IL PUNTO CHE FA MALE — RECUPERO PASSWORD.
+// L'involucro si apre solo con la password che l'ha chiuso. Un "password
+// dimenticata" via email rimette dentro l'account ma NON restituisce la chiave:
+// i dati resterebbero illeggibili per sempre. Per questo `rewrapForNewPassword`
+// esiste e va chiamata durante il cambio password DA UN DISPOSITIVO SBLOCCATO,
+// dove la chiave è ancora nel Keychain. Chi dimentica la password E non ha più
+// nessun dispositivo sbloccato perde i dati, e non c'è modo di aiutarlo: è il
+// prezzo della cifratura end-to-end, e va detto all'utente prima, non dopo.
+//
+// La chiave NON passa mai da localStorage né dalle Capacitor Preferences: su
+// iOS quelle sono NSUserDefaults, cioè un plist che finisce nei backup. Il
+// Keychain (e su Android il Keystore) è l'unico posto adatto.
+// =============================================================================
+
+import { NativeBiometric } from "@capgo/capacitor-native-biometric";
+import {
+  generateDek,
+  generateUserKeyPair,
+  wrapDek,
+  unwrapDek,
+  wrapPrivateKey,
+  unwrapPrivateKey,
+  exportPublicKey,
+  exportDek,
+  importDek,
+} from "./crypto";
+import { isNative } from "./native";
+
+/** Chiavi aperte della sessione corrente.
+ *
+ *  `privateKey` e `publicKeyB64` sono NULL quando la sessione è stata ripresa
+ *  dal Keychain: là dentro c'è solo la chiave personale. Modellarlo nel tipo,
+ *  invece di far finta che ci sia sempre, obbliga chi usa la condivisione a
+ *  gestire il caso "sbloccato ma senza coppia RSA" — che altrimenti sarebbe un
+ *  crash a runtime nel punto più scomodo. */
+export type KeySession = {
+  /** Cifra ciò che non si condivide: categorie, budget, memoria scansioni. */
+  personal: CryptoKey;
+  /** Riceve le chiavi che altri condividono con noi. */
+  privateKey: CryptoKey | null;
+  /** La nostra, in forma trasmissibile: gli altri la usano per incartare. */
+  publicKeyB64: string | null;
+};
+
+/** `true` se la sessione può anche accettare condivisioni, non solo leggere i
+ *  propri dati. Chi mostra l'interfaccia dei gruppi deve controllarlo. */
+export function canReceiveShares(): boolean {
+  return session?.privateKey != null;
+}
+
+/** Ciò che vive nella riga `user_keys`. */
+export type StoredKeys = {
+  wrapped_dek: string;
+  public_key: string | null;
+  wrapped_private_key: string | null;
+};
+
+// -----------------------------------------------------------------------------
+// Stato in memoria
+// -----------------------------------------------------------------------------
+// Volutamente un modulo-singleton e non un contesto React: le chiavi servono
+// anche allo strato di storage, che gira fuori dall'albero dei componenti.
+
+let session: KeySession | null = null;
+
+export function getKeySession(): KeySession | null {
+  return session;
+}
+
+export function isUnlocked(): boolean {
+  return session !== null;
+}
+
+/** Dimentica le chiavi in memoria. Da chiamare al logout, INSIEME a
+ *  `forgetDeviceKey()` se si vuole che il prossimo avvio richieda la password. */
+export function lock(): void {
+  session = null;
+}
+
+// -----------------------------------------------------------------------------
+// 1. Registrazione
+// -----------------------------------------------------------------------------
+
+/** Genera le chiavi di un utente nuovo e restituisce ciò che va scritto in
+ *  `user_keys`. Non tocca la rete: chi chiama decide come scriverlo, così
+ *  questo modulo resta provabile senza un database. */
+export async function provisionKeys(password: string): Promise<{
+  stored: StoredKeys;
+  session: KeySession;
+}> {
+  const personal = await generateDek();
+  const pair = await generateUserKeyPair();
+  const publicKeyB64 = await exportPublicKey(pair.publicKey);
+
+  const stored: StoredKeys = {
+    wrapped_dek: await wrapDek(personal, password),
+    public_key: publicKeyB64,
+    wrapped_private_key: await wrapPrivateKey(pair.privateKey, password),
+  };
+  const s: KeySession = { personal, privateKey: pair.privateKey, publicKeyB64 };
+  session = s;
+  await rememberDeviceKey(personal);
+  return { stored, session: s };
+}
+
+// -----------------------------------------------------------------------------
+// 2. Accesso con password
+// -----------------------------------------------------------------------------
+
+/** Apre gli involucri e attiva la sessione.
+ *
+ *  Se la riga non ha ancora la coppia RSA (creata prima che la condivisione
+ *  cifrata esistesse) la genera al volo e restituisce l'aggiornamento da
+ *  scrivere: così le righe vecchie si completano da sole al primo accesso,
+ *  senza una migrazione dedicata.
+ *
+ *  Lancia "Password errata" se l'involucro non si apre — ed è anche il modo di
+ *  verificare la password senza che il server ne sappia niente. */
+export async function unlockWithPassword(
+  stored: StoredKeys,
+  password: string
+): Promise<{ session: KeySession; upgrade: Partial<StoredKeys> | null }> {
+  const personal = await unwrapDek(stored.wrapped_dek, password);
+
+  let upgrade: Partial<StoredKeys> | null = null;
+  let privateKey: CryptoKey;
+  let publicKeyB64: string;
+
+  if (stored.public_key && stored.wrapped_private_key) {
+    privateKey = await unwrapPrivateKey(stored.wrapped_private_key, password);
+    publicKeyB64 = stored.public_key;
+  } else {
+    const pair = await generateUserKeyPair();
+    privateKey = pair.privateKey;
+    publicKeyB64 = await exportPublicKey(pair.publicKey);
+    upgrade = {
+      public_key: publicKeyB64,
+      wrapped_private_key: await wrapPrivateKey(pair.privateKey, password),
+    };
+  }
+
+  const s: KeySession = { personal, privateKey, publicKeyB64 };
+  session = s;
+  await rememberDeviceKey(personal);
+  return { session: s, upgrade };
+}
+
+/** Cambio password: re-incarta le chiavi già aperte, senza toccare i dati.
+ *  Richiede una sessione sbloccata — è proprio il vincolo che rende impossibile
+ *  "recuperare" i dati con un reset via email. */
+export async function rewrapForNewPassword(
+  newPassword: string
+): Promise<Pick<StoredKeys, "wrapped_dek" | "wrapped_private_key">> {
+  if (!session) throw new Error("Chiavi bloccate: impossibile cambiare password");
+  // Senza la coppia RSA (sessione ripresa dal Keychain) si re-incarta la sola
+  // chiave personale: re-incartare `null` cancellerebbe la chiave privata dal
+  // server, e con lei ogni condivisione ricevuta.
+  return {
+    wrapped_dek: await wrapDek(session.personal, newPassword),
+    wrapped_private_key: session.privateKey
+      ? await wrapPrivateKey(session.privateKey, newPassword)
+      : null,
+  };
+}
+
+// -----------------------------------------------------------------------------
+// 3. Cache sul dispositivo (Keychain iOS / Keystore Android)
+// -----------------------------------------------------------------------------
+// Solo la chiave PERSONALE finisce qui: è quella che serve a mostrare i propri
+// dati al riavvio. La chiave privata RSA no — serve solo quando si accettano
+// condivisioni nuove, e quello è un momento in cui la password è già stata
+// chiesta. Meno materiale in cache, meno superficie.
+//
+// Il Keychain è una CACHE, non un backup: la verità è l'involucro sul server,
+// apribile con la password da qualunque dispositivo. Perderlo (reinstallazione,
+// telefono nuovo) costa una digitazione della password, non i dati.
+
+const KEYCHAIN_SERVER = "app.budgetbase.e2ee";
+
+async function rememberDeviceKey(personal: CryptoKey): Promise<void> {
+  if (!isNative()) return; // sul web non esiste un posto sicuro dove metterla
+  try {
+    await NativeBiometric.setCredentials({
+      server: KEYCHAIN_SERVER,
+      username: "personal",
+      password: await exportDek(personal),
+    });
+  } catch {
+    // Keychain non disponibile: si continua, l'utente ridigiterà la password
+    // al prossimo avvio. Non è un motivo per bloccare l'accesso ora.
+  }
+}
+
+/** Riattiva la sessione senza password, se la chiave è ancora sul dispositivo.
+ *  Restituisce `false` se non c'è: il chiamante chiederà la password.
+ *
+ *  ⚠️ Riporta in vita SOLO la chiave personale. La coppia RSA resta assente
+ *  finché non si rientra con la password: chi apre l'app da questa strada vede
+ *  i propri dati ma non può accettare condivisioni nuove. */
+export async function unlockFromDevice(): Promise<boolean> {
+  if (!isNative()) return false;
+  try {
+    const cred = await NativeBiometric.getCredentials({ server: KEYCHAIN_SERVER });
+    if (!cred?.password) return false;
+    const personal = await importDek(cred.password);
+    session = { personal, privateKey: null, publicKeyB64: null };
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Cancella la chiave dal dispositivo. Da chiamare al logout: senza, i dati
+ *  locali del prossimo utente sarebbero decifrabili con la chiave del
+ *  precedente. */
+export async function forgetDeviceKey(): Promise<void> {
+  if (!isNative()) return;
+  try {
+    await NativeBiometric.deleteCredentials({ server: KEYCHAIN_SERVER });
+  } catch {
+    /* già assente: niente da fare */
+  }
+}

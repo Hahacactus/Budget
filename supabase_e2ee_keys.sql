@@ -34,6 +34,24 @@ create table if not exists public.user_keys (
   updated_at  timestamptz not null default now()
 );
 
+-- --- Coppia di chiavi per la condivisione (aggiunta successiva) --------------
+-- `public_key` sta in chiaro: è pubblica per definizione, e serve agli altri
+-- membri per incartare le chiavi destinate a questo utente.
+-- `wrapped_private_key` è incartata dalla password come la DEK, così si
+-- recupera su un dispositivo nuovo.
+-- NULL ammessi: le righe create prima di questa colonna restano valide e la
+-- coppia viene generata al primo sblocco.
+alter table public.user_keys
+  add column if not exists public_key          text,
+  add column if not exists wrapped_private_key text;
+
+alter table public.user_keys
+  drop constraint if exists user_keys_public_key_len,
+  drop constraint if exists user_keys_wrapped_private_key_len;
+alter table public.user_keys
+  add constraint user_keys_public_key_len          check (public_key is null or length(public_key) <= 2048),
+  add constraint user_keys_wrapped_private_key_len check (wrapped_private_key is null or length(wrapped_private_key) <= 8192);
+
 -- --- RLS strict: ognuno vede e tocca SOLO la propria riga --------------------
 alter table public.user_keys enable row level security;
 

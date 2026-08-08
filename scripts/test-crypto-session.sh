@@ -1,0 +1,125 @@
+#!/bin/sh
+# =============================================================================
+# test-crypto-session.sh — il ciclo di vita delle chiavi E2EE.
+# =============================================================================
+# È la parte che decide se un utente potrà ancora leggere i propri dati domani:
+# se lo sblocco sbaglia, i movimenti restano cifrati per sempre e non c'è
+# assistenza possibile. Si simula quello che succede davvero — un utente si
+# registra, i suoi involucri finiscono in `user_keys`, e più tardi si riaccede
+# da un altro dispositivo avendo solo quella riga e la password.
+#
+# Compilato e non eseguito con --experimental-strip-types perché il modulo
+# importa `./crypto` e `./native` senza estensione, e Node non li risolve.
+# Uso: sh scripts/test-crypto-session.sh
+set -e
+cd "$(dirname "$0")/.."
+# La dir temporanea sta DENTRO il progetto: da /tmp la risoluzione di
+# node_modules (@capgo/…) non risalirebbe fin qui.
+OUT="$(mktemp -d "$PWD/.tmp-cs-XXXXXX")"
+trap 'rm -rf "$OUT"' EXIT
+node_modules/.bin/tsc --module commonjs --target es2022 --moduleResolution node \
+  --esModuleInterop --skipLibCheck --outDir "$OUT" \
+  src/lib/crypto-session.ts
+
+cat > "$OUT/run.cjs" <<'JS'
+const {
+  provisionKeys, unlockWithPassword, rewrapForNewPassword,
+  getKeySession, isUnlocked, canReceiveShares, lock,
+} = require("./crypto-session.js");
+const { encryptText, decryptText } = require("./crypto.js");
+
+let failures = 0;
+const eq = (label, got, want) => {
+  if (JSON.stringify(got) !== JSON.stringify(want)) {
+    failures++;
+    console.error(`FAIL ${label}: ${JSON.stringify(got)} != ${JSON.stringify(want)}`);
+  } else console.log(`ok   ${label}`);
+};
+const throws = async (label, fn) => {
+  try {
+    await fn();
+    failures++;
+    console.error(`FAIL ${label}: doveva lanciare, non ha lanciato`);
+  } catch {
+    console.log(`ok   ${label}`);
+  }
+};
+
+(async () => {
+  const PWD = "password-lunga-12ch";
+
+  // --- Registrazione ---------------------------------------------------------
+  lock();
+  eq("prima della registrazione: bloccato", isUnlocked(), false);
+
+  const { stored, session } = await provisionKeys(PWD);
+  eq("sbloccato dopo la registrazione", isUnlocked(), true);
+  eq("puo' ricevere condivisioni", canReceiveShares(), true);
+  eq("involucro personale presente", stored.wrapped_dek.length > 40, true);
+  eq("chiave pubblica presente", (stored.public_key || "").length > 100, true);
+  eq("chiave privata incartata", (stored.wrapped_private_key || "").length > 100, true);
+  // Nulla di apribile deve finire nel deposito.
+  eq("niente chiave privata in chiaro",
+     JSON.stringify(stored).includes("PRIVATE KEY"), false);
+
+  const nota = await encryptText("Bolletta luce 84,20", session.personal);
+
+  // --- Riaccesso altrove: solo la riga del database e la password ------------
+  lock();
+  eq("dopo lock: bloccato", isUnlocked(), false);
+  eq("nessuna sessione", getKeySession(), null);
+
+  const r2 = await unlockWithPassword(stored, PWD);
+  eq("nessun aggiornamento necessario", r2.upgrade, null);
+  eq("legge il dato cifrato prima",
+     await decryptText(nota, r2.session.personal), "Bolletta luce 84,20");
+  eq("ha ancora la chiave pubblica", r2.session.publicKeyB64, stored.public_key);
+
+  await throws("password sbagliata → non sblocca",
+    () => unlockWithPassword(stored, "password-sbagliata1"));
+
+  // --- Riga creata prima che la condivisione cifrata esistesse ---------------
+  // Deve completarsi da sola al primo accesso, senza migrazione dedicata.
+  const legacy = {
+    wrapped_dek: stored.wrapped_dek,
+    public_key: null,
+    wrapped_private_key: null,
+  };
+  const r3 = await unlockWithPassword(legacy, PWD);
+  eq("riga vecchia → produce un aggiornamento", r3.upgrade !== null, true);
+  eq("l'aggiornamento porta la chiave pubblica",
+     ((r3.upgrade || {}).public_key || "").length > 100, true);
+  eq("l'aggiornamento porta la privata incartata",
+     ((r3.upgrade || {}).wrapped_private_key || "").length > 100, true);
+  eq("e intanto i dati si leggono",
+     await decryptText(nota, r3.session.personal), "Bolletta luce 84,20");
+
+  // --- Cambio password: i dati NON si toccano -------------------------------
+  const NEW_PWD = "password-nuova-2026";
+  await unlockWithPassword(stored, PWD);
+  const rewrapped = await rewrapForNewPassword(NEW_PWD);
+  const dopo = {
+    wrapped_dek: rewrapped.wrapped_dek,
+    public_key: stored.public_key,
+    wrapped_private_key: rewrapped.wrapped_private_key,
+  };
+  const r4 = await unlockWithPassword(dopo, NEW_PWD);
+  eq("dopo il cambio i dati vecchi si leggono",
+     await decryptText(nota, r4.session.personal), "Bolletta luce 84,20");
+  eq("e la condivisione resta possibile", canReceiveShares(), true);
+  await throws("la vecchia password non apre piu'",
+    () => unlockWithPassword(dopo, PWD));
+
+  // --- Cambio password a chiavi bloccate: deve RIFIUTARE ---------------------
+  // È il vincolo che rende impossibile "recuperare" i dati con un reset via
+  // email: senza le chiavi aperte non c'è niente da re-incartare.
+  lock();
+  await throws("bloccato → niente cambio password",
+    () => rewrapForNewPassword("qualunque-cosa1"));
+
+  console.log(failures ? `\n${failures} FALLITI` : "\ntutti ok");
+  process.exit(failures ? 1 : 0);
+})();
+JS
+
+cd "$OUT" && node run.cjs

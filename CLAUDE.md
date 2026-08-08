@@ -119,9 +119,22 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     viaggia con la chiave del conto. Scartata l'alternativa di denormalizzare
     anche il nome della categoria: avrebbe reso costoso rinominarla (riscrivere
     tutti i movimenti) invece che una riga per gruppo.
-  - ⏳ Da fare: aggancio ai mapper (`supabase-mappers.ts`) · sblocco all'accesso
-    e chiave nel Keychain · migrazione delle righe esistenti · caduta dei
-    `check` · Termini: **la revoca non è retroattiva**.
+  - ✅ **Ciclo di vita delle chiavi**: `src/lib/crypto-session.ts` — creazione
+    alla registrazione, sblocco con password, cache nel **Keychain iOS /
+    Keystore Android** (via `@capgo/capacitor-native-biometric`, **mai** nelle
+    Capacitor Preferences: su iOS sono `NSUserDefaults`, un plist che finisce
+    nei backup). Le righe create prima della coppia RSA si completano da sole al
+    primo accesso. 21 asserzioni in `scripts/test-crypto-session.sh`.
+  - ⚠️ **Il reset password via email NON recupera i dati.** L'involucro si apre
+    solo con la password che l'ha chiuso: `rewrapForNewPassword` va chiamata da
+    un dispositivo già sbloccato, dove la chiave è in memoria. Chi dimentica la
+    password **e** non ha più nessun dispositivo sbloccato perde tutto, e non
+    esiste modo di aiutarlo. Va detto all'utente **prima**: il flusso di reset
+    deve avvisare, e serve una decisione sul codice di recupero facoltativo.
+  - ⏳ Da fare: aggancio ai mapper (`supabase-mappers.ts`) · cablaggio di
+    `crypto-session` in login/signup/AuthGate · migrazione delle righe
+    esistenti · caduta dei `check` · avviso nel flusso di reset password ·
+    Termini: **la revoca non è retroattiva**.
   - Restano in chiaro per necessità: `user_id`, `id`, le FK, `date`
     (paginazione) e `updated_at` (guardia LWW).
   - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,
@@ -198,6 +211,7 @@ node --experimental-strip-types scripts/test-storage-mode.ts
 node --experimental-strip-types scripts/test-crypto.ts   # nucleo E2EE
 node --experimental-strip-types scripts/test-search-price.ts
 node --experimental-strip-types scripts/test-pwned-password.ts
+sh scripts/test-crypto-session.sh   # ciclo di vita delle chiavi
 bash scripts/test-date-helpers.sh      # helper date in 3 fusi orari
 bash scripts/test-recurring-rules.sh   # motore ricorrenze sui moduli compilati
 ```
