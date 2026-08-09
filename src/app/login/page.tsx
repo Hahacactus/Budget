@@ -262,9 +262,21 @@ function LoginPageInner() {
           await unlockKeysAfterSignIn(password);
           router.replace(nextUrl || "/");
         } else {
-          // Stesso controllo della route server (/api/auth/signup): nell'app
-          // nativa la registrazione avviene QUI, lato client, quindi senza
-          // questa riga metà degli utenti resterebbe scoperta.
+          // ⚠️ QUESTO RAMO E' UNA SECONDA IMPLEMENTAZIONE della registrazione:
+          // nel nativo non si passa da /api/auth/signup, quindi ogni controllo
+          // che sta là va ripetuto qui. Ne mancavano DUE, ed erano entrambi
+          // visibili solo a un utente vero (successo il 9 agosto).
+          //
+          // 1) La lunghezza minima. Il campo ha `minLength` e il bottone si
+          //    disabilita, ma sono difese dell'interfaccia: il gestore
+          //    password di sistema riempie il campo senza passare da lì, e una
+          //    password troppo corta entrava. Il minimo di Supabase è 8, quindi
+          //    il server non la fermava.
+          if (password.length < MIN_PASSWORD_LENGTH) {
+            setError(messageForError("weak"));
+            setSubmitting(false);
+            return;
+          }
           if (await isPasswordPwned(password)) {
             setError(messageForError("pwned"));
             setSubmitting(false);
@@ -273,6 +285,12 @@ function LoginPageInner() {
           const { data, error: err } = await supabase.auth.signUp({
             email: email.trim(),
             password,
+            options: {
+              // 2) Dove atterra il link di conferma. Senza, Supabase usa il
+              //    Site URL del progetto: la mail portava sul sito e non c'era
+              //    modo di aprire l'app.
+              emailRedirectTo: `${REMOTE_BASE}/login/confirmed`,
+            },
           });
           if (err) {
             setError(messageForError(codeForSupabaseError(err.message)));

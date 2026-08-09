@@ -48,8 +48,10 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   in `docs/play-store-setup.md`. ⚠️ Il `java` di sistema è **Java 8**: le build
   Android vogliono `JAVA_HOME` sul JDK 21 di Android Studio.
 - **In sospeso, lato utente**: configurazione email su Supabase Dashboard
-  (redirect allowlist `/login/confirmed` e `/login/reset` ⭐obbligatoria, template,
-  SMTP) → istruzioni in `docs/supabase-email-setup.md`; dominio del sito
+  (redirect allowlist `/login/confirmed` e `/login/reset` ⭐fatta; **template di
+  conferma da riscrivere con `token_hash`** o la mail apre sempre Safari e mai
+  l'app — i universal link non scattano sui redirect; SMTP proprio, perché
+  quello integrato ha un tetto di poche mail/ora **per progetto**) → istruzioni in `docs/supabase-email-setup.md`; dominio del sito
   marketing; eventuale rotazione della `SUPABASE_SERVICE_ROLE_KEY` (incollata in
   chat una volta).
 - `SUPABASE_SERVICE_ROLE_KEY` **non è su Vercel Preview**: le deploy di preview

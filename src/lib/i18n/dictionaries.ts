@@ -184,6 +184,14 @@ const it: Dict = {
   "locked.bodyWeb":
     "I tuoi movimenti sono cifrati e la chiave per leggerli esiste soltanto dentro l'app, sul tuo dispositivo. Sul sito non c'è e non può esserci: è la stessa ragione per cui nemmeno chi gestisce il servizio può leggerli.",
   "locked.getApp": "Scarica l'app",
+  // --- conferma email ------------------------------------------------------
+  "confirmed.verifying": "Verifica dell'indirizzo in corso…",
+  "confirmed.title": "Email confermata",
+  "confirmed.desc": "Il tuo indirizzo è stato verificato. Ora puoi accedere a BudgetBase.",
+  "confirmed.signIn": "Accedi",
+  "confirmed.hint": "Se hai aperto questa pagina dal browser, torna nell'app BudgetBase e accedi con le tue credenziali.",
+  "confirmed.invalidTitle": "Link non valido o già usato",
+  "confirmed.invalidDesc": "I link di conferma valgono una volta sola e per un tempo limitato. Prova ad accedere: se l'indirizzo risulta già confermato, entrerai senza altri passaggi.",
   // --- reimpostazione password (link della mail) ---------------------------
   "reset.verifying": "Verifica del link in corso…",
   "reset.invalidTitle": "Link non valido o scaduto",
@@ -1535,6 +1543,14 @@ const en: Dict = {
   "locked.bodyWeb":
     "Your transactions are encrypted, and the key to read them exists only inside the app, on your device. It isn't here on the website and it can't be: that's the same reason nobody running the service can read them either.",
   "locked.getApp": "Get the app",
+  // --- email confirmation ---------------------------------------------------
+  "confirmed.verifying": "Checking your address…",
+  "confirmed.title": "Email confirmed",
+  "confirmed.desc": "Your address has been verified. You can now sign in to BudgetBase.",
+  "confirmed.signIn": "Sign in",
+  "confirmed.hint": "If you opened this page in a browser, go back to the BudgetBase app and sign in with your credentials.",
+  "confirmed.invalidTitle": "Link invalid or already used",
+  "confirmed.invalidDesc": "Confirmation links work once and only for a limited time. Try signing in: if your address is already confirmed, you'll get straight in.",
   // --- password reset (link from the email) --------------------------------
   "reset.verifying": "Checking the link…",
   "reset.invalidTitle": "Link invalid or expired",

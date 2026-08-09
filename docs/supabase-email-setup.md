@@ -119,3 +119,26 @@ Custom SMTP**. Consigliato [Resend](https://resend.com) (gratis 3.000 email/mese
 2. «Password dimenticata?» dal login → email → bottone → `/login/reset` →
    nuova password → accesso con la nuova password (e dall'app iPhone il
    Face ID login si aggiorna da solo al primo accesso manuale).
+
+---
+
+## ⭐ Template «Confirm signup» — perché il link deve puntare al NOSTRO dominio
+
+Di serie il pulsante della mail di conferma punta a `…supabase.co/auth/v1/verify`,
+che poi rimbalza sul sito. Conseguenza verificata il 9 agosto 2026: **la conferma
+apre sempre Safari e mai l'app**, perché i universal link di iOS **non scattano
+sui redirect** — vedono il dominio Supabase, non il nostro.
+
+Si risolve solo cambiando il template. In **Authentication → Emails → Confirm
+signup**, sostituisci l'href del pulsante con:
+
+```
+https://budget-sooty-theta.vercel.app/login/confirmed?token_hash={{ .TokenHash }}&type=signup
+```
+
+Cosi' il link punta al dominio associato all'app, iOS apre BudgetBase e la
+pagina `/login/confirmed` completa la verifica da sola (`verifyOtp`).
+Sul web funziona identico.
+
+Stessa logica gia' applicata al template di **reset password**, che usa
+`token_hash` e atterra su `/login/reset`.
