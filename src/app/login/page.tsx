@@ -76,6 +76,8 @@ function messageForError(code: string | null): string | null {
       return "login.err.pwned";
     case "ratelimit":
       return "login.err.ratelimit";
+    case "emailratelimit":
+      return "login.err.emailratelimit";
     default:
       return code ? "login.err.generic" : null;
   }
@@ -90,6 +92,12 @@ function codeForSupabaseError(message: string): string {
   if (msg.includes("already registered")) return "exists";
   if (msg.includes("at least") || msg.includes("password should be"))
     return "weak";
+  // ⚠️ Due limiti diversi, e confonderli fa arrabbiare chi non ha colpa.
+  // «email rate limit exceeded» è il tetto di invio dell'SMTP: l'utente non ha
+  // sbagliato nulla e riprovare fra un minuto non serve. Verificato nei log:
+  // le password sbagliate rispondono 400, non 429.
+  if (msg.includes("email rate limit") || msg.includes("over_email_send_rate_limit"))
+    return "emailratelimit";
   if (msg.includes("rate limit") || msg.includes("too many")) return "ratelimit";
   return "generic";
 }

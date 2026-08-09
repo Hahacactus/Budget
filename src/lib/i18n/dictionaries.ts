@@ -169,12 +169,13 @@ const it: Dict = {
   "app.tagline": "Budget personale",
   // --- login (schermata di accesso) --------------------------------------
   "login.err.missing": "Inserisci email e password.",
-  "login.err.invalid": "Email o password non corretti.",
+  "login.err.invalid": "Email o password non corretti. Se non hai ancora un account, passa a «Crea account».",
   "login.err.unconfirmed": "Email non ancora confermata. Controlla la tua casella di posta per il link di conferma.",
   "login.err.exists": "Email già registrata. Usa «Accedi», oppure reimposta la password.",
   "login.err.weak": "La password deve essere lunga almeno {n} caratteri.",
   "login.err.pwned": "Questa password è già comparsa in violazioni di dati note: chi attacca la prova per prima. Scegline un'altra.",
-  "login.err.ratelimit": "Troppi tentativi. Riprova tra qualche minuto.",
+  "login.err.ratelimit": "Troppi tentativi ravvicinati. Aspetta qualche minuto e riprova.",
+  "login.err.emailratelimit": "Non riusciamo a inviare altre email in questo momento: è un limite del servizio di posta, non un tuo errore. Riprova fra un'ora.",
   "login.err.generic": "Si è verificato un errore. Riprova.",
   // --- chiavi bloccate: i dati ci sono, manca la chiave --------------------
   "locked.title": "I tuoi dati sono al sicuro, ma qui non si aprono",
@@ -1529,12 +1530,13 @@ const en: Dict = {
   "app.tagline": "Personal budget",
   // --- login (schermata di accesso) --------------------------------------
   "login.err.missing": "Enter your email and password.",
-  "login.err.invalid": "Incorrect email or password.",
+  "login.err.invalid": "Incorrect email or password. If you don't have an account yet, switch to “Create account”.",
   "login.err.unconfirmed": "Email not confirmed yet. Check your inbox for the confirmation link.",
   "login.err.exists": "That email is already registered. Use “Sign in”, or reset your password.",
   "login.err.weak": "The password must be at least {n} characters long.",
   "login.err.pwned": "This password has appeared in known data breaches — attackers try those first. Please choose another.",
-  "login.err.ratelimit": "Too many attempts. Try again in a few minutes.",
+  "login.err.ratelimit": "Too many attempts in a row. Wait a few minutes and try again.",
+  "login.err.emailratelimit": "We can't send any more emails right now — that's a limit of the mail service, not something you did wrong. Please try again in an hour.",
   "login.err.generic": "Something went wrong. Please try again.",
   // --- keys locked: the data is there, the key isn't -----------------------
   "locked.title": "Your data is safe, but it won't open here",

@@ -310,6 +310,16 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     l'URL è vuoto — e `rewrapKeysForNewPassword` **tenta il Keychain**, perché
     l'app aperta da un link non ha niente di sbloccato e senza quel tentativo
     la rete non sarebbe mai scattata.
+  - ⚠️ **Il limite delle email NON è il limite dei tentativi**, e confonderli
+    fa incolpare l'utente di niente. Verificato nei log auth: le password
+    sbagliate rispondono **400** («Invalid login credentials»), i **429** sono
+    `over_email_send_rate_limit`, cioè il tetto d'invio dell'SMTP integrato.
+    Codici e messaggi separati (`emailratelimit`). La cura vera è un SMTP
+    proprio.
+  - ⚠️ **`getUser()` è una chiamata di rete**, e il tetto di richieste del
+    progetto è condiviso fra TUTTI gli utenti: sprecarne una avvicina il
+    momento in cui a qualcun altro viene rifiutato l'accesso. Nei log `/user`
+    era il percorso più battuto (45 chiamate). L'uid si tiene in cache.
   - ⚠️ **Ogni scrittura che tocca un campo cifrato deve passare da
     `encryptOut`.** Tre lo saltavano, e nessuna dava errore: la modifica in
     blocco (`amount`, `notes`, `vendor` in chiaro a ogni edit multiplo), il

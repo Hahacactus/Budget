@@ -24,6 +24,7 @@ function classify(message: string): string {
     m.includes("user already")
   )
     return "exists";
+  if (m.includes("email rate limit")) return "emailratelimit";
   if (m.includes("password")) return "weak";
   if (m.includes("rate limit") || m.includes("too many")) return "ratelimit";
   return "unknown";

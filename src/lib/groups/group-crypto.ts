@@ -120,9 +120,21 @@ export async function loadGroupKey(groupId: string): Promise<CryptoKey | null> {
   return groupKey;
 }
 
+/** L'uid, chiesto UNA volta.
+ *
+ *  ⚠️ `getUser()` è una chiamata di rete a `/auth/v1/user`, e questo file la
+ *  faceva quattro volte per ogni apertura del gruppo. Nei log di Supabase
+ *  `/user` era il percorso più battuto di tutti (45 chiamate), e il progetto ha
+ *  un tetto di richieste **condiviso fra tutti gli utenti**: sprecarle qui
+ *  significa avvicinare il momento in cui a qualcun altro viene rifiutato
+ *  l'accesso. */
+let cachedUid: string | null = null;
+
 async function currentUserId(): Promise<string> {
+  if (cachedUid) return cachedUid;
   const { data } = await sb().auth.getUser();
-  return data.user?.id ?? "";
+  cachedUid = data.user?.id ?? "";
+  return cachedUid;
 }
 
 /** Consegna la chiave di gruppo a chi ancora non ce l'ha, incartandola con la

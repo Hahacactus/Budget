@@ -245,9 +245,25 @@ export class SupabaseRepository implements Repository {
       updatedAt: now,
     };
     const c = sb();
+    // ⚠️ Il conto nasce CON la sua chiave, come tutti gli altri. Prima nasceva
+    // senza: i suoi movimenti finivano sotto la chiave personale e, il giorno
+    // in cui il conto veniva condiviso, l'altro membro non poteva aprirli —
+    // e nessuno avrebbe collegato la cosa alla registrazione, mesi prima.
+    // Si riparava da sola alla prima migrazione, ma dipendere da una riparazione
+    // per rispettare un'invariante e' come non averla.
+    const ks = getKeySession();
+    const accountRow: Record<string, unknown> = {
+      ...toAccountRow(account),
+      user_id: uid,
+    };
+    if (ks) {
+      const { key, wrapped } = await createAccountKey(ks.personal);
+      rememberAccountKey(account.id, key);
+      accountRow.wrapped_key = wrapped;
+    }
     const { error: e1 } = await c
       .from("accounts")
-      .insert({ ...toAccountRow(account), user_id: uid });
+      .insert(ks ? await this.encryptOut("accounts", accountRow, account.id) : accountRow);
     if (e1) throw enrichSupabaseError(e1, "accounts");
 
     let vendor: Vendor | null = null;
@@ -264,7 +280,7 @@ export class SupabaseRepository implements Repository {
       };
       const { error: e2 } = await c
         .from("vendors")
-        .insert({ ...toVendorRow(vendor), user_id: uid });
+        .insert(await this.encryptOut("vendors", { ...toVendorRow(vendor), user_id: uid }));
       if (e2) throw enrichSupabaseError(e2, "vendors");
     }
 
@@ -278,11 +294,13 @@ export class SupabaseRepository implements Repository {
         createdAt: now,
         updatedAt: now,
       }));
-      const { error: e3 } = await c
-        .from("categories")
-        .insert(
-          categories.map((cat) => ({ ...toCategoryRow(cat), user_id: uid }))
-        );
+      const { error: e3 } = await c.from("categories").insert(
+        await Promise.all(
+          categories.map((cat) =>
+            this.encryptOut("categories", { ...toCategoryRow(cat), user_id: uid })
+          )
+        )
+      );
       if (e3) throw enrichSupabaseError(e3, "categories");
     }
 
