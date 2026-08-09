@@ -155,3 +155,38 @@ alter table public.group_keys
 alter table public.group_keys
   add constraint group_keys_self_len
   check (wrapped_for_self is null or length(wrapped_for_self) <= 2048);
+
+-- =============================================================================
+-- Le chiavi PUBBLICHE dei co-membri — senza aprire il resto della riga
+-- =============================================================================
+-- ⚠️ Bug trovato il 9 agosto, e sarebbe passato inosservato. Per consegnare la
+-- chiave di gruppo a un membro serve la sua chiave PUBBLICA, che sta in
+-- `user_keys` — dove la RLS e' `user_id = auth.uid()`. Nessuno poteva leggerla,
+-- quindi la chiave di gruppo non raggiungeva mai il secondo membro e la
+-- condivisione restava illeggibile per sempre, senza nessun errore.
+--
+-- La tentazione era allargare la policy di SELECT su `user_keys`. NO: la RLS
+-- filtra le RIGHE, non le colonne, e quella riga contiene anche `wrapped_dek` e
+-- `wrapped_private_key` — cioe' esattamente il materiale con cui si attacca
+-- offline la password di un altro. Si passa da una funzione che restituisce
+-- due colonne e basta.
+-- =============================================================================
+
+create or replace function public.fv_group_public_keys(p_group_id uuid)
+returns table (user_id uuid, public_key text)
+language sql stable security definer set search_path = public as $$
+  select k.user_id, k.public_key
+  from public.user_keys k
+  where public.fv_is_group_member(p_group_id, auth.uid())
+    and public.fv_is_group_member(p_group_id, k.user_id)
+    and k.public_key is not null;
+$$;
+
+revoke all on function public.fv_group_public_keys(uuid) from public, anon;
+grant execute on function public.fv_group_public_keys(uuid) to authenticated;
+
+-- Consegnare la chiave a un membro nuovo e' un INSERT: l'UPDATE aperto a tutto
+-- il gruppo serviva solo a permettere di sovrascrivere l'involucro di un altro.
+drop policy if exists "gk update member" on public.group_keys;
+create policy "gk update own" on public.group_keys for update to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());

@@ -315,6 +315,30 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
 
 ---
 
+## Dopo la cifratura — coda di lavoro (decisa il 9 agosto 2026)
+
+Nell'ordine in cui l'utente le ha elencate. Nessuna è iniziata; UI e dettagli
+si decidono quando si arriva, non prima.
+
+1. **Notifiche** (budget quasi sfondato, ricorrente in scadenza, riepilogo
+   settimanale). È la leva n.1 di retention: oggi l'app è **muta** quando è
+   chiusa.
+2. **Widget iOS + Siri** («aggiungi 12€ bar»): presenza quotidiana sulla home
+   senza aprire l'app.
+3. **Import CSV bancari con preset** (Intesa, Revolut, N26…). Copre metà del
+   valore del collegamento bancario a costo zero — l'open banking vero
+   (Plaid/Tink) costa centinaia di €/mese.
+4. **Obiettivi di risparmio e patrimonio netto nel tempo**: conti e
+   investimenti ci sono già, manca la vista storica.
+5. **Regole di auto-categorizzazione** sui movimenti importati: `scan_memory`
+   lo fa già per gli scontrini, si tratta di estenderlo.
+6. **Storico del saldo di un conto.**
+7. **Revisione del menu Impostazioni.**
+8. **Più gruppi condivisi** (oggi ne esiste uno solo). Lo schema regge già:
+   `group_keys` e `group_account_keys` hanno `group_id` nella chiave primaria.
+
+---
+
 ## Nel dubbio si chiede
 
 Se c'è un bivio o due letture possibili della richiesta, **fermati e chiedi**

@@ -148,10 +148,12 @@ export async function shareGroupKeyWithMembers(groupId: string): Promise<CryptoK
   const missing = memberIds.filter((id) => !served.has(id));
   if (missing.length === 0) return groupKey;
 
-  const { data: keys } = await sb()
-    .from("user_keys")
-    .select("user_id, public_key")
-    .in("user_id", missing);
+  // ⚠️ NON si legge da `user_keys`: la sua RLS e' `user_id = auth.uid()`,
+  // quindi la pubblica di un altro membro non e' visibile e la consegna
+  // falliva in silenzio. Non si allarga quella policy — la riga contiene anche
+  // gli involucri della password. Si passa da una funzione che restituisce
+  // due colonne e basta.
+  const { data: keys } = await sb().rpc("fv_group_public_keys", { p_group_id: groupId });
 
   const me = await currentUserId();
   const rows: {
@@ -160,7 +162,9 @@ export async function shareGroupKeyWithMembers(groupId: string): Promise<CryptoK
     wrapped_key: string;
     wrapped_for_self?: string;
   }[] = [];
+  const wantKey = new Set(missing);
   for (const k of (keys ?? []) as { user_id: string; public_key: string | null }[]) {
+    if (!wantKey.has(k.user_id)) continue;
     // Chi non ha ancora una coppia RSA (non ha mai aperto l'app aggiornata)
     // si salta: la riceverà al giro dopo, quando la sua pubblica esisterà.
     if (!k.public_key) continue;
@@ -196,10 +200,16 @@ export async function depositMyAccountKeys(
 ): Promise<number> {
   const ks = getKeySession();
   if (!ks) return 0;
+  // ⚠️ Filtrato sul proprietario. Senza, bastava che UN ALTRO membro
+  // condividesse "tutto" perche' io depositassi le chiavi di conti che non ho
+  // mai condiviso — e con la revoca non retroattiva, quelle chiavi restano
+  // fuori per sempre.
+  const me = await currentUserId();
   const { data: shares } = await sb()
     .from("group_shares")
     .select("scope, account_id, portfolio_id")
-    .eq("group_id", groupId);
+    .eq("group_id", groupId)
+    .eq("owner_user_id", me);
   if (!shares || shares.length === 0) return 0;
 
   const rows = shares as {
@@ -332,6 +342,21 @@ export async function publishMyLabels(
   const ks = getKeySession();
   if (!ks) return 0;
 
+  // ⚠️ SOLO le entita' che il gruppo puo' gia' vedere. Pubblicare tutte le
+  // proprie categorie regalava i nomi anche di quelle usate in conti mai
+  // condivisi — «Terapia», «Avvocato»: esattamente i nomi che uno non
+  // condivide. La funzione SQL restituisce l'elenco esatto.
+  const { data: allowed, error: allowErr } = await sb().rpc("fv_my_shared_label_ids", {
+    p_group_id: groupId,
+  });
+  if (allowErr) throw new Error(allowErr.message);
+  const ok = new Set(
+    ((allowed ?? []) as { kind: string; entity_id: string }[]).map(
+      (r) => `${r.kind}:${r.entity_id}`
+    )
+  );
+  if (ok.size === 0) return 0;
+
   const [cats, vends, accs, pfs, assets] = await Promise.all([
     sb().from("categories").select("id, name"),
     sb().from("vendors").select("id, name"),
@@ -356,6 +381,7 @@ export async function publishMyLabels(
    *  un IV casuale, quindi due cifrati dello stesso nome sono diversi e non si
    *  possono confrontare — si confronta il testo in chiaro. */
   const add = async (kind: LabelKind, id: string, encName: string, key: CryptoKey) => {
+    if (!ok.has(`${kind}:${id}`)) return;
     const plain = await decryptText(encName, key);
     if (existing.get(`${kind}:${id}`) === plain) return;
     rows.push({
