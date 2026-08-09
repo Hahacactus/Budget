@@ -277,13 +277,20 @@ export function WelcomeSlides({
   const finish = async (mode: "signup" | "signin") => {
     if (busy) return;
     setBusy(true);
+    // ⚠️ `onDone` va chiamato SEMPRE, anche se scrivere i flag fallisce.
+    // Prima stava dentro il `try` dopo due `await`: se uno dei due lanciava,
+    // il pulsante non faceva assolutamente niente e l'utente restava sul
+    // carosello a ritoccarlo, senza un errore né una via d'uscita.
     try {
       await recordConsent({ terms: "v1", cookie: "v1" });
       await setWelcomeSeen();
-      onDone(mode);
+    } catch {
+      // Flag non scritti: al prossimo avvio si rivedrà il benvenuto. Fastidio,
+      // non un blocco.
     } finally {
       setBusy(false);
     }
+    onDone(mode);
   };
 
   return (

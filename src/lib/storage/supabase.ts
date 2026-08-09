@@ -566,6 +566,53 @@ export class SupabaseRepository implements Repository {
   // percorso già in piedi mentre i dati sono ancora in chiaro, e di accenderlo
   // con la migrazione invece che con un rilascio "tutto o niente".
 
+
+  /** Aggiorna dei movimenti includendo campi CIFRATI.
+   *
+   *  ⚠️ Non si può fare con una `update` sola: la chiave cambia da conto a
+   *  conto, quindi un unico cifrato sarebbe illeggibile per tutti i conti
+   *  tranne uno. Si raggruppa per conto e si scrive un gruppo per volta.
+   *
+   *  `plain` sono i campi COME LI VEDE L'UTENTE: quelli cifrabili vengono
+   *  chiusi qui, gli altri passano intatti. */
+  private async updateTxWithEncrypted(
+    ids: string[],
+    plain: Record<string, unknown>,
+    forcedAccountId?: string | null
+  ): Promise<number> {
+    if (ids.length === 0) return 0;
+    const c = sb();
+    // Se il cambio sposta tutto su un conto solo, la chiave è quella e basta.
+    let groups: Map<string | null, string[]>;
+    if (forcedAccountId !== undefined) {
+      groups = new Map([[forcedAccountId, ids]]);
+    } else {
+      const { data, error } = await c
+        .from("transactions")
+        .select("id, account_id")
+        .in("id", ids);
+      if (error) throw enrichSupabaseError(error, "transactions");
+      groups = new Map();
+      for (const r of (data ?? []) as { id: string; account_id: string | null }[]) {
+        const k = r.account_id;
+        const cur = groups.get(k);
+        if (cur) cur.push(r.id);
+        else groups.set(k, [r.id]);
+      }
+    }
+    let total = 0;
+    for (const [accountId, groupIds] of groups) {
+      const payload = await this.encryptOut("transactions", plain, accountId);
+      const { error, count } = await c
+        .from("transactions")
+        .update(payload, { count: "exact" })
+        .in("id", groupIds);
+      if (error) throw enrichSupabaseError(error, "transactions");
+      total += count ?? groupIds.length;
+    }
+    return total;
+  }
+
   /** Senza chiavi le righe escono com'erano — ed è voluto: è ciò che permette
    *  a un account non ancora migrato di funzionare in chiaro, e alla
    *  migrazione di girare su uno stato misto.
@@ -958,11 +1005,31 @@ export class SupabaseRepository implements Repository {
       throw new Error('Non puoi eliminare il fornitore di sistema "Sconosciuto".');
     }
     // Sposta tutti i movimenti collegati al system-vendor prima di eliminare.
-    const { error: e1 } = await c
-      .from("transactions")
-      .update({ vendor_id: systemVendor.id, vendor: systemVendor.name })
-      .eq("vendor_id", id);
-    if (e1) throw e1;
+    // ⚠️ `vendor` e' il nome denormalizzato, ed e' un campo cifrato: scriverlo
+    // grezzo lasciava una riga in chiaro dentro una tabella cifrata. Serve la
+    // chiave del conto di ciascun movimento, quindi si passa dal
+    // raggruppamento — e le righe si leggono PAGINATE, perche' PostgREST
+    // tronca a 1000 e i movimenti oltre resterebbero legati a un fornitore
+    // che non esiste piu'.
+    const toMove: string[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await c
+        .from("transactions")
+        .select("id")
+        .eq("vendor_id", id)
+        .order("id")
+        .range(from, from + 999);
+      if (error) throw enrichSupabaseError(error, "transactions");
+      const page = (data ?? []) as { id: string }[];
+      toMove.push(...page.map((r) => r.id));
+      if (page.length < 1000) break;
+    }
+    for (let i = 0; i < toMove.length; i += 500) {
+      await this.updateTxWithEncrypted(toMove.slice(i, i + 500), {
+        vendor_id: systemVendor.id,
+        vendor: systemVendor.name,
+      });
+    }
     const { error: e2 } = await c.from("vendors").delete().eq("id", id);
     if (e2) throw e2;
   }
@@ -1104,6 +1171,29 @@ export class SupabaseRepository implements Repository {
     if (changes.amount !== undefined) payload.amount = changes.amount;
     if (changes.notes !== undefined) payload.notes = changes.notes;
     if (Object.keys(payload).length === 1) return 0; // solo updated_at = no-op
+
+    // ⚠️ `vendor`, `amount` e `notes` sono campi CIFRATI. Scritti così com'era
+    // prima, ogni modifica in blocco mandava al server gli importi veri — cioè
+    // proprio il dato che tutta questa cifratura esiste per nascondere.
+    // Vanno chiusi con la chiave del conto di ogni riga, che puo' essere
+    // diversa: se ne occupa `updateTxWithEncrypted`.
+    const hasSecret =
+      changes.vendor !== undefined ||
+      changes.amount !== undefined ||
+      changes.notes !== undefined;
+    if (hasSecret) {
+      let total = 0;
+      for (let i = 0; i < ids.length; i += 500) {
+        total += await this.updateTxWithEncrypted(
+          ids.slice(i, i + 500),
+          payload,
+          // Se il cambio sposta anche il conto, la chiave e' quella di
+          // destinazione: le righe finiranno la' e devono aprirsi la'.
+          changes.accountId !== undefined ? changes.accountId : undefined
+        );
+      }
+      return total;
+    }
 
     const CHUNK = 500;
     let total = 0;
@@ -1250,7 +1340,17 @@ export class SupabaseRepository implements Repository {
     if (e1) throw enrichSupabaseError(e1, "investment_transactions");
     const { error: e2 } = await c
       .from("transactions")
-      .upsert({ ...toTxRow(cashMovement), user_id: uid }, { onConflict: "id" });
+      // ⚠️ Cifrato come qualunque altro movimento. Senza questo, ogni acquisto
+      // o vendita scriveva sul server l'importo IN CHIARO della cassa
+      // collegata — cioè esattamente il dato che la cifratura esiste per
+      // nascondere.
+      .upsert(
+        {
+          ...(await this.encryptOut("transactions", toTxRow(cashMovement), cashMovement.accountId)),
+          user_id: uid,
+        },
+        { onConflict: "id" }
+      );
     if (e2) throw enrichSupabaseError(e2, "transactions");
     return { tx: t, cash: cashMovement };
   }
