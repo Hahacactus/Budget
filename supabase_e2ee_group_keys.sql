@@ -129,3 +129,29 @@ create trigger fv_lww_guard_group_labels
 -- Nessuna delle due entra nella publication realtime: `group_keys` trasporta
 -- materiale crittografico (stessa ragione di `user_keys`), e il dizionario si
 -- rilegge al caricamento del gruppo.
+
+-- =============================================================================
+-- La chiave di gruppo, incartata anche con la PROPRIA chiave personale
+-- =============================================================================
+-- ⚠️ Aggiunta il 9 agosto per un motivo trovato sul campo: `wrapped_key` si
+-- apre con la chiave privata RSA, che al riavvio dell'app NON torna dal
+-- Keychain (per scelta: in cache va solo la chiave personale). Risultato, la
+-- vista condivisa funzionava subito dopo un accesso con password e tornava a
+-- mostrare involucri al riavvio successivo.
+--
+-- Qui si tiene una seconda copia della stessa chiave di gruppo, incartata con
+-- la chiave personale del membro: quella dal Keychain c'e' sempre. Si scrive
+-- da se' la prima volta che l'involucro RSA viene aperto.
+--
+-- Non allarga niente: e' la stessa chiave, chiusa con un'altra chiave dello
+-- stesso utente. Chi legge la riga senza nessuna delle due non ottiene nulla.
+-- =============================================================================
+
+alter table public.group_keys
+  add column if not exists wrapped_for_self text;
+
+alter table public.group_keys
+  drop constraint if exists group_keys_self_len;
+alter table public.group_keys
+  add constraint group_keys_self_len
+  check (wrapped_for_self is null or length(wrapped_for_self) <= 2048);

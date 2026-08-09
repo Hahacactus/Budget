@@ -248,6 +248,12 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     per gruppo.
     ⚠️ `fv_group_*` restituisce **solo le righe altrui** (`user_id <>
     auth.uid()`): non esiste una scorciatoia che decifri "i propri" da qui.
+    ⚠️ La chiave di gruppo sta in `group_keys` in **due involucri**: uno con
+    la pubblica RSA (per consegnarla) e uno con la propria chiave personale
+    (`wrapped_for_self`). Il secondo non è ridondanza: la coppia RSA **non
+    torna dal Keychain**, quindi senza di esso la vista condivisa funzionava
+    solo subito dopo un accesso digitato e tornava a mostrare involucri al
+    riavvio.
     ⚠️ Chi NON ha la chiave di gruppo ma vede che qualcun altro ce l'ha **non
     ne genera una seconda**: il gruppo si spaccherebbe in due metà che non si
     leggono a vicenda. 11 asserzioni in `scripts/test-group-crypto.sh`.

@@ -71,18 +71,44 @@ export interface GroupKeyRing {
  *  ce l'ha esegue `shareGroupKeyWithMembers`. */
 export async function loadGroupKey(groupId: string): Promise<CryptoKey | null> {
   const ks = getKeySession();
-  if (!ks?.privateKey) return null;
+  if (!ks) return null;
   const { data, error } = await sb()
     .from("group_keys")
-    .select("wrapped_key")
+    .select("wrapped_key, wrapped_for_self")
     .eq("group_id", groupId)
     .maybeSingle();
   // ⚠️ Un errore NON è "nessuna chiave": trattarli uguale porterebbe a
   // generarne una nuova sopra quella buona, e i dati già cifrati con la
   // vecchia non si riaprirebbero mai più.
   if (error) throw new Error(error.message);
-  if (!data?.wrapped_key) return null;
-  return unwrapKeyFromSender(data.wrapped_key, ks.privateKey);
+  const row = data as { wrapped_key: string | null; wrapped_for_self: string | null } | null;
+  if (!row) return null;
+
+  // Prima l'involucro chiuso con la PROPRIA chiave personale: è l'unico che si
+  // apre anche al riavvio dell'app, quando la chiave arriva dal Keychain e la
+  // coppia RSA non c'è. Senza questa strada la vista condivisa funzionava solo
+  // subito dopo un accesso digitato, e al riavvio tornava a mostrare involucri.
+  if (row.wrapped_for_self) {
+    try {
+      return await importDek(await decryptText(row.wrapped_for_self, ks.personal));
+    } catch {
+      // Incarto di una password precedente: si riprova dalla via RSA sotto.
+    }
+  }
+  if (!row.wrapped_key || !ks.privateKey) return null;
+  const groupKey = await unwrapKeyFromSender(row.wrapped_key, ks.privateKey);
+  // Prima volta che la si apre: si lascia la copia per i riavvii futuri.
+  await sb()
+    .from("group_keys")
+    .update({ wrapped_for_self: await encryptText(await exportDek(groupKey), ks.personal) })
+    .eq("group_id", groupId)
+    .eq("user_id", await currentUserId());
+  return groupKey;
+}
+
+async function currentUserId(): Promise<string> {
+  const { data } = await sb().auth.getUser();
+  return data.user?.id ?? "";
 }
 
 /** Consegna la chiave di gruppo a chi ancora non ce l'ha, incartandola con la
@@ -92,10 +118,14 @@ export async function loadGroupKey(groupId: string): Promise<CryptoKey | null> {
  *  gruppo, così un membro nuovo diventa leggibile senza che nessuno debba
  *  ricordarsi di fare niente. */
 export async function shareGroupKeyWithMembers(groupId: string): Promise<CryptoKey | null> {
+  // Non serve la PROPRIA chiave privata: incartare per un altro usa la sua
+  // chiave PUBBLICA. Pretenderla qui avrebbe reso la condivisione muta a ogni
+  // riavvio dell'app, che è esattamente il caso normale.
   const ks = getKeySession();
-  if (!ks?.privateKey) return null;
+  if (!ks) return null;
 
   let groupKey = await loadGroupKey(groupId);
+  let selfWrap: string | null = null;
 
   // Chi sono i membri e chi ha già la chiave.
   const [{ data: members }, { data: existing }] = await Promise.all([
@@ -112,6 +142,7 @@ export async function shareGroupKeyWithMembers(groupId: string): Promise<CryptoK
   if (!groupKey) {
     if (served.size > 0) return null;
     groupKey = await generateDek();
+    selfWrap = await encryptText(await exportDek(groupKey), ks.personal);
   }
 
   const missing = memberIds.filter((id) => !served.has(id));
@@ -122,7 +153,13 @@ export async function shareGroupKeyWithMembers(groupId: string): Promise<CryptoK
     .select("user_id, public_key")
     .in("user_id", missing);
 
-  const rows: { group_id: string; user_id: string; wrapped_key: string }[] = [];
+  const me = await currentUserId();
+  const rows: {
+    group_id: string;
+    user_id: string;
+    wrapped_key: string;
+    wrapped_for_self?: string;
+  }[] = [];
   for (const k of (keys ?? []) as { user_id: string; public_key: string | null }[]) {
     // Chi non ha ancora una coppia RSA (non ha mai aperto l'app aggiornata)
     // si salta: la riceverà al giro dopo, quando la sua pubblica esisterà.
@@ -131,6 +168,9 @@ export async function shareGroupKeyWithMembers(groupId: string): Promise<CryptoK
       group_id: groupId,
       user_id: k.user_id,
       wrapped_key: await wrapKeyForRecipient(groupKey, await importPublicKey(k.public_key)),
+      // La copia personale vale solo per la MIA riga: apre la chiave di gruppo
+      // al riavvio, quando la coppia RSA non torna dal Keychain.
+      ...(k.user_id === me && selfWrap ? { wrapped_for_self: selfWrap } : {}),
     });
   }
   if (rows.length > 0) {
