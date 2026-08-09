@@ -9,7 +9,11 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toaster";
 import { isNative } from "@/lib/native";
 import { isUnlocked } from "@/lib/crypto-session";
-import { createRecoveryCodeNow, redeemRecoveryCode } from "@/lib/storage/unlock";
+import {
+  createRecoveryCodeNow,
+  redeemRecoveryCode,
+  hasRecoveryCode,
+} from "@/lib/storage/unlock";
 import { useT } from "@/lib/i18n/locale-context";
 import { errorMessage } from "@/lib/utils";
 
@@ -43,12 +47,20 @@ export function RecoveryCodeSetting() {
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [unlocked, setUnlocked] = React.useState<boolean | null>(null);
+  const [recoverable, setRecoverable] = React.useState(false);
 
   React.useEffect(() => {
-    if (isNative()) setUnlocked(isUnlocked());
+    if (!isNative()) return;
+    const open = isUnlocked();
+    setUnlocked(open);
+    // A chiavi bloccate serve sapere se un codice esiste davvero: senza, la
+    // card mostrerebbe un allarme rosso e un modulo che non può funzionare a
+    // chi non ha mai generato niente.
+    if (!open) void hasRecoveryCode().then(setRecoverable);
   }, []);
 
   if (!isNative() || unlocked === null) return null;
+  if (!unlocked && !recoverable) return null;
 
   const handleGenerate = async () => {
     setBusy(true);

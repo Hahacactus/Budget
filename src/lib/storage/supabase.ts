@@ -351,6 +351,14 @@ export class SupabaseRepository implements Repository {
     return code;
   }
 
+  /** Se questo account ha davvero un codice di recupero depositato.
+   *  Serve a non offrire il rimedio a chi non può usarlo: senza involucro di
+   *  recupero, quella schermata è solo un allarme rosso senza via d'uscita. */
+  async hasRecoveryCode(): Promise<boolean> {
+    const stored = await this.fetchStoredKeys();
+    return stored?.recovery_wrapped_dek != null;
+  }
+
   /** L'ultima rete: apre le chiavi col codice e le rimette subito sotto la
    *  password attuale.
    *

@@ -134,6 +134,19 @@ export async function createRecoveryCodeNow(): Promise<string> {
   return repo.createRecoveryCode();
 }
 
+/** Se c'è un codice di recupero da poter usare. `false` anche quando la
+ *  domanda non si può fare (nessun account, rete assente): meglio non offrire
+ *  un rimedio che non c'è. */
+export async function hasRecoveryCode(): Promise<boolean> {
+  const repo = remote();
+  if (!repo) return false;
+  try {
+    return await repo.hasRecoveryCode();
+  } catch {
+    return false;
+  }
+}
+
 /** Usa il codice di recupero e riporta le chiavi sotto la password attuale.
  *  Serve anche la password perché il codice apre, ma non deve restare l'unica
  *  strada: dopo questa operazione si rientra normalmente con la password. */
