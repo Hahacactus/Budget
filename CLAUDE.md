@@ -131,16 +131,27 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     Capacitor Preferences: su iOS sono `NSUserDefaults`, un plist che finisce
     nei backup). Le righe create prima della coppia RSA si completano da sole al
     primo accesso. 41 asserzioni in `scripts/test-crypto-session.sh`.
-  - ✅ **Password dimenticata — tre reti**, in ordine di solidità. Nessuna
+  - **Password dimenticata — tre reti**, in ordine di solidità. Nessuna
     sostituisce le altre, e chi non ha nessuna delle tre perde i dati:
     1. `rewrapWithOldPassword` — l'utente esibisce la **vecchia password**.
-       Non dipende da niente, funziona su qualunque dispositivo. ⚠️ Il cambio
-       password **deve chiederla**, non fidarsi della sessione attiva.
-    2. `rewrapForNewPassword` — ripiego per il reset via email: solo da un
-       dispositivo dove l'app è ancora sbloccata.
+       Non dipende da niente, funziona su qualunque dispositivo. ⏳ **Scritta e
+       provata, non ancora collegata a nessuna schermata**: è la rete più
+       solida e l'unica che manca davvero. Il cambio password **deve chiedere
+       la vecchia**, non fidarsi della sessione attiva.
+    2. `rewrapForNewPassword` — ✅ collegata in `/login/reset`, chiamata
+       **prima** di `updateUser`: se fallisce non si cambia niente e si
+       riprova, mentre l'ordine inverso lascia la password nuova su involucri
+       vecchi ed è senza ritorno.
+       ⚠️ **In pratica non scatta quasi mai**: il link della mail apre Safari,
+       non l'app, e senza chiavi sbloccate non c'è niente da re-incartare.
+       Per farla scattare servirebbe `applinks` nell'AASA (oggi c'è solo
+       `webcredentials`). Finché non c'è: **un reset via email su un account
+       cifrato rende i dati illeggibili**, tranne sui dispositivi che tengono
+       ancora la chiave nel Keychain.
     3. `unlockWithRecoveryCode` — codice da 120 bit, alfabeto senza caratteri
        ambigui, tollerante su minuscole e spazi. **Facoltativo e nascosto nelle
-       impostazioni**: chi non lo cerca non deve sapere che esiste.
+       impostazioni**: chi non lo cerca non deve sapere che esiste. ⏳ Manca
+       la UI.
   - ✅ **Quali campi si cifrano**: `src/lib/storage/crypto-rows.ts`, con la
     mappa tabella→campi. Sta **fra PostgREST e i mapper**, che restano funzioni
     pure sincrone: renderli async avrebbe voluto dire riscrivere ogni
@@ -228,11 +239,10 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
   - ⚠️ **Ogni `.select()` che deve coprire una tabella intera va PAGINATA**:
     PostgREST tronca a 1000 righe e restituisce un successo. Vale per la
     migrazione come per `load()` — `selectAllPaginated()` in `supabase.ts`.
-  - ⏳ Da fare: **UI del codice di recupero** (facoltativa, nascosta nelle
-    impostazioni) · chiedere la vecchia password al cambio · mostrare
-    `lastMigrationError` nelle Impostazioni.
-  - Restano in chiaro per necessità: `user_id`, `id`, le FK, `date`
-    (paginazione) e `updated_at` (guardia LWW).
+  - ⏳ Da fare: **cambio password in-app che chiede la vecchia** (rete 1, la
+    sola che copra davvero il caso) · **UI del codice di recupero**
+    (facoltativa, nascosta nelle impostazioni) · valutare `applinks` nell'AASA
+    perché il reset si apra dentro l'app.
   - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,
     quindi le iterazioni si applicano). È la raccomandazione OWASP, ma PBKDF2
     è parallelizzabile su GPU: Argon2id sarebbe più solido e costerebbe una

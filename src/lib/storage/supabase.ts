@@ -5,6 +5,7 @@ import {
   getKeySession,
   provisionKeys,
   unlockWithPassword,
+  rewrapForNewPassword,
   type StoredKeys,
 } from "../crypto-session";
 import {
@@ -330,6 +331,21 @@ export class SupabaseRepository implements Repository {
       await sb().from("user_keys").update(upgrade).eq("user_id", uid);
     }
     clearKeyRing();
+    return true;
+  }
+
+  /** Re-incarta le chiavi già aperte con una password nuova, senza toccare i
+   *  dati: cambia solo l'involucro, non i 4482 movimenti dentro.
+   *
+   *  Restituisce `false` se non c'era niente da re-incartare (account senza
+   *  chiavi): non è un errore, è l'account che non ha ancora cifrato niente e
+   *  per cui una password nuova non cambia nulla. */
+  async rewrapKeys(newPassword: string): Promise<boolean> {
+    if (!(await this.fetchStoredKeys())) return false;
+    const uid = await this.userId();
+    const rewrapped = await rewrapForNewPassword(newPassword);
+    const { error } = await sb().from("user_keys").update(rewrapped).eq("user_id", uid);
+    if (error) throw enrichSupabaseError(error, "user_keys");
     return true;
   }
 

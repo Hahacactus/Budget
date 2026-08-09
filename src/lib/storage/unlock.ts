@@ -19,7 +19,7 @@
 import { getRepository } from "./index";
 import { SupabaseRepository } from "./supabase";
 import { SyncRepository } from "./sync";
-import { unlockFromDevice } from "../crypto-session";
+import { unlockFromDevice, isUnlocked } from "../crypto-session";
 import { isNative } from "../native";
 import { errorMessage } from "../utils";
 
@@ -90,6 +90,24 @@ export async function unlockKeysFromDevice(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** Reimpostazione password: porta le chiavi sotto la password NUOVA.
+ *
+ *  ⚠️ Va chiamata PRIMA di cambiare la password su Supabase. Se fallisce, il
+ *  chiamante deve fermarsi senza cambiare niente: uno stato dove la password
+ *  d'accesso è cambiata ma l'involucro no lascia l'utente a guardare i propri
+ *  dati senza poterli aprire, ed è irrimediabile. Fallire prima significa
+ *  invece che non è successo niente e si può riprovare.
+ *
+ *  Restituisce `false` quando non c'è niente da fare — sul web, o su un
+ *  account che non ha ancora chiavi. Non è un errore: è la condizione di chi
+ *  non ha mai cifrato nulla, e per lui una password nuova non rompe niente. */
+export async function rewrapKeysForNewPassword(newPassword: string): Promise<boolean> {
+  if (!isNative() || !isUnlocked()) return false;
+  const repo = remote();
+  if (!repo) return false;
+  return repo.rewrapKeys(newPassword);
 }
 
 /** Per QUESTO utente non è rimasto niente da cifrare. Il valore è l'uid e non

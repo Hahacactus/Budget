@@ -19,6 +19,7 @@ import { createClient } from "@/lib/supabase/client";
 import { isPasswordPwned, MIN_PASSWORD_LENGTH } from "@/lib/pwned-password";
 import { isNative } from "@/lib/native";
 import { saveSharedCredential } from "@/lib/native-credentials";
+import { rewrapKeysForNewPassword } from "@/lib/storage/unlock";
 
 /**
  * Reimpostazione password: qui atterra il link della mail di recovery.
@@ -108,6 +109,26 @@ export default function ResetPasswordPage() {
         if (await isPasswordPwned(password)) {
           setError(
             "Questa password è già comparsa in violazioni di dati note: chi attacca la prova per prima. Scegline un'altra."
+          );
+          setSubmitting(false);
+          return;
+        }
+        // ⚠️ PRIMA di cambiare la password, le chiavi vanno portate sotto
+        // quella nuova. È la seconda delle tre reti, e senza questa chiamata
+        // l'avviso qui sopra prometteva un salvataggio che non avveniva: chi
+        // completava il reset dal proprio dispositivo si ritrovava comunque i
+        // dati illeggibili.
+        //
+        // In questo ordine, un errore qui lascia le cose ESATTAMENTE come
+        // stavano — vecchia password ancora valida, involucri intatti — e si
+        // può riprovare. Al contrario, cambiare prima la password e poi
+        // fallire il re-incarto è senza ritorno.
+        try {
+          await rewrapKeysForNewPassword(password);
+        } catch {
+          setError(
+            "Non è stato possibile trasferire la chiave dei tuoi dati sulla nuova password. " +
+              "La password NON è stata cambiata, così i dati restano leggibili. Riprova."
           );
           setSubmitting(false);
           return;
