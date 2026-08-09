@@ -17,10 +17,14 @@ import { isNative } from "@/lib/native";
 // e la pagina di reimpostazione non verrebbe mai raggiunta. E i link della
 // mail valgono una volta sola, quindi l'utente resterebbe senza via d'uscita.
 //
-// Il percorso di sistema è: entitlement `applinks:` (già presente) + la voce
-// "applinks" nell'AASA servita dal sito (non ancora attiva, di proposito) +
-// questo listener. I primi due sono configurazione; questo è l'unico pezzo che
-// deve viaggiare nel bundle, ed è per questo che c'è già.
+// Il percorso di sistema è: entitlement `applinks:` + la voce "applinks"
+// nell'AASA servita dal sito + questo listener. Devono esserci tutti e tre:
+// i primi due sono configurazione, questo è l'unico pezzo che viaggia nel
+// bundle — e va quindi con una build nuova, non con un deploy del sito.
+//
+// Vale anche per il link di CONFERMA dell'account, per lo stesso motivo:
+// aperto in Safari confermerebbe l'indirizzo lasciando l'utente fuori
+// dall'app, che è dove poi deve accedere.
 // =============================================================================
 
 /** I percorsi che ha senso aprire nell'app. Una lista chiusa e non "qualunque
@@ -51,36 +55,55 @@ export function DeepLinkHandler() {
   React.useEffect(() => {
     if (!isNative()) return;
     let remove: (() => void) | undefined;
+    // Lo stesso link può arrivare da due strade (evento e URL di lancio):
+    // aprirlo due volte rimetterebbe in consegna un token già speso, che al
+    // giro dopo si presenterebbe come "link non valido".
+    let lastHandled: string | null = null;
+
+    const open = (url: string) => {
+      if (url === lastHandled) return;
+      lastHandled = url;
+      try {
+        const target = new URL(url);
+        if (!ALLOWED.includes(target.pathname)) return;
+        // Query E hash vanno tenuti entrambi: il token del reset viaggia
+        // ora nell'una ora nell'altro a seconda del flusso (verifyOtp,
+        // PKCE, implicito). Perderne uno significa un link che non apre.
+        const rest = `${target.search}${target.hash}`;
+        // ⚠️ Nel WebView la query si perde per strada — è la trappola già
+        // vista con `window.location.assign`, e qui costerebbe il token di
+        // un link che vale UNA volta sola. Il passaggio di consegne va in
+        // `localStorage`, che nel nativo è l'unico canale che regge un
+        // cambio di pagina; la navigazione qui sotto resta la strada
+        // normale, questa è solo la rete sotto.
+        try {
+          localStorage.setItem(DEEP_LINK_KEY, rest);
+        } catch {
+          // Storage pieno: si va avanti con la sola navigazione.
+        }
+        router.replace(`${target.pathname}${rest}`);
+      } catch {
+        // URL malformato: si ignora. Meglio non fare niente che navigare
+        // in un posto imprevisto.
+      }
+    };
 
     void (async () => {
       try {
         const { App } = await import("@capacitor/app");
-        const handle = await App.addListener("appUrlOpen", ({ url }) => {
-          try {
-            const target = new URL(url);
-            if (!ALLOWED.includes(target.pathname)) return;
-            // Query E hash vanno tenuti entrambi: il token del reset viaggia
-            // ora nell'una ora nell'altro a seconda del flusso (verifyOtp,
-            // PKCE, implicito). Perderne uno significa un link che non apre.
-            const rest = `${target.search}${target.hash}`;
-            // ⚠️ Nel WebView la query si perde per strada — è la trappola già
-            // vista con `window.location.assign`, e qui costerebbe il token di
-            // un link che vale UNA volta sola. Il passaggio di consegne va in
-            // `localStorage`, che nel nativo è l'unico canale che regge un
-            // cambio di pagina; la navigazione qui sotto resta la strada
-            // normale, questa è solo la rete sotto.
-            try {
-              localStorage.setItem(DEEP_LINK_KEY, rest);
-            } catch {
-              // Storage pieno: si va avanti con la sola navigazione.
-            }
-            router.replace(`${target.pathname}${rest}`);
-          } catch {
-            // URL malformato: si ignora. Meglio non fare niente che navigare
-            // in un posto imprevisto.
-          }
-        });
+        const handle = await App.addListener("appUrlOpen", ({ url }) =>
+          open(url)
+        );
         remove = () => void handle.remove();
+        // ⚠️ AVVIO A FREDDO — senza questa riga il link della mail funziona
+        // solo se l'app era già aperta. Con l'app chiusa iOS consegna l'URL
+        // al lancio, cioè PRIMA che questo listener esista: l'evento non
+        // trova nessuno in ascolto e si perde. L'utente tocca il bottone,
+        // l'app si apre sulla dashboard o sul login e non succede niente —
+        // sembra un bottone morto, e il link vale una volta sola.
+        // `getLaunchUrl` è l'unico modo di recuperare quell'URL.
+        const launch = await App.getLaunchUrl();
+        if (launch?.url) open(launch.url);
       } catch {
         // Plugin assente: l'app funziona, semplicemente i link restano fuori.
       }

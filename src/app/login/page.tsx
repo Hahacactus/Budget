@@ -316,8 +316,12 @@ function LoginPageInner() {
           // accesso la password sarà già nel gestore di sistema.
           void saveSharedCredential(email.trim(), password);
           if (!data.session) {
-            // Email confirmation ON → invito a controllare la posta.
-            router.replace("/login/check-email");
+            // Email confirmation ON → invito a controllare la posta. L'indirizzo
+            // viaggia con la navigazione perché la pagina lo mostra: è lì che si
+            // scopre di aver sbagliato a scriverlo, prima di aspettare invano.
+            router.replace(
+              `/login/check-email?email=${encodeURIComponent(email.trim())}`
+            );
             return;
           }
           await setLoginMarker();

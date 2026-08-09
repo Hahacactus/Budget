@@ -47,13 +47,18 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   (ignorato da git), assente = build di release non firmata. Procedura completa
   in `docs/play-store-setup.md`. ⚠️ Il `java` di sistema è **Java 8**: le build
   Android vogliono `JAVA_HOME` sul JDK 21 di Android Studio.
-- **In sospeso, lato utente**: configurazione email su Supabase Dashboard
-  (redirect allowlist `/login/confirmed` e `/login/reset` ⭐fatta; **template di
-  conferma da riscrivere con `token_hash`** o la mail apre sempre Safari e mai
-  l'app — i universal link non scattano sui redirect; SMTP proprio, perché
-  quello integrato ha un tetto di poche mail/ora **per progetto**) → istruzioni in `docs/supabase-email-setup.md`; dominio del sito
-  marketing; eventuale rotazione della `SUPABASE_SERVICE_ROLE_KEY` (incollata in
-  chat una volta).
+- **In sospeso, lato utente**: **SMTP proprio** — bloccante per la
+  pubblicazione, non un abbellimento. L'SMTP integrato invia **2 email all'ora
+  in tutto il progetto**: misurato nei log del 9 agosto, una conferma partita e
+  quattro `/signup` di fila a **429 `email rate limit exceeded`**. Dal lato
+  utente sembra che «la mail una volta su due non arriva», e la terza persona
+  che si registra nella stessa ora resta fuori — revisore Apple compreso.
+  Serve prima il dominio; procedura in `docs/supabase-email-setup.md`, dove
+  stanno anche i template (già a `token_hash` sul nostro dominio) e la
+  redirect allowlist ⭐fatta. Poi: dominio del sito marketing; eventuale
+  rotazione della `SUPABASE_SERVICE_ROLE_KEY` (incollata in chat una volta).
+  ⚠️ Un `200` su `/recover` **non prova che l'email sia partita**: per
+  anti-enumeration GoTrue risponde 200 anche a un indirizzo inesistente.
 - `SUPABASE_SERVICE_ROLE_KEY` **non è su Vercel Preview**: le deploy di preview
   non possono eliminare account.
 
@@ -317,6 +322,16 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     l'URL è vuoto — e `rewrapKeysForNewPassword` **tenta il Keychain**, perché
     l'app aperta da un link non ha niente di sbloccato e senza quel tentativo
     la rete non sarebbe mai scattata.
+    ⚠️ **Ad app CHIUSA l'evento `appUrlOpen` non arriva**: iOS consegna l'URL
+    al lancio, prima che il listener esista, e nessuno lo raccoglie. L'utente
+    tocca il bottone della mail, l'app si apre sul login e **non succede
+    niente** — un link che vale una volta sola, bruciato. Si recupera solo con
+    `App.getLaunchUrl()` all'avvio (dedup sull'URL: altrimenti a app aperta
+    l'evento e l'URL di lancio lo consegnano due volte). Sintomo gemello di un
+    link morto, si distinguono dai log auth: **nessun `/verify` = il click non
+    è mai partito**; un `/verify` con errore = token scaduto o già speso.
+    Accendere `applinks` senza questo era un peggioramento — prima il link
+    almeno apriva Safari e funzionava.
   - ⚠️ **Il limite delle email NON è il limite dei tentativi**, e confonderli
     fa incolpare l'utente di niente. Verificato nei log auth: le password
     sbagliate rispondono **400** («Invalid login credentials»), i **429** sono

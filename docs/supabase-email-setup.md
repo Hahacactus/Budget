@@ -8,6 +8,27 @@
 
 Progetto: **Budget** (`beuixaqvebnnpeeplymx`) → https://supabase.com/dashboard/project/beuixaqvebnnpeeplymx
 
+## 0. ⚠️ Il limite che blocca tutto: 2 email all'ora, per progetto
+
+L'SMTP integrato di Supabase invia **2 email all'ora in tutto il progetto**, e
+"best effort". Non è per utente e non è per indirizzo: è un rubinetto solo per
+tutti. Superato, `/signup` e `/recover` rispondono **429 `email rate limit
+exceeded`** e l'email semplicemente non parte.
+
+Verificato nei log auth del 9 agosto 2026: una conferma inviata alle 13:43, poi
+**quattro `/signup` di fila a 429** fra le 13:52 e le 14:21. Dal lato utente
+sembra che «la mail una volta su due non arriva» — nessuno ha sbagliato niente.
+
+Due conseguenze da tenere a mente:
+
+- **Non si pubblica con l'SMTP integrato.** Due registrazioni nella stessa ora e
+  la terza persona resta fuori. Vale anche per il revisore Apple.
+- I `200` su `/recover` **non provano che l'email sia partita**: per non rivelare
+  chi è iscritto, GoTrue risponde 200 anche per un indirizzo che non esiste.
+
+La cura è una sola: **SMTP proprio** (§3), che alza il tetto a 30 nuovi utenti
+all'ora ed è regolabile in `Authentication → Rate Limits`.
+
 ## 1. Redirect allowlist (OBBLIGATORIO — senza, il reset non funziona)
 
 `Authentication → URL Configuration`:
@@ -30,6 +51,12 @@ ma è meglio non doverci contare.
 
 **Subject**: `Conferma il tuo account BudgetBase`
 
+> ⚠️ **Incollalo tutto, non modificare l'`href` a mano.** Il link deve puntare
+> al NOSTRO dominio con `token_hash`, non a `supabase.co` (§ in fondo). Editare
+> il solo `href` dentro il template vecchio è il modo più facile per ritrovarsi
+> con un `<a>` senza indirizzo: resta il rettangolo blu, ma **non è più un
+> link** — e sembra un bottone che non si clicca.
+
 ```html
 <div style="font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 32px 24px; color: #1a1d23;">
   <p style="font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: #6b7280; margin: 0 0 8px;">BudgetBase</p>
@@ -39,10 +66,14 @@ ma è meglio non doverci contare.
     indirizzo email con il bottone qui sotto.
   </p>
   <p style="margin: 0 0 24px;">
-    <a href="{{ .ConfirmationURL }}"
+    <a href="https://budget-sooty-theta.vercel.app/login/confirmed?token_hash={{ .TokenHash }}&amp;type=signup"
        style="display: inline-block; background: #3b82f6; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 28px; border-radius: 12px;">
       Conferma l'email
     </a>
+  </p>
+  <p style="font-size: 13px; line-height: 1.6; color: #6b7280; margin: 0 0 24px;">
+    Se il bottone non funziona, copia e incolla questo indirizzo nel browser:<br>
+    <span style="word-break: break-all; color: #3b82f6;">https://budget-sooty-theta.vercel.app/login/confirmed?token_hash={{ .TokenHash }}&amp;type=signup</span>
   </p>
   <p style="font-size: 13px; line-height: 1.6; color: #6b7280; margin: 0;">
     Se non hai creato tu questo account puoi ignorare questa email:
@@ -50,6 +81,9 @@ ma è meglio non doverci contare.
   </p>
 </div>
 ```
+
+L'indirizzo ripetuto in chiaro non è un vezzo: è l'unica via d'uscita se un
+client di posta rovina l'ancora, e un link di conferma vale **una volta sola**.
 
 ### «Reset password»
 
@@ -68,10 +102,14 @@ ma è meglio non doverci contare.
     account. Se sei stato tu, imposta la nuova password da qui:
   </p>
   <p style="margin: 0 0 24px;">
-    <a href="{{ .SiteURL }}/login/reset?token_hash={{ .TokenHash }}&type=recovery"
+    <a href="{{ .SiteURL }}/login/reset?token_hash={{ .TokenHash }}&amp;type=recovery"
        style="display: inline-block; background: #3b82f6; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 28px; border-radius: 12px;">
       Imposta la nuova password
     </a>
+  </p>
+  <p style="font-size: 13px; line-height: 1.6; color: #6b7280; margin: 0 0 24px;">
+    Se il bottone non funziona, copia e incolla questo indirizzo nel browser:<br>
+    <span style="word-break: break-all; color: #3b82f6;">{{ .SiteURL }}/login/reset?token_hash={{ .TokenHash }}&amp;type=recovery</span>
   </p>
   <p style="font-size: 13px; line-height: 1.6; color: #6b7280; margin: 0;">
     Il link vale una sola volta e scade dopo un'ora. Se non hai richiesto tu
@@ -80,13 +118,12 @@ ma è meglio non doverci contare.
 </div>
 ```
 
-## 3. Mittente «BudgetBase» (OPZIONALE — solo se vuoi il mittente brandizzato)
+## 3. SMTP proprio — SERVE PRIMA DI PUBBLICARE
 
-> **Serve davvero adesso?** No. L'SMTP integrato di Supabase invia GIÀ le email
-> di conferma e reset (è quello che usi ora). I due unici limiti: il mittente è
-> generico (`noreply@mail.app.supabase.io`) e c'è un **rate limit basso** (poche
-> email/ora). Per un'app personale con te + pochi utenti **va benissimo così**:
-> fai questo passaggio solo quando vuoi il mittente "BudgetBase" o più volume.
+> Non è più un abbellimento: senza, valgono le 2 email/ora del §0 e la terza
+> persona che si registra nella stessa ora **non riceve niente**. In più il
+> mittente resta `noreply@mail.app.supabase.io`, che i filtri antispam
+> trattano peggio di un dominio verificato.
 
 **Prima ti serve il dominio.** Per un mittente su un tuo dominio (es.
 `noreply@budgetbase.it`) devi **possedere il dominio** e poter aggiungere record
@@ -122,23 +159,27 @@ Custom SMTP**. Consigliato [Resend](https://resend.com) (gratis 3.000 email/mese
 
 ---
 
-## ⭐ Template «Confirm signup» — perché il link deve puntare al NOSTRO dominio
+## ⭐ Perché i link puntano al NOSTRO dominio (e non a supabase.co)
 
-Di serie il pulsante della mail di conferma punta a `…supabase.co/auth/v1/verify`,
-che poi rimbalza sul sito. Conseguenza verificata il 9 agosto 2026: **la conferma
-apre sempre Safari e mai l'app**, perché i universal link di iOS **non scattano
-sui redirect** — vedono il dominio Supabase, non il nostro.
+Di serie il pulsante della mail punta a `…supabase.co/auth/v1/verify`, che poi
+rimbalza sul sito. Conseguenza verificata il 9 agosto 2026: **la conferma apre
+sempre Safari e mai l'app**, perché i universal link di iOS **non scattano sui
+redirect** — vedono il dominio Supabase, non il nostro.
 
-Si risolve solo cambiando il template. In **Authentication → Emails → Confirm
-signup**, sostituisci l'href del pulsante con:
+Coi template del §2 il link punta al dominio associato all'app: iOS apre
+BudgetBase e la pagina `/login/confirmed` completa la verifica da sé
+(`verifyOtp`). Sul web funziona identico. Stessa logica per il reset.
 
-```
-https://budget-sooty-theta.vercel.app/login/confirmed?token_hash={{ .TokenHash }}&type=signup
-```
+⚠️ **Perché il bottone poteva "non cliccarsi"** — il rovescio della medaglia,
+trovato il 9 agosto: con l'app installata quel link **non apre più il browser**,
+apre l'app. E se l'app era chiusa, iOS le consegnava l'URL *prima* che il
+listener dei deep link esistesse: l'evento si perdeva, l'app si apriva sul login
+e non succedeva altro. Nessuna richiesta arrivava a Supabase — nei log auth non
+compariva **nessun** `/verify`, che è come si è capito. Chiuso in
+`deep-link-handler.tsx` con `App.getLaunchUrl()`; **serve una build nuova**, non
+basta il deploy del sito.
 
-Cosi' il link punta al dominio associato all'app, iOS apre BudgetBase e la
-pagina `/login/confirmed` completa la verifica da sola (`verifyOtp`).
-Sul web funziona identico.
-
-Stessa logica gia' applicata al template di **reset password**, che usa
-`token_hash` e atterra su `/login/reset`.
+Da qui la regola per diagnosticare: se un link della mail "non fa niente",
+guarda i log auth. Nessun `/verify` = il click non è mai partito (link morto o
+consegnato all'app e perso); un `/verify` con errore = il token è scaduto o
+già speso.
