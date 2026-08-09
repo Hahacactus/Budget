@@ -20,6 +20,8 @@ import { getRepository } from "./index";
 import { SupabaseRepository } from "./supabase";
 import { SyncRepository } from "./sync";
 import { unlockFromDevice, isUnlocked } from "../crypto-session";
+import { createClient } from "../supabase/client";
+import { runPasswordChange, type PasswordChangeResult } from "./password-change";
 import { isNative } from "../native";
 import { errorMessage } from "../utils";
 
@@ -90,6 +92,38 @@ export async function unlockKeysFromDevice(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** Cambio password dalle Impostazioni — la strada sicura, e l'unica che
+ *  funzioni anche su un dispositivo appena installato.
+ *
+ *  ⚠️ CHIEDE LA VECCHIA PASSWORD e non si fida della sessione attiva. Non è
+ *  un fastidio da togliere: è ciò che permette di riaprire gli involucri con
+ *  la certezza di richiuderli sugli stessi dati. Fidandosi della sessione,
+ *  chi cambia password da un dispositivo dove le chiavi non sono sbloccate
+ *  renderebbe i propri dati illeggibili senza nessun avviso.
+ *
+ *  L'ordine dei passi e il ripristino stanno in `password-change.ts`, dove si
+ *  possono provare senza cambiare la password di un account vero. */
+export async function changePassword(
+  oldPassword: string,
+  newPassword: string
+): Promise<PasswordChangeResult> {
+  const repo = remote();
+  if (!repo) return "failed";
+  return runPasswordChange(
+    {
+      rewrap: (o, n) => repo.rewrapKeysWithOldPassword(o, n),
+      setPassword: async (n) => {
+        const { error } = await createClient().auth.updateUser({ password: n });
+        if (error) console.error("[e2ee] cambio password rifiutato", error.message);
+        return !error;
+      },
+      restore: (prev) => repo.restoreKeys(prev),
+    },
+    oldPassword,
+    newPassword
+  );
 }
 
 /** Reimpostazione password: porta le chiavi sotto la password NUOVA.

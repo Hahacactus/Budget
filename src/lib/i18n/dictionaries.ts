@@ -176,7 +176,7 @@ const it: Dict = {
   "login.err.ratelimit": "Troppi tentativi. Riprova tra qualche minuto.",
   "login.err.generic": "Si è verificato un errore. Riprova.",
   "login.sub.signup": "Crea un account per iniziare a tracciare il tuo budget. I tuoi dati restano privati e isolati.",
-  "login.pwdPlaceholder": "Almeno 8 caratteri",
+  "login.pwdPlaceholder": "Almeno {n} caratteri",
   "login.pwdHint": "Almeno {n} caratteri. Usa una password diversa da quelle che usi altrove.",
   "login.title.forgot": "Password dimenticata",
   "login.title.signin": "Accedi al budget personale",
@@ -273,6 +273,22 @@ const it: Dict = {
   "settings.terms": "Termini",
   "settings.personalProject":
     "BudgetBase — progetto personale, senza scopo di lucro. I tuoi dati restano tuoi.",
+  // --- cambio password (solo nativo: le chiavi vivono lì) ------------------
+  "settings.changePassword": "Cambia password",
+  "settings.changePasswordDesc":
+    "Serve anche la password attuale: è con quella che si apre la chiave dei tuoi dati, per richiuderla su quella nuova. Senza, i movimenti resterebbero illeggibili.",
+  "settings.currentPassword": "Password attuale",
+  "settings.newPassword": "Nuova password",
+  "settings.confirmPassword": "Ripeti la nuova password",
+  "settings.changingPassword": "Cambio in corso…",
+  "settings.passwordChanged": "Password cambiata",
+  "settings.passwordChangedDesc":
+    "La chiave dei tuoi dati è stata spostata sulla password nuova.",
+  "settings.wrongCurrentPassword":
+    "La password attuale non è corretta. Non è stato cambiato niente.",
+  "settings.passwordMismatch": "Le due password non coincidono.",
+  "settings.passwordChangeFailed":
+    "Non è stato possibile cambiare la password. Niente è stato modificato: riprova.",
   "settings.dangerZone": "Zona pericolosa",
   "settings.deleteAccount": "Elimina account",
   "settings.deleteAccountDesc":
@@ -1430,7 +1446,7 @@ const en: Dict = {
   "login.err.ratelimit": "Too many attempts. Try again in a few minutes.",
   "login.err.generic": "Something went wrong. Please try again.",
   "login.sub.signup": "Create an account to start tracking your budget. Your data stays private and isolated.",
-  "login.pwdPlaceholder": "At least 8 characters",
+  "login.pwdPlaceholder": "At least {n} characters",
   "login.pwdHint": "At least {n} characters. Use a password you don't use anywhere else.",
   "login.title.forgot": "Forgot password",
   "login.title.signin": "Sign in to your budget",
@@ -1526,6 +1542,22 @@ const en: Dict = {
   "settings.terms": "Terms",
   "settings.personalProject":
     "BudgetBase — a personal, non-profit project. Your data stays yours.",
+  // --- change password (native only: that's where the keys live) ----------
+  "settings.changePassword": "Change password",
+  "settings.changePasswordDesc":
+    "Your current password is required too: it's what opens the key to your data, so it can be closed again with the new one. Without it your transactions would stay unreadable.",
+  "settings.currentPassword": "Current password",
+  "settings.newPassword": "New password",
+  "settings.confirmPassword": "Repeat the new password",
+  "settings.changingPassword": "Changing…",
+  "settings.passwordChanged": "Password changed",
+  "settings.passwordChangedDesc":
+    "The key to your data has been moved to the new password.",
+  "settings.wrongCurrentPassword":
+    "That current password isn't right. Nothing has been changed.",
+  "settings.passwordMismatch": "The two passwords don't match.",
+  "settings.passwordChangeFailed":
+    "The password could not be changed. Nothing was modified — please try again.",
   "settings.dangerZone": "Danger zone",
   "settings.deleteAccount": "Delete account",
   "settings.deleteAccountDesc":

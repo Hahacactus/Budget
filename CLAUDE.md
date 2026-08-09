@@ -134,10 +134,17 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
   - **Password dimenticata — tre reti**, in ordine di solidità. Nessuna
     sostituisce le altre, e chi non ha nessuna delle tre perde i dati:
     1. `rewrapWithOldPassword` — l'utente esibisce la **vecchia password**.
-       Non dipende da niente, funziona su qualunque dispositivo. ⏳ **Scritta e
-       provata, non ancora collegata a nessuna schermata**: è la rete più
-       solida e l'unica che manca davvero. Il cambio password **deve chiedere
-       la vecchia**, non fidarsi della sessione attiva.
+       Non dipende da niente, funziona su qualunque dispositivo. ✅ Collegata
+       in `components/native/change-password-setting.tsx`. **Chiede la vecchia
+       password anche a sessione attiva**: fidarsi della sessione significa che
+       chi cambia password da un dispositivo con le chiavi bloccate si rende i
+       dati illeggibili senza un avviso.
+       ⚠️ Sono **due scritture su sistemi diversi** (`user_keys` e Supabase
+       Auth) senza una transazione che le tenga insieme: prima gli involucri,
+       poi la password, e se la seconda fallisce la prima **si annulla**.
+       L'ordine e il ripristino stanno isolati in `storage/password-change.ts`
+       — senza import, così si provano davvero: 12 asserzioni in
+       `scripts/test-password-change.sh`.
     2. `rewrapForNewPassword` — ✅ collegata in `/login/reset`, chiamata
        **prima** di `updateUser`: se fallisce non si cambia niente e si
        riprova, mentre l'ordine inverso lascia la password nuova su involucri
@@ -239,10 +246,9 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
   - ⚠️ **Ogni `.select()` che deve coprire una tabella intera va PAGINATA**:
     PostgREST tronca a 1000 righe e restituisce un successo. Vale per la
     migrazione come per `load()` — `selectAllPaginated()` in `supabase.ts`.
-  - ⏳ Da fare: **cambio password in-app che chiede la vecchia** (rete 1, la
-    sola che copra davvero il caso) · **UI del codice di recupero**
-    (facoltativa, nascosta nelle impostazioni) · valutare `applinks` nell'AASA
-    perché il reset si apra dentro l'app.
+  - ⏳ Da fare: **UI del codice di recupero** (facoltativa, nascosta nelle
+    impostazioni) · valutare `applinks` nell'AASA perché il reset si apra
+    dentro l'app.
   - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,
     quindi le iterazioni si applicano). È la raccomandazione OWASP, ma PBKDF2
     è parallelizzabile su GPU: Argon2id sarebbe più solido e costerebbe una
@@ -320,6 +326,7 @@ node --experimental-strip-types scripts/test-pwned-password.ts
 sh scripts/test-crypto-session.sh       # ciclo di vita delle chiavi E2EE
 sh scripts/test-crypto-rows.sh          # quali campi si cifrano
 sh scripts/test-key-ring.sh             # quale chiave apre quale riga
+sh scripts/test-password-change.sh      # ordine dei passi + ripristino
 sh scripts/test-migrate-e2ee.sh         # migrazione su 4482 righe
 bash scripts/test-date-helpers.sh      # helper date in 3 fusi orari
 bash scripts/test-recurring-rules.sh   # motore ricorrenze sui moduli compilati

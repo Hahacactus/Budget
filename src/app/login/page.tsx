@@ -565,7 +565,9 @@ function LoginPageInner() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={
-                  mode === "signup" ? t("login.pwdPlaceholder") : "••••••••"
+                  mode === "signup"
+                    ? t("login.pwdPlaceholder", { n: MIN_PASSWORD_LENGTH })
+                    : "••••••••"
                 }
                 required
                 className="pr-10"

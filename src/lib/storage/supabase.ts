@@ -6,6 +6,7 @@ import {
   provisionKeys,
   unlockWithPassword,
   rewrapForNewPassword,
+  rewrapWithOldPassword,
   type StoredKeys,
 } from "../crypto-session";
 import {
@@ -332,6 +333,45 @@ export class SupabaseRepository implements Repository {
     }
     clearKeyRing();
     return true;
+  }
+
+  /** Cambio password fatto BENE: si esibisce la **vecchia**, si riaprono gli
+   *  involucri con quella e si richiudono con la nuova. Non dipende dal
+   *  Keychain né da una sessione sbloccata: funziona su qualunque dispositivo,
+   *  anche appena installato.
+   *
+   *  Una vecchia password sbagliata fa **lanciare prima di scrivere**: è la
+   *  verifica, non un effetto collaterale.
+   *
+   *  Restituisce gli involucri PRECEDENTI, perché chi chiama possa rimetterli
+   *  se il cambio password vero e proprio non riesce (`restoreKeys`). `null`
+   *  se l'account non ha chiavi: non c'è niente da re-incartare. */
+  async rewrapKeysWithOldPassword(
+    oldPassword: string,
+    newPassword: string
+  ): Promise<Pick<StoredKeys, "wrapped_dek" | "wrapped_private_key"> | null> {
+    const stored = await this.fetchStoredKeys();
+    if (!stored) return null;
+    const next = await rewrapWithOldPassword(stored, oldPassword, newPassword);
+    const uid = await this.userId();
+    const { error } = await sb().from("user_keys").update(next).eq("user_id", uid);
+    if (error) throw enrichSupabaseError(error, "user_keys");
+    return {
+      wrapped_dek: stored.wrapped_dek,
+      wrapped_private_key: stored.wrapped_private_key,
+    };
+  }
+
+  /** Rimette gli involucri com'erano. Serve solo a annullare un
+   *  `rewrapKeysWithOldPassword` quando il passo successivo fallisce: senza,
+   *  resterebbero chiusi con una password che non è mai diventata quella
+   *  d'accesso, e l'utente non aprirebbe più niente. */
+  async restoreKeys(
+    previous: Pick<StoredKeys, "wrapped_dek" | "wrapped_private_key">
+  ): Promise<void> {
+    const uid = await this.userId();
+    const { error } = await sb().from("user_keys").update(previous).eq("user_id", uid);
+    if (error) throw enrichSupabaseError(error, "user_keys");
   }
 
   /** Re-incarta le chiavi già aperte con una password nuova, senza toccare i
