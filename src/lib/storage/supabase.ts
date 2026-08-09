@@ -7,6 +7,8 @@ import {
   unlockWithPassword,
   rewrapForNewPassword,
   rewrapWithOldPassword,
+  createRecoveryCode,
+  unlockWithRecoveryCode,
   type StoredKeys,
 } from "../crypto-session";
 import {
@@ -333,6 +335,37 @@ export class SupabaseRepository implements Repository {
     }
     clearKeyRing();
     return true;
+  }
+
+  /** Genera il codice di recupero e deposita la SECONDA copia degli involucri,
+   *  chiusa col codice invece che con la password.
+   *
+   *  ⚠️ Il codice torna una volta sola e non va conservato da nessuna parte,
+   *  men che meno qui: se stesse sul server, chiunque legga il database
+   *  aprirebbe tutto e la cifratura non varrebbe niente. */
+  async createRecoveryCode(): Promise<string> {
+    const uid = await this.userId();
+    const { code, stored } = await createRecoveryCode();
+    const { error } = await sb().from("user_keys").update(stored).eq("user_id", uid);
+    if (error) throw enrichSupabaseError(error, "user_keys");
+    return code;
+  }
+
+  /** L'ultima rete: apre le chiavi col codice e le rimette subito sotto la
+   *  password attuale.
+   *
+   *  Il secondo passo non è un di più — senza, il codice servirebbe di nuovo
+   *  a ogni accesso, e un codice usato tante volte è un codice che prima o poi
+   *  finisce in un blocco note. */
+  async unlockWithRecovery(code: string, currentPassword: string): Promise<void> {
+    const stored = await this.fetchStoredKeys();
+    if (!stored) throw new Error("Questo account non ha chiavi da recuperare");
+    await unlockWithRecoveryCode(stored, code);
+    const uid = await this.userId();
+    const rewrapped = await rewrapForNewPassword(currentPassword);
+    const { error } = await sb().from("user_keys").update(rewrapped).eq("user_id", uid);
+    if (error) throw enrichSupabaseError(error, "user_keys");
+    clearKeyRing();
   }
 
   /** Cambio password fatto BENE: si esibisce la **vecchia**, si riaprono gli

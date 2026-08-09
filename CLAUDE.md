@@ -157,8 +157,13 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
        ancora la chiave nel Keychain.
     3. `unlockWithRecoveryCode` — codice da 120 bit, alfabeto senza caratteri
        ambigui, tollerante su minuscole e spazi. **Facoltativo e nascosto nelle
-       impostazioni**: chi non lo cerca non deve sapere che esiste. ⏳ Manca
-       la UI.
+       impostazioni**: chi non lo cerca non deve sapere che esiste. ✅ UI in
+       `components/native/recovery-code-setting.tsx`, **due stati dello stesso
+       argomento**: a chiavi aperte lo genera, a chiavi bloccate lo usa — ed è
+       l'unica schermata da cui si esce da una password reimpostata. Usarlo
+       **ri-incarta subito sotto la password attuale**: un codice che serve a
+       ogni accesso finisce in un blocco note. L'errore è generico di
+       proposito, per non dire a chi tenta quale metà ha indovinato.
   - ✅ **Quali campi si cifrano**: `src/lib/storage/crypto-rows.ts`, con la
     mappa tabella→campi. Sta **fra PostgREST e i mapper**, che restano funzioni
     pure sincrone: renderli async avrebbe voluto dire riscrivere ogni
@@ -228,9 +233,13 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     ⚠️ **Solo nativo.** Sul web l'accesso passa da una POST a una Route
     Handler e da un redirect: la password non esiste mai sul client, quindi gli
     involucri non si possono aprire. Coerente con la web app che sparirà.
-  - ✅ **Termini**: la revoca della condivisione **non è retroattiva**, scritto
-    in italiano e inglese. ✅ **Avviso nel reset password**: è l'unico momento
-    in cui l'utente può ancora fermarsi prima di rendere illeggibili i dati.
+  - ✅ **Termini** (§5), in italiano e inglese: la revoca della condivisione
+    **non è retroattiva**; la password è la chiave e **non esiste una copia di
+    riserva**, quindi nessuna richiesta di assistenza recupera i dati; le due
+    strade per non perderli (cambio dall'app, codice di recupero) e il fatto
+    che il reset via email **non** apre ciò che è già cifrato.
+    ✅ **Avviso nel reset password**: è l'unico momento in cui l'utente può
+    ancora fermarsi prima di rendere illeggibili i dati.
   - ✅ **Lo schema deve accettare il cifrato PRIMA che la migrazione parta**
     (in coda a `supabase_e2ee_keys.sql`). ⚠️ È il contrario di quello che
     sembra, e l'ho sbagliato **due volte**: prima i `numeric` degli importi
@@ -246,9 +255,11 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
   - ⚠️ **Ogni `.select()` che deve coprire una tabella intera va PAGINATA**:
     PostgREST tronca a 1000 righe e restituisce un successo. Vale per la
     migrazione come per `load()` — `selectAllPaginated()` in `supabase.ts`.
-  - ⏳ Da fare: **UI del codice di recupero** (facoltativa, nascosta nelle
-    impostazioni) · valutare `applinks` nell'AASA perché il reset si apra
-    dentro l'app.
+  - ⏳ Da fare: **con le chiavi bloccate e le righe cifrate, `load()`
+    restituisce il cifrato grezzo** e l'app mostra numeri senza senso invece di
+    dire cosa è successo. Oggi la via d'uscita c'è (la card del codice di
+    recupero nelle Impostazioni), ma va trovata da soli · valutare `applinks`
+    nell'AASA perché il reset si apra dentro l'app.
   - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,
     quindi le iterazioni si applicano). È la raccomandazione OWASP, ma PBKDF2
     è parallelizzabile su GPU: Argon2id sarebbe più solido e costerebbe una

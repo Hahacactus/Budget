@@ -128,6 +128,41 @@ function TermsIt() {
         L’account è personale. L’utente non può cederlo, condividerne le
         credenziali o consentirne l’uso a terzi.
       </p>
+      <p>
+        <strong>
+          La password è la chiave dei dati, e non esiste una copia di riserva.
+        </strong>{" "}
+        I contenuti sono cifrati end-to-end: si aprono solo con la password
+        dell’utente, che il Titolare non conosce e non può ricostruire. Ne
+        consegue che, in caso di password dimenticata,{" "}
+        <strong>
+          né il Titolare né il fornitore dell’infrastruttura possono recuperare
+          i dati
+        </strong>
+        , e nessuna richiesta di assistenza può ovviare a questo limite. Per
+        ridurre il rischio l’utente può, dalle impostazioni dell’app:
+      </p>
+      <ul>
+        <li>
+          <strong>modificare la password dall’app</strong>, indicando anche
+          quella attuale: è l’unico modo che mantiene i dati leggibili su
+          qualunque dispositivo;
+        </li>
+        <li>
+          <strong>generare un codice di recupero</strong> e conservarlo in luogo
+          sicuro e separato dal dispositivo. È facoltativo, viene mostrato una
+          sola volta e non è recuperabile: custodirlo è responsabilità
+          esclusiva dell’utente.
+        </li>
+      </ul>
+      <p>
+        La reimpostazione della password tramite email cambia le credenziali di
+        accesso ma <strong>non</strong> apre i contenuti già cifrati: senza il
+        codice di recupero, e senza un dispositivo su cui l’app sia ancora
+        sbloccata, i dati diventano definitivamente illeggibili. È una
+        conseguenza inevitabile della cifratura end-to-end, non un difetto del
+        Servizio.
+      </p>
 
       <h2>6. Uso consentito</h2>
       <p>
@@ -445,6 +480,38 @@ function TermsEn() {
       <p>
         The account is personal. You may not transfer it, share its credentials or
         allow third parties to use it.
+      </p>
+      <p>
+        <strong>
+          Your password is the key to your data, and no spare copy exists.
+        </strong>{" "}
+        Content is end-to-end encrypted: it opens only with your password, which
+        the Owner neither knows nor can reconstruct. It follows that, if you
+        forget it,{" "}
+        <strong>
+          neither the Owner nor the infrastructure provider can recover your data
+        </strong>
+        , and no support request can work around this limit. To reduce the risk
+        you can, from the app’s settings:
+      </p>
+      <ul>
+        <li>
+          <strong>change your password from inside the app</strong>, providing
+          your current one as well: this is the only route that keeps your data
+          readable on any device;
+        </li>
+        <li>
+          <strong>generate a recovery code</strong> and keep it somewhere safe,
+          separate from your device. It is optional, shown only once and cannot
+          be retrieved again: keeping it is your responsibility alone.
+        </li>
+      </ul>
+      <p>
+        Resetting your password by email changes your sign-in credentials but does{" "}
+        <strong>not</strong> open content that is already encrypted: without the
+        recovery code, and without a device where the app is still unlocked, your
+        data becomes permanently unreadable. This is an unavoidable consequence
+        of end-to-end encryption, not a defect of the Service.
       </p>
 
       <h2>6. Permitted use</h2>

@@ -126,6 +126,23 @@ export async function changePassword(
   );
 }
 
+/** Genera il codice di recupero. Torna una volta sola: chi chiama deve
+ *  mostrarlo subito, perché non esiste nessun modo di rileggerlo. */
+export async function createRecoveryCodeNow(): Promise<string> {
+  const repo = remote();
+  if (!repo) throw new Error("Nessun account: non c'è niente da recuperare");
+  return repo.createRecoveryCode();
+}
+
+/** Usa il codice di recupero e riporta le chiavi sotto la password attuale.
+ *  Serve anche la password perché il codice apre, ma non deve restare l'unica
+ *  strada: dopo questa operazione si rientra normalmente con la password. */
+export async function redeemRecoveryCode(code: string, currentPassword: string): Promise<void> {
+  const repo = remote();
+  if (!repo) throw new Error("Nessun account: non c'è niente da recuperare");
+  await repo.unlockWithRecovery(code, currentPassword);
+}
+
 /** Reimpostazione password: porta le chiavi sotto la password NUOVA.
  *
  *  ⚠️ Va chiamata PRIMA di cambiare la password su Supabase. Se fallisce, il

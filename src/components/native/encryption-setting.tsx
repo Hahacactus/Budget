@@ -9,6 +9,7 @@ import { isNative } from "@/lib/native";
 import { isUnlocked } from "@/lib/crypto-session";
 import { runMigrationNow, encryptionState } from "@/lib/storage/unlock";
 import { errorMessage } from "@/lib/utils";
+import { useT } from "@/lib/i18n/locale-context";
 
 // =============================================================================
 // encryption-setting.tsx — lo stato della cifratura, in chiaro davanti a chi usa
@@ -24,6 +25,7 @@ import { errorMessage } from "@/lib/utils";
 // =============================================================================
 
 export function EncryptionSetting() {
+  const t = useT();
   const toast = useToast();
   const [running, setRunning] = React.useState(false);
   const [state, setState] = React.useState<{
@@ -47,11 +49,11 @@ export function EncryptionSetting() {
       const migrated = await runMigrationNow();
       toast.success(
         migrated > 0
-          ? `Cifrate ${migrated} righe`
-          : "Non c'era niente da cifrare: è già tutto protetto"
+          ? t("settings.encryptedRows", { n: migrated })
+          : t("settings.nothingToEncrypt")
       );
     } catch (e) {
-      toast.error("Cifratura non riuscita", errorMessage(e));
+      toast.error(t("settings.encryptFailed"), errorMessage(e));
     } finally {
       setRunning(false);
       refresh();
@@ -69,21 +71,23 @@ export function EncryptionSetting() {
           ) : (
             <ShieldAlert className="h-4 w-4 text-expense" />
           )}
-          Cifratura dei dati
+          {t("settings.encryption")}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm text-muted-foreground leading-relaxed">
           {ok
-            ? "I tuoi dati sono cifrati sul dispositivo prima di essere inviati. Nemmeno chi gestisce il servizio può leggerli."
+            ? t("settings.encryptionOk")
             : state.unlocked
-              ? "Le chiavi sono pronte, ma l'ultima cifratura non è andata a buon fine."
-              : "Le chiavi non sono sbloccate: esci e rientra digitando la password."}
+              ? t("settings.encryptionPending")
+              : t("settings.encryptionLocked")}
         </p>
 
         {state.lastError ? (
           <div className="rounded-lg border border-expense/40 bg-expense/5 p-3 text-xs leading-relaxed text-muted-foreground">
-            <span className="font-medium text-foreground">Ultimo errore: </span>
+            <span className="font-medium text-foreground">
+              {t("settings.encryptionLastError")}{" "}
+            </span>
             {state.lastError}
           </div>
         ) : null}
@@ -92,15 +96,20 @@ export function EncryptionSetting() {
           <Button variant="outline" onClick={handleRun} disabled={running || !state.unlocked}>
             {running ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Cifratura in corso…
+                <Loader2 className="h-4 w-4 animate-spin" /> {t("settings.encrypting")}
               </>
             ) : (
               <>
-                <ShieldCheck className="h-4 w-4" /> Cifra ora
+                <ShieldCheck className="h-4 w-4" /> {t("settings.encryptNow")}
               </>
             )}
           </Button>
-          <Button variant="ghost" size="icon" onClick={refresh} aria-label="Aggiorna">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={refresh}
+            aria-label={t("settings.refresh")}
+          >
             <RefreshCw className="h-4 w-4" />
           </Button>
         </div>

@@ -289,6 +289,41 @@ const it: Dict = {
   "settings.passwordMismatch": "Le due password non coincidono.",
   "settings.passwordChangeFailed":
     "Non è stato possibile cambiare la password. Niente è stato modificato: riprova.",
+  // --- cifratura end-to-end ------------------------------------------------
+  "settings.encryption": "Cifratura dei dati",
+  "settings.encryptionOk":
+    "I tuoi dati sono cifrati sul dispositivo prima di essere inviati. Nemmeno chi gestisce il servizio può leggerli.",
+  "settings.encryptionPending":
+    "Le chiavi sono pronte, ma l'ultima cifratura non è andata a buon fine.",
+  "settings.encryptionLocked":
+    "Le chiavi non sono sbloccate: esci e rientra digitando la password.",
+  "settings.encryptionLastError": "Ultimo errore:",
+  "settings.encryptNow": "Cifra ora",
+  "settings.encrypting": "Cifratura in corso…",
+  "settings.encryptedRows": "Cifrate {n} righe",
+  "settings.nothingToEncrypt": "Non c'era niente da cifrare: è già tutto protetto",
+  "settings.encryptFailed": "Cifratura non riuscita",
+  "settings.refresh": "Aggiorna",
+  // --- codice di recupero (facoltativo, l'ultima rete) ---------------------
+  "settings.recoveryCode": "Codice di recupero",
+  "settings.recoveryCodeDesc":
+    "Se dimentichi la password e non hai nessun dispositivo dove l'app è già aperta, questo codice è l'unico modo di riaprire i tuoi dati. Conservalo dove tieni i documenti, non dentro il telefono.",
+  "settings.generateRecoveryCode": "Genera un codice",
+  "settings.recoveryCodeOnce":
+    "Scrivilo adesso: non potrai più rileggerlo, e generandone un altro questo smette di funzionare.",
+  "settings.recoveryWorking": "Un attimo…",
+  "settings.copy": "Copia",
+  "settings.copied": "Copiato",
+  "settings.recoveryFailedCreate": "Codice non creato",
+  "settings.recoveryUnlockTitle": "Riapri i tuoi dati",
+  "settings.recoveryUnlockDesc":
+    "Le chiavi non si sono aperte con la tua password: succede dopo averla reimpostata via email. Inserisci il codice di recupero e la password che usi adesso — i dati torneranno leggibili e il codice non servirà più.",
+  "settings.recoveryUnlockCta": "Riapri i dati",
+  "settings.recoveryUnlocked": "Dati riaperti",
+  "settings.recoveryUnlockedDesc":
+    "Le tue chiavi sono di nuovo sotto la password attuale.",
+  "settings.recoveryFailed":
+    "Non si apre. Controlla di aver copiato il codice per intero e che la password sia quella che usi adesso.",
   "settings.dangerZone": "Zona pericolosa",
   "settings.deleteAccount": "Elimina account",
   "settings.deleteAccountDesc":
@@ -1558,6 +1593,41 @@ const en: Dict = {
   "settings.passwordMismatch": "The two passwords don't match.",
   "settings.passwordChangeFailed":
     "The password could not be changed. Nothing was modified — please try again.",
+  // --- end-to-end encryption -----------------------------------------------
+  "settings.encryption": "Data encryption",
+  "settings.encryptionOk":
+    "Your data is encrypted on this device before it's sent. Not even whoever runs the service can read it.",
+  "settings.encryptionPending":
+    "Your keys are ready, but the last encryption run didn't finish.",
+  "settings.encryptionLocked":
+    "Your keys are locked: sign out and back in, typing your password.",
+  "settings.encryptionLastError": "Last error:",
+  "settings.encryptNow": "Encrypt now",
+  "settings.encrypting": "Encrypting…",
+  "settings.encryptedRows": "Encrypted {n} rows",
+  "settings.nothingToEncrypt": "There was nothing left to encrypt — it's all protected",
+  "settings.encryptFailed": "Encryption failed",
+  "settings.refresh": "Refresh",
+  // --- recovery code (optional, the last net) ------------------------------
+  "settings.recoveryCode": "Recovery code",
+  "settings.recoveryCodeDesc":
+    "If you forget your password and have no device where the app is still open, this code is the only way back into your data. Keep it where you keep documents, not inside your phone.",
+  "settings.generateRecoveryCode": "Generate a code",
+  "settings.recoveryCodeOnce":
+    "Write it down now: you won't be able to see it again, and generating another one retires this.",
+  "settings.recoveryWorking": "One moment…",
+  "settings.copy": "Copy",
+  "settings.copied": "Copied",
+  "settings.recoveryFailedCreate": "Code not created",
+  "settings.recoveryUnlockTitle": "Reopen your data",
+  "settings.recoveryUnlockDesc":
+    "Your password didn't open the keys — this happens after resetting it by email. Enter your recovery code and the password you use now: your data becomes readable again and the code won't be needed anymore.",
+  "settings.recoveryUnlockCta": "Reopen data",
+  "settings.recoveryUnlocked": "Data reopened",
+  "settings.recoveryUnlockedDesc":
+    "Your keys are back under your current password.",
+  "settings.recoveryFailed":
+    "It doesn't open. Check that you copied the whole code and that the password is the one you use now.",
   "settings.dangerZone": "Danger zone",
   "settings.deleteAccount": "Delete account",
   "settings.deleteAccountDesc":
