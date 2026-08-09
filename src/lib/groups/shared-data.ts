@@ -141,6 +141,10 @@ export async function fetchGroupSharedData(groupId: string): Promise<GroupShared
 
   // Senza portachiavi si va avanti con le righe così come sono: un gruppo mai
   // cifrato le ha ancora in chiaro e deve continuare a funzionare.
+  // Conti per cui il proprietario non ha ancora depositato la chiave: le loro
+  // righe non si possono aprire, e restituirle così com'erano significava
+  // `Number(involucro)` → NaN in mezzo ai totali di casa.
+  let pending = false;
   const byEntity = async <T extends object>(
     table: EncryptedTable,
     rows: T[],
@@ -150,11 +154,13 @@ export async function fetchGroupSharedData(groupId: string): Promise<GroupShared
     return Promise.all(
       rows.map(async (r) => {
         const key = ring.accountKeys.get(entityOf(r) ?? "");
-        // ⚠️ Nessuna chiave per quel conto = il proprietario non l'ha ancora
-        // depositata. Le righe restano come sono: `decryptText` fa passare il
-        // chiaro, e un importo cifrato è meglio visibile come tale che
-        // trasformato in uno zero.
-        return key ? decryptRow(table, r, key) : r;
+        if (key) return decryptRow(table, r, key);
+        // ⚠️ Senza chiave la riga NON passa per buona. Un importo cifrato
+        // mostrato com'è diventa NaN, e un NaN in un totale non si nota:
+        // sparisce dentro una somma sbagliata. Meglio fermarsi e dire che
+        // manca la chiave di quel conto.
+        if (looksEncrypted(table, [r])) pending = true;
+        return r;
       })
     );
   };
@@ -163,6 +169,10 @@ export async function fetchGroupSharedData(groupId: string): Promise<GroupShared
   const txDec = await byEntity("transactions", txRows, (r) => r.account_id);
   const pfDec = await byEntity("investment_portfolios", pfRows, (r) => r.id);
   const itxDec = await byEntity("investment_transactions", itxRows, (r) => r.portfolio_id ?? null);
+
+  // Se anche una sola riga è rimasta chiusa, si dice — invece di consegnare
+  // all'interfaccia un insieme di dati con dei buchi dentro.
+  if (pending) throw new GroupKeyPendingError();
 
   /** Il nome dal dizionario di gruppo. Le entità altrui hanno il nome cifrato
    *  con la chiave PERSONALE del proprietario, che non ci verrà mai data: il

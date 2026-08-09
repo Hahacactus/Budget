@@ -57,6 +57,8 @@ import {
   unwrapDekWithRecoveryCode,
   wrapPrivateKeyWithRecoveryCode,
   unwrapPrivateKeyWithRecoveryCode,
+  exportPrivateKeyRaw,
+  importPrivateKeyRaw,
 } from "./crypto";
 import { isNative } from "./native";
 
@@ -137,7 +139,7 @@ export async function provisionKeys(password: string): Promise<{
   };
   const s: KeySession = { personal, privateKey: pair.privateKey, publicKeyB64 };
   session = s;
-  await rememberDeviceKey(personal);
+  await rememberDeviceKey(personal, pair.privateKey);
   return { stored, session: s };
 }
 
@@ -179,7 +181,7 @@ export async function unlockWithPassword(
 
   const s: KeySession = { personal, privateKey, publicKeyB64 };
   session = s;
-  await rememberDeviceKey(personal);
+  await rememberDeviceKey(personal, privateKey);
   return { session: s, upgrade };
 }
 
@@ -274,7 +276,7 @@ export async function unlockWithRecoveryCode(
     : null;
   const s: KeySession = { personal, privateKey, publicKeyB64: stored.public_key };
   session = s;
-  await rememberDeviceKey(personal);
+  await rememberDeviceKey(personal, privateKey);
   return s;
 }
 
@@ -291,8 +293,14 @@ export async function unlockWithRecoveryCode(
 // telefono nuovo) costa una digitazione della password, non i dati.
 
 const KEYCHAIN_SERVER = "app.budgetbase.e2ee";
+// ⚠️ Server SEPARATO, non un secondo `username`: il plugin restituisce una
+// sola coppia per server, e infilarcene due significa perderne una.
+const KEYCHAIN_SERVER_RSA = "app.budgetbase.e2ee.rsa";
 
-async function rememberDeviceKey(personal: CryptoKey): Promise<void> {
+async function rememberDeviceKey(
+  personal: CryptoKey,
+  privateKey?: CryptoKey | null
+): Promise<void> {
   if (!isNative()) return; // sul web non esiste un posto sicuro dove metterla
   try {
     await NativeBiometric.setCredentials({
@@ -304,21 +312,50 @@ async function rememberDeviceKey(personal: CryptoKey): Promise<void> {
     // Keychain non disponibile: si continua, l'utente ridigiterà la password
     // al prossimo avvio. Non è un motivo per bloccare l'accesso ora.
   }
+  // ⚠️ ANCHE LA COPPIA RSA, e la ragione è cambiata sul campo. Prima si diceva:
+  // «serve solo per accettare condivisioni nuove, e lì la password è appena
+  // stata chiesta». Falso: ricevere la chiave di un gruppo È accettare una
+  // condivisione, e capita quando l'altro membro apre l'app — mesi dopo il tuo
+  // ultimo accesso digitato. Senza questa copia, chi riceve una chiave di
+  // gruppo non riesce ad aprirla e la condivisione resta ferma per sempre.
+  //
+  // Il rischio aggiunto è piccolo: nel Keychain c'è già la chiave personale,
+  // che apre tutto ciò che possiedi. Questa apre solo ciò che ti viene
+  // consegnato.
+  if (!privateKey) return;
+  try {
+    await NativeBiometric.setCredentials({
+      server: KEYCHAIN_SERVER_RSA,
+      username: "rsa",
+      password: await exportPrivateKeyRaw(privateKey),
+    });
+  } catch {
+    /* come sopra: si riprova al prossimo accesso con password */
+  }
 }
 
 /** Riattiva la sessione senza password, se la chiave è ancora sul dispositivo.
  *  Restituisce `false` se non c'è: il chiamante chiederà la password.
  *
- *  ⚠️ Riporta in vita SOLO la chiave personale. La coppia RSA resta assente
- *  finché non si rientra con la password: chi apre l'app da questa strada vede
- *  i propri dati ma non può accettare condivisioni nuove. */
+ *  Riporta in vita anche la coppia RSA, se sul dispositivo c'è: senza, chi
+ *  riceve la chiave di un gruppo non riuscirebbe ad aprirla finché non
+ *  rientra digitando la password — e la condivisione resterebbe ferma senza
+ *  che nessuno capisca perché. */
 export async function unlockFromDevice(): Promise<boolean> {
   if (!isNative()) return false;
   try {
     const cred = await NativeBiometric.getCredentials({ server: KEYCHAIN_SERVER });
     if (!cred?.password) return false;
     const personal = await importDek(cred.password);
-    session = { personal, privateKey: null, publicKeyB64: null };
+    let privateKey: CryptoKey | null = null;
+    try {
+      const rsa = await NativeBiometric.getCredentials({ server: KEYCHAIN_SERVER_RSA });
+      if (rsa?.password) privateKey = await importPrivateKeyRaw(rsa.password);
+    } catch {
+      // Assente (sessione nata prima di questa cache): si recupera al primo
+      // accesso con password.
+    }
+    session = { personal, privateKey, publicKeyB64: null };
     return true;
   } catch {
     return false;
@@ -330,9 +367,11 @@ export async function unlockFromDevice(): Promise<boolean> {
  *  precedente. */
 export async function forgetDeviceKey(): Promise<void> {
   if (!isNative()) return;
-  try {
-    await NativeBiometric.deleteCredentials({ server: KEYCHAIN_SERVER });
-  } catch {
-    /* già assente: niente da fare */
+  for (const server of [KEYCHAIN_SERVER, KEYCHAIN_SERVER_RSA]) {
+    try {
+      await NativeBiometric.deleteCredentials({ server });
+    } catch {
+      /* già assente: niente da fare */
+    }
   }
 }

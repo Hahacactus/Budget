@@ -424,6 +424,18 @@ export async function unwrapPrivateKey(
   return subtle().importKey("pkcs8", raw, RSA_PARAMS, true, ["decrypt"]);
 }
 
+/** La chiave privata in forma grezza, per la cache del dispositivo.
+ *
+ *  ⚠️ Il risultato NON va scritto da nessuna parte che non sia il Keychain /
+ *  Keystore: è la chiave in chiaro, non un involucro. */
+export async function exportPrivateKeyRaw(priv: CryptoKey): Promise<string> {
+  return toB64(new Uint8Array(await subtle().exportKey("pkcs8", priv)));
+}
+
+export async function importPrivateKeyRaw(b64: string): Promise<CryptoKey> {
+  return subtle().importKey("pkcs8", fromB64(b64), RSA_PARAMS, true, ["decrypt"]);
+}
+
 /** Consegna una chiave (di un conto, di un portafoglio) a un altro utente,
  *  cifrandola con la sua chiave pubblica. Il server trasporta e non capisce. */
 export async function wrapKeyForRecipient(
