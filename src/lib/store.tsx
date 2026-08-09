@@ -23,6 +23,7 @@ import type {
 } from "./types";
 import type { StoreContextValue } from "./store-types";
 import { pendingWork } from "./recurring-rules";
+import { KeysLockedError } from "./storage/crypto-rows";
 
 const StoreContext = React.createContext<StoreContextValue | null>(null);
 
@@ -40,6 +41,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     recurringRules: [],
   });
   const [ready, setReady] = React.useState(false);
+  // I dati esistono ma sono cifrati e la chiave non è su questo dispositivo.
+  const [keysLocked, setKeysLocked] = React.useState(false);
   const repoRef = React.useRef<Repository | null>(null);
   // Lock per disabilitare il refresh-on-focus durante operazioni in cui un
   // ricaricamento dello state a metà romperebbe l'invariant (es. bulk import:
@@ -125,7 +128,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
       } catch (e) {
         console.error("Errore inizializzazione storage:", e);
-        if (mounted) setReady(true);
+        // ⚠️ Un caricamento fallito perché le chiavi non ci sono NON è un
+        // errore come gli altri: i dati sono al loro posto e l'utente può
+        // rimediare da solo. Distinguerlo qui è ciò che permette all'app di
+        // dirlo, invece di mostrarsi vuota come se non ci fosse niente.
+        if (mounted) {
+          if (e instanceof KeysLockedError) setKeysLocked(true);
+          setReady(true);
+        }
       }
     })();
     return () => {
@@ -1175,6 +1185,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const value: StoreContextValue = {
     ...state,
     ready,
+    keysLocked,
     isRemote: repo.isRemote,
     refresh,
     addAccount,

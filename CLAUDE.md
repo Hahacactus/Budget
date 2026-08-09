@@ -255,11 +255,20 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
   - ⚠️ **Ogni `.select()` che deve coprire una tabella intera va PAGINATA**:
     PostgREST tronca a 1000 righe e restituisce un successo. Vale per la
     migrazione come per `load()` — `selectAllPaginated()` in `supabase.ts`.
-  - ⏳ Da fare: **con le chiavi bloccate e le righe cifrate, `load()`
-    restituisce il cifrato grezzo** e l'app mostra numeri senza senso invece di
-    dire cosa è successo. Oggi la via d'uscita c'è (la card del codice di
-    recupero nelle Impostazioni), ma va trovata da soli · valutare `applinks`
-    nell'AASA perché il reset si apra dentro l'app.
+  - ✅ **Chiavi bloccate: l'app lo dice.** `looksEncrypted()` riconosce le
+    righe cifrate quando non c'è nessuna chiave e fa lanciare `KeysLockedError`
+    invece di restituirle intatte; lo store lo distingue da un errore
+    qualunque, e `KeysLockedGate` mostra cosa è successo con le due vie
+    d'uscita (esci e rientra · codice di recupero). ⚠️ Il ripiego "restituisci
+    le righe com'erano" resta per lo stato MISTO durante la migrazione — quello
+    è legittimo; qui il punto è non far passare un involucro per un importo.
+  - ⏳ **`applinks` — metà fatto, e l'ordine conta.** Nel bundle ci sono già
+    l'entitlement e `deep-link-handler.tsx`; nell'AASA la voce `applinks`
+    **non c'è di proposito**. Attivarla senza aver provato l'instradamento su
+    un dispositivo vero significherebbe che iOS apre l'app, il token resta per
+    strada e la reimpostazione password **non funziona più affatto** — e i link
+    della mail valgono una volta sola. Si accende lato web, senza ricompilare,
+    dopo la prova.
   - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,
     quindi le iterazioni si applicano). È la raccomandazione OWASP, ma PBKDF2
     è parallelizzabile su GPU: Argon2id sarebbe più solido e costerebbe una

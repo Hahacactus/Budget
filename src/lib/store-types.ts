@@ -18,6 +18,9 @@ import type { RecurrenceFrequency } from "./recurrence";
 
 export interface StoreContextValue extends AppState {
   ready: boolean;
+  /** I dati ci sono ma sono cifrati e la chiave non è su questo dispositivo.
+   *  Diverso da "vuoto": non c'è niente da creare, c'è da sbloccare. */
+  keysLocked: boolean;
   isRemote: boolean;
   refresh: () => Promise<void>;
   // accounts

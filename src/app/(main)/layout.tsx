@@ -4,6 +4,7 @@ import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { AuthGate } from "@/components/native/auth-gate";
 import { AppLockGate } from "@/components/native/app-lock-gate";
 import { SyncBanner } from "@/components/native/sync-banner";
+import { KeysLockedGate } from "@/components/native/keys-locked-gate";
 import { StoreProvider } from "@/lib/store";
 import { SharedScopeProvider } from "@/lib/groups/scope-context";
 import { AccountProvider } from "@/lib/account-context";
@@ -52,7 +53,10 @@ export default function MainLayout({
                   {/* Stato sync local-first: visibile solo nella build nativa,
                       quando offline o con modifiche in coda. */}
                   <SyncBanner />
-                  {children}
+                  {/* Dentro il layout e non sopra lo StoreProvider: legge
+                      `keysLocked` dallo store, e l'utente resta comunque
+                      dentro l'app invece di trovarsi davanti a un muro. */}
+                  <KeysLockedGate>{children}</KeysLockedGate>
                 </main>
               </div>
               <InstallPrompt />

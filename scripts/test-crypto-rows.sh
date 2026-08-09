@@ -18,7 +18,7 @@ node_modules/.bin/tsc --module commonjs --target es2022 --moduleResolution node 
   src/lib/storage/crypto-rows.ts
 
 cat > "$OUT/run.cjs" <<'JS'
-const { encryptRow, decryptRow, encryptRows, decryptRows } =
+const { encryptRow, decryptRow, encryptRows, decryptRows, looksEncrypted } =
   require("./storage/crypto-rows.js");
 const { generateDek, isEncrypted } = require("./crypto.js");
 
@@ -149,6 +149,20 @@ const throws = async (label, fn) => {
     [{ amount: 1 }, { amount: 2 }], key);
   const rilista = await decryptRows("transactions", lista, key);
   eq("liste andata e ritorno", rilista.map((r) => r.amount), ["1", "2"]);
+
+  // --- Riconoscere il cifrato senza chiavi ------------------------------------
+  // Decide fra "mostra una spiegazione" e "mostra involucri al posto degli
+  // importi". Sbagliare in un verso blocca l'app a chi non ha mai cifrato;
+  // nell'altro rimette in circolo i saldi a NaN.
+  eq("in chiaro → non sembra cifrato",
+     looksEncrypted("transactions", [{ amount: "12.50", vendor: "Conad" }]), false);
+  eq("una sola riga cifrata basta",
+     looksEncrypted("transactions", [{ amount: "12.50" }, { amount: lista[0].amount }]), true);
+  eq("nessuna riga → niente da bloccare", looksEncrypted("transactions", []), false);
+  eq("campi vuoti o assenti → non sembra cifrato",
+     looksEncrypted("vendors", [{ name: "", notes: null }]), false);
+  eq("guarda i campi GIUSTI della tabella",
+     looksEncrypted("budgets", [{ id: lista[0].amount, amount: "300" }]), false);
 
   console.log(failures ? `\n${failures} FALLITI` : "\ntutti ok");
   process.exit(failures ? 1 : 0);

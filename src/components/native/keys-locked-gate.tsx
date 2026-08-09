@@ -1,0 +1,63 @@
+"use client";
+
+import * as React from "react";
+import { Lock, LogOut } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { useStore } from "@/lib/store";
+import { useT } from "@/lib/i18n/locale-context";
+import { RecoveryCodeSetting } from "@/components/native/recovery-code-setting";
+
+// =============================================================================
+// keys-locked-gate.tsx — "i tuoi dati ci sono, manca la chiave"
+// =============================================================================
+// Copre uno stato che prima non aveva voce: le righe sono cifrate ma su questo
+// dispositivo la chiave non c'è (di norma dopo aver reimpostato la password).
+//
+// Prima di questa schermata `load()` restituiva gli involucri così com'erano e
+// l'app li trattava da dati: importi a NaN, grafici vuoti, saldi senza senso —
+// e nessun modo di capire perché. Poi, quando il caricamento ha cominciato a
+// fermarsi, l'app appariva semplicemente VUOTA: meno pericoloso, ugualmente
+// muto. Un'app vuota dice "non hai niente", che qui è falso e allarmante.
+//
+// Le due vie d'uscita sono entrambe qui perché è l'unica pagina che l'utente
+// riesce a raggiungere in questo stato:
+//   1. uscire e rientrare digitando la password — quasi sempre basta;
+//   2. il codice di recupero, se ne ha uno (la card si mostra da sé solo
+//      quando esiste davvero un codice da usare).
+// =============================================================================
+
+export function KeysLockedGate({ children }: { children: React.ReactNode }) {
+  const { keysLocked } = useStore();
+  const t = useT();
+
+  if (!keysLocked) return <>{children}</>;
+
+  return (
+    <div className="mx-auto w-full max-w-md space-y-4 py-10">
+      <Card className="border-expense/40">
+        <CardContent className="space-y-4 p-6 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-expense-soft text-expense-foreground">
+            <Lock className="h-7 w-7" strokeWidth={2} />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-xl font-semibold tracking-tight">
+              {t("locked.title")}
+            </h1>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {t("locked.body")}
+            </p>
+          </div>
+          <Button asChild className="w-full" size="lg">
+            <a href="/auth/signout">
+              <LogOut className="h-4 w-4" /> {t("locked.signOut")}
+            </a>
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Si mostra da sé solo se un codice di recupero esiste davvero. */}
+      <RecoveryCodeSetting />
+    </div>
+  );
+}

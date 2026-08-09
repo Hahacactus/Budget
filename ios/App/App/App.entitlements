@@ -9,10 +9,21 @@
 	     con l'app ID D47HTX9XTP.app.iVault (vedi public/.well-known/).
 	     La voce "?mode=developer" fa leggere l'AASA direttamente dal dominio
 	     (senza la CDN Apple) nei build firmati per sviluppo. -->
+	<!-- applinks: fa aprire DENTRO l'app i link del sito, in particolare quello
+	     della reimpostazione password. Serve perché lì dentro le chiavi sono
+	     sbloccate e la chiave dei dati può seguire la password nuova; in Safari
+	     no, e i dati resterebbero illeggibili.
+	     ⚠️ L'entitlement da solo non fa niente: l'associazione scatta solo se
+	     anche public/.well-known/apple-app-site-association dichiara "applinks".
+	     Lì NON c'è ancora, di proposito — un instradamento sbagliato lascerebbe
+	     l'utente senza reimpostazione password del tutto, e i link della mail
+	     valgono una volta sola. Si aggiunge lato web (senza ricompilare l'app)
+	     dopo averlo provato su un dispositivo vero. -->
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>webcredentials:budget-sooty-theta.vercel.app</string>
 		<string>webcredentials:budget-sooty-theta.vercel.app?mode=developer</string>
+		<string>applinks:budget-sooty-theta.vercel.app</string>
 	</array>
 </dict>
 </plist>

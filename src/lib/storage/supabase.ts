@@ -17,6 +17,8 @@ import {
   decryptRowTryKeys,
   encryptRow,
   encryptedFieldsOf,
+  looksEncrypted,
+  KeysLockedError,
   MIGRATION_ORDER,
   type EncryptedTable,
 } from "./crypto-rows";
@@ -564,6 +566,19 @@ export class SupabaseRepository implements Repository {
   // percorso già in piedi mentre i dati sono ancora in chiaro, e di accenderlo
   // con la migrazione invece che con un rilascio "tutto o niente".
 
+  /** Senza chiavi le righe escono com'erano — ed è voluto: è ciò che permette
+   *  a un account non ancora migrato di funzionare in chiaro, e alla
+   *  migrazione di girare su uno stato misto.
+   *
+   *  ⚠️ Ma se sono già CIFRATE, restituirle intatte non è tolleranza: è dare
+   *  in pasto all'app degli involucri al posto degli importi. Meglio
+   *  interrompere e far dire all'interfaccia cosa è successo — un'app vuota
+   *  con una spiegazione è recuperabile, saldi sbagliati no. */
+  private refuseIfEncryptedOr<T extends object>(table: EncryptedTable, rows: T[]): T[] {
+    if (looksEncrypted(table, rows)) throw new KeysLockedError();
+    return rows;
+  }
+
   /** Le righe dei CONTI, in due tempi: prima si apre la chiave di ciascuno
    *  (l'involucro `wrapped_key` si apre con la personale), poi si decifrano
    *  nome e saldo con la chiave del conto — che è quella che i membri di un
@@ -573,7 +588,7 @@ export class SupabaseRepository implements Repository {
     rows: T[]
   ): Promise<T[]> {
     const ks = getKeySession();
-    if (!ks) return rows;
+    if (!ks) return this.refuseIfEncryptedOr("accounts", rows);
     const out: T[] = [];
     for (const r of rows) {
       const key = await openAccountKey(r.id, r.wrapped_key, ks.personal);
@@ -590,7 +605,7 @@ export class SupabaseRepository implements Repository {
     accountField: string
   ): Promise<T[]> {
     const ks = getKeySession();
-    if (!ks) return rows;
+    if (!ks) return this.refuseIfEncryptedOr(table, rows);
     return Promise.all(
       rows.map((r) => {
         const owner = (r as Record<string, unknown>)[accountField];
@@ -609,7 +624,7 @@ export class SupabaseRepository implements Repository {
     rows: T[]
   ): Promise<T[]> {
     const ks = getKeySession();
-    if (!ks) return rows;
+    if (!ks) return this.refuseIfEncryptedOr(table, rows);
     return decryptRows(table, rows, ks.personal);
   }
 

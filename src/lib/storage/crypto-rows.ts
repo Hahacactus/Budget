@@ -206,6 +206,40 @@ async function failLoudly<T>(
   }
 }
 
+/** Le chiavi non sono disponibili, ma le righe sono cifrate.
+ *
+ *  Una classe a parte e non un `Error` qualunque perche' l'interfaccia deve
+ *  poterlo RICONOSCERE: e' l'unico errore di caricamento a cui l'utente puo'
+ *  rimediare da solo, e merita una schermata che lo dica invece del solito
+ *  "si e' verificato un errore". */
+export class KeysLockedError extends Error {
+  constructor() {
+    super("I dati sono cifrati e la chiave non e' disponibile su questo dispositivo");
+    this.name = "KeysLockedError";
+  }
+}
+
+/** Le righe sono gia' cifrate? Basta trovarne UNA.
+ *
+ *  ⚠️ Serve a non far passare il cifrato per un dato buono. Senza chiavi le
+ *  righe uscivano intatte — voluto, ed e' cio' che permette a un account non
+ *  ancora migrato di funzionare in chiaro — ma se sono CIFRATE, restituirle
+ *  intatte significa consegnare all'app stringhe `fvenc1:` al posto degli
+ *  importi: saldi a NaN, grafici vuoti e nessuna spiegazione. Verificato l'8
+ *  agosto: l'app sembrava rotta e non c'era modo di capire perche'. */
+export function looksEncrypted(
+  table: EncryptedTable,
+  rows: readonly object[]
+): boolean {
+  const fields = encryptedFieldsOf(table);
+  return rows.some((r) =>
+    fields.some((f) => {
+      const v = (r as Record<string, unknown>)[f];
+      return typeof v === "string" && isEncrypted(v);
+    })
+  );
+}
+
 /** Decifra provando PIU' chiavi, nell'ordine, e tenendo la prima che apre.
  *
  *  Serve perche' durante la migrazione una riga puo' essere finita sotto una

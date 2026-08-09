@@ -175,6 +175,48 @@ const it: Dict = {
   "login.err.pwned": "Questa password è già comparsa in violazioni di dati note: chi attacca la prova per prima. Scegline un'altra.",
   "login.err.ratelimit": "Troppi tentativi. Riprova tra qualche minuto.",
   "login.err.generic": "Si è verificato un errore. Riprova.",
+  // --- chiavi bloccate: i dati ci sono, manca la chiave --------------------
+  "locked.title": "I tuoi dati sono al sicuro, ma qui non si aprono",
+  "locked.body":
+    "I movimenti sono cifrati e la chiave per leggerli non è su questo dispositivo. Di solito succede dopo aver reimpostato la password. Esci e rientra digitando la password: nella maggior parte dei casi basta questo.",
+  "locked.signOut": "Esci e rientra",
+  // --- reimpostazione password (link della mail) ---------------------------
+  "reset.verifying": "Verifica del link in corso…",
+  "reset.invalidTitle": "Link non valido o scaduto",
+  "reset.invalidDesc":
+    "I link di reimpostazione valgono una sola volta e per un tempo limitato. Richiedine uno nuovo da «Password dimenticata?» nella pagina di accesso.",
+  "reset.goToLogin": "Vai al login",
+  "reset.title": "Imposta la nuova password",
+  "reset.subtitle":
+    "Scegli una password di almeno {n} caratteri, diversa da quelle che usi altrove.",
+  "reset.newPassword": "Nuova password",
+  "reset.save": "Salva la nuova password",
+  "reset.saving": "Salvataggio…",
+  "reset.showPwd": "Mostra password",
+  "reset.hidePwd": "Nascondi password",
+  "reset.doneTitle": "Password aggiornata",
+  "reset.doneDesc":
+    "Da adesso usa la nuova password. Se usi l'app sul telefono, aprila e accedi con quella nuova.",
+  "reset.goToApp": "Vai all'app",
+  "reset.errDifferent": "La nuova password deve essere diversa da quella attuale.",
+  "reset.errGeneric": "Non è stato possibile aggiornare la password. Riprova.",
+  "reset.errRewrap":
+    "Non siamo riusciti a spostare la chiave dei tuoi dati sulla password nuova. La password NON è stata cambiata, così i dati restano leggibili: riprova.",
+  // L'avviso più importante dell'app: è l'ultimo momento in cui l'utente può
+  // fermarsi prima di rendere illeggibili i propri movimenti. Dice cosa
+  // succede e cosa fare, non com'è fatta la crittografia.
+  "reset.warnTitle": "Attenzione: così puoi perdere i tuoi dati",
+  "reset.warnBody":
+    "I movimenti che hai già salvato si aprono soltanto con la password che stai per sostituire. Cambiandola da qui, l'app non riuscirà più a leggerli.",
+  "reset.warnRemember": "Ti ricordi la password attuale?",
+  "reset.warnRememberDo":
+    "Chiudi questa pagina e cambiala dall'app, in Impostazioni → Cambia password. È l'unica strada che tiene i dati leggibili su qualsiasi dispositivo.",
+  "reset.warnCode": "Hai un codice di recupero?",
+  "reset.warnCodeDo":
+    "Vai pure avanti. Dopo l'accesso lo userai nelle Impostazioni dell'app per riaprire i dati.",
+  "reset.warnNeither": "Non hai né l'una né l'altro?",
+  "reset.warnNeitherDo":
+    "Andando avanti entrerai nell'account, ma i movimenti salvati finora resteranno illeggibili per sempre. Non può recuperarli nessuno, nemmeno chi gestisce il servizio.",
   "login.sub.signup": "Crea un account per iniziare a tracciare il tuo budget. I tuoi dati restano privati e isolati.",
   "login.pwdPlaceholder": "Almeno {n} caratteri",
   "login.pwdHint": "Almeno {n} caratteri. Usa una password diversa da quelle che usi altrove.",
@@ -1480,6 +1522,48 @@ const en: Dict = {
   "login.err.pwned": "This password has appeared in known data breaches — attackers try those first. Please choose another.",
   "login.err.ratelimit": "Too many attempts. Try again in a few minutes.",
   "login.err.generic": "Something went wrong. Please try again.",
+  // --- keys locked: the data is there, the key isn't -----------------------
+  "locked.title": "Your data is safe, but it won't open here",
+  "locked.body":
+    "Your transactions are encrypted and the key to read them isn't on this device. This usually happens after resetting your password. Sign out and back in, typing your password — that's enough in most cases.",
+  "locked.signOut": "Sign out and back in",
+  // --- password reset (link from the email) --------------------------------
+  "reset.verifying": "Checking the link…",
+  "reset.invalidTitle": "Link invalid or expired",
+  "reset.invalidDesc":
+    "Reset links work once and only for a limited time. Request a new one from “Forgot password?” on the sign-in page.",
+  "reset.goToLogin": "Go to sign-in",
+  "reset.title": "Set your new password",
+  "reset.subtitle":
+    "Choose a password of at least {n} characters, different from the ones you use elsewhere.",
+  "reset.newPassword": "New password",
+  "reset.save": "Save the new password",
+  "reset.saving": "Saving…",
+  "reset.showPwd": "Show password",
+  "reset.hidePwd": "Hide password",
+  "reset.doneTitle": "Password updated",
+  "reset.doneDesc":
+    "From now on use the new password. If you use the app on your phone, open it and sign in with the new one.",
+  "reset.goToApp": "Go to the app",
+  "reset.errDifferent": "The new password must differ from your current one.",
+  "reset.errGeneric": "The password could not be updated. Please try again.",
+  "reset.errRewrap":
+    "We couldn't move the key to your data onto the new password. Your password has NOT been changed, so your data stays readable — please try again.",
+  // The most important warning in the app: the last moment someone can stop
+  // before making their own transactions unreadable. It says what happens and
+  // what to do — not how the cryptography works.
+  "reset.warnTitle": "Careful: this can lose your data",
+  "reset.warnBody":
+    "The transactions you've already saved open only with the password you're about to replace. Change it here and the app won't be able to read them anymore.",
+  "reset.warnRemember": "Do you remember your current password?",
+  "reset.warnRememberDo":
+    "Close this page and change it from inside the app, under Settings → Change password. It's the only route that keeps your data readable on any device.",
+  "reset.warnCode": "Do you have a recovery code?",
+  "reset.warnCodeDo":
+    "Go ahead. After signing in you'll use it in the app's Settings to reopen your data.",
+  "reset.warnNeither": "Neither one?",
+  "reset.warnNeitherDo":
+    "You can continue and you'll get into your account, but the transactions saved so far will stay unreadable forever. Nobody can recover them — not even whoever runs the service.",
   "login.sub.signup": "Create an account to start tracking your budget. Your data stays private and isolated.",
   "login.pwdPlaceholder": "At least {n} characters",
   "login.pwdHint": "At least {n} characters. Use a password you don't use anywhere else.",

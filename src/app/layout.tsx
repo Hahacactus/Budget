@@ -8,6 +8,7 @@ import "./globals.css";
 import { ToastProvider } from "@/components/ui/toaster";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/lib/theme-context";
 import { RecoveryRedirect } from "@/components/auth/recovery-redirect";
+import { DeepLinkHandler } from "@/components/native/deep-link-handler";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -116,6 +117,9 @@ export default function RootLayout({
         {/* Rete di sicurezza per i link email di recovery password che
             atterrano sulla pagina sbagliata (vedi recovery-redirect.tsx). */}
         <RecoveryRedirect />
+        {/* Nel root layout e non in (main): il link di reimpostazione arriva
+            quando l'utente è FUORI dall'app. */}
+        <DeepLinkHandler />
         <ThemeProvider>
           <ToastProvider>{children}</ToastProvider>
         </ThemeProvider>

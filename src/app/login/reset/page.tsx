@@ -20,6 +20,7 @@ import { isPasswordPwned, MIN_PASSWORD_LENGTH } from "@/lib/pwned-password";
 import { isNative } from "@/lib/native";
 import { saveSharedCredential } from "@/lib/native-credentials";
 import { rewrapKeysForNewPassword } from "@/lib/storage/unlock";
+import { useT } from "@/lib/i18n/locale-context";
 
 /**
  * Reimpostazione password: qui atterra il link della mail di recovery.
@@ -39,6 +40,7 @@ import { rewrapKeysForNewPassword } from "@/lib/storage/unlock";
 type Phase = "verifying" | "ready" | "invalid" | "done";
 
 export default function ResetPasswordPage() {
+  const t = useT();
   const [phase, setPhase] = React.useState<Phase>("verifying");
   const [password, setPassword] = React.useState("");
   const [showPwd, setShowPwd] = React.useState(false);
@@ -103,13 +105,19 @@ export default function ResetPasswordPage() {
       setSubmitting(true);
       setError(null);
       try {
+        // Il minimo lo impongono anche `minLength` e il bottone disabilitato,
+        // ma vale scriverlo: il minimo di Supabase è 8 e questo è il punto in
+        // cui la regola nostra deve valere comunque.
+        if (password.length < MIN_PASSWORD_LENGTH) {
+          setError(t("login.err.weak", { n: MIN_PASSWORD_LENGTH }));
+          setSubmitting(false);
+          return;
+        }
         // Anche reimpostando si può scegliere una password già violata: il
         // controllo va fatto qui come nella registrazione, sennò il reset
         // diventa la scorciatoia per aggirarlo.
         if (await isPasswordPwned(password)) {
-          setError(
-            "Questa password è già comparsa in violazioni di dati note: chi attacca la prova per prima. Scegline un'altra."
-          );
+          setError(t("login.err.pwned"));
           setSubmitting(false);
           return;
         }
@@ -126,10 +134,7 @@ export default function ResetPasswordPage() {
         try {
           await rewrapKeysForNewPassword(password);
         } catch {
-          setError(
-            "Non è stato possibile trasferire la chiave dei tuoi dati sulla nuova password. " +
-              "La password NON è stata cambiata, così i dati restano leggibili. Riprova."
-          );
+          setError(t("reset.errRewrap"));
           setSubmitting(false);
           return;
         }
@@ -140,10 +145,10 @@ export default function ResetPasswordPage() {
           setError(
             msg.includes("different from the old") ||
               msg.includes("same password")
-              ? "La nuova password deve essere diversa da quella attuale."
+              ? t("reset.errDifferent")
               : msg.includes("at least") || msg.includes("password should be")
-                ? `La password deve essere lunga almeno ${MIN_PASSWORD_LENGTH} caratteri.`
-                : "Non è stato possibile aggiornare la password. Riprova."
+                ? t("login.err.weak", { n: MIN_PASSWORD_LENGTH })
+                : t("reset.errGeneric")
           );
           setSubmitting(false);
           return;
@@ -158,7 +163,7 @@ export default function ResetPasswordPage() {
         }
         setPhase("done");
       } catch {
-        setError("Non è stato possibile aggiornare la password. Riprova.");
+        setError(t("reset.errGeneric"));
         setSubmitting(false);
       }
     })();
@@ -171,7 +176,7 @@ export default function ResetPasswordPage() {
           <div className="flex flex-col items-center gap-3 py-8 text-center">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
             <p className="text-sm text-muted-foreground">
-              Verifica del link in corso…
+              {t("reset.verifying")}
             </p>
           </div>
         ) : null}
@@ -183,16 +188,14 @@ export default function ResetPasswordPage() {
             </div>
             <div className="space-y-2">
               <h1 className="text-xl font-semibold tracking-tight">
-                Link non valido o scaduto
+                {t("reset.invalidTitle")}
               </h1>
               <p className="text-sm text-muted-foreground">
-                I link di reimpostazione valgono una sola volta e per un tempo
-                limitato. Richiedine uno nuovo da «Password dimenticata?» nella
-                pagina di accesso.
+                {t("reset.invalidDesc")}
               </p>
             </div>
             <Button asChild className="w-full" size="lg">
-              <Link href="/login">Vai al login</Link>
+              <Link href="/login">{t("reset.goToLogin")}</Link>
             </Button>
           </div>
         ) : null}
@@ -204,42 +207,54 @@ export default function ResetPasswordPage() {
                 <KeyRound className="h-7 w-7" strokeWidth={2} />
               </div>
               <h1 className="mt-3 text-xl font-semibold tracking-tight">
-                Imposta la nuova password
+                {t("reset.title")}
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">
-                Scegli una password di almeno {MIN_PASSWORD_LENGTH} caratteri, diversa da quelle
-                che usi altrove.
+                {t("reset.subtitle", { n: MIN_PASSWORD_LENGTH })}
               </p>
             </div>
-            {/* AVVISO E2EE — non è pignoleria legale, è l'unica occasione in
-                cui l'utente può ancora fermarsi. I dati sono cifrati con una
-                chiave che si apre solo con la vecchia password: reimpostarla
-                da un dispositivo dove l'app non è installata li rende
-                illeggibili per sempre, e nessuno può rimediare. */}
+            {/* AVVISO E2EE — non è pignoleria legale, è l'ultimo momento in
+                cui l'utente può ancora fermarsi prima di rendere illeggibili i
+                propri movimenti.
+                La prima versione spiegava la crittografia («una chiave che si
+                apre solo con la vecchia password») e non diceva cosa fare: chi
+                la leggeva restava senza una decisione. Ora dice cosa succede
+                in una riga e poi elenca i tre casi possibili, ognuno con la
+                sua azione. Le tre domande servono a farsi riconoscere: la
+                gente non sa se ha «un involucro», sa se si ricorda la
+                password. */}
             <div className="mb-5 flex gap-2.5 rounded-xl border border-expense/40 bg-expense/5 p-3.5 text-left text-sm">
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-expense" />
-              <div className="space-y-1.5 text-muted-foreground">
-                <p className="font-medium text-foreground">
-                  Se hai già dei movimenti, leggi prima questo
+              <div className="space-y-2.5 text-muted-foreground">
+                <p className="font-semibold text-expense">
+                  {t("reset.warnTitle")}
                 </p>
-                <p>
-                  I tuoi dati sono cifrati con una chiave che si apre solo con
-                  la <strong>vecchia</strong> password. Reimpostandola qui, quei
-                  dati restano leggibili solo se completi l’operazione{" "}
-                  <strong>dal dispositivo dove l’app è già installata e in
-                  uso</strong>.
-                </p>
-                <p>
-                  Da un dispositivo nuovo servirebbe il codice di recupero. Se
-                  non ne hai uno e ricordi la vecchia password, chiudi questa
-                  pagina e cambiala dalle impostazioni dell’app: è la strada
-                  sicura.
-                </p>
+                <p>{t("reset.warnBody")}</p>
+                <ul className="space-y-2">
+                  <li>
+                    <span className="font-medium text-foreground">
+                      {t("reset.warnRemember")}
+                    </span>{" "}
+                    {t("reset.warnRememberDo")}
+                  </li>
+                  <li>
+                    <span className="font-medium text-foreground">
+                      {t("reset.warnCode")}
+                    </span>{" "}
+                    {t("reset.warnCodeDo")}
+                  </li>
+                  <li>
+                    <span className="font-medium text-foreground">
+                      {t("reset.warnNeither")}
+                    </span>{" "}
+                    {t("reset.warnNeitherDo")}
+                  </li>
+                </ul>
               </div>
             </div>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-1.5">
-                <Label htmlFor="new-password">Nuova password</Label>
+                <Label htmlFor="new-password">{t("reset.newPassword")}</Label>
                 <div className="relative">
                   <Input
                     id="new-password"
@@ -247,7 +262,7 @@ export default function ResetPasswordPage() {
                     autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Almeno 8 caratteri"
+                    placeholder={t("login.pwdPlaceholder", { n: MIN_PASSWORD_LENGTH })}
                     required
                     minLength={MIN_PASSWORD_LENGTH}
                     className="pr-10"
@@ -257,7 +272,7 @@ export default function ResetPasswordPage() {
                     onClick={() => setShowPwd((s) => !s)}
                     className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-muted-foreground hover:bg-secondary"
                     aria-label={
-                      showPwd ? "Nascondi password" : "Mostra password"
+                      showPwd ? t("reset.hidePwd") : t("reset.showPwd")
                     }
                     tabIndex={-1}
                   >
@@ -287,10 +302,10 @@ export default function ResetPasswordPage() {
                 {submitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Salvataggio…
+                    {t("reset.saving")}
                   </>
                 ) : (
-                  "Salva la nuova password"
+                  t("reset.save")
                 )}
               </Button>
             </form>
@@ -304,15 +319,14 @@ export default function ResetPasswordPage() {
             </div>
             <div className="space-y-2">
               <h1 className="text-xl font-semibold tracking-tight">
-                Password aggiornata
+                {t("reset.doneTitle")}
               </h1>
               <p className="text-sm text-muted-foreground">
-                Da adesso usa la nuova password. Se usi l&apos;app su iPhone,
-                apri l&apos;app e accedi con la nuova password.
+                {t("reset.doneDesc")}
               </p>
             </div>
             <Button asChild className="w-full" size="lg">
-              <Link href="/">Vai all&apos;app</Link>
+              <Link href="/">{t("reset.goToApp")}</Link>
             </Button>
           </div>
         ) : null}
