@@ -310,6 +310,15 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     l'URL è vuoto — e `rewrapKeysForNewPassword` **tenta il Keychain**, perché
     l'app aperta da un link non ha niente di sbloccato e senza quel tentativo
     la rete non sarebbe mai scattata.
+  - ⚠️ **Ogni scrittura che tocca un campo cifrato deve passare da
+    `encryptOut`.** Tre lo saltavano, e nessuna dava errore: la modifica in
+    blocco (`amount`, `notes`, `vendor` in chiaro a ogni edit multiplo), il
+    movimento di cassa collegato a un'operazione di investimento, e il
+    riassegnamento al fornitore di sistema. Trovate il 9 agosto rileggendo
+    tutte le `insert/upsert/update` una per una, non da un sintomo.
+    ⚠️ Una `update` che copre PIÙ righe non può cifrare una volta sola: la
+    chiave cambia da conto a conto. Si passa da `updateTxWithEncrypted`, che
+    raggruppa per conto.
   - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,
     quindi le iterazioni si applicano). È la raccomandazione OWASP, ma PBKDF2
     è parallelizzabile su GPU: Argon2id sarebbe più solido e costerebbe una
