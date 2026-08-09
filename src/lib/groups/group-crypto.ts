@@ -209,12 +209,28 @@ export async function shareGroupKeyWithMembers(groupId: string): Promise<CryptoK
       ...(k.user_id === me && selfWrap ? { wrapped_for_self: selfWrap } : {}),
     });
   }
-  if (rows.length > 0) {
-    // `insert` e non `upsert`: per costruzione queste righe non esistono, e la
-    // policy di UPDATE è ristretta alla propria (nessuno deve poter
-    // sovrascrivere l'involucro di un altro).
-    const { error } = await sb().from("group_keys").insert(rows);
-    if (error) throw new Error(error.message);
+  // ⚠️ UNA RIGA PER VOLTA, e non è pignoleria. PostgREST esegue un insert
+  // multiplo come UN'UNICA istruzione: se una sola riga viene rifiutata,
+  // fallisce tutto il blocco e NESSUNO riceve la chiave. È successo davvero —
+  // un `upsert` che andava in conflitto sulla riga di un altro membro
+  // diventava un UPDATE non permesso, 403, e la consegna moriva lì.
+  //
+  // `insert` e non `upsert`: per costruzione queste righe non esistono, e la
+  // policy di UPDATE è ristretta alla propria (nessuno deve poter
+  // sovrascrivere l'involucro di un altro).
+  let delivered = 0;
+  for (const row of rows) {
+    const { error } = await sb().from("group_keys").insert(row);
+    if (error) {
+      // Chi non riceve la chiave la riceverà al prossimo giro: intanto gli
+      // altri l'hanno avuta, che è meglio di nessuno.
+      console.error("[e2ee] consegna chiave di gruppo fallita", row.user_id, error.message);
+      continue;
+    }
+    delivered++;
+  }
+  if (rows.length > 0 && delivered === 0) {
+    throw new Error(`Nessuna chiave di gruppo consegnata (${rows.length} tentativi)`);
   }
   return groupKey;
 }
