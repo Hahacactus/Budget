@@ -1,11 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { Lock, LogOut } from "lucide-react";
+import Link from "next/link";
+import { Lock, LogOut, Smartphone } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n/locale-context";
+import { isNative } from "@/lib/native";
 import { RecoveryCodeSetting } from "@/components/native/recovery-code-setting";
 
 // =============================================================================
@@ -30,6 +32,10 @@ import { RecoveryCodeSetting } from "@/components/native/recovery-code-setting";
 export function KeysLockedGate({ children }: { children: React.ReactNode }) {
   const { keysLocked } = useStore();
   const t = useT();
+  // Dopo il mount: `isNative()` guarda oggetti che sul server non esistono, e
+  // leggerlo in fase di render darebbe markup diverso fra server e client.
+  const [native, setNative] = React.useState(false);
+  React.useEffect(() => setNative(isNative()), []);
 
   if (!keysLocked) return <>{children}</>;
 
@@ -42,17 +48,31 @@ export function KeysLockedGate({ children }: { children: React.ReactNode }) {
           </div>
           <div className="space-y-2">
             <h1 className="text-xl font-semibold tracking-tight">
-              {t("locked.title")}
+              {t(native ? "locked.title" : "locked.titleWeb")}
             </h1>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              {t("locked.body")}
+              {t(native ? "locked.body" : "locked.bodyWeb")}
             </p>
           </div>
-          <Button asChild className="w-full" size="lg">
-            <a href="/auth/signout">
-              <LogOut className="h-4 w-4" /> {t("locked.signOut")}
-            </a>
-          </Button>
+          {native ? (
+            // ⚠️ Un FORM, non un link. `/auth/signout` accetta solo POST: in
+            // GET Next risponde 405 e il browser si ritrova una risposta che
+            // non sa mostrare — Safari la scarica come un file di nome
+            // «signout» e l'utente resta dentro. Successo il 9 agosto.
+            <form action="/auth/signout" method="post" className="w-full">
+              <Button type="submit" className="w-full" size="lg">
+                <LogOut className="h-4 w-4" /> {t("locked.signOut")}
+              </Button>
+            </form>
+          ) : (
+            // Sul web non c'è nessun «riprova»: la chiave non esiste qui e non
+            // può esistere. Mandare a fare logout sarebbe un giro a vuoto.
+            <Button asChild className="w-full" size="lg">
+              <Link href="/scarica">
+                <Smartphone className="h-4 w-4" /> {t("locked.getApp")}
+              </Link>
+            </Button>
+          )}
         </CardContent>
       </Card>
 

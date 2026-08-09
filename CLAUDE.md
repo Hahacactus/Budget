@@ -569,6 +569,13 @@ navigazione.
 
 ## Regole di scrittura del codice
 
+0. **Un percorso che accetta solo POST non si raggiunge con un link.** In GET
+   Next risponde 405, e una risposta senza corpo né tipo Safari **la scarica**
+   come un file: l'utente vede comparire «signout» nei Download e resta dentro
+   l'account. Serve un `<form method="post">`. Vale per `/auth/signout`, che ha
+   anche un GET di cortesia che rimanda al login senza sloggare — il logout
+   resta POST perché in GET basterebbe un `<img src>` per buttare fuori chi
+   visita una pagina.
 1. **Colori** — mai `color ?? "currentColor"`: in dark mode eredita il bianco e i
    pallini spariscono. Usa `pickColor(id, color ?? undefined)`.
 2. **Sito pubblico** — è art-directed con colori espliciti: ogni classe va

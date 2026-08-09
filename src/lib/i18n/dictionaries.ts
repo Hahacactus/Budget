@@ -180,6 +180,10 @@ const it: Dict = {
   "locked.body":
     "I movimenti sono cifrati e la chiave per leggerli non è su questo dispositivo. Di solito succede dopo aver reimpostato la password. Esci e rientra digitando la password: nella maggior parte dei casi basta questo.",
   "locked.signOut": "Esci e rientra",
+  "locked.titleWeb": "Questi dati si aprono solo nell'app",
+  "locked.bodyWeb":
+    "I tuoi movimenti sono cifrati e la chiave per leggerli esiste soltanto dentro l'app, sul tuo dispositivo. Sul sito non c'è e non può esserci: è la stessa ragione per cui nemmeno chi gestisce il servizio può leggerli.",
+  "locked.getApp": "Scarica l'app",
   // --- reimpostazione password (link della mail) ---------------------------
   "reset.verifying": "Verifica del link in corso…",
   "reset.invalidTitle": "Link non valido o scaduto",
@@ -1527,6 +1531,10 @@ const en: Dict = {
   "locked.body":
     "Your transactions are encrypted and the key to read them isn't on this device. This usually happens after resetting your password. Sign out and back in, typing your password — that's enough in most cases.",
   "locked.signOut": "Sign out and back in",
+  "locked.titleWeb": "This data only opens in the app",
+  "locked.bodyWeb":
+    "Your transactions are encrypted, and the key to read them exists only inside the app, on your device. It isn't here on the website and it can't be: that's the same reason nobody running the service can read them either.",
+  "locked.getApp": "Get the app",
   // --- password reset (link from the email) --------------------------------
   "reset.verifying": "Checking the link…",
   "reset.invalidTitle": "Link invalid or expired",
