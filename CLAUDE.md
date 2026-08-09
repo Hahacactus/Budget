@@ -248,6 +248,10 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     per gruppo.
     ⚠️ `fv_group_*` restituisce **solo le righe altrui** (`user_id <>
     auth.uid()`): non esiste una scorciatoia che decifri "i propri" da qui.
+    ⚠️ `group_labels.owner_user_id` e' NOT NULL **senza default**, al contrario
+    di `group_account_keys`: ometterlo faceva fallire l'insert e l'errore
+    arrivava all'utente come «serve la connessione». Depositare e' best-effort
+    — serve agli ALTRI — e non deve mai impedire di leggere.
     ⚠️ La chiave di gruppo sta in `group_keys` in **due involucri**: uno con
     la pubblica RSA (per consegnarla) e uno con la propria chiave personale
     (`wrapped_for_self`). Il secondo non è ridondanza: la coppia RSA **non

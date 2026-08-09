@@ -295,8 +295,17 @@ export async function buildGroupKeyRing(groupId: string): Promise<GroupKeyRing |
   const labels = await loadGroupLabels(groupId, groupKey);
   // Le mie chiavi e le mie etichette, prima di leggere: così chi guarda dopo
   // di me trova già tutto, senza che io debba fare niente di esplicito.
-  await depositMyAccountKeys(groupId, groupKey);
-  await publishMyLabels(groupId, groupKey, labels);
+  //
+  // ⚠️ Best-effort, e la distinzione conta: DEPOSITARE serve agli altri,
+  // LEGGERE serve a me. Un problema in scrittura non deve chiudermi fuori dai
+  // dati condivisi — successo il 9 agosto, quando un insert rifiutato faceva
+  // comparire «serve la connessione» al posto di tutto il gruppo.
+  try {
+    await depositMyAccountKeys(groupId, groupKey);
+    await publishMyLabels(groupId, groupKey, labels);
+  } catch (e) {
+    console.error("[e2ee] deposito chiavi/etichette di gruppo fallito", e);
+  }
   return {
     groupKey,
     accountKeys: await loadSharedAccountKeys(groupId, groupKey),
@@ -331,10 +340,15 @@ export async function publishMyLabels(
     sb().from("investment_assets").select("id, name"),
   ]);
 
+  // ⚠️ `owner_user_id` e' NOT NULL e — al contrario di `group_account_keys` —
+  // NON ha `default auth.uid()`. Ometterlo faceva fallire l'insert, e l'errore
+  // arrivava all'utente travestito da «serve la connessione».
+  const me = await currentUserId();
   const rows: {
     group_id: string;
     kind: LabelKind;
     entity_id: string;
+    owner_user_id: string;
     label_enc: string;
   }[] = [];
 
@@ -348,6 +362,7 @@ export async function publishMyLabels(
       group_id: groupId,
       kind,
       entity_id: id,
+      owner_user_id: me,
       // È l'unico punto in cui un contenuto cambia chiave: si apre con quella
       // del proprietario e si richiude con quella di gruppo.
       label_enc: await encryptText(plain, groupKey),
