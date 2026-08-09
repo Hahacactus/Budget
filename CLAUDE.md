@@ -260,9 +260,15 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     torna dal Keychain**, quindi senza di esso la vista condivisa funzionava
     solo subito dopo un accesso digitato e tornava a mostrare involucri al
     riavvio.
-    ⚠️ Chi NON ha la chiave di gruppo ma vede che qualcun altro ce l'ha **non
-    ne genera una seconda**: il gruppo si spaccherebbe in due metà che non si
-    leggono a vicenda. 11 asserzioni in `scripts/test-group-crypto.sh`.
+    ⚠️ **Le RLS di `user_keys` e `group_keys` rendono ciechi verso gli altri
+    membri** (`user_id = auth.uid()`), e le due conseguenze sono state due bug
+    veri: non si leggeva la chiave PUBBLICA altrui (la consegna falliva in
+    silenzio) e non si vedeva che la chiave di gruppo esisteva già (se ne
+    sarebbe creata una seconda, spaccando il gruppo in due metà che non si
+    leggono a vicenda). Si passa da `fv_group_public_keys` e
+    `fv_group_key_holders`: allargare quelle policy non è un'opzione — RLS
+    filtra le righe, non le colonne, e lì dentro ci sono gli involucri della
+    password. 11 asserzioni in `scripts/test-group-crypto.sh`.
   - ✅ **Termini** (§5), in italiano e inglese: la revoca della condivisione
     **non è retroattiva**; la password è la chiave e **non esiste una copia di
     riserva**, quindi nessuna richiesta di assistenza recupera i dati; le due

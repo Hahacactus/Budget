@@ -12,6 +12,7 @@ import {
   type GroupMember,
 } from "./client";
 import { fetchGroupSharedData, type GroupSharedData } from "./shared-data";
+import { GroupKeyPendingError } from "./group-crypto";
 import {
   listEditableAccountIds,
   listAccountCategories,
@@ -157,7 +158,15 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
       setCatsByAccount(cats);
     } catch (e) {
       console.warn("[sharing] shared data load failed:", e);
-      setSharedError(e instanceof Error ? e.message : String(e));
+      // La chiave di gruppo che non è ancora arrivata NON è un problema di
+      // rete: dirlo com'è evita di mandare l'utente a cercare un guasto.
+      setSharedError(
+        e instanceof GroupKeyPendingError
+          ? "sharing.keyPending"
+          : e instanceof Error
+            ? e.message
+            : String(e)
+      );
     } finally {
       setLoadingShared(false);
     }

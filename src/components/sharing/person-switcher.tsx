@@ -31,7 +31,9 @@ export function PersonSwitcher({ className }: { className?: string }) {
         <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
       ) : null}
       {ctx.scope !== "mine" && !ctx.loadingShared && ctx.sharedError ? (
-        <span className="text-xs text-expense">{t("sharing.scopeLoadError")}</span>
+        <span className="text-xs text-expense">
+          {t(ctx.sharedError === "sharing.keyPending" ? "sharing.keyPending" : "sharing.scopeLoadError")}
+        </span>
       ) : null}
     </div>
   );

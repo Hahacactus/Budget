@@ -15,8 +15,8 @@ import {
   type AssetRow,
   type InvestmentTxRow,
 } from "@/lib/storage/supabase-mappers";
-import { decryptRow, type EncryptedTable } from "@/lib/storage/crypto-rows";
-import { buildGroupKeyRing } from "./group-crypto";
+import { decryptRow, looksEncrypted, type EncryptedTable } from "@/lib/storage/crypto-rows";
+import { buildGroupKeyRing, GroupKeyPendingError } from "./group-crypto";
 import type {
   Account,
   Category,
@@ -130,6 +130,14 @@ export async function fetchGroupSharedData(groupId: string): Promise<GroupShared
   // involucro dava NaN in tutta l'interfaccia. Vedi group-crypto.ts.
   const ring = await buildGroupKeyRing(groupId);
   const labels = ring?.labels ?? new Map<string, string>();
+
+  // ⚠️ Senza portachiavi le righe uscirebbero cifrate e l'app mostrerebbe NaN
+  // al posto degli importi. Se sono davvero cifrate ci si ferma con un errore
+  // che dice cosa manca: la chiave di gruppo arriva quando l'altro membro apre
+  // l'app, e non c'è niente che questo dispositivo possa fare per accelerarlo.
+  if (!ring && (looksEncrypted("transactions", txRows) || looksEncrypted("accounts", accRows))) {
+    throw new GroupKeyPendingError();
+  }
 
   // Senza portachiavi si va avanti con le righe così come sono: un gruppo mai
   // cifrato le ha ancora in chiaro e deve continuare a funzionare.

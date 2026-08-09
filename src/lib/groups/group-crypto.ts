@@ -60,6 +60,20 @@ export interface GroupKeyRing {
   labels: Map<string, string>;
 }
 
+
+/** La chiave di gruppo esiste, ma non è ancora stata consegnata a me.
+ *
+ *  Non è un guasto e non si ripara da soli: solo chi ce l'ha può incartarla
+ *  per me, e lo fa da sé alla prima apertura dell'app. Merita un messaggio
+ *  suo, perché «riprova» o «controlla la connessione» manderebbero l'utente a
+ *  cercare un problema che non esiste. */
+export class GroupKeyPendingError extends Error {
+  constructor() {
+    super("La chiave del gruppo non è ancora arrivata su questo dispositivo");
+    this.name = "GroupKeyPendingError";
+  }
+}
+
 // -----------------------------------------------------------------------------
 // 1. La chiave di gruppo
 // -----------------------------------------------------------------------------
@@ -128,12 +142,18 @@ export async function shareGroupKeyWithMembers(groupId: string): Promise<CryptoK
   let selfWrap: string | null = null;
 
   // Chi sono i membri e chi ha già la chiave.
+  // ⚠️ I titolari NON si leggono da `group_keys`: la sua RLS mostra a ognuno
+  // la sola propria riga, quindi la risposta sarebbe sempre «nessuno» e la
+  // guardia qui sotto sarebbe inerte — con due chiavi di gruppo e il gruppo
+  // spaccato in due metà che non si leggono a vicenda.
   const [{ data: members }, { data: existing }] = await Promise.all([
     sb().from("group_members").select("user_id").eq("group_id", groupId),
-    sb().from("group_keys").select("user_id").eq("group_id", groupId),
+    sb().rpc("fv_group_key_holders", { p_group_id: groupId }),
   ]);
   const memberIds = (members ?? []).map((m) => m.user_id as string);
-  const served = new Set((existing ?? []).map((r) => r.user_id as string));
+  const served = new Set(
+    ((existing ?? []) as { user_id: string }[]).map((r) => r.user_id)
+  );
 
   // Nessuna chiave e nessuno che ce l'abbia: questo gruppo non è mai stato
   // cifrato, la creo io. Se invece qualcuno ce l'ha ma io no, NON la creo:
@@ -178,7 +198,10 @@ export async function shareGroupKeyWithMembers(groupId: string): Promise<CryptoK
     });
   }
   if (rows.length > 0) {
-    const { error } = await sb().from("group_keys").upsert(rows, { onConflict: "group_id,user_id" });
+    // `insert` e non `upsert`: per costruzione queste righe non esistono, e la
+    // policy di UPDATE è ristretta alla propria (nessuno deve poter
+    // sovrascrivere l'involucro di un altro).
+    const { error } = await sb().from("group_keys").insert(rows);
     if (error) throw new Error(error.message);
   }
   return groupKey;

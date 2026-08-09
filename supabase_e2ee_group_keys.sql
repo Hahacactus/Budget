@@ -190,3 +190,28 @@ grant execute on function public.fv_group_public_keys(uuid) to authenticated;
 drop policy if exists "gk update member" on public.group_keys;
 create policy "gk update own" on public.group_keys for update to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- =============================================================================
+-- Chi ha GIA' la chiave di gruppo — la guardia contro il doppione
+-- =============================================================================
+-- ⚠️ Secondo bug della stessa famiglia, trovato il 9 agosto. La RLS di
+-- `group_keys` mostra a ognuno la SOLA propria riga: alla domanda «qualcuno ha
+-- gia' la chiave?» un membro riceveva sempre «no», e la guardia che doveva
+-- impedire di crearne una seconda era quindi inerte. Due chiavi di gruppo
+-- significano due meta' del gruppo che non si leggono a vicenda, senza nessun
+-- errore visibile.
+--
+-- Restituisce solo gli uuid: nessun involucro lascia la tabella.
+-- =============================================================================
+
+create or replace function public.fv_group_key_holders(p_group_id uuid)
+returns table (user_id uuid)
+language sql stable security definer set search_path = public as $$
+  select k.user_id
+  from public.group_keys k
+  where public.fv_is_group_member(p_group_id, auth.uid())
+    and k.group_id = p_group_id;
+$$;
+
+revoke all on function public.fv_group_key_holders(uuid) from public, anon;
+grant execute on function public.fv_group_key_holders(uuid) to authenticated;
