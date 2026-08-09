@@ -15,6 +15,8 @@ import {
   type AssetRow,
   type InvestmentTxRow,
 } from "@/lib/storage/supabase-mappers";
+import { decryptRow, type EncryptedTable } from "@/lib/storage/crypto-rows";
+import { buildGroupKeyRing } from "./group-crypto";
 import type {
   Account,
   Category,
@@ -122,29 +124,69 @@ export async function fetchGroupSharedData(groupId: string): Promise<GroupShared
   for (const m of members) ownerByUid.set(m.user_id, m.email);
   const label = (uid: string) => ownerByUid.get(uid) ?? uid;
 
+  // --- Decifratura ------------------------------------------------------------
+  // Le righe che arrivano qui appartengono ad ALTRI membri: sono cifrate con la
+  // chiave del loro conto, e senza il portachiavi di gruppo `Number()` su un
+  // involucro dava NaN in tutta l'interfaccia. Vedi group-crypto.ts.
+  const ring = await buildGroupKeyRing(groupId);
+  const labels = ring?.labels ?? new Map<string, string>();
+
+  // Senza portachiavi si va avanti con le righe così come sono: un gruppo mai
+  // cifrato le ha ancora in chiaro e deve continuare a funzionare.
+  const byEntity = async <T extends object>(
+    table: EncryptedTable,
+    rows: T[],
+    entityOf: (r: T) => string | null | undefined
+  ): Promise<T[]> => {
+    if (!ring) return rows;
+    return Promise.all(
+      rows.map(async (r) => {
+        const key = ring.accountKeys.get(entityOf(r) ?? "");
+        // ⚠️ Nessuna chiave per quel conto = il proprietario non l'ha ancora
+        // depositata. Le righe restano come sono: `decryptText` fa passare il
+        // chiaro, e un importo cifrato è meglio visibile come tale che
+        // trasformato in uno zero.
+        return key ? decryptRow(table, r, key) : r;
+      })
+    );
+  };
+
+  const accDec = await byEntity("accounts", accRows, (r) => r.id);
+  const txDec = await byEntity("transactions", txRows, (r) => r.account_id);
+  const pfDec = await byEntity("investment_portfolios", pfRows, (r) => r.id);
+  const itxDec = await byEntity("investment_transactions", itxRows, (r) => r.portfolio_id ?? null);
+
+  /** Il nome dal dizionario di gruppo. Le entità altrui hanno il nome cifrato
+   *  con la chiave PERSONALE del proprietario, che non ci verrà mai data: il
+   *  dizionario è l'unico modo di sapere come si chiama una categoria. */
+  const named = <T extends { id: string; name: string }>(kind: string, e: T): T => {
+    const l = labels.get(`${kind}:${e.id}`);
+    return l ? { ...e, name: l } : e;
+  };
+
   return {
-    accounts: accRows.map((r) => ({
-      account: fromAccountRow(r),
+    accounts: accDec.map((r) => ({
+      account: named("account", fromAccountRow(r)),
       ownerUid: r.user_id,
       ownerLabel: label(r.user_id),
     })),
-    transactions: txRows.map((r) => ({
+    transactions: txDec.map((r) => ({
       tx: fromTxRow(r),
       ownerUid: r.user_id,
       ownerLabel: label(r.user_id),
     })),
-    categories: catRows.map(fromCategoryRow),
-    vendors: venRows.map(fromVendorRow),
-    portfolios: pfRows.map((r) => ({
-      portfolio: fromPortfolioRow(r),
+    categories: catRows.map((r) => named("category", fromCategoryRow(r))),
+    vendors: venRows.map((r) => named("vendor", fromVendorRow(r))),
+    portfolios: pfDec.map((r) => ({
+      portfolio: named("portfolio", fromPortfolioRow(r)),
       ownerUid: r.user_id,
       ownerLabel: label(r.user_id),
     })),
-    investmentTransactions: itxRows.map((r) => ({
+    investmentTransactions: itxDec.map((r) => ({
       tx: fromInvestmentTxRow(r),
       ownerUid: r.user_id,
     })),
-    investmentAssets: assetRows.map(fromAssetRow),
+    investmentAssets: assetRows.map((r) => named("asset", fromAssetRow(r))),
     memberLabelByUid: ownerByUid,
   };
 }

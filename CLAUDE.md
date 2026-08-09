@@ -115,7 +115,7 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     |---|---|---|
     | coppia RSA per utente | riceve le chiavi altrui | pubblica in chiaro, privata incartata dalla password |
     | chiave personale | ciò che non si condivide: categorie, budget, memoria scansioni | `user_keys.wrapped_dek` |
-    | chiave per conto | i contenuti dei movimenti di quel conto | incartata per ogni membro |
+    | chiave per conto | i contenuti dei movimenti di quel conto | `accounts.wrapped_key` (personale) + `group_account_keys` (incartata con la chiave di gruppo) |
     | chiave di gruppo | il dizionario delle etichette condivise | `group_keys`, una riga per membro |
 
   - **Perché serve il dizionario** (`group_labels`): un membro che apre un conto
@@ -233,6 +233,24 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     ⚠️ **Solo nativo.** Sul web l'accesso passa da una POST a una Route
     Handler e da un redirect: la password non esiste mai sul client, quindi gli
     involucri non si possono aprire. Coerente con la web app che sparirà.
+  - ✅ **Condivisione cifrata** (9 agosto): `src/lib/groups/group-crypto.ts`.
+    Prima mostrava **NaN** — le righe dei co-membri sono cifrate con la chiave
+    del LORO conto e non esisteva nessun percorso per aprirle. Tre livelli:
+    chiave di gruppo (in `group_keys`, incartata con la pubblica RSA di ogni
+    membro) → chiavi dei conti (`group_account_keys`, incartate con quella di
+    gruppo) → dizionario dei nomi (`group_labels`).
+    ⚠️ **Cambiata di proposito la decisione dell'8 agosto**: la chiave del
+    conto non è incartata per ogni membro ma con la chiave di gruppo. Motivo
+    operativo: con l'incarto per-membro, far entrare qualcuno richiede che
+    OGNI proprietario torni online, e chi non apre l'app lascia il nuovo
+    membro con metà dei dati. Così entrare costa **un solo incarto**, che può
+    fare chiunque sia già dentro. L'accesso non cambia: le condivisioni sono
+    per gruppo.
+    ⚠️ `fv_group_*` restituisce **solo le righe altrui** (`user_id <>
+    auth.uid()`): non esiste una scorciatoia che decifri "i propri" da qui.
+    ⚠️ Chi NON ha la chiave di gruppo ma vede che qualcun altro ce l'ha **non
+    ne genera una seconda**: il gruppo si spaccherebbe in due metà che non si
+    leggono a vicenda. 11 asserzioni in `scripts/test-group-crypto.sh`.
   - ✅ **Termini** (§5), in italiano e inglese: la revoca della condivisione
     **non è retroattiva**; la password è la chiave e **non esiste una copia di
     riserva**, quindi nessuna richiesta di assistenza recupera i dati; le due
@@ -352,6 +370,7 @@ sh scripts/test-crypto-session.sh       # ciclo di vita delle chiavi E2EE
 sh scripts/test-crypto-rows.sh          # quali campi si cifrano
 sh scripts/test-key-ring.sh             # quale chiave apre quale riga
 sh scripts/test-password-change.sh      # ordine dei passi + ripristino
+sh scripts/test-group-crypto.sh         # la catena delle chiavi condivise
 sh scripts/test-migrate-e2ee.sh         # migrazione su 4482 righe
 bash scripts/test-date-helpers.sh      # helper date in 3 fusi orari
 bash scripts/test-recurring-rules.sh   # motore ricorrenze sui moduli compilati
@@ -618,6 +637,7 @@ Tutte in radice, additive e idempotenti, **tutte già applicate live**.
 | `supabase_recurring_rules.sql` | `recurring_rules` + indice unico `(series_id, date)` |
 | `supabase_e2ee_keys.sql` | `user_keys`: la chiave personale incartata dalla password. **Fuori da realtime di proposito** |
 | `supabase_e2ee_group_keys.sql` | `group_keys` (chiave di gruppo incartata per ogni membro) + `group_labels` (dizionario condiviso) |
+| `supabase_e2ee_group_account_keys.sql` | `group_account_keys`: la chiave di ogni conto condiviso, incartata con quella di gruppo |
 
 ⚠️ Applicare le `create function` **senza** test che sollevano eccezioni nella
 stessa transazione, o il rollback si porta via anche la funzione.

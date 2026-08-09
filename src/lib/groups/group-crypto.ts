@@ -1,0 +1,370 @@
+// =============================================================================
+// group-crypto.ts — come i dati di un altro membro diventano leggibili
+// =============================================================================
+// Senza questo file la condivisione mostra NaN: i movimenti di un co-membro
+// sono cifrati con la chiave del SUO conto, incartata con la SUA chiave
+// personale. Non è che arrivavano illeggibili — non esisteva proprio nessun
+// percorso per aprirli.
+//
+// TRE LIVELLI, e ognuno risolve il problema del successivo:
+//
+//   1. chiave di GRUPPO   una per gruppo, incartata con la chiave pubblica RSA
+//                         di ogni membro (`group_keys`). È l'unica cosa che
+//                         serve consegnare a chi entra.
+//   2. chiavi dei CONTI   ogni proprietario deposita le chiavi dei conti che
+//                         condivide, incartate con la chiave di gruppo
+//                         (`group_account_keys`). Da qui si aprono i movimenti.
+//   3. il DIZIONARIO      i nomi (categorie, conti, fornitori…) cifrati con la
+//                         chiave di gruppo (`group_labels`). Senza, un membro
+//                         vedrebbe importi e date ma non di cosa si tratta:
+//                         i nomi appartengono al proprietario e sono cifrati
+//                         con la sua chiave personale, che nessuno gli darà.
+//
+// ⚠️ PERCHÉ LA CHIAVE DI GRUPPO E NON UN INCARTO PER OGNI MEMBRO.
+// Con l'incarto per-membro, far entrare qualcuno richiede che OGNI proprietario
+// torni online per incartargli le proprie chiavi: chi non apre l'app lascia il
+// nuovo membro con metà dei dati e nessuna spiegazione. Così invece entrare
+// costa UN solo incarto, che può fare chiunque sia già dentro. L'accesso è lo
+// stesso — le condivisioni sono per gruppo — cambia solo da chi dipende.
+//
+// ⚠️ Tutto qui dentro è BEST-EFFORT verso l'alto: se le chiavi non ci sono si
+// restituisce quello che si ha. Ma gli IMPORTI no — una decifratura fallita
+// interrompe, come ovunque nel resto della cifratura: uno zero silenzioso
+// falserebbe i totali di casa senza che nessuno se ne accorga.
+// =============================================================================
+
+import { createClient } from "@/lib/supabase/client";
+import {
+  generateDek,
+  exportDek,
+  importDek,
+  encryptText,
+  decryptText,
+  wrapKeyForRecipient,
+  unwrapKeyFromSender,
+  importPublicKey,
+} from "@/lib/crypto";
+import { getKeySession } from "@/lib/crypto-session";
+
+function sb() {
+  return createClient();
+}
+
+/** Le chiavi con cui si legge un gruppo: quella di gruppo (nomi) e quelle dei
+ *  conti (movimenti). `null` quando non c'è niente da aprire. */
+export interface GroupKeyRing {
+  groupKey: CryptoKey;
+  /** entity_id (conto o portafoglio) → chiave. */
+  accountKeys: Map<string, CryptoKey>;
+  /** `kind:entity_id` → nome leggibile, dal dizionario condiviso. */
+  labels: Map<string, string>;
+}
+
+// -----------------------------------------------------------------------------
+// 1. La chiave di gruppo
+// -----------------------------------------------------------------------------
+
+/** La chiave di questo gruppo, aperta con la propria chiave privata RSA.
+ *
+ *  `null` se non è ancora stata depositata per me — succede a chi è entrato
+ *  prima che la condivisione fosse cifrata, e si risolve quando un membro che
+ *  ce l'ha esegue `shareGroupKeyWithMembers`. */
+export async function loadGroupKey(groupId: string): Promise<CryptoKey | null> {
+  const ks = getKeySession();
+  if (!ks?.privateKey) return null;
+  const { data, error } = await sb()
+    .from("group_keys")
+    .select("wrapped_key")
+    .eq("group_id", groupId)
+    .maybeSingle();
+  // ⚠️ Un errore NON è "nessuna chiave": trattarli uguale porterebbe a
+  // generarne una nuova sopra quella buona, e i dati già cifrati con la
+  // vecchia non si riaprirebbero mai più.
+  if (error) throw new Error(error.message);
+  if (!data?.wrapped_key) return null;
+  return unwrapKeyFromSender(data.wrapped_key, ks.privateKey);
+}
+
+/** Consegna la chiave di gruppo a chi ancora non ce l'ha, incartandola con la
+ *  sua chiave pubblica. Se il gruppo non ha ancora una chiave, la crea.
+ *
+ *  Idempotente: chi ce l'ha già viene saltato. Va chiamata all'apertura del
+ *  gruppo, così un membro nuovo diventa leggibile senza che nessuno debba
+ *  ricordarsi di fare niente. */
+export async function shareGroupKeyWithMembers(groupId: string): Promise<CryptoKey | null> {
+  const ks = getKeySession();
+  if (!ks?.privateKey) return null;
+
+  let groupKey = await loadGroupKey(groupId);
+
+  // Chi sono i membri e chi ha già la chiave.
+  const [{ data: members }, { data: existing }] = await Promise.all([
+    sb().from("group_members").select("user_id").eq("group_id", groupId),
+    sb().from("group_keys").select("user_id").eq("group_id", groupId),
+  ]);
+  const memberIds = (members ?? []).map((m) => m.user_id as string);
+  const served = new Set((existing ?? []).map((r) => r.user_id as string));
+
+  // Nessuna chiave e nessuno che ce l'abbia: questo gruppo non è mai stato
+  // cifrato, la creo io. Se invece qualcuno ce l'ha ma io no, NON la creo:
+  // ne nascerebbe una seconda e il gruppo si spaccherebbe in due metà che non
+  // si leggono a vicenda.
+  if (!groupKey) {
+    if (served.size > 0) return null;
+    groupKey = await generateDek();
+  }
+
+  const missing = memberIds.filter((id) => !served.has(id));
+  if (missing.length === 0) return groupKey;
+
+  const { data: keys } = await sb()
+    .from("user_keys")
+    .select("user_id, public_key")
+    .in("user_id", missing);
+
+  const rows: { group_id: string; user_id: string; wrapped_key: string }[] = [];
+  for (const k of (keys ?? []) as { user_id: string; public_key: string | null }[]) {
+    // Chi non ha ancora una coppia RSA (non ha mai aperto l'app aggiornata)
+    // si salta: la riceverà al giro dopo, quando la sua pubblica esisterà.
+    if (!k.public_key) continue;
+    rows.push({
+      group_id: groupId,
+      user_id: k.user_id,
+      wrapped_key: await wrapKeyForRecipient(groupKey, await importPublicKey(k.public_key)),
+    });
+  }
+  if (rows.length > 0) {
+    const { error } = await sb().from("group_keys").upsert(rows, { onConflict: "group_id,user_id" });
+    if (error) throw new Error(error.message);
+  }
+  return groupKey;
+}
+
+// -----------------------------------------------------------------------------
+// 2. Le chiavi dei conti condivisi
+// -----------------------------------------------------------------------------
+
+/** Deposita, incartate con la chiave di gruppo, le chiavi dei conti e dei
+ *  portafogli che io condivido in questo gruppo. Senza questo passaggio gli
+ *  altri membri vedono le righe ma non possono aprirle.
+ *
+ *  Idempotente: riscrive gli stessi involucri, che è innocuo (la chiave dentro
+ *  è la stessa) e ripara il caso in cui la chiave di gruppo sia cambiata. */
+export async function depositMyAccountKeys(
+  groupId: string,
+  groupKey: CryptoKey
+): Promise<number> {
+  const ks = getKeySession();
+  if (!ks) return 0;
+  const { data: shares } = await sb()
+    .from("group_shares")
+    .select("scope, account_id, portfolio_id")
+    .eq("group_id", groupId);
+  if (!shares || shares.length === 0) return 0;
+
+  const rows = shares as {
+    scope: string;
+    account_id: string | null;
+    portfolio_id: string | null;
+  }[];
+  // `scope = 'all'` condivide tutto quello che ho, presente e futuro: vanno
+  // depositate le chiavi di ogni conto e portafoglio, non solo di quelli
+  // elencati. È il motivo per cui questa funzione rilegge le tabelle invece di
+  // fidarsi delle righe di condivisione.
+  const shareAll = rows.some((r) => r.scope === "all");
+  const wanted: { id: string; kind: "account" | "portfolio" }[] = [];
+
+  const [{ data: accounts }, { data: portfolios }] = await Promise.all([
+    sb().from("accounts").select("id, wrapped_key"),
+    sb().from("investment_portfolios").select("id, wrapped_key"),
+  ]);
+  const accById = new Map(
+    ((accounts ?? []) as { id: string; wrapped_key: string | null }[]).map((a) => [a.id, a])
+  );
+  const pfById = new Map(
+    ((portfolios ?? []) as { id: string; wrapped_key: string | null }[]).map((p) => [p.id, p])
+  );
+
+  if (shareAll) {
+    for (const id of accById.keys()) wanted.push({ id, kind: "account" });
+    for (const id of pfById.keys()) wanted.push({ id, kind: "portfolio" });
+  } else {
+    for (const r of rows) {
+      if (r.account_id) wanted.push({ id: r.account_id, kind: "account" });
+      if (r.portfolio_id) wanted.push({ id: r.portfolio_id, kind: "portfolio" });
+    }
+  }
+
+  const out: {
+    group_id: string;
+    entity_id: string;
+    kind: string;
+    key_enc: string;
+  }[] = [];
+  for (const w of wanted) {
+    const wrapped = (w.kind === "account" ? accById.get(w.id) : pfById.get(w.id))?.wrapped_key;
+    // Nessun involucro = conto nato prima delle chiavi per conto. Si salta: i
+    // suoi contenuti sono ancora in chiaro e si leggono comunque.
+    if (!wrapped) continue;
+    const key = await importDek(await decryptText(wrapped, ks.personal));
+    out.push({
+      group_id: groupId,
+      entity_id: w.id,
+      kind: w.kind,
+      key_enc: await encryptText(await exportDek(key), groupKey),
+    });
+  }
+  if (out.length === 0) return 0;
+  const { error } = await sb()
+    .from("group_account_keys")
+    .upsert(out, { onConflict: "group_id,entity_id" });
+  if (error) throw new Error(error.message);
+  return out.length;
+}
+
+/** Le chiavi dei conti condivisi nel gruppo, aperte con la chiave di gruppo. */
+export async function loadSharedAccountKeys(
+  groupId: string,
+  groupKey: CryptoKey
+): Promise<Map<string, CryptoKey>> {
+  const out = new Map<string, CryptoKey>();
+  const { data, error } = await sb()
+    .from("group_account_keys")
+    .select("entity_id, key_enc")
+    .eq("group_id", groupId);
+  if (error) throw new Error(error.message);
+  for (const r of (data ?? []) as { entity_id: string; key_enc: string }[]) {
+    try {
+      out.set(r.entity_id, await importDek(await decryptText(r.key_enc, groupKey)));
+    } catch {
+      // Involucro fatto con un'altra chiave di gruppo (o danneggiato): si
+      // salta questo conto invece di far cadere tutto il gruppo.
+    }
+  }
+  return out;
+}
+
+/** Tutto il necessario per leggere un gruppo, in una chiamata. Prima consegna
+ *  la chiave a chi manca e deposita le proprie, poi raccoglie. */
+export async function buildGroupKeyRing(groupId: string): Promise<GroupKeyRing | null> {
+  const groupKey = await shareGroupKeyWithMembers(groupId);
+  if (!groupKey) return null;
+  // Il dizionario si legge PRIMA di pubblicare il proprio: serve a sapere cosa
+  // c'è già, e a non riscrivere 270 etichette identiche a ogni apertura della
+  // vista condivisa. Su rete mobile la differenza si sente.
+  const labels = await loadGroupLabels(groupId, groupKey);
+  // Le mie chiavi e le mie etichette, prima di leggere: così chi guarda dopo
+  // di me trova già tutto, senza che io debba fare niente di esplicito.
+  await depositMyAccountKeys(groupId, groupKey);
+  await publishMyLabels(groupId, groupKey, labels);
+  return {
+    groupKey,
+    accountKeys: await loadSharedAccountKeys(groupId, groupKey),
+    labels,
+  };
+}
+
+// -----------------------------------------------------------------------------
+// 3. Il dizionario delle etichette
+// -----------------------------------------------------------------------------
+
+type LabelKind = "category" | "vendor" | "account" | "portfolio" | "asset";
+
+/** Pubblica i nomi delle MIE entità, cifrati con la chiave di gruppo, così i
+ *  co-membri sappiano di cosa parlano le righe che vedono.
+ *
+ *  Solo i nomi: non è una seconda copia dei dati, è il minimo che rende
+ *  leggibile ciò che è già condiviso. */
+export async function publishMyLabels(
+  groupId: string,
+  groupKey: CryptoKey,
+  existing: Map<string, string> = new Map()
+): Promise<number> {
+  const ks = getKeySession();
+  if (!ks) return 0;
+
+  const [cats, vends, accs, pfs, assets] = await Promise.all([
+    sb().from("categories").select("id, name"),
+    sb().from("vendors").select("id, name"),
+    sb().from("accounts").select("id, name, wrapped_key"),
+    sb().from("investment_portfolios").select("id, name, wrapped_key"),
+    sb().from("investment_assets").select("id, name"),
+  ]);
+
+  const rows: {
+    group_id: string;
+    kind: LabelKind;
+    entity_id: string;
+    label_enc: string;
+  }[] = [];
+
+  /** Aggiunge un'etichetta solo se non c'è già identica: gli involucri hanno
+   *  un IV casuale, quindi due cifrati dello stesso nome sono diversi e non si
+   *  possono confrontare — si confronta il testo in chiaro. */
+  const add = async (kind: LabelKind, id: string, encName: string, key: CryptoKey) => {
+    const plain = await decryptText(encName, key);
+    if (existing.get(`${kind}:${id}`) === plain) return;
+    rows.push({
+      group_id: groupId,
+      kind,
+      entity_id: id,
+      // È l'unico punto in cui un contenuto cambia chiave: si apre con quella
+      // del proprietario e si richiude con quella di gruppo.
+      label_enc: await encryptText(plain, groupKey),
+    });
+  };
+
+  type Named = { id: string; name: string | null };
+  for (const [kind, list] of [
+    ["category", cats.data],
+    ["vendor", vends.data],
+    ["asset", assets.data],
+  ] as const) {
+    for (const r of (list ?? []) as Named[]) {
+      if (r.name) await add(kind, r.id, r.name, ks.personal);
+    }
+  }
+
+  // ⚠️ Conti e portafogli hanno il nome sotto la chiave DEL CONTO, non la
+  // personale (è ciò che permette a un membro di vedere a quale conto
+  // appartiene un movimento). Aprirli con la personale fallirebbe.
+  for (const [kind, list] of [
+    ["account", accs.data],
+    ["portfolio", pfs.data],
+  ] as const) {
+    for (const r of (list ?? []) as (Named & { wrapped_key: string | null })[]) {
+      if (!r.name || !r.wrapped_key) continue;
+      const own = await importDek(await decryptText(r.wrapped_key, ks.personal));
+      await add(kind, r.id, r.name, own);
+    }
+  }
+
+  if (rows.length === 0) return 0;
+  const { error } = await sb()
+    .from("group_labels")
+    .upsert(rows, { onConflict: "group_id,kind,entity_id" });
+  if (error) throw new Error(error.message);
+  return rows.length;
+}
+
+/** Il dizionario del gruppo, decifrato: `kind:entity_id` → nome. */
+export async function loadGroupLabels(
+  groupId: string,
+  groupKey: CryptoKey
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const { data, error } = await sb()
+    .from("group_labels")
+    .select("kind, entity_id, label_enc")
+    .eq("group_id", groupId);
+  if (error) throw new Error(error.message);
+  for (const r of (data ?? []) as { kind: string; entity_id: string; label_enc: string }[]) {
+    try {
+      out.set(`${r.kind}:${r.entity_id}`, await decryptText(r.label_enc, groupKey));
+    } catch {
+      // Etichetta di una chiave di gruppo precedente: si ignora, il nome
+      // resterà quello di ripiego. Un nome mancante è brutto, non pericoloso.
+    }
+  }
+  return out;
+}
