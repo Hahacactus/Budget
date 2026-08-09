@@ -26,8 +26,20 @@ Due conseguenze da tenere a mente:
 - I `200` su `/recover` **non provano che l'email sia partita**: per non rivelare
   chi è iscritto, GoTrue risponde 200 anche per un indirizzo che non esiste.
 
-La cura è una sola: **SMTP proprio** (§3), che alza il tetto a 30 nuovi utenti
-all'ora ed è regolabile in `Authentication → Rate Limits`.
+**Il tetto non si alza.** Non è una questione di piano: il campo in
+`Authentication → Rate Limits` è modificabile **solo** con un SMTP proprio
+configurato. Col servizio integrato restano 2/ora e basta.
+
+Quindi, deciso il 9 agosto: **conferma email spenta** finché non c'è il dominio.
+`Authentication → Sign In / Providers → Email → Confirm email` **OFF**. Da
+quel momento `signUp` restituisce subito una sessione, l'utente entra e non
+parte nessuna email — nessun 429, nessun link da cliccare. Le email restano
+solo per il reset password, che è raro: 2/ora bastano.
+
+Si riaccende insieme a Resend (§3). Il codice non va toccato in nessuno dei due
+sensi: gestisce già entrambi i casi (`if (!data.session)` → «controlla la
+posta», altrimenti dentro), e senza conferma la registrazione nativa crea le
+chiavi E2EE subito invece di rimandarle al primo accesso.
 
 ## 1. Redirect allowlist (OBBLIGATORIO — senza, il reset non funziona)
 

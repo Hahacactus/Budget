@@ -47,18 +47,23 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   (ignorato da git), assente = build di release non firmata. Procedura completa
   in `docs/play-store-setup.md`. ⚠️ Il `java` di sistema è **Java 8**: le build
   Android vogliono `JAVA_HOME` sul JDK 21 di Android Studio.
-- **In sospeso, lato utente**: **SMTP proprio** — bloccante per la
-  pubblicazione, non un abbellimento. L'SMTP integrato invia **2 email all'ora
-  in tutto il progetto**: misurato nei log del 9 agosto, una conferma partita e
-  quattro `/signup` di fila a **429 `email rate limit exceeded`**. Dal lato
-  utente sembra che «la mail una volta su due non arriva», e la terza persona
-  che si registra nella stessa ora resta fuori — revisore Apple compreso.
-  Serve prima il dominio; procedura in `docs/supabase-email-setup.md`, dove
-  stanno anche i template (già a `token_hash` sul nostro dominio) e la
-  redirect allowlist ⭐fatta. Poi: dominio del sito marketing; eventuale
-  rotazione della `SUPABASE_SERVICE_ROLE_KEY` (incollata in chat una volta).
+- **Conferma email SPENTA** (deciso il 9 agosto). L'SMTP integrato invia **2
+  email all'ora in tutto il progetto** e quel tetto **non è alzabile**, nemmeno
+  su Pro: solo un SMTP proprio sblocca l'impostazione. Misurato nei log del 9
+  agosto — una conferma partita e quattro `/signup` di fila a **429 `email rate
+  limit exceeded`**; dal lato utente sembra che «la mail una volta su due non
+  arriva», e la terza persona che si registra nella stessa ora resta fuori,
+  revisore Apple compreso. Si riaccende **quando c'è il dominio** e con esso
+  Resend (§3 di `docs/supabase-email-setup.md`, dove stanno anche i template
+  già a `token_hash` e la redirect allowlist ⭐fatta).
+  Il codice regge entrambi gli stati senza modifiche: senza conferma `signUp`
+  restituisce già una sessione e la registrazione nativa crea le chiavi E2EE
+  subito (`setUpKeysForNewUser`), che è il percorso migliore dei due.
   ⚠️ Un `200` su `/recover` **non prova che l'email sia partita**: per
   anti-enumeration GoTrue risponde 200 anche a un indirizzo inesistente.
+- **In sospeso, lato utente**: dominio (sito marketing + mittente Resend);
+  eventuale rotazione della `SUPABASE_SERVICE_ROLE_KEY` (incollata in chat una
+  volta).
 - `SUPABASE_SERVICE_ROLE_KEY` **non è su Vercel Preview**: le deploy di preview
   non possono eliminare account.
 
