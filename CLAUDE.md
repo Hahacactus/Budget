@@ -128,6 +128,13 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     anche il nome della categoria: avrebbe reso costoso rinominarla (riscrivere
     tutti i movimenti) invece che una riga per gruppo.
   - ✅ **Ciclo di vita delle chiavi**: `src/lib/crypto-session.ts` — creazione
+    ⚠️ **Nel Keychain vanno la chiave personale E la coppia RSA**, su due
+    `server` distinti (il plugin restituisce una sola coppia per server).
+    L'assunto «la RSA serve solo quando si accettano condivisioni, e lì la
+    password è appena stata chiesta» era falso: **ricevere la chiave di un
+    gruppo È accettare una condivisione**, e capita quando l'altro membro apre
+    l'app — mesi dopo il tuo ultimo accesso digitato. Senza, chi riceveva una
+    chiave non riusciva ad aprirla e restava «in attesa» per sempre.
     alla registrazione, sblocco con password, cache nel **Keychain iOS /
     Keystore Android** (via `@capgo/capacitor-native-biometric`, **mai** nelle
     Capacitor Preferences: su iOS sono `NSUserDefaults`, un plist che finisce
