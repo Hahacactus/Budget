@@ -1,4 +1,15 @@
 {
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["D47HTX9XTP.app.iVault"],
+        "components": [
+          { "/": "/login/reset*" },
+          { "/": "/login/confirmed*" }
+        ]
+      }
+    ]
+  },
   "webcredentials": {
     "apps": ["D47HTX9XTP.app.iVault"]
   }

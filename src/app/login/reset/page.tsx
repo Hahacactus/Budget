@@ -21,6 +21,7 @@ import { isNative } from "@/lib/native";
 import { saveSharedCredential } from "@/lib/native-credentials";
 import { rewrapKeysForNewPassword } from "@/lib/storage/unlock";
 import { useT } from "@/lib/i18n/locale-context";
+import { takeDeepLinkParams } from "@/components/native/deep-link-handler";
 
 /**
  * Reimpostazione password: qui atterra il link della mail di recovery.
@@ -51,10 +52,22 @@ export default function ResetPasswordPage() {
     void (async () => {
       const supabase = createClient();
       try {
+        // Due sorgenti, nell'ordine: l'URL della pagina, e — solo se lì non
+        // c'è niente — quello che il link di sistema ha lasciato in consegna.
+        // ⚠️ La seconda non è ridondanza: nel WebView nativo la query si perde
+        // durante il cambio di pagina (stessa trappola di
+        // `window.location.assign`), e qui il prezzo sarebbe il token di un
+        // link che vale una volta sola. Senza fallback il reset dentro l'app
+        // atterrerebbe su «link non valido».
         const url = new URL(window.location.href);
-        const tokenHash = url.searchParams.get("token_hash");
-        const code = url.searchParams.get("code");
-        const hash = new URLSearchParams(url.hash.replace(/^#/, ""));
+        const carried =
+          url.search || url.hash ? "" : (takeDeepLinkParams() ?? "");
+        const params = carried
+          ? new URL(`https://x/${carried}`)
+          : url;
+        const tokenHash = params.searchParams.get("token_hash");
+        const code = params.searchParams.get("code");
+        const hash = new URLSearchParams(params.hash.replace(/^#/, ""));
         const accessToken = hash.get("access_token");
         const refreshToken = hash.get("refresh_token");
 
@@ -153,8 +166,9 @@ export default function ResetPasswordPage() {
           setSubmitting(false);
           return;
         }
-        // Se (caso raro) la pagina è aperta dentro l'app nativa, aggiorna
-        // anche la password nel gestore di sistema (app Password).
+        // Dentro l'app nativa (dove il link atterra da quando il dominio è
+        // associato) si aggiorna anche la password nel gestore di sistema:
+        // altrimenti al prossimo accesso suggerirebbe quella vecchia.
         if (isNative()) {
           const {
             data: { user },

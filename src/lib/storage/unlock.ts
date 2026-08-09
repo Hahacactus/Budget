@@ -168,7 +168,13 @@ export async function redeemRecoveryCode(code: string, currentPassword: string):
  *  account che non ha ancora chiavi. Non è un errore: è la condizione di chi
  *  non ha mai cifrato nulla, e per lui una password nuova non rompe niente. */
 export async function rewrapKeysForNewPassword(newPassword: string): Promise<boolean> {
-  if (!isNative() || !isUnlocked()) return false;
+  if (!isNative()) return false;
+  // ⚠️ Se le chiavi non sono già in memoria si tenta il Keychain, e non è un
+  // dettaglio: sulla pagina di reset l'app è appena stata aperta dal link
+  // della mail, quindi NIENTE è ancora sbloccato. Senza questo tentativo
+  // questa rete non sarebbe mai scattata — proprio nell'unico caso per cui
+  // esiste.
+  if (!isUnlocked() && !(await unlockFromDevice())) return false;
   const repo = remote();
   if (!repo) return false;
   return repo.rewrapKeys(newPassword);

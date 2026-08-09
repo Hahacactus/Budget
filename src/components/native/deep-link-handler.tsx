@@ -28,6 +28,23 @@ import { isNative } from "@/lib/native";
  *  vuole dentro un'app che mostra i suoi soldi. */
 const ALLOWED = ["/login/reset", "/login/confirmed"];
 
+/** Il passaggio di consegne fra il link di sistema e la pagina che lo consuma.
+ *  One-shot: chi lo legge lo cancella, così un token già speso non riappare al
+ *  prossimo avvio facendo credere a un link valido. */
+export const DEEP_LINK_KEY = "familyvault.deeplink";
+
+/** Quello che il link portava con sé (query e/o fragment), se c'è. Consumarlo
+ *  è parte del contratto: si legge una volta e sparisce. */
+export function takeDeepLinkParams(): string | null {
+  try {
+    const v = localStorage.getItem(DEEP_LINK_KEY);
+    if (v) localStorage.removeItem(DEEP_LINK_KEY);
+    return v;
+  } catch {
+    return null;
+  }
+}
+
 export function DeepLinkHandler() {
   const router = useRouter();
 
@@ -45,7 +62,19 @@ export function DeepLinkHandler() {
             // Query E hash vanno tenuti entrambi: il token del reset viaggia
             // ora nell'una ora nell'altro a seconda del flusso (verifyOtp,
             // PKCE, implicito). Perderne uno significa un link che non apre.
-            router.replace(`${target.pathname}${target.search}${target.hash}`);
+            const rest = `${target.search}${target.hash}`;
+            // ⚠️ Nel WebView la query si perde per strada — è la trappola già
+            // vista con `window.location.assign`, e qui costerebbe il token di
+            // un link che vale UNA volta sola. Il passaggio di consegne va in
+            // `localStorage`, che nel nativo è l'unico canale che regge un
+            // cambio di pagina; la navigazione qui sotto resta la strada
+            // normale, questa è solo la rete sotto.
+            try {
+              localStorage.setItem(DEEP_LINK_KEY, rest);
+            } catch {
+              // Storage pieno: si va avanti con la sola navigazione.
+            }
+            router.replace(`${target.pathname}${rest}`);
           } catch {
             // URL malformato: si ignora. Meglio non fare niente che navigare
             // in un posto imprevisto.

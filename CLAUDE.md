@@ -262,13 +262,18 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     d'uscita (esci e rientra · codice di recupero). ⚠️ Il ripiego "restituisci
     le righe com'erano" resta per lo stato MISTO durante la migrazione — quello
     è legittimo; qui il punto è non far passare un involucro per un importo.
-  - ⏳ **`applinks` — metà fatto, e l'ordine conta.** Nel bundle ci sono già
-    l'entitlement e `deep-link-handler.tsx`; nell'AASA la voce `applinks`
-    **non c'è di proposito**. Attivarla senza aver provato l'instradamento su
-    un dispositivo vero significherebbe che iOS apre l'app, il token resta per
-    strada e la reimpostazione password **non funziona più affatto** — e i link
-    della mail valgono una volta sola. Si accende lato web, senza ricompilare,
-    dopo la prova.
+  - ✅ **`applinks` acceso** (9 agosto): il link della mail apre l'app invece
+    di Safari, che è l'unico posto dove la chiave può seguire la password
+    nuova. Tre pezzi che devono esserci TUTTI: la voce `applinks` nell'AASA,
+    l'entitlement (con `?mode=developer`, sennò iOS legge l'AASA dalla CDN
+    Apple, che lo tiene in cache per ore e su una build di sviluppo si prova
+    la versione vecchia), e `deep-link-handler.tsx` che instrada.
+    ⚠️ Due trappole già pagate altrove, evitate qui: la query si perde nel
+    cambio pagina del WebView — il token viaggia anche in `localStorage`
+    one-shot (`familyvault.deeplink`) e la pagina di reset lo consuma se
+    l'URL è vuoto — e `rewrapKeysForNewPassword` **tenta il Keychain**, perché
+    l'app aperta da un link non ha niente di sbloccato e senza quel tentativo
+    la rete non sarebbe mai scattata.
   - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,
     quindi le iterazioni si applicano). È la raccomandazione OWASP, ma PBKDF2
     è parallelizzabile su GPU: Argon2id sarebbe più solido e costerebbe una
