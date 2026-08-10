@@ -839,6 +839,9 @@ File chiave: `middleware.ts`, `api/auth/*`, `api/account/delete`,
 
 - **Android mai provato su un device reale**: fotocamera dal vivo, sblocco
   biometrico e share sheet dell'export sono verificati solo su emulatore.
+  L'APK di debug si costruisce e si installa senza account Play né chiave di
+  firma — procedura in `docs/android-sul-tuo-telefono.md`, provata il 10 agosto
+  fino a `BUILD SUCCESSFUL` (51 MB in `android/app/build/outputs/apk/debug/`).
 - **Nel simulatore iOS non si può iniettare una sessione dall'esterno.** La
   sessione nativa vive nelle Capacitor Preferences, ma scriverla nel plist del
   container non ha effetto (provato: cancellare le chiavi non riporta nemmeno il
@@ -873,6 +876,7 @@ File chiave: `middleware.ts`, `api/auth/*`, `api/account/delete`,
 | `docs/app-store-listing.md` | testi, screenshot e risposte dei moduli App Store |
 | `docs/app-store-checklist.md` | requisiti e stato tecnico iOS/Play |
 | `docs/play-store-setup.md` | Google Play: account, firma, moduli, test chiuso |
+| `docs/android-sul-tuo-telefono.md` | installare l'APK di debug su un proprio telefono, senza account Play |
 | `docs/come-fare-una-build.md` | build iOS e TestFlight passo passo: Run vs Archive, numero di build, aggiornare i tester |
 | `docs/registro-trattamenti.md` | registro art. 30 GDPR + registro delle violazioni |
 | `docs/i18n.md` | traduzione: architettura, aggiungere una lingua |
