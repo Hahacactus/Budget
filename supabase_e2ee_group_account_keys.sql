@@ -81,3 +81,45 @@ create trigger fv_lww_guard_group_account_keys
 -- Fuori da realtime come `group_keys` e `user_keys`: trasporta materiale
 -- crittografico, e trasmetterlo in broadcast a ogni modifica e' esposizione
 -- gratuita. Si rilegge all'apertura del gruppo.
+
+-- ---------------------------------------------------------------------------
+-- L'aggiunta di un movimento in un conto condiviso viaggia CIFRATA (10 ago 2026)
+-- ---------------------------------------------------------------------------
+-- `fv_group_add_transaction` prendeva l'importo come `numeric`: un membro con
+-- permesso di modifica mandava al server la cifra in chiaro, insieme alla nota.
+-- Con la cifratura accesa era l'unica strada rimasta per cui un dato personale
+-- arrivasse leggibile sul server — e la riga risultante sarebbe stata anche
+-- l'unica in chiaro in mezzo a righe cifrate.
+-- Ora l'importo arriva gia' cifrato con la chiave del CONTO, che il membro ha
+-- ricevuto via `group_account_keys`; il parametro e' quindi testo. La funzione
+-- resta responsabile della sola cosa che le compete: i permessi.
+drop function if exists public.fv_group_add_transaction(uuid, uuid, text, numeric, date, uuid, uuid, text);
+
+create or replace function public.fv_group_add_transaction(
+  p_group_id uuid, p_account_id uuid, p_kind text, p_amount text, p_date date,
+  p_category_id uuid default null, p_vendor_id uuid default null, p_notes text default null
+) returns uuid
+language plpgsql security definer set search_path to 'public'
+as $function$
+declare owner uuid; new_id uuid := gen_random_uuid();
+begin
+  select user_id into owner from public.accounts where id = p_account_id;
+  if owner is null then raise exception 'account not found'; end if;
+  if not public.fv_can_edit_account(p_group_id, owner, p_account_id) then
+    raise exception 'no edit permission'; end if;
+  if not public.fv_category_allowed(p_group_id, owner, p_account_id, p_category_id) then
+    raise exception 'category not allowed'; end if;
+  if p_vendor_id is not null and not exists (
+    select 1 from public.vendors v where v.id = p_vendor_id and v.user_id = owner
+  ) then raise exception 'vendor not allowed'; end if;
+  -- vendor resta NULL e NON si copia piu' da vendors.name: quel nome e' cifrato
+  -- con la chiave PERSONALE del proprietario, mentre la riga dev'essere apribile
+  -- con quella del CONTO. Copiarlo darebbe una riga che il proprietario legge e
+  -- i co-membri no.
+  insert into public.transactions
+    (id, user_id, account_id, kind, amount, date, category_id, vendor_id, vendor, notes, updated_at)
+  values
+    (new_id, owner, p_account_id, p_kind, p_amount, p_date, p_category_id, p_vendor_id,
+     null, p_notes, now());
+  return new_id;
+end $function$;

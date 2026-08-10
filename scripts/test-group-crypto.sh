@@ -105,6 +105,24 @@ const throws = async (label, fn) => {
   await throws("la chiave di gruppo non apre gli involucri personali",
     () => decryptText(perAnna, brunoGroupKey));
 
+  // --- 7. Bruno SCRIVE nel conto di Anna ------------------------------------
+  // Il permesso lo controlla il server, il contenuto lo cifra il client: la
+  // funzione SQL sa CHI puo' scrivere, non deve poter leggere COSA. Per un
+  // pezzo l'importo partiva da qui come numero e finiva in chiaro nel
+  // database — l'unica riga leggibile in mezzo a righe cifrate.
+  // Bruno cifra con la chiave del CONTO DI ANNA, che ha ricevuto al punto 2.
+  const importoScritto = await encryptText(String(1234.56), contoKeyDiBruno);
+  eq("cio' che parte per il server e' un involucro", isEncrypted(importoScritto), true);
+  eq("e Anna, proprietaria del conto, lo rilegge",
+     await decryptText(importoScritto, contoKey), "1234.56");
+  // Gli importi non passano da Number: un arrotondamento qui sarebbe denaro
+  // perso in silenzio.
+  const spiccioli = await encryptText(String(0.1 + 0.2), contoKeyDiBruno);
+  eq("l'importo attraversa intatto, arrotondamenti compresi",
+     await decryptText(spiccioli, contoKey), String(0.1 + 0.2));
+  await throws("e chi non ha la chiave del conto non lo apre",
+    () => decryptText(importoScritto, altroGruppo));
+
   console.log(failures ? `\n${failures} FALLITI` : "\ntutti ok");
   process.exit(failures ? 1 : 0);
 })();

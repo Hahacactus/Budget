@@ -57,6 +57,17 @@ export interface GroupSharedData {
   investmentAssets: InvestmentAsset[];
   /** Membri del gruppo (uid → email) per le etichette proprietario. */
   memberLabelByUid: Map<string, string>;
+  /** Le chiavi dei conti condivisi, già aperte.
+   *
+   *  ⚠️ Servono a SCRIVERE: un membro che aggiunge un movimento in un conto
+   *  altrui deve cifrarlo con la chiave di QUEL conto, sennò manda l'importo
+   *  in chiaro al server. Escono da qui invece di essere ricostruite perché il
+   *  portachiavi è già stato aperto due righe fa: rifarlo costerebbe due
+   *  chiamate di rete a ogni movimento aggiunto. */
+  accountKeys: Map<string, CryptoKey>;
+  /** Il dizionario dei nomi condivisi (`categoria:<id>` → nome). Serve anche
+   *  ai form: le categorie del proprietario arrivano col nome cifrato. */
+  labels: Map<string, string>;
 }
 
 /** Riga restituita dalle fv_group_* per le tabelle dati: la shape della
@@ -206,5 +217,7 @@ export async function fetchGroupSharedData(groupId: string): Promise<GroupShared
     })),
     investmentAssets: assetRows.map((r) => named("asset", fromAssetRow(r))),
     memberLabelByUid: ownerByUid,
+    accountKeys: ring?.accountKeys ?? new Map<string, CryptoKey>(),
+    labels,
   };
 }

@@ -111,6 +111,11 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
     Map<string, Category[]>
   >(new Map());
   const groupIdRef = React.useRef<string | null>(null);
+  // Le chiavi dei conti condivisi, aperte dall'ultimo `refreshShared`. In un
+  // ref e non nello stato: servono dentro un callback al momento della
+  // scrittura, non al render, e un render in più per una Map di chiavi
+  // crittografiche non serve a nessuno.
+  const accountKeysRef = React.useRef<Map<string, CryptoKey>>(new Map());
 
   const refreshMembership = React.useCallback(async () => {
     if (!remote) return;
@@ -142,12 +147,17 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
         fetchGroupSharedData(gid),
         listEditableAccountIds(gid),
       ]);
-      // Categorie del proprietario per i conti modificabili (per il form).
+      // Le chiavi dei conti servono a SCRIVERE: senza, un movimento aggiunto in
+      // un conto condiviso partirebbe in chiaro.
+      accountKeysRef.current = data.accountKeys;
+      // Categorie del proprietario per i conti modificabili (per il form). I
+      // nomi passano dal dizionario di gruppo: arrivano cifrati con la chiave
+      // personale del proprietario, che non abbiamo.
       const cats = new Map<string, Category[]>();
       await Promise.all(
         ids.map(async (accountId) => {
           try {
-            cats.set(accountId, await listAccountCategories(gid, accountId));
+            cats.set(accountId, await listAccountCategories(gid, accountId, data.labels));
           } catch {
             /* best-effort: il form degraderà a "nessuna categoria" */
           }
@@ -284,7 +294,11 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
     async (input) => {
       const gid = groupIdRef.current;
       if (!gid) throw new Error("no group");
-      await addSharedTransaction(gid, input);
+      await addSharedTransaction(
+        gid,
+        input,
+        accountKeysRef.current.get(input.accountId)
+      );
       await refreshShared();
     },
     [refreshShared]
