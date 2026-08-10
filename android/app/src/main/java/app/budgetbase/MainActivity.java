@@ -13,6 +13,9 @@ public class MainActivity extends BridgeActivity {
         // MlKitOcrPlugin si presenta al JS come "VisionOcr", lo stesso nome del
         // plugin Apple Vision: così src/lib/ocr/native-ocr.ts non distingue le
         // piattaforme e la scansione usa l'OCR nativo su entrambe.
+        // Per PRIMO: da qui in avanti ogni eccezione non catturata, su qualunque
+        // thread, lascia scritto il proprio nome prima che il processo cada.
+        CrashCatcher.install(getApplicationContext());
         registerPlugin(MlKitOcrPlugin.class);
         super.onCreate(savedInstanceState);
         // ⚠️ Senza questo, la morte del processo che disegna la pagina si porta

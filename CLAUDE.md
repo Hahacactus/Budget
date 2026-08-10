@@ -880,18 +880,27 @@ File chiave: `middleware.ts`, `api/auth/*`, `api/account/delete`,
   agosto, primo avvio su hardware reale). **Succede anche con un account
   VUOTO**, quindi non è il volume dei dati. Un processo ucciso non produce un
   errore JavaScript: niente da intercettare, niente nei log della app.
-  ✅ **Meccanismo trovato** (Galaxy A56, Android 16): a morire è il processo
-  **isolato che disegna la pagina** (`com.google.android.webview:
-  sandboxed_process0`), non la app. E lì scatta una regola di Android che non
-  perdona: **chi non dichiara di aver gestito `onRenderProcessGone` si vede
-  terminare il processo dal sistema**, e Capacitor lascia il default, che
-  significa "non gestito". Da qui ogni sintomo — nessun errore JS (a morire è
-  il motore che lo esegue), niente nei log, la app che si chiude di colpo, la
-  notifica Samsung. `RendererGuard.java` ora restituisce `true` e fa ripartire
-  l'Activity (freno: 3 riavvii in 60 s, poi si ferma per non entrare in ciclo).
-  🔨 **Resta da stabilire PERCHÉ il renderer muoia**: lo dice `didCrash()` —
-  vero = errore dentro Chromium, falso = chiuso per memoria. Sono cause opposte
-  con cure opposte, ed è la prossima cosa da leggere.
+  ✅ **Categoria accertata** (Galaxy A56, Android 16): il processo
+  `app.budgetbase` esce per **`REASON_CRASH` (4) — eccezione Java non
+  gestita**, e si ripete. Il processo del WebView cade **dopo**, con «isolated
+  not needed»: è Android che ripulisce un processo rimasto senza clienti, cioè
+  l'effetto. ⚠️ Letto da solo, il verbale più recente indicava il WebView e
+  portava fuori strada: è il motivo per cui `CrashReport` ne mostra sei.
+  🔨 **Manca il NOME dell'eccezione**, e `getHistoricalProcessExitReasons` non
+  lo dà: la sua traccia è riempita solo per i crash nativi e gli ANR, per una
+  Java resta la parola "crash". L'unico che può dirlo è il processo stesso
+  nell'istante prima di morire → `CrashCatcher.java`
+  (`setDefaultUncaughtExceptionHandler`, installato per primo in `onCreate`)
+  scrive catena delle cause + primi frame e lascia proseguire la morte.
+  ⚠️ **`commit()` e non `apply()`**: il differito non arriva mai, il processo
+  muore subito dopo. Stesso motivo per cui la traccia in `localStorage` si
+  perdeva.
+  ✅ Corretto per altra via: `RendererGuard.java` restituisce `true` da
+  `onRenderProcessGone` e fa ripartire l'Activity (freno: 3 riavvii in 60 s).
+  Non era la causa — **ma la regola resta vera e vale per qualunque app
+  Capacitor**: chi non dichiara di aver gestito quel caso si vede terminare il
+  processo dal sistema, e Capacitor lascia il default, che significa "non
+  gestito".
   ⚠️ **La traccia JS non è affidabile proprio nel caso che deve coprire**: sta
   in `localStorage`, che il WebView scrive su disco in modo differito, e una
   morte brutale se la porta via (successo alla seconda prova: nessun rapporto).

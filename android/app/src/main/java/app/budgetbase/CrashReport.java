@@ -72,8 +72,11 @@ public final class CrashReport {
             // Il più recente fra i due orologi: l'ultima uscita registrata dal
             // sistema e l'ultima morte del renderer vista da RendererGuard.
             long newest = Math.max(
-                    history == null || history.isEmpty() ? 0L : history.get(0).getTimestamp(),
-                    prefs.getLong(RendererGuard.GONE_AT, 0L));
+                    Math.max(
+                            history == null || history.isEmpty()
+                                    ? 0L : history.get(0).getTimestamp(),
+                            prefs.getLong(RendererGuard.GONE_AT, 0L)),
+                    prefs.getLong(CrashCatcher.LAST_EXCEPTION_AT, 0L));
             if (newest == 0L) return;
             // Già mostrato: ripresentarlo a ogni avvio lo renderebbe rumore che
             // si impara a chiudere senza leggere.
@@ -95,6 +98,15 @@ public final class CrashReport {
         b.append("Android ").append(Build.VERSION.SDK_INT)
                 .append(" · ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL)
                 .append("\n");
+
+        // In cima, perché è la risposta: un'uscita per motivo 4 dice soltanto
+        // "eccezione Java", e senza questo non si sa quale.
+        long excAt = prefs.getLong(CrashCatcher.LAST_EXCEPTION_AT, 0L);
+        String exc = prefs.getString(CrashCatcher.LAST_EXCEPTION, null);
+        if (excAt > 0L && exc != null) {
+            b.append("\n=== ECCEZIONE — ").append(time(excAt)).append(" ===\n")
+                    .append(exc);
+        }
 
         long goneAt = prefs.getLong(RendererGuard.GONE_AT, 0L);
         if (goneAt > 0L) {
