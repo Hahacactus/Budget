@@ -276,3 +276,43 @@ Per mandare una build a qualcun altro senza cavi e senza account Play esiste
 riceve una notifica e installa da solo. Non è ancora stato configurato qui —
 è la strada da prendere quando servirà far provare l'app a più persone, al
 posto dei file su Drive.
+
+---
+
+## Mandare la build a qualcuno (WhatsApp, Drive, chiunque)
+
+Un comando solo, dalla cartella del progetto:
+
+```bash
+npm run apk
+```
+
+Fa i tre passi nell'ordine giusto e mette **due file** sul Desktop:
+
+| File | A cosa serve |
+|---|---|
+| `BudgetBase-<data>.apk` | Google Drive, cavo, qualunque cosa |
+| `BudgetBase-<data>.apk.zip` | **WhatsApp** (ed è anche metà del peso) |
+
+⚠️ **WhatsApp rifiuta gli `.apk`**, su ogni piattaforma e a qualunque
+dimensione: blocca gli eseguibili (`.apk`, `.exe`, `.bat`) per sicurezza. Non
+è un limite di peso, il file non parte proprio. Dentro uno zip passa, perché
+l'estensione non si vede più — e per giunta si dimezza, da 52 a 26 MB.
+
+**Chi lo riceve su Android**: apre lo zip (l'app *File* di sistema lo fa da
+sé), tocca l'APK dentro, e all'avviso consente l'installazione da quella
+fonte. Se compare **«App non sicura bloccata»** di Play Protect →
+*Altri dettagli* → *Installa comunque*. È il messaggio standard per qualunque
+app non presa dal Play Store.
+
+### Se lo mandi spesso alle stesse persone
+
+Caricalo **una volta** su Google Drive e manda il **link** su WhatsApp. Ai giri
+successivi, su Drive: tasto destro sul file → **Gestisci versioni** → *Carica
+nuova versione*. Il link resta **lo stesso per sempre**, e chi lo riceve scarica
+sempre l'ultima. È il modo più vicino a un aggiornamento automatico senza
+mettere mano al Play Store.
+
+⚠️ Restano build di **debug**, firmate con la chiave di prova. Il giorno in cui
+farai la build firmata per il Play Store non si installerà sopra queste:
+Android non sovrascrive un'app con una firma diversa, va disinstallata prima.
