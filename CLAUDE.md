@@ -41,7 +41,10 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   chrome (`xcrun simctl io … screenshot`) o da device reale. Non ritoccarli a
   pixel: già provato, distrugge bordi e ombre delle card.
 - **Android**: progetto generato e compilato, parità OCR verificata su emulatore.
-  **Mai provato su device reale** (fotocamera dal vivo, biometrico, share sheet).
+  **Primo avvio su hardware vero il 10 agosto** (Galaxy A56, Android 16): la app
+  si chiudeva subito dopo l'accesso — causa `kotlin-stdlib` forzato a una
+  versione vecchia, vedi le trappole native. Restano da provare sul telefono
+  fotocamera dal vivo, biometrico e share sheet.
   Pubblicazione su Play **non avviata**: manca l'account (25 $ una tantum) e la
   chiave di firma. Il `signingConfig` legge `android/keystore.properties`
   (ignorato da git), assente = build di release non firmata. Procedura completa
@@ -738,6 +741,38 @@ navigazione.
   dipendenze di test: l'esclusione va in `allprojects` del `build.gradle` di
   **root** (nel solo `:app` non basta). Se un cambio di `sdk.dir` non ha effetto,
   è il daemon Gradle che cachea il bootclasspath: `./gradlew --stop`.
+- 🔴 **Android: MAI forzare una versione di `kotlin-stdlib`.** Costata tre
+  giorni (10 agosto): un `force '…:1.8.22'` nel `build.gradle` di root faceva
+  **chiudere la app subito dopo l'accesso**, su hardware reale. I plugin
+  Capacitor sono compilati con **Kotlin 2.2**, e il codice che il compilatore
+  genera per ogni `suspend` chiama `kotlin.coroutines.jvm.internal.SpillingKt`,
+  classe che **esiste solo da 2.2**: l'APK si costruisce senza un avviso e
+  muore sul telefono con `NoClassDefFoundError` alla prima coroutine che parte
+  davvero (la prima è `FilesystemPlugin`). I duplicati li tolgono le due
+  `exclude`; **la versione la sceglie Gradle**, che prende la più alta e resta
+  giusta da sé quando un plugin si aggiorna. Verifica:
+  `./gradlew :app:dependencies --configuration debugRuntimeClasspath | grep
+  kotlin-stdlib` deve convergere sulla più alta, e la classe dev'essere
+  **definita** nel dex (`dexdump -f | grep "Class descriptor.*SpillingKt"` — la
+  sola stringa non basta, un riferimento la contiene comunque).
+- **Diagnosi di un'app che si chiude e basta** — tre strumenti, in ordine di
+  quanto reggono: `CrashCatcher.java` (gestore delle eccezioni non catturate,
+  installato per primo in `onCreate`, scrive con **`commit()`** perché il
+  differito non arriva mai) dice **quale** eccezione; `CrashReport.java`
+  (`getHistoricalProcessExitReasons`, Android 11+) dice **perché** il processo
+  è uscito; `boot-trace.ts` dice **dove** era arrivato il JavaScript. Il
+  rapporto è un **dialog nativo** con «Copia»: se a morire è il WebView, una
+  schermata HTML non comparirebbe mai.
+  ⚠️ **Vanno letti PIÙ verbali, non solo l'ultimo**: la app occupa due processi
+  e quando uno cade l'altro lo segue con «isolated not needed», che è solo
+  Android che ripulisce un processo rimasto senza clienti. Il più recente è
+  quasi sempre l'effetto — due diagnosi sbagliate sono nate da lì.
+  ⚠️ **La traccia JS non regge una morte brutale**: sta in `localStorage`, che
+  il WebView scrive su disco in differita.
+- **`onRenderProcessGone` va gestito** (`RendererGuard.java`): chi non dichiara
+  di averlo gestito si vede **terminare il processo dal sistema**, e Capacitor
+  lascia il default, che significa "non gestito". Non era la causa del crash
+  del 10 agosto, ma la regola vale per qualunque app Capacitor.
 - **Android: non dichiarare `permission.CAMERA`**, di proposito. La scansione usa
   `<input type=file capture>` e `BridgeWebChromeClient` apre la fotocamera solo
   se il permesso **non** è dichiarato; dichiarandolo lo pretende a runtime e
@@ -876,58 +911,22 @@ File chiave: `middleware.ts`, `api/auth/*`, `api/account/delete`,
 
 ## Debt noto
 
-- 🔴 **APERTO: su un telefono Android vero l'app si CHIUDE dopo l'accesso** (10
-  agosto, primo avvio su hardware reale). **Succede anche con un account
-  VUOTO**, quindi non è il volume dei dati. Un processo ucciso non produce un
-  errore JavaScript: niente da intercettare, niente nei log della app.
-  ✅ **Categoria accertata** (Galaxy A56, Android 16): il processo
-  `app.budgetbase` esce per **`REASON_CRASH` (4) — eccezione Java non
-  gestita**, e si ripete. Il processo del WebView cade **dopo**, con «isolated
-  not needed»: è Android che ripulisce un processo rimasto senza clienti, cioè
-  l'effetto. ⚠️ Letto da solo, il verbale più recente indicava il WebView e
-  portava fuori strada: è il motivo per cui `CrashReport` ne mostra sei.
-  🔨 **Manca il NOME dell'eccezione**, e `getHistoricalProcessExitReasons` non
-  lo dà: la sua traccia è riempita solo per i crash nativi e gli ANR, per una
-  Java resta la parola "crash". L'unico che può dirlo è il processo stesso
-  nell'istante prima di morire → `CrashCatcher.java`
-  (`setDefaultUncaughtExceptionHandler`, installato per primo in `onCreate`)
-  scrive catena delle cause + primi frame e lascia proseguire la morte.
-  ⚠️ **`commit()` e non `apply()`**: il differito non arriva mai, il processo
-  muore subito dopo. Stesso motivo per cui la traccia in `localStorage` si
-  perdeva.
-  ✅ Corretto per altra via: `RendererGuard.java` restituisce `true` da
-  `onRenderProcessGone` e fa ripartire l'Activity (freno: 3 riavvii in 60 s).
-  Non era la causa — **ma la regola resta vera e vale per qualunque app
-  Capacitor**: chi non dichiara di aver gestito quel caso si vede terminare il
-  processo dal sistema, e Capacitor lascia il default, che significa "non
-  gestito".
-  ⚠️ **La traccia JS non è affidabile proprio nel caso che deve coprire**: sta
-  in `localStorage`, che il WebView scrive su disco in modo differito, e una
-  morte brutale se la porta via (successo alla seconda prova: nessun rapporto).
-  Il perché lo sa solo il sistema: `CrashReport.java`
-  (`getHistoricalProcessExitReasons`, Android 11+) mostra gli ultimi verbali di
-  uscita in un **dialog nativo** con «Copia».
-  ⚠️ **Vanno letti PIÙ verbali, non solo l'ultimo**: la app occupa due processi
-  e quando uno cade l'altro lo segue, quindi il più recente è spesso l'effetto.
-  La prima lettura mostrava «isolated not needed», che è solo Android che
-  ripulisce un processo rimasto senza clienti. Due strumenti complementari:
-  `boot-trace.ts` dice **dove**, `CrashReport` dice **perché**.
-- ⚠️ **Corretto per altra via** (non era la causa del crash, ma era un difetto
-  vero): `decryptRows` faceva `Promise.all` su tutte le righe. `decryptRows` faceva `Promise.all` su
-  tutte le righe: 2227 movimenti × 3 campi = ~6.700 decifrature in volo insieme,
-  per dieci tabelle in parallelo. Il sistema uccideva il processo del WebView, e
-  **il JavaScript non può intercettare la propria morte**: nessun errore, niente
-  nei log della app, solo l'app che si chiude. Ora si lavora a lotti da 200
-  (`CRYPTO_BATCH`). Non è un'ottimizzazione: WebCrypto non va più veloce con
-  seimila richieste in coda invece di duecento. Guardie sull'ordine in
-  `scripts/test-crypto-rows.sh` — se i lotti si ricomponessero storti, i
-  movimenti si scambierebbero gli importi in silenzio.
-- **Android mai provato su un device reale** per il resto: fotocamera dal vivo,
-  sblocco biometrico e share sheet dell'export sono verificati solo su
-  emulatore.
+- ⚠️ `decryptRows` faceva `Promise.all` su tutte le righe: 2227 movimenti × 3
+  campi = ~6.700 decifrature in volo insieme, per dieci tabelle in parallelo.
+  Ora si lavora a lotti da 200 (`CRYPTO_BATCH`). Non è un'ottimizzazione:
+  WebCrypto non va più veloce con seimila richieste in coda invece di duecento.
+  Guardie sull'ordine in `scripts/test-crypto-rows.sh` — se i lotti si
+  ricomponessero storti, i movimenti si scambierebbero gli importi in silenzio.
+  ⚠️ **Non era la causa del crash Android** (lo era `kotlin-stdlib` forzato,
+  vedi trappole native): ci ho creduto per un giro perché il sintomo combaciava,
+  e correggere su una deduzione invece che su una prova è costato una build
+  inutile all'utente.
+- **Su device reale restano da provare** fotocamera dal vivo, sblocco biometrico
+  e share sheet dell'export: verificati solo su emulatore.
   L'APK di debug si costruisce e si installa senza account Play né chiave di
-  firma — procedura in `docs/android-sul-tuo-telefono.md`, provata il 10 agosto
-  fino a `BUILD SUCCESSFUL` (51 MB in `android/app/build/outputs/apk/debug/`).
+  firma — `npm run apk` fa i tre passi e lascia sul Desktop l'`.apk` e un
+  `.apk.zip` (WhatsApp rifiuta gli `.apk`). Procedura in
+  `docs/android-sul-tuo-telefono.md`.
 - **Nel simulatore iOS non si può iniettare una sessione dall'esterno.** La
   sessione nativa vive nelle Capacitor Preferences, ma scriverla nel plist del
   container non ha effetto (provato: cancellare le chiavi non riporta nemmeno il
