@@ -208,3 +208,71 @@ Per vedere gli errori dell'app mentre gira:
   solo sul telefono (in modalità «solo su questo dispositivo»).
 - L'APK di debug è **debuggabile e non ottimizzata**: parte un filo più lenta e
   pesa di più. È giusto così per provarla; non è la build che si pubblica.
+
+---
+
+## Aggiornare senza cavo
+
+### 1. Debug wireless — stessi comandi, niente cavo (Android 11+)
+
+Accoppiamento **una volta sola**, poi il telefono si ricollega da solo ogni
+volta che è sulla stessa rete Wi-Fi del Mac.
+
+1. Telefono: **Opzioni sviluppatore → Debug wireless** → attiva.
+2. Dentro, tocca **Accoppia dispositivo con codice di accoppiamento**. Compare
+   un riquadro con un **codice a 6 cifre** e un **indirizzo IP:porta**.
+3. Sul Mac, con quell'indirizzo:
+
+   ```
+   ~/Library/Android/sdk/platform-tools/adb pair 192.168.x.x:PORTA
+   ```
+
+   Chiede il codice: incollalo. Deve rispondere `Successfully paired`.
+
+⚠️ **Le porte sono DUE e diverse.** Quella del riquadro di accoppiamento serve
+solo per `adb pair` e cambia ogni volta. Per collegarsi si usa l'altra, quella
+scritta nella schermata principale di *Debug wireless* sotto l'indirizzo IP:
+
+```
+~/Library/Android/sdk/platform-tools/adb connect 192.168.x.x:ALTRAPORTA
+```
+
+Da qui in poi `adb devices` e `adb install -r …` funzionano identici a col cavo.
+Se dopo qualche ora `adb devices` è vuoto, basta ripetere il solo `adb connect`:
+l'accoppiamento resta, non va rifatto.
+
+### 2. Ricarica dal vivo — nessuna reinstallazione (il modo più comodo)
+
+Punta il WebView dell'app al server di sviluppo del Mac: salvi un file e l'app
+si aggiorna da sola. **Niente build, niente `adb install`.**
+
+In un terminale:
+
+```
+npm run dev
+```
+
+In un altro:
+
+```
+npx cap run android -l --host 192.168.178.66 --port 3000
+```
+
+(l'IP è quello del Mac sulla rete: `ipconfig getifaddr en0`)
+
+⚠️ **Vale per le modifiche al codice web, che sono la quasi totalità.** Un
+plugin nuovo, un permesso, una modifica al manifest → serve comunque il giro
+completo con `assembleDebug`.
+
+⚠️ **Non è l'app vera.** In questa modalità gira il server di sviluppo
+completo — con middleware e rotte `/api` — mentre il bundle nativo li esclude.
+Ottimo per lavorare su schermate e grafica; **inaffidabile per provare accesso,
+cifratura e notifiche**, che vanno verificate su un APK vero.
+
+### 3. Consegna via aria, anche ad altre persone
+
+Per mandare una build a qualcun altro senza cavi e senza account Play esiste
+**Firebase App Distribution**: gratis, indipendente dal Play Store, il tester
+riceve una notifica e installa da solo. Non è ancora stato configurato qui —
+è la strada da prendere quando servirà far provare l'app a più persone, al
+posto dei file su Drive.
