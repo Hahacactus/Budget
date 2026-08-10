@@ -187,12 +187,44 @@ export async function decryptRow<T extends object>(
   return out as T;
 }
 
+/** Quante righe alla volta si danno in pasto a WebCrypto.
+ *
+ *  ⚠️ NON è un'ottimizzazione, è ciò che tiene in piedi il processo.
+ *  `Promise.all` su tutte le righe metteva in volo TUTTE le operazioni
+ *  crittografiche insieme: 2227 movimenti × 3 campi cifrati = ~6.700 decifrature
+ *  contemporanee, moltiplicate per le dieci tabelle che `load()` apre in
+ *  parallelo. Su desktop passa; su un telefono il processo del WebView viene
+ *  ucciso dal sistema — e il JavaScript non può intercettare la propria morte:
+ *  l'app si chiude e basta, senza un errore, senza niente nei log della app.
+ *
+ *  A lotti non si perde nulla in velocità: WebCrypto non va più veloce se gli
+ *  si consegnano seimila richieste invece di duecento, perché il parallelismo
+ *  vero è limitato dai core, non dalle promise in coda.
+ *
+ *  200 come i lotti della migrazione e degli insert in blocco. */
+export const CRYPTO_BATCH = 200;
+
+/** `Promise.all` a lotti. L'ORDINE è quello di partenza — dentro un lotto lo
+ *  garantisce `Promise.all`, fra i lotti la concatenazione: le righe decifrate
+ *  devono restare appaiate a quelle in ingresso, o si scambiano i movimenti. */
+async function inBatches<T, R>(
+  items: readonly T[],
+  fn: (item: T) => Promise<R>
+): Promise<R[]> {
+  if (items.length <= CRYPTO_BATCH) return Promise.all(items.map(fn));
+  const out: R[] = [];
+  for (let i = 0; i < items.length; i += CRYPTO_BATCH) {
+    out.push(...(await Promise.all(items.slice(i, i + CRYPTO_BATCH).map(fn))));
+  }
+  return out;
+}
+
 export async function decryptRows<T extends object>(
   table: EncryptedTable,
   rows: T[],
   key: CryptoKey
 ): Promise<T[]> {
-  return Promise.all(rows.map((r) => decryptRow(table, r, key)));
+  return inBatches(rows, (r) => decryptRow(table, r, key));
 }
 
 export async function encryptRows<T extends object>(
@@ -200,7 +232,18 @@ export async function encryptRows<T extends object>(
   rows: T[],
   key: CryptoKey
 ): Promise<T[]> {
-  return Promise.all(rows.map((r) => encryptRow(table, r, key)));
+  return inBatches(rows, (r) => encryptRow(table, r, key));
+}
+
+/** Lo stesso lavoro a lotti, per chi sceglie la chiave riga per riga (i
+ *  movimenti, che usano quella del loro conto). Esportata perché il punto in
+ *  cui si decide la chiave sta in `supabase.ts`, ma il tetto deve restare uno
+ *  solo: due limiti diversi in due file divergono al primo che li tocca. */
+export async function mapRowsInBatches<T, R>(
+  rows: readonly T[],
+  fn: (row: T) => Promise<R>
+): Promise<R[]> {
+  return inBatches(rows, fn);
 }
 
 /** Trasforma il fallimento crittografico in un errore che dice DOVE è

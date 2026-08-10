@@ -18,6 +18,7 @@ import {
   encryptRow,
   encryptedFieldsOf,
   looksEncrypted,
+  mapRowsInBatches,
   KeysLockedError,
   MIGRATION_ORDER,
   type EncryptedTable,
@@ -763,16 +764,18 @@ export class SupabaseRepository implements Repository {
   ): Promise<T[]> {
     const ks = getKeySession();
     if (!ks) return this.refuseIfEncryptedOr(table, rows);
-    return Promise.all(
-      rows.map((r) => {
-        const owner = (r as Record<string, unknown>)[accountField];
-        const key = keyForAccount(typeof owner === "string" ? owner : null, ks.personal);
-        // La personale come RIPIEGO: durante la migrazione una riga puo' essere
-        // finita sotto di lei invece che sotto quella del conto. Senza questo,
-        // `load()` si interrompeva e l'app appariva vuota.
-        return decryptRowTryKeys(table, r, key === ks.personal ? [key] : [key, ks.personal]);
-      })
-    );
+    // ⚠️ A LOTTI, non tutte insieme: questa è la tabella dei movimenti, la più
+    // numerosa. Con `Promise.all` su tutte le righe il telefono metteva in volo
+    // migliaia di decifrature contemporanee e il sistema uccideva il processo
+    // del WebView — l'app si chiudeva da sola, senza errore. Vedi CRYPTO_BATCH.
+    return mapRowsInBatches(rows, (r) => {
+      const owner = (r as Record<string, unknown>)[accountField];
+      const key = keyForAccount(typeof owner === "string" ? owner : null, ks.personal);
+      // La personale come RIPIEGO: durante la migrazione una riga puo' essere
+      // finita sotto di lei invece che sotto quella del conto. Senza questo,
+      // `load()` si interrompeva e l'app appariva vuota.
+      return decryptRowTryKeys(table, r, key === ks.personal ? [key] : [key, ks.personal]);
+    });
   }
 
   /** Righe che non si condividono: chiave personale. */

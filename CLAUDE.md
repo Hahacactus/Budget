@@ -875,8 +875,19 @@ File chiave: `middleware.ts`, `api/auth/*`, `api/account/delete`,
 
 ## Debt noto
 
-- **Android mai provato su un device reale**: fotocamera dal vivo, sblocco
-  biometrico e share sheet dell'export sono verificati solo su emulatore.
+- ⚠️ **Su un telefono Android vero l'app si CHIUDEVA dopo l'accesso** (10
+  agosto, primo avvio su hardware reale). `decryptRows` faceva `Promise.all` su
+  tutte le righe: 2227 movimenti × 3 campi = ~6.700 decifrature in volo insieme,
+  per dieci tabelle in parallelo. Il sistema uccideva il processo del WebView, e
+  **il JavaScript non può intercettare la propria morte**: nessun errore, niente
+  nei log della app, solo l'app che si chiude. Ora si lavora a lotti da 200
+  (`CRYPTO_BATCH`). Non è un'ottimizzazione: WebCrypto non va più veloce con
+  seimila richieste in coda invece di duecento. Guardie sull'ordine in
+  `scripts/test-crypto-rows.sh` — se i lotti si ricomponessero storti, i
+  movimenti si scambierebbero gli importi in silenzio.
+- **Android mai provato su un device reale** per il resto: fotocamera dal vivo,
+  sblocco biometrico e share sheet dell'export sono verificati solo su
+  emulatore.
   L'APK di debug si costruisce e si installa senza account Play né chiave di
   firma — procedura in `docs/android-sul-tuo-telefono.md`, provata il 10 agosto
   fino a `BUILD SUCCESSFUL` (51 MB in `android/app/build/outputs/apk/debug/`).

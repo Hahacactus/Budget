@@ -169,6 +169,30 @@ const throws = async (label, fn) => {
   eq("guarda i campi GIUSTI della tabella",
      looksEncrypted("budgets", [{ id: lista[0].amount, amount: "300" }]), false);
 
+  // --- A LOTTI: l'ordine non si mescola ---------------------------------------
+  // La decifratura gira a lotti da 200 perche' farle tutte insieme uccideva il
+  // processo del WebView sul telefono. Se i lotti si ricomponessero fuori
+  // ordine, i movimenti si scambierebbero gli importi fra loro — un difetto
+  // silenzioso e disastroso: nessun errore, solo cifre sbagliate.
+  const molte = [];
+  for (let i = 0; i < 500; i++) {
+    molte.push({ vendor: `Negozio ${i}`, amount: String(i + 0.5), notes: `nota ${i}` });
+  }
+  const cifrate = await encryptRows("transactions", molte, key);
+  eq("500 righe cifrate (oltre due lotti)", cifrate.length, 500);
+  eq("tutte davvero cifrate", cifrate.every((r) => isEncrypted(r.amount)), true);
+  const tornate = await decryptRows("transactions", cifrate, key);
+  eq("tornano tutte", tornate.length, 500);
+  const appaiate = tornate.every(
+    (r, i) => r.vendor === molte[i].vendor && r.amount === molte[i].amount && r.notes === molte[i].notes
+  );
+  eq("ogni riga torna al suo posto, importo compreso", appaiate, true);
+  // Il confine fra un lotto e l'altro e' il punto in cui un fuori-di-uno si
+  // nasconderebbe: si controlla esplicitamente.
+  eq("riga 199 (fine primo lotto)", tornate[199].amount, "199.5");
+  eq("riga 200 (inizio secondo lotto)", tornate[200].amount, "200.5");
+  eq("riga 400 (inizio terzo lotto)", tornate[400].amount, "400.5");
+
   console.log(failures ? `\n${failures} FALLITI` : "\ntutti ok");
   process.exit(failures ? 1 : 0);
 })();
