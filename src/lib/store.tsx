@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { markBoot } from "./boot-trace";
 import { v4 as uuid } from "uuid";
 import { getRepository } from "./storage";
 import { getSystemVendorId } from "./seed";
@@ -159,7 +160,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     const doRefresh = async () => {
       try {
+        markBoot("dati:caricamento");
         const data = await repo.load();
+        markBoot("dati:caricati");
         setState(data);
         lastRefresh = Date.now();
       } catch (e) {

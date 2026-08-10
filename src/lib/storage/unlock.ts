@@ -17,6 +17,7 @@
 // =============================================================================
 
 import { getRepository } from "./index";
+import { markBoot } from "../boot-trace";
 import { SupabaseRepository } from "./supabase";
 import { SyncRepository } from "./sync";
 import { unlockFromDevice, isUnlocked } from "../crypto-session";
@@ -58,7 +59,9 @@ export async function unlockKeysAfterSignIn(password: string): Promise<void> {
   const repo = remote();
   if (!repo) return;
   try {
+    markBoot("chiavi:apertura-con-password");
     const had = await repo.unlockKeys(password);
+    markBoot("chiavi:aperte");
     if (!had) {
       // Account creato prima della cifratura: gli si danno le chiavi ora, e la
       // migrazione sotto porterà i dati esistenti sotto chiave.
@@ -81,13 +84,19 @@ export async function unlockKeysAfterSignIn(password: string): Promise<void> {
 export async function unlockKeysFromDevice(): Promise<boolean> {
   if (!isNative()) return false;
   try {
+    markBoot("keychain:lettura");
     if (!(await unlockFromDevice())) return false;
+    markBoot("keychain:letto");
     const repo = remote();
     // Atteso e non lanciato in parallelo: finché resta roba in chiaro, farla
     // finire PRIMA del `load()` evita che le due cose si pestino sulla stessa
     // riga. Quando non c'è più niente da fare il flag qui sotto la salta del
     // tutto, quindi l'avvio normale non paga niente.
-    if (repo && !(await alreadyMigrated(repo))) await migrateQuietly(repo);
+    if (repo && !(await alreadyMigrated(repo))) {
+      markBoot("migrazione:inizio");
+      await migrateQuietly(repo);
+      markBoot("migrazione:fatta");
+    }
     return true;
   } catch {
     return false;

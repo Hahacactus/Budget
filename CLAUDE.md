@@ -530,6 +530,7 @@ Fixture (Node con strip-types, nessun framework):
 node --experimental-strip-types scripts/test-ocr-parse.ts
 node --experimental-strip-types scripts/test-recurrence.ts
 sh scripts/test-notification-plan.sh    # quando parte una notifica, e su cosa
+sh scripts/test-boot-trace.sh          # riconoscere una morte da un'uscita normale
 node --experimental-strip-types scripts/test-onboarding-steps.ts
 node --experimental-strip-types scripts/test-storage-mode.ts
 node --experimental-strip-types scripts/test-crypto.ts   # nucleo E2EE
@@ -875,8 +876,18 @@ File chiave: `middleware.ts`, `api/auth/*`, `api/account/delete`,
 
 ## Debt noto
 
-- ⚠️ **Su un telefono Android vero l'app si CHIUDEVA dopo l'accesso** (10
-  agosto, primo avvio su hardware reale). `decryptRows` faceva `Promise.all` su
+- 🔴 **APERTO: su un telefono Android vero l'app si CHIUDE dopo l'accesso** (10
+  agosto, primo avvio su hardware reale). **Succede anche con un account
+  VUOTO**, quindi non è il volume dei dati. Un processo ucciso dal sistema non
+  produce un errore JavaScript: niente da intercettare, niente nei log della
+  app. Strumento di diagnosi in piedi: `src/lib/boot-trace.ts` scrive una
+  briciola prima di ogni passo rischioso e `BootGuard` (layout radice) al
+  riavvio **si ferma e mostra a schermo l'ultimo passo raggiunto**, senza
+  bisogno di cavo. 12 asserzioni in `scripts/test-boot-trace.sh` — la più
+  importante distingue una morte dal restare fermi sul login, che lascia una
+  traccia identica.
+- ⚠️ **Corretto per altra via** (non era la causa del crash, ma era un difetto
+  vero): `decryptRows` faceva `Promise.all` su tutte le righe. `decryptRows` faceva `Promise.all` su
   tutte le righe: 2227 movimenti × 3 campi = ~6.700 decifrature in volo insieme,
   per dieci tabelle in parallelo. Il sistema uccideva il processo del WebView, e
   **il JavaScript non può intercettare la propria morte**: nessun errore, niente

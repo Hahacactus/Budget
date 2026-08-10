@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { markBoot } from "@/lib/boot-trace";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { purgeLocalData } from "@/lib/storage/sync";
@@ -58,6 +59,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
     (async () => {
       try {
+        markBoot("authgate:sessione");
         const {
           data: { session },
         } = await supabase.auth.getSession();
@@ -68,6 +70,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
           // serve. Se non c'e' (reinstallazione, dispositivo nuovo) si entra
           // lo stesso: i dati restano cifrati e illeggibili finche' non si
           // rientra con la password, ma l'app non si blocca.
+          markBoot("authgate:chiavi-dal-dispositivo");
           await unlockKeysFromDevice();
           setReady(true);
           return;
