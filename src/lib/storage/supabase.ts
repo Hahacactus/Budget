@@ -631,6 +631,68 @@ export class SupabaseRepository implements Repository {
     return total;
   }
 
+  /** Sposta dei movimenti su un altro conto RICIFRANDOLI con la chiave di
+   *  destinazione.
+   *
+   *  ⚠️ Cambiare `account_id` e basta non è una scorciatoia, è una perdita di
+   *  dati. I campi cifrati di un movimento sono chiusi con la chiave del CONTO
+   *  (`key-ring.ts`): appena la riga cambia padrone, `load()` prova la chiave
+   *  del conto NUOVO e poi la personale, nessuna delle due apre, e il
+   *  caricamento si interrompe. Finché il conto di partenza esiste il danno è
+   *  reversibile — la sua chiave è ancora nel suo `wrapped_key`. Ma se il conto
+   *  viene eliminato quell'involucro sparisce con lui, e quei movimenti non si
+   *  riaprono più: non "fino al prossimo avvio", mai.
+   *
+   *  Righe intere e non i soli campi cifrati: un `upsert` parziale ripiegerebbe
+   *  su un INSERT a cui mancano le colonne NOT NULL. */
+  private async moveTxToAccount(ids: string[], toAccountId: string): Promise<void> {
+    if (ids.length === 0) return;
+    const c = sb();
+    const stamp = new Date().toISOString();
+    const ks = getKeySession();
+    if (!ks) {
+      // Nessuna chiave in sessione: le righe sono in chiaro (account non ancora
+      // migrato) e spostarle non richiede altro.
+      for (const slice of chunk(ids, 500)) {
+        const { error } = await c
+          .from("transactions")
+          .update({ account_id: toAccountId, updated_at: stamp })
+          .in("id", slice);
+        if (error) throw enrichSupabaseError(error, "transactions");
+      }
+      return;
+    }
+    const dest = keyForAccount(toAccountId, ks.personal);
+    for (const slice of chunk(ids, 200)) {
+      const { data, error } = await c
+        .from("transactions")
+        .select("*")
+        .in("id", slice);
+      if (error) throw enrichSupabaseError(error, "transactions");
+      const rows = (data ?? []) as Record<string, unknown>[];
+      const out: Record<string, unknown>[] = [];
+      for (const row of rows) {
+        const from = typeof row.account_id === "string" ? row.account_id : null;
+        const src = keyForAccount(from, ks.personal);
+        const plain = await decryptRowTryKeys(
+          "transactions",
+          row,
+          src === ks.personal ? [src] : [src, ks.personal]
+        );
+        out.push({
+          ...(await encryptRow("transactions", plain, dest)),
+          account_id: toAccountId,
+          updated_at: stamp,
+        });
+      }
+      if (out.length === 0) continue;
+      const { error: e2 } = await c
+        .from("transactions")
+        .upsert(out, { onConflict: "id" });
+      if (e2) throw enrichSupabaseError(e2, "transactions");
+    }
+  }
+
   /** Senza chiavi le righe escono com'erano — ed è voluto: è ciò che permette
    *  a un account non ancora migrato di funzionare in chiaro, e alla
    *  migrazione di girare su uno stato misto.
@@ -924,11 +986,26 @@ export class SupabaseRepository implements Repository {
       throw new Error("Devi avere almeno un conto.");
     }
     const fallbackId = others[0].id;
-    const { error: e2 } = await c
-      .from("transactions")
-      .update({ account_id: fallbackId })
-      .eq("account_id", id);
-    if (e2) throw e2;
+    // I movimenti si spostano RICIFRATI: la chiave che li apre è quella del
+    // conto che sta per essere eliminato, e fra due righe non esisterà più.
+    // Vanno letti tutti (paginati: `.in()` non ha il tetto di PostgREST, ma
+    // la select sì), non i primi mille.
+    const moving: string[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error: eIds } = await c
+        .from("transactions")
+        .select("id")
+        .eq("account_id", id)
+        .order("id")
+        .range(from, from + 999);
+      if (eIds) throw eIds;
+      const page = (data ?? []) as { id: string }[];
+      moving.push(...page.map((r) => r.id));
+      if (page.length < 1000) break;
+    }
+    await this.moveTxToAccount(moving, fallbackId);
+    // I budget usano la chiave PERSONALE, non quella del conto: cambiare
+    // `account_id` non li rende illeggibili e non serve ricifrarli.
     const { error: e3 } = await c
       .from("budgets")
       .update({ account_id: fallbackId })
@@ -1195,6 +1272,16 @@ export class SupabaseRepository implements Repository {
     // proprio il dato che tutta questa cifratura esiste per nascondere.
     // Vanno chiusi con la chiave del conto di ogni riga, che puo' essere
     // diversa: se ne occupa `updateTxWithEncrypted`.
+    // ⚠️ PRIMA di tutto il resto: se cambia il conto, le righe vanno ricifrate
+    // con la chiave di destinazione. `updateTxWithEncrypted` chiude con la
+    // chiave giusta i campi che sta SCRIVENDO, ma quelli che restano sulla riga
+    // (di solito l'importo) sono ancora chiusi con la chiave del conto di
+    // partenza, e nessuno andrà più a cercarla. Spostare senza ricifrare
+    // rendeva illeggibile ogni movimento spostato in blocco.
+    if (changes.accountId !== undefined && changes.accountId !== null) {
+      await this.moveTxToAccount(ids, changes.accountId);
+    }
+
     const hasSecret =
       changes.vendor !== undefined ||
       changes.amount !== undefined ||
