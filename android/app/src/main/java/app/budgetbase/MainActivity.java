@@ -15,5 +15,9 @@ public class MainActivity extends BridgeActivity {
         // piattaforme e la scansione usa l'OCR nativo su entrambe.
         registerPlugin(MlKitOcrPlugin.class);
         super.onCreate(savedInstanceState);
+        // Se l'avvio precedente è finito male, Android sa perché: qui glielo si
+        // chiede. Dopo super, perché prima non esiste ancora una finestra su cui
+        // aprire il dialog.
+        CrashReport.showIfCrashed(this);
     }
 }

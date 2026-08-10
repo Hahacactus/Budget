@@ -878,12 +878,22 @@ File chiave: `middleware.ts`, `api/auth/*`, `api/account/delete`,
 
 - 🔴 **APERTO: su un telefono Android vero l'app si CHIUDE dopo l'accesso** (10
   agosto, primo avvio su hardware reale). **Succede anche con un account
-  VUOTO**, quindi non è il volume dei dati. Un processo ucciso dal sistema non
-  produce un errore JavaScript: niente da intercettare, niente nei log della
-  app. Strumento di diagnosi in piedi: `src/lib/boot-trace.ts` scrive una
-  briciola prima di ogni passo rischioso e `BootGuard` (layout radice) al
-  riavvio **si ferma e mostra a schermo l'ultimo passo raggiunto**, senza
-  bisogno di cavo. 12 asserzioni in `scripts/test-boot-trace.sh` — la più
+  VUOTO**, quindi non è il volume dei dati. Un processo ucciso non produce un
+  errore JavaScript: niente da intercettare, niente nei log della app.
+  Accertato finora: la traccia JS si ferma a **`chiavi:aperte`**, e Samsung
+  mostra la notifica «rilevato un bug» — che compare per un **crash vero**, non
+  per un'uccisione da memoria esaurita.
+  ⚠️ **La traccia JS non è affidabile proprio nel caso che deve coprire**: sta
+  in `localStorage`, che il WebView scrive su disco in modo differito, e una
+  morte brutale se la porta via. Alla seconda prova infatti non è comparso
+  niente.
+  Il PERCHÉ lo sa solo il sistema operativo, e da Android 11 lo restituisce
+  all'app al riavvio successivo: `CrashReport.java`
+  (`getHistoricalProcessExitReasons`) legge motivo, segnale, memoria e traccia
+  nativa e li mostra in un **dialog nativo** con un bottone «Copia» — nativo di
+  proposito, perché se a morire è il WebView una schermata HTML non comparirebbe
+  mai. Due strumenti complementari: `boot-trace.ts` dice **dove**, `CrashReport`
+  dice **perché**. 12 asserzioni in `scripts/test-boot-trace.sh` — la più
   importante distingue una morte dal restare fermi sul login, che lascia una
   traccia identica.
 - ⚠️ **Corretto per altra via** (non era la causa del crash, ma era un difetto
