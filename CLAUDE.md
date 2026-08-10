@@ -285,7 +285,7 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     leggono a vicenda). Si passa da `fv_group_public_keys` e
     `fv_group_key_holders`: allargare quelle policy non è un'opzione — RLS
     filtra le righe, non le colonne, e lì dentro ci sono gli involucri della
-    password. 11 asserzioni in `scripts/test-group-crypto.sh`.
+    password. 15 asserzioni in `scripts/test-group-crypto.sh`.
   - ✅ **Termini** (§5), in italiano e inglese: la revoca della condivisione
     **non è retroattiva**; la password è la chiave e **non esiste una copia di
     riserva**, quindi nessuna richiesta di assistenza recupera i dati; le due
@@ -356,6 +356,34 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     ⚠️ Una `update` che copre PIÙ righe non può cifrare una volta sola: la
     chiave cambia da conto a conto. Si passa da `updateTxWithEncrypted`, che
     raggruppa per conto.
+    ⚠️ **E le scritture non stanno solo in `supabase.ts`.** Le RPC `fv_group_*`
+    sono scritture a tutti gli effetti: `fv_group_add_transaction` prendeva
+    l'importo come `numeric` e lo inseriva in chiaro. Il confine giusto è
+    **permesso al server, contenuto al client** — la funzione SQL sa CHI può
+    scrivere, non deve poter leggere COSA.
+  - ⚠️ **Spostare una riga fra conti significa RICIFRARLA**, e vale per i
+    movimenti **e per i budget** (entrambi in `ownerAccountOf`; i budget
+    sembrano anagrafica e non lo sono). Cambiare `account_id` e basta lascia la
+    riga chiusa con una chiave che nessuno andrà più a cercare. Se il conto di
+    partenza viene poi **eliminato**, il suo `wrapped_key` sparisce con lui e
+    quelle righe non si riaprono mai più. Si passa da `moveRowsToAccount`.
+    13 asserzioni in `scripts/test-move-account.sh`, due delle quali
+    riproducono il difetto.
+  - **Audit della cifratura, 10 agosto 2026** — sei difetti trovati e chiusi
+    (i tre qui sopra, il prezzo manuale in chiaro, la scrittura condivisa in
+    chiaro, i nomi delle categorie mostrati come involucri nel form condiviso).
+    Verificato pulito: copertura dei dati **100% per ogni utente che ha le
+    chiavi** (il residuo in chiaro è di 3 account dormienti senza `user_keys`),
+    tutte le 32 scritture di `supabase.ts` passano da `encryptOut` (le 7 su
+    `user_keys` scrivono involucri di proposito), nessun valore o chiave nei
+    log.
+    ⚠️ **Il metodo che ha trovato di più, da rifare quando si aggiungono
+    colonne**: confrontare `information_schema.columns` con la mappa di
+    `crypto-rows.ts` — una colonna che esiste nel DB e manca dalla mappa è in
+    chiaro e nessun test se ne accorge — e poi contare per colonna quante righe
+    hanno il prefisso dell'involucro, **senza mai leggerne i valori**. Le
+    stringhe vuote risultano "in chiaro" ed è corretto: `encryptRow` le salta
+    di proposito.
   - ⚠️ PBKDF2 misurato: 600k iterazioni = **69 ms** su M-series (scala lineare,
     quindi le iterazioni si applicano). È la raccomandazione OWASP, ma PBKDF2
     è parallelizzabile su GPU: Argon2id sarebbe più solido e costerebbe una
@@ -459,6 +487,7 @@ sh scripts/test-crypto-rows.sh          # quali campi si cifrano
 sh scripts/test-key-ring.sh             # quale chiave apre quale riga
 sh scripts/test-password-change.sh      # ordine dei passi + ripristino
 sh scripts/test-group-crypto.sh         # la catena delle chiavi condivise
+sh scripts/test-move-account.sh         # spostare una riga fra conti la ricifra
 sh scripts/test-migrate-e2ee.sh         # migrazione su 4482 righe
 bash scripts/test-date-helpers.sh      # helper date in 3 fusi orari
 bash scripts/test-recurring-rules.sh   # motore ricorrenze sui moduli compilati
