@@ -679,10 +679,14 @@ export class SupabaseRepository implements Repository {
       for (const row of rows) {
         const from = typeof row.account_id === "string" ? row.account_id : null;
         const src = keyForAccount(from, ks.personal);
+        // `allowPlain`: un conto non ancora migrato ha le righe in chiaro, e
+        // spostarle dev'essere possibile lo stesso — sono nostre e stanno per
+        // essere cifrate. In lettura vale la regola opposta.
         const plain = await decryptRowTryKeys(
           table,
           row,
-          src === ks.personal ? [src] : [src, ks.personal]
+          src === ks.personal ? [src] : [src, ks.personal],
+          true
         );
         out.push({
           ...(await encryptRow(table, plain, dest)),

@@ -14,6 +14,7 @@ import {
   isEncrypted,
   encryptText,
   decryptText,
+  decryptTextAllowingPlain,
   generateDek,
   wrapDek,
   unwrapDek,
@@ -89,14 +90,20 @@ await throws("chiave sbagliata → decifratura fallisce", () => decryptText(box1
 
 await throws("involucro troncato → errore", () => decryptText("fvenc1:soloIV", dek));
 
-// --- Passaggio in chiaro durante la migrazione -------------------------------
-// Le righe non ancora migrate devono restare leggibili.
-eq("testo in chiaro passa", await decryptText("Spesa vecchia", dek), "Spesa vecchia");
+// --- Il chiaro in lettura e' un ERRORE ---------------------------------------
+// Un server ostile potrebbe sostituire un cifrato con un valore in chiaro a sua
+// scelta: e' l'unico modo rimasto per iniettare un dato, e va chiuso.
+await throws("testo in chiaro rifiutato in lettura",
+  () => decryptText("Spesa vecchia", dek));
+// Il passaggio sopravvive solo dove una riga non ancora migrata e' attesa.
+eq("testo in chiaro passa dove e' lecito",
+   await decryptTextAllowingPlain("Spesa vecchia", dek), "Spesa vecchia");
 eq("isEncrypted su chiaro", isEncrypted("Spesa vecchia"), false);
 eq("isEncrypted su null", isEncrypted(null), false);
 // Nessuno puo' digitare U+0001: un utente che scrive "fvenc1:" resta al sicuro.
 eq("finto prefisso digitabile", isEncrypted("fvenc1:abc"), false);
-eq("finto prefisso passa intatto", await decryptText("fvenc1:abc", dek), "fvenc1:abc");
+eq("finto prefisso passa intatto",
+   await decryptTextAllowingPlain("fvenc1:abc", dek), "fvenc1:abc");
 
 // --- Chiavi: incarto e apertura ----------------------------------------------
 const PWD = "password-corretta-1";

@@ -32,7 +32,12 @@
 // sempre meglio di "dato sbagliato".
 // =============================================================================
 
-import { encryptText, decryptText, isEncrypted } from "../crypto";
+import {
+  encryptText,
+  decryptText,
+  decryptTextAllowingPlain,
+  isEncrypted,
+} from "../crypto";
 
 /** Tabelle che hanno almeno un campo cifrato. */
 export type EncryptedTable =
@@ -156,20 +161,27 @@ export async function encryptRow<T extends object>(
 
 /** Decifra i campi previsti.
  *
- *  I valori ancora in chiaro passano intatti (`decryptText` lo fa apposta):
- *  durante la migrazione le due forme convivono nella stessa tabella.
+ *  In lettura un valore in chiaro **è un errore**: significa che qualcuno lo ha
+ *  sostituito a un involucro, e mostrarlo per buono sarebbe accettare un dato
+ *  iniettato dall'esterno.
+ *
+ *  `allowPlain` serve ai soli percorsi che incontrano legittimamente righe non
+ *  ancora migrate — migrazione e spostamento fra conti — dove il dato è nostro
+ *  e sta per essere cifrato. Vedi `decryptTextAllowingPlain`.
  *
  *  Un involucro che NON si apre fa lanciare: vedi la nota in testa al file. */
 export async function decryptRow<T extends object>(
   table: EncryptedTable,
   row: T,
-  key: CryptoKey
+  key: CryptoKey,
+  allowPlain = false
 ): Promise<T> {
   const out: Row = { ...(row as Row) };
+  const open = allowPlain ? decryptTextAllowingPlain : decryptText;
   for (const f of [...TEXT_FIELDS[table], ...NUMERIC_FIELDS[table]]) {
     const v = out[f];
     if (typeof v === "string" && v !== "") {
-      out[f] = await failLoudly(table, f, () => decryptText(v, key));
+      out[f] = await failLoudly(table, f, () => open(v, key));
     }
   }
   return out as T;
@@ -262,12 +274,13 @@ export function looksEncrypted(
 export async function decryptRowTryKeys<T extends object>(
   table: EncryptedTable,
   row: T,
-  keys: readonly CryptoKey[]
+  keys: readonly CryptoKey[],
+  allowPlain = false
 ): Promise<T> {
   let last: unknown;
   for (const key of keys) {
     try {
-      return await decryptRow(table, row, key);
+      return await decryptRow(table, row, key, allowPlain);
     } catch (e) {
       last = e;
     }

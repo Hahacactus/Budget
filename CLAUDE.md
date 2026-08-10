@@ -101,9 +101,24 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
     ricifrare 4482 movimenti. Involucri con prefisso `fvenc1:` /
     `fvkey1:`: il carattere di controllo rende impossibile confondere un
     testo utente con un cifrato, e il numero di versione permetterà di passare
-    ad Argon2id senza toccare i dati. `decryptText` lascia passare il testo in
-    chiaro **di proposito**, per la migrazione: va tolto quando è finita.
-    29 asserzioni in `scripts/test-crypto.ts`.
+    ad Argon2id senza toccare i dati. 30 asserzioni in `scripts/test-crypto.ts`.
+  - ✅ **In lettura un valore in chiaro è un ERRORE** (10 agosto): `decryptText`
+    lo rifiuta. Prima passava intatto per permettere la migrazione, e finché
+    passava un server ostile poteva sostituire un involucro con un valore a sua
+    scelta — un importo, un nome — e l'app lo mostrava come autentico. Con
+    AES-GCM un cifrato manomesso non si apre; il chiaro si "apriva" sempre, ed
+    era l'ultima strada per iniettare un dato dall'esterno.
+    ⚠️ La tolleranza **non si è potuta togliere del tutto**: la migrazione
+    rilegge le righe ancora in chiaro per confrontarle con quelle cifrate, e
+    senza morirebbe. Vive in `decryptTextAllowingPlain` / `decryptRow(…, true)`
+    ed è ammessa in **tre soli percorsi**, tutti su dati NOSTRI che stanno per
+    essere cifrati: verifica della migrazione, `moveRowsToAccount`,
+    `publishMyLabels`. In lettura mai — se serve lì, il problema è un altro.
+    ⚠️ Il prezzo: un account con le chiavi ma **non ancora migrato** ora si
+    ferma invece di funzionare in chiaro. In pratica non capita — la migrazione
+    gira PRIMA del `load()` sia all'accesso sia al riavvio — e si ripara da sé
+    al lancio dopo; ma se un giorno ricompare un'app che "non carica" su un
+    account vecchio, la causa è questa e si guarda `lastMigrationError`.
   - ✅ **Tabella `user_keys`** (`supabase_e2ee_keys.sql`): la DEK incartata,
     RLS strict, guardia LWW, **fuori da realtime di proposito**.
   - **DECISO l'8 agosto, non rimetterlo in discussione senza motivo:**

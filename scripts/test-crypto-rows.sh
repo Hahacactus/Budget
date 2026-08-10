@@ -105,9 +105,14 @@ const throws = async (label, fn) => {
   const due = await encryptRow("transactions", enc, key);
   eq("ri-cifrare non raddoppia", due.vendor, enc.vendor);
 
-  // --- Migrazione: il chiaro passa intatto -----------------------------------
+  // --- Migrazione: il chiaro passa intatto SOLO dove e' lecito ---------------
+  // In lettura no: un valore in chiaro al posto di un involucro sarebbe un dato
+  // iniettato dal server, e mostrarlo per buono e' peggio che fermarsi.
+  await throws("in lettura il chiaro viene rifiutato",
+    () => decryptRow("transactions",
+      { vendor: "Vecchio in chiaro", amount: "12.5", notes: null }, key));
   const misto = await decryptRow("transactions",
-    { vendor: "Vecchio in chiaro", amount: "12.5", notes: null }, key);
+    { vendor: "Vecchio in chiaro", amount: "12.5", notes: null }, key, true);
   eq("testo in chiaro passa", misto.vendor, "Vecchio in chiaro");
   eq("numero in chiaro passa", misto.amount, "12.5");
   eq("null passa", misto.notes, null);

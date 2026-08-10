@@ -74,9 +74,12 @@ export async function encryptBatchVerified<T extends object>(
     // migrazione perfettamente sana. Su una riga ancora in chiaro
     // `decryptRow` è un passaggio a vuoto, quindi il confronto resta quello
     // che serve: il valore originale contro quello che si riotterrà domani.
-    const before = await decryptRow(table, row, key);
+    // `allowPlain`: qui la riga è quasi sempre ANCORA IN CHIARO — è il punto
+    // del programma in cui è normale, ed è l'unico. In lettura un valore in
+    // chiaro è invece un errore, perché sarebbe un dato iniettato dal server.
+    const before = await decryptRow(table, row, key, true);
     const enc = await encryptRow(table, row, key);
-    const after = await decryptRow(table, enc, key);
+    const after = await decryptRow(table, enc, key, true);
     assertSameValues(table, before, after);
     out.push(enc);
   }

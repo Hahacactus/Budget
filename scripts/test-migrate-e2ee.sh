@@ -107,7 +107,7 @@ eq("meno di un lotto → un lotto", chunk([1, 2, 3]).length, 1);
   const misto = [...cifrati.slice(0, 100), ...movimenti.slice(100, 200)];
   let leggibili = 0;
   for (let i = 0; i < misto.length; i++) {
-    const back = await decryptRow("transactions", misto[i], key);
+    const back = await decryptRow("transactions", misto[i], key, true);
     if (String(back.amount) === String(movimenti[i].amount)) leggibili++;
   }
   eq("stato misto: tutto leggibile lo stesso", leggibili, 200);

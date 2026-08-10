@@ -40,6 +40,7 @@ import {
   importDek,
   encryptText,
   decryptText,
+  decryptTextAllowingPlain,
   wrapKeyForRecipient,
   unwrapKeyFromSender,
   importPublicKey,
@@ -433,7 +434,10 @@ export async function publishMyLabels(
    *  possono confrontare — si confronta il testo in chiaro. */
   const add = async (kind: LabelKind, id: string, encName: string, key: CryptoKey) => {
     if (!ok.has(`${kind}:${id}`)) return;
-    const plain = await decryptText(encName, key);
+    // `AllowingPlain`: sono i nomi delle MIE entità, e finché la migrazione non
+    // è passata sono ancora in chiaro. Le sto per richiudere con la chiave di
+    // gruppo, quindi non c'è niente da guadagnare a declassarle.
+    const plain = await decryptTextAllowingPlain(encName, key);
     if (existing.get(`${kind}:${id}`) === plain) return;
     rows.push({
       group_id: groupId,

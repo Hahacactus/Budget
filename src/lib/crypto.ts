@@ -133,15 +133,42 @@ export async function encryptText(plain: string, dek: CryptoKey): Promise<string
   return `${ENV_PREFIX}${toB64(iv)}:${toB64(new Uint8Array(ct))}`;
 }
 
-/** Decifra un involucro.
+/** Decifra un involucro. **Un valore non cifrato e' un errore.**
  *
- *  ⚠️ Un valore NON cifrato viene restituito tale e quale, di proposito:
- *  durante la migrazione le righe vecchie sono ancora in chiaro e devono
- *  restare leggibili. Quando la migrazione sara' completa questo passaggio
- *  andra' tolto, cosi' un testo in chiaro diventera' un errore rumoroso
- *  invece di passare inosservato. */
+ *  ⚠️ La severita' e' la difesa: senza, un server ostile potrebbe sostituire
+ *  un cifrato con un valore in chiaro a sua scelta — un importo, un nome — e
+ *  l'app lo mostrerebbe come autentico. Con AES-GCM un cifrato manomesso non
+ *  si apre; il chiaro invece si "apre" sempre, ed era l'unico modo rimasto per
+ *  iniettare un valore dall'esterno.
+ *
+ *  Chi legge dati altrui, o dati che il server puo' aver toccato, usa QUESTA.
+ *  Il passaggio del chiaro sopravvive solo in `decryptTextAllowingPlain`, per
+ *  i tre percorsi che incontrano legittimamente righe non ancora migrate. */
 export async function decryptText(value: string, dek: CryptoKey): Promise<string> {
+  if (!isEncrypted(value)) {
+    throw new Error("Valore atteso cifrato, trovato in chiaro");
+  }
+  return decryptEnvelope(value, dek);
+}
+
+/** Come `decryptText`, ma un valore gia' in chiaro passa intatto.
+ *
+ *  ⚠️ SOLO per i percorsi che incontrano righe non ancora migrate, e sono tre:
+ *  la verifica della migrazione (che rilegge la riga in chiaro per confrontarla
+ *  con quella cifrata), lo spostamento di righe fra conti, e la pubblicazione
+ *  delle etichette di gruppo. In tutti e tre il dato e' NOSTRO e sta per essere
+ *  cifrato: non c'e' niente che un server possa guadagnare a declassarlo.
+ *
+ *  Non usarla in lettura. Se ti serve li', il problema e' un altro. */
+export async function decryptTextAllowingPlain(
+  value: string,
+  dek: CryptoKey
+): Promise<string> {
   if (!isEncrypted(value)) return value;
+  return decryptEnvelope(value, dek);
+}
+
+async function decryptEnvelope(value: string, dek: CryptoKey): Promise<string> {
   const [ivB64, ctB64] = value.slice(ENV_PREFIX.length).split(":");
   if (!ivB64 || !ctB64) throw new Error("Involucro cifrato malformato");
   const pt = await subtle().decrypt(
