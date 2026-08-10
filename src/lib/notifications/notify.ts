@@ -205,6 +205,66 @@ export async function rescheduleNotifications(state: AppState): Promise<number> 
   }
 }
 
+/** Accensione dal tutorial: un bottone solo.
+ *
+ *  ⚠️ Si chiama SOLO dal ramo «Attiva» del fumetto. Il ramo «Non ora» non deve
+ *  chiamare niente: mostrare la finestra di sistema e vedersi rispondere no
+ *  significa che su iOS non la si potrà **mai più** mostrare, e l'utente resta
+ *  raggiungibile solo dalle impostazioni del telefono, dove non va nessuno.
+ *
+ *  Se il permesso viene negato qui, le impostazioni restano spente: accenderle
+ *  lo stesso mostrerebbe un interruttore acceso che non produce niente. */
+export async function enableNotificationsFromTour(state: AppState): Promise<boolean> {
+  if (!isNative()) return false;
+  if (!(await ensureNotificationPermission())) return false;
+  saveNotificationSettings({ ...getNotificationSettings(), enabled: true });
+  await rescheduleNotifications(state);
+  return true;
+}
+
+/** Una notifica fra pochi secondi, per provare la catena intera senza aspettare
+ *  il primo del mese: permesso, consegna, e soprattutto il TOCCO che deve
+ *  aprire il report del mese.
+ *
+ *  ⚠️ È anche l'unico modo di provare il caso che resta scoperto: chiudere del
+ *  tutto l'app dopo averla programmata e toccare la notifica ad app spenta.
+ *  Coi link universali quel caso non funzionava, e qui non è mai stato
+ *  verificato su un telefono vero. */
+export async function sendTestNotification(): Promise<boolean> {
+  if (!isNative()) return false;
+  if (!(await ensureNotificationPermission())) return false;
+  try {
+    const { LocalNotifications } = await import("@capacitor/local-notifications");
+    const now = new Date();
+    // Il mese CHIUSO, come farebbe quella vera del primo del mese.
+    const chiuso = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const key = `${chiuso.getFullYear()}-${String(chiuso.getMonth() + 1).padStart(2, "0")}`;
+    const mese = monthName(chiuso.getMonth());
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          // Id fuori dagli intervalli di `plan.ts`: una prova non deve
+          // sovrascrivere un promemoria vero.
+          id: 999_001,
+          title: t("notif.monthly.title", { month: mese }),
+          body: t("notif.test.body"),
+          schedule: { at: new Date(now.getTime() + TEST_DELAY_MS) },
+          extra: { route: `/reports/month?key=${key}` },
+        },
+      ],
+    });
+    return true;
+  } catch (e) {
+    console.error("[notifiche] prova fallita", e);
+    return false;
+  }
+}
+
+/** Quindici secondi: il tempo di bloccare il telefono — o di chiudere del tutto
+ *  l'app — prima che arrivi. Con meno, la notifica arriva mentre si è ancora
+ *  dentro l'app e non prova niente di ciò che deve provare. */
+export const TEST_DELAY_MS = 15_000;
+
 /** Spegne tutto e dimentica quanto programmato. */
 export async function cancelAllNotifications(): Promise<void> {
   if (!isNative()) return;

@@ -10,7 +10,8 @@ export type TourStepId =
   | "categories"
   | "vendors"
   | "transaction"
-  | "scan";
+  | "scan"
+  | "notifications";
 
 export interface TourStep {
   id: TourStepId;
@@ -70,6 +71,24 @@ export const TOUR_STEPS: TourStep[] = [
     titleKey: "onboarding.tour.scan.title",
     bodyKey: "onboarding.tour.scan.body",
     advance: { on: "leaveRoute" },
+  },
+  // ⚠️ ULTIMO DI PROPOSITO, e non al primo avvio.
+  // Su iOS il permesso per le notifiche si può chiedere **una volta sola**: un
+  // «Non consentire» non si può più ribaltare dall'app, resta solo il giro
+  // dalle impostazioni di sistema che non fa nessuno. Chiederlo prima che
+  // l'utente abbia visto a cosa serve significa bruciare quell'unico colpo su
+  // gente non ancora convinta.
+  // Qui invece arriva in fondo, e soprattutto arriva da UNO SCHERMO NOSTRO:
+  // «Non ora» chiude il passo senza mostrare la finestra di sistema, quindi il
+  // colpo resta carico e si potrà richiedere. È il motivo per cui il bottone
+  // per saltare non è una cortesia ma la parte che protegge tutto il resto.
+  {
+    id: "notifications",
+    route: "/settings",
+    target: "settings-notifications",
+    titleKey: "onboarding.tour.notifications.title",
+    bodyKey: "onboarding.tour.notifications.body",
+    advance: { on: "manual" },
   },
 ];
 

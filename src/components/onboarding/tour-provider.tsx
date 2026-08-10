@@ -34,6 +34,7 @@ import {
   resetTutorial,
 } from "@/lib/onboarding/flags";
 import { CoachMark } from "./coach-mark";
+import { enableNotificationsFromTour } from "@/lib/notifications/notify";
 
 interface TourContextValue {
   active: boolean;
@@ -302,17 +303,52 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
             <>
               <button
                 type="button"
-                onClick={complete}
+                onClick={advance}
                 className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
               >
                 {t("onboarding.tour.tryNow")}
               </button>
               <button
                 type="button"
-                onClick={complete}
+                onClick={advance}
                 className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium"
               >
                 {t("onboarding.tour.skipStep")}
+              </button>
+            </>
+          ),
+        };
+      } else if (step.id === "notifications") {
+        // ⚠️ QUESTO fumetto È lo schermo che protegge il colpo solo di iOS.
+        // «Attiva» chiede il permesso di sistema; «Non ora» chiude il passo
+        // SENZA mostrarlo, così si potrà richiedere più avanti. Invertire le
+        // due cose — mostrare la finestra di sistema e basta — renderebbe ogni
+        // rifiuto definitivo.
+        // Non bloccante: la card sotto resta leggibile mentre si decide.
+        spot = {
+          key: `${step.id}-cta`,
+          target,
+          title,
+          body,
+          blocking: false,
+          footer: (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  void enableNotificationsFromTour(store);
+                  complete();
+                }}
+                className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
+              >
+                {t("onboarding.tour.notifications.enable")}
+              </button>
+              <button
+                type="button"
+                onClick={complete}
+                className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium"
+              >
+                {t("onboarding.tour.notifications.later")}
               </button>
             </>
           ),

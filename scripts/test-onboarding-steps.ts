@@ -18,7 +18,7 @@ function eq(label: string, got: unknown, want: unknown) {
   }
 }
 
-eq("order", TOUR_STEPS.map((s) => s.id), ["accounts", "categories", "vendors", "transaction", "scan"]);
+eq("order", TOUR_STEPS.map((s) => s.id), ["accounts", "categories", "vendors", "transaction", "scan", "notifications"]);
 
 eq("initial completed", initialStepId({ completed: true, step: null }), null);
 eq("initial empty", initialStepId({ completed: false, step: null }), "accounts");
@@ -29,7 +29,22 @@ eq("next accounts", nextStepId("accounts"), "categories");
 eq("next categories", nextStepId("categories"), "vendors");
 eq("next vendors", nextStepId("vendors"), "transaction");
 eq("next transaction", nextStepId("transaction"), "scan");
-eq("next scan (end)", nextStepId("scan"), null);
+eq("next scan", nextStepId("scan"), "notifications");
+eq("next notifications (end)", nextStepId("notifications"), null);
+
+// --- Il passo delle notifiche -----------------------------------------------
+// ⚠️ DEVE restare ULTIMO. Su iOS il permesso si chiede una volta sola: chiederlo
+// prima che l'utente abbia visto a cosa serve brucia quell'unico colpo, e un
+// «Non consentire» non si ribalta piu' dall'app.
+eq("le notifiche sono l'ultimo passo",
+   TOUR_STEPS[TOUR_STEPS.length - 1].id, "notifications");
+// ⚠️ `manual`: il passo NON deve avanzare da solo. Gli altri due modi
+// (`dialogClose`, `leaveRoute`) lo chiuderebbero al primo movimento dell'utente,
+// e la domanda sparirebbe senza essere stata posta.
+eq("non avanza da solo", stepById("notifications").advance.on, "manual");
+eq("porta nelle impostazioni", stepById("notifications").route, "/settings");
+eq("punta alla card delle notifiche",
+   stepById("notifications").target, "settings-notifications");
 
 eq("stepById route", stepById("transaction").route, "/transactions");
 

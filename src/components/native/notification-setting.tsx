@@ -13,6 +13,8 @@ import {
   ensureNotificationPermission,
   rescheduleNotifications,
   cancelAllNotifications,
+  sendTestNotification,
+  TEST_DELAY_MS,
 } from "@/lib/notifications/notify";
 import type { NotificationSettings } from "@/lib/notifications/plan";
 
@@ -33,6 +35,7 @@ export function NotificationSetting() {
   const [busy, setBusy] = React.useState(false);
   const [denied, setDenied] = React.useState(false);
   const [count, setCount] = React.useState<number | null>(null);
+  const [tested, setTested] = React.useState(false);
 
   React.useEffect(() => {
     if (isNative()) setSettings(getNotificationSettings());
@@ -92,7 +95,7 @@ export function NotificationSetting() {
   );
 
   return (
-    <Card>
+    <Card data-tour="settings-notifications">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <Bell className="h-4 w-4" /> {t("notif.title")}
@@ -138,14 +141,38 @@ export function NotificationSetting() {
           </p>
         ) : null}
 
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={busy}
-          onClick={() => apply({ ...settings, enabled: !settings.enabled })}
-        >
-          {settings.enabled ? t("settings.appLockDisable") : t("notif.enable")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => apply({ ...settings, enabled: !settings.enabled })}
+          >
+            {settings.enabled ? t("settings.appLockDisable") : t("notif.enable")}
+          </Button>
+          {settings.enabled ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  setTested(await sendTestNotification());
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {t("notif.test")}
+            </Button>
+          ) : null}
+        </div>
+        {tested ? (
+          <p className="text-xs text-muted-foreground">
+            {t("notif.testSent", { seconds: Math.round(TEST_DELAY_MS / 1000) })}
+          </p>
+        ) : null}
       </CardContent>
     </Card>
   );

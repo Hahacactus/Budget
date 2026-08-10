@@ -439,9 +439,24 @@ si decidono quando si arriva, non prima.
    `scripts/test-notification-plan.sh`), `notify.ts` esegue. Si riprogramma
    tutto a ogni apertura: gli id sono stabili, quindi **sostituiscono** invece
    di accumulare, e iOS tiene al massimo **64 notifiche in attesa**.
+   ⚠️ **L'ACCENSIONE STA IN FONDO AL TUTORIAL, e il bottone «Non ora» non è
+   una cortesia: è la parte che protegge tutto.** Su iOS il permesso si chiede
+   **una volta sola** — un «Non consentire» non si ribalta più dall'app, resta
+   solo il giro dalle impostazioni di sistema che non fa nessuno. Il fumetto
+   del tour è uno schermo NOSTRO: «Attiva» mostra la finestra di sistema,
+   «Non ora» **non la mostra affatto**, quindi il colpo resta carico. Il passo
+   è `manual` di proposito: con `dialogClose`/`leaveRoute` sparirebbe al primo
+   movimento senza aver posto la domanda. Guardie in
+   `scripts/test-onboarding-steps.ts`.
+   ⚠️ Apple: forzarlo sarebbe un rifiuto — 4.5.4 («non devono essere richieste
+   perché l'app funzioni») e soprattutto la **5.6.3** sui modelli manipolatori,
+   che è una sotto-sezione della **5.6** sotto cui la scheda è già sospesa.
+   Com'è ora (spente di default, opt-in) è la posizione più sicura possibile.
    ⚠️ Da provare su un telefono vero: il tocco ad **app chiusa**. Coi link
    universali quel caso non funzionava; qui il plugin dichiara di tenere
-   l'evento in coda, ma non è verificato sul campo.
+   l'evento in coda, ma non è verificato sul campo. **Si prova col bottone
+   «Provala adesso»** nella card Impostazioni → notifica fra 15 secondi, il
+   tempo di chiudere del tutto l'app.
 2. **Widget iOS + Siri** («aggiungi 12€ bar»): presenza quotidiana sulla home
    senza aprire l'app.
 3. **Import CSV bancari con preset** (Intesa, Revolut, N26…). Copre metà del
