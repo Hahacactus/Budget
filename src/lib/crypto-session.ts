@@ -42,6 +42,7 @@
 // =============================================================================
 
 import { NativeBiometric } from "@capgo/capacitor-native-biometric";
+import { markBoot } from "./boot-trace";
 import {
   generateDek,
   generateUserKeyPair,
@@ -128,10 +129,13 @@ export async function provisionKeys(password: string): Promise<{
   stored: StoredKeys;
   session: KeySession;
 }> {
+  markBoot("prov:dek");
   const personal = await generateDek();
+  markBoot("prov:rsa");
   const pair = await generateUserKeyPair();
   const publicKeyB64 = await exportPublicKey(pair.publicKey);
 
+  markBoot("prov:incarto");
   const stored: StoredKeys = {
     wrapped_dek: await wrapDek(personal, password),
     public_key: publicKeyB64,
@@ -139,7 +143,9 @@ export async function provisionKeys(password: string): Promise<{
   };
   const s: KeySession = { personal, privateKey: pair.privateKey, publicKeyB64 };
   session = s;
+  markBoot("prov:keystore");
   await rememberDeviceKey(personal, pair.privateKey);
+  markBoot("prov:fatto");
   return { stored, session: s };
 }
 

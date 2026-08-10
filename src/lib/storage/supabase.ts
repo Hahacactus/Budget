@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { markBoot } from "../boot-trace";
 import { v4 as uuid } from "uuid";
 import { createClient as createBrowserSupabaseClient } from "../supabase/client";
 import {
@@ -470,6 +471,7 @@ export class SupabaseRepository implements Repository {
   ): Promise<{ table: EncryptedTable; migrated: number }[]> {
     const ks = getKeySession();
     if (!ks) throw new Error("Chiavi bloccate: la migrazione non può iniziare");
+    markBoot("migra:inizio");
     const c = sb();
     const uid = await this.userId();
     const summary: { table: EncryptedTable; migrated: number }[] = [];
@@ -496,7 +498,9 @@ export class SupabaseRepository implements Repository {
       }
     }
 
+    markBoot("migra:chiavi-conti-ok");
     for (const table of MIGRATION_ORDER) {
+      markBoot(`migra:${table}`);
       const fields = encryptedFieldsOf(table);
       if (fields.length === 0) continue;
       // ⚠️ PAGINATO. PostgREST tronca ogni SELECT a 1000 righe: con

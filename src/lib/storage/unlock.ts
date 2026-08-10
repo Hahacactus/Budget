@@ -61,13 +61,15 @@ export async function unlockKeysAfterSignIn(password: string): Promise<void> {
   try {
     markBoot("chiavi:apertura-con-password");
     const had = await repo.unlockKeys(password);
-    markBoot("chiavi:aperte");
+    markBoot(had ? "chiavi:gia-esistenti" : "chiavi:da-creare");
     if (!had) {
       // Account creato prima della cifratura: gli si danno le chiavi ora, e la
       // migrazione sotto porterà i dati esistenti sotto chiave.
       await repo.createKeys(password);
     }
+    markBoot("migra:chiamata");
     await migrateQuietly(repo);
+    markBoot("migra:tornata");
   } catch (e) {
     console.error("[e2ee] sblocco fallito", errorMessage(e));
   }
