@@ -15,6 +15,11 @@ public class MainActivity extends BridgeActivity {
         // piattaforme e la scansione usa l'OCR nativo su entrambe.
         registerPlugin(MlKitOcrPlugin.class);
         super.onCreate(savedInstanceState);
+        // ⚠️ Senza questo, la morte del processo che disegna la pagina si porta
+        // via TUTTA la app: Android termina il processo di chi non dichiara di
+        // aver gestito `onRenderProcessGone`, e Capacitor lascia il default che
+        // significa "non gestito".
+        getBridge().addWebViewListener(new RendererGuard(this));
         // Se l'avvio precedente è finito male, Android sa perché: qui glielo si
         // chiede. Dopo super, perché prima non esiste ancora una finestra su cui
         // aprire il dialog.

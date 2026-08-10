@@ -9,17 +9,21 @@ package app.budgetbase;
 // (boot-trace.ts) può dire fin DOVE era arrivata, mai PERCHÉ si è fermata.
 //
 // Il perché ce l'ha il sistema operativo, e da Android 11 lo restituisce
-// all'app stessa al riavvio successivo: `getHistoricalProcessExitReasons`
-// dice se è stato un crash nativo, un'eccezione Java, la memoria esaurita, un
-// ANR o un'uscita normale — con segnale, descrizione e, per i crash nativi,
-// la traccia. Nessun permesso, nessun cavo, nessun servizio esterno: è
-// l'unico modo di sapere cos'è successo su un telefono che non è qui.
+// all'app stessa al riavvio successivo: `getHistoricalProcessExitReasons`.
+//
+// ⚠️ SERVONO PIÙ VERBALI, NON SOLO L'ULTIMO. Un'app Capacitor occupa due
+// processi — il suo e quello isolato che disegna la pagina — e quando uno
+// muore l'altro lo segue. Guardando il solo record più recente si legge
+// l'effetto e si scambia per la causa: la prima lettura sul telefono mostrava
+// «isolated not needed» sul processo del WebView, che è il modo in cui Android
+// dice «ho ripulito un processo che non serviva più a nessuno». L'ordine dei
+// verbali dice chi è caduto per primo.
 //
 // ⚠️ Il rapporto si mostra con una finestra NATIVA, non dentro la pagina web.
 // Se a morire è proprio il WebView, una schermata scritta in HTML non
 // comparirebbe mai — cioè mancherebbe esattamente nel caso per cui esiste.
 //
-// ⚠️ Non contiene dati dell'utente: motivo, codici e nomi di processo. È fatto
+// ⚠️ Non contiene dati dell'utente: motivi, codici e nomi di processo. È fatto
 // per essere copiato e mandato.
 // =============================================================================
 
@@ -43,11 +47,13 @@ import java.util.Locale;
 public final class CrashReport {
     private CrashReport() {}
 
-    private static final String PREFS = "budgetbase.crash";
     private static final String LAST_SHOWN = "lastShownAt";
+    /** Quanti verbali mostrare. Bastano a coprire i due processi della app e a
+     *  far vedere l'ordine in cui sono caduti. */
+    private static final int RECORDS = 6;
     /** La traccia nativa è lunghissima: ne basta la testa, dove c'è il segnale
      *  e i primi frame. Il resto non si legge su un telefono e non si copia. */
-    private static final int TRACE_CHARS = 3000;
+    private static final int TRACE_CHARS = 2000;
 
     /** Se l'avvio precedente è finito male, lo dice. Da chiamare in onCreate,
      *  dopo super: prima non c'è ancora una finestra a cui attaccare il dialog. */
@@ -59,21 +65,22 @@ public final class CrashReport {
             if (am == null) return;
 
             List<ApplicationExitInfo> history =
-                    am.getHistoricalProcessExitReasons(activity.getPackageName(), 0, 8);
-            if (history == null || history.isEmpty()) return;
-
-            // Il primo è il più recente. Se l'ultima uscita è stata normale non
-            // c'è niente da segnalare: mostrare un crash vecchio ogni volta
-            // renderebbe questa finestra rumore che si impara a chiudere.
-            ApplicationExitInfo last = history.get(0);
-            if (isNormalExit(last.getReason())) return;
-
+                    am.getHistoricalProcessExitReasons(activity.getPackageName(), 0, RECORDS);
             SharedPreferences prefs =
-                    activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-            if (prefs.getLong(LAST_SHOWN, 0L) == last.getTimestamp()) return;
-            prefs.edit().putLong(LAST_SHOWN, last.getTimestamp()).apply();
+                    activity.getSharedPreferences(RendererGuard.PREFS, Context.MODE_PRIVATE);
 
-            final String report = describe(last);
+            // Il più recente fra i due orologi: l'ultima uscita registrata dal
+            // sistema e l'ultima morte del renderer vista da RendererGuard.
+            long newest = Math.max(
+                    history == null || history.isEmpty() ? 0L : history.get(0).getTimestamp(),
+                    prefs.getLong(RendererGuard.GONE_AT, 0L));
+            if (newest == 0L) return;
+            // Già mostrato: ripresentarlo a ogni avvio lo renderebbe rumore che
+            // si impara a chiudere senza leggere.
+            if (prefs.getLong(LAST_SHOWN, 0L) == newest) return;
+            prefs.edit().putLong(LAST_SHOWN, newest).apply();
+
+            final String report = describe(activity, history, prefs);
             activity.runOnUiThread(() -> show(activity, report));
         } catch (Throwable t) {
             // Una diagnosi che fa cadere l'app sarebbe peggio del problema che
@@ -81,36 +88,53 @@ public final class CrashReport {
         }
     }
 
-    private static boolean isNormalExit(int reason) {
-        return reason == ApplicationExitInfo.REASON_EXIT_SELF
-                || reason == ApplicationExitInfo.REASON_USER_REQUESTED
-                || reason == ApplicationExitInfo.REASON_USER_STOPPED
-                || reason == ApplicationExitInfo.REASON_PACKAGE_UPDATED
-                || reason == ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE;
-    }
-
-    private static String describe(ApplicationExitInfo info) {
+    private static String describe(
+            Activity activity, List<ApplicationExitInfo> history, SharedPreferences prefs) {
         StringBuilder b = new StringBuilder();
-        b.append("BudgetBase — perché si è chiusa\n\n");
-        b.append("MOTIVO: ").append(reasonName(info.getReason())).append("\n");
-        String desc = info.getDescription();
-        if (desc != null && !desc.isEmpty()) b.append("DETTAGLIO: ").append(desc).append("\n");
-        b.append("stato: ").append(info.getStatus()).append("\n");
-        b.append("importanza: ").append(info.getImportance()).append("\n");
-        b.append("memoria (pss): ").append(info.getPss() / 1024).append(" MB\n");
-        b.append("memoria (rss): ").append(info.getRss() / 1024).append(" MB\n");
-        b.append("processo: ").append(info.getProcessName()).append("\n");
-        b.append("quando: ")
-                .append(new SimpleDateFormat("dd/MM HH:mm:ss", Locale.ITALY)
-                        .format(new Date(info.getTimestamp())))
-                .append("\n");
+        b.append("BudgetBase — perché si è chiusa\n");
         b.append("Android ").append(Build.VERSION.SDK_INT)
                 .append(" · ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL)
                 .append("\n");
 
-        String trace = readTrace(info);
+        long goneAt = prefs.getLong(RendererGuard.GONE_AT, 0L);
+        if (goneAt > 0L) {
+            b.append("\nMOTORE DELLA PAGINA MORTO — ")
+                    .append(prefs.getBoolean(RendererGuard.GONE_CRASHED, false)
+                            ? "ANDATO IN ERRORE (didCrash=true)"
+                            : "chiuso dal sistema per memoria (didCrash=false)")
+                    .append("\n  volte di fila: ").append(prefs.getInt(RendererGuard.GONE_COUNT, 0))
+                    .append(" · ").append(time(goneAt)).append("\n");
+        }
+
+        if (history == null || history.isEmpty()) {
+            b.append("\n(nessun verbale di uscita registrato)\n");
+            return b.toString();
+        }
+
+        b.append("\n--- uscite, dalla più recente ---\n");
+        String trace = null;
+        String pkg = activity.getPackageName();
+        for (int i = 0; i < history.size(); i++) {
+            ApplicationExitInfo e = history.get(i);
+            String proc = e.getProcessName();
+            b.append("\n").append(i + 1).append(") ").append(time(e.getTimestamp()))
+                    .append(" · ").append(reasonName(e.getReason()))
+                    .append(pkg.equals(proc) ? "  ◀ QUESTA APP" : "")
+                    .append("\n   processo: ").append(proc)
+                    .append("\n   stato ").append(e.getStatus())
+                    .append(" · importanza ").append(e.getImportance())
+                    .append(" · pss ").append(e.getPss() / 1024).append(" MB")
+                    .append(" · rss ").append(e.getRss() / 1024).append(" MB\n");
+            String desc = e.getDescription();
+            if (desc != null && !desc.isEmpty()) b.append("   ").append(desc).append("\n");
+            if (trace == null) trace = readTrace(e);
+        }
         if (trace != null) b.append("\n--- traccia ---\n").append(trace);
         return b.toString();
+    }
+
+    private static String time(long ms) {
+        return new SimpleDateFormat("dd/MM HH:mm:ss", Locale.ITALY).format(new Date(ms));
     }
 
     /** Disponibile per i crash nativi e per gli ANR: è lì che c'è il segnale e
@@ -141,7 +165,7 @@ public final class CrashReport {
             case ApplicationExitInfo.REASON_USER_REQUESTED: return "chiusa dall'utente (10)";
             case ApplicationExitInfo.REASON_USER_STOPPED: return "fermata dall'utente (11)";
             case ApplicationExitInfo.REASON_DEPENDENCY_DIED: return "DIPENDENZA MORTA (12)";
-            case ApplicationExitInfo.REASON_OTHER: return "ALTRO — uccisa dal sistema (13)";
+            case ApplicationExitInfo.REASON_OTHER: return "ALTRO — chiusa dal sistema (13)";
             case ApplicationExitInfo.REASON_FREEZER: return "congelata (14)";
             default: return "sconosciuto (" + reason + ")";
         }

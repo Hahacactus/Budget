@@ -880,22 +880,29 @@ File chiave: `middleware.ts`, `api/auth/*`, `api/account/delete`,
   agosto, primo avvio su hardware reale). **Succede anche con un account
   VUOTO**, quindi non è il volume dei dati. Un processo ucciso non produce un
   errore JavaScript: niente da intercettare, niente nei log della app.
-  Accertato finora: la traccia JS si ferma a **`chiavi:aperte`**, e Samsung
-  mostra la notifica «rilevato un bug» — che compare per un **crash vero**, non
-  per un'uccisione da memoria esaurita.
+  ✅ **Meccanismo trovato** (Galaxy A56, Android 16): a morire è il processo
+  **isolato che disegna la pagina** (`com.google.android.webview:
+  sandboxed_process0`), non la app. E lì scatta una regola di Android che non
+  perdona: **chi non dichiara di aver gestito `onRenderProcessGone` si vede
+  terminare il processo dal sistema**, e Capacitor lascia il default, che
+  significa "non gestito". Da qui ogni sintomo — nessun errore JS (a morire è
+  il motore che lo esegue), niente nei log, la app che si chiude di colpo, la
+  notifica Samsung. `RendererGuard.java` ora restituisce `true` e fa ripartire
+  l'Activity (freno: 3 riavvii in 60 s, poi si ferma per non entrare in ciclo).
+  🔨 **Resta da stabilire PERCHÉ il renderer muoia**: lo dice `didCrash()` —
+  vero = errore dentro Chromium, falso = chiuso per memoria. Sono cause opposte
+  con cure opposte, ed è la prossima cosa da leggere.
   ⚠️ **La traccia JS non è affidabile proprio nel caso che deve coprire**: sta
   in `localStorage`, che il WebView scrive su disco in modo differito, e una
-  morte brutale se la porta via. Alla seconda prova infatti non è comparso
-  niente.
-  Il PERCHÉ lo sa solo il sistema operativo, e da Android 11 lo restituisce
-  all'app al riavvio successivo: `CrashReport.java`
-  (`getHistoricalProcessExitReasons`) legge motivo, segnale, memoria e traccia
-  nativa e li mostra in un **dialog nativo** con un bottone «Copia» — nativo di
-  proposito, perché se a morire è il WebView una schermata HTML non comparirebbe
-  mai. Due strumenti complementari: `boot-trace.ts` dice **dove**, `CrashReport`
-  dice **perché**. 12 asserzioni in `scripts/test-boot-trace.sh` — la più
-  importante distingue una morte dal restare fermi sul login, che lascia una
-  traccia identica.
+  morte brutale se la porta via (successo alla seconda prova: nessun rapporto).
+  Il perché lo sa solo il sistema: `CrashReport.java`
+  (`getHistoricalProcessExitReasons`, Android 11+) mostra gli ultimi verbali di
+  uscita in un **dialog nativo** con «Copia».
+  ⚠️ **Vanno letti PIÙ verbali, non solo l'ultimo**: la app occupa due processi
+  e quando uno cade l'altro lo segue, quindi il più recente è spesso l'effetto.
+  La prima lettura mostrava «isolated not needed», che è solo Android che
+  ripulisce un processo rimasto senza clienti. Due strumenti complementari:
+  `boot-trace.ts` dice **dove**, `CrashReport` dice **perché**.
 - ⚠️ **Corretto per altra via** (non era la causa del crash, ma era un difetto
   vero): `decryptRows` faceva `Promise.all` su tutte le righe. `decryptRows` faceva `Promise.all` su
   tutte le righe: 2227 movimenti × 3 campi = ~6.700 decifrature in volo insieme,
