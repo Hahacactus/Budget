@@ -39,6 +39,7 @@ import { apiUrl, clearLoginMarker, isNative } from "@/lib/native";
 import { removeSharedCredential } from "@/lib/native-credentials";
 import { useSyncStatus, syncNow } from "@/lib/use-sync-status";
 import { AppLockSetting } from "@/components/native/app-lock-setting";
+import { NotificationSetting } from "@/components/native/notification-setting";
 import { EncryptionSetting } from "@/components/native/encryption-setting";
 import { ChangePasswordSetting } from "@/components/native/change-password-setting";
 import { RecoveryCodeSetting } from "@/components/native/recovery-code-setting";
@@ -418,6 +419,7 @@ export default function SettingsPage() {
 
         {/* Blocco biometrico (solo nativo + biometria disponibile) */}
         <AppLockSetting />
+        <NotificationSetting />
 
         {/* Tutorial e suggerimenti */}
         <TutorialSetting />

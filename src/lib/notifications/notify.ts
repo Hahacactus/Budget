@@ -1,0 +1,220 @@
+// =============================================================================
+// notify.ts — il lato nativo: permesso, programmazione, tocco.
+// =============================================================================
+// `plan.ts` decide COSA e QUANDO; qui si parla col sistema. La divisione tiene
+// tutta l'aritmetica di calendario in un posto provabile senza telefono.
+//
+// ⚠️ SOLO NATIVO. Sul web le notifiche di sistema richiederebbero un service
+// worker e un permesso del browser, e la web app è destinata a sparire: ogni
+// funzione qui è un no-op silenzioso fuori da Capacitor.
+//
+// ⚠️ SI RIPROGRAMMA TUTTO A OGNI APERTURA. Non è spreco: gli id sono una
+// funzione stabile di ciò che la notifica rappresenta (vedi `plan.ts`), quindi
+// riprogrammare **sostituisce** invece di accumulare. È anche l'unico modo di
+// tenere il conto aggiornato — un budget sfondato stamattina e rientrato nel
+// pomeriggio non deve avvisare stasera.
+// =============================================================================
+
+import { isNative } from "../native";
+import { t } from "../i18n/dictionaries";
+import { formatMoney, monthName } from "../utils";
+import {
+  planNotifications,
+  routeFor,
+  DEFAULT_NOTIFICATION_SETTINGS,
+  BUDGET_THRESHOLD,
+  type NotificationSettings,
+  type Planned,
+  type BudgetUsage,
+} from "./plan";
+import { getBudgetVsActualTree } from "../analytics/budget";
+import type { AppState } from "../types";
+
+const SETTINGS_KEY = "familyvault.notifications";
+
+// -----------------------------------------------------------------------------
+// Impostazioni
+// -----------------------------------------------------------------------------
+
+export function getNotificationSettings(): NotificationSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return DEFAULT_NOTIFICATION_SETTINGS;
+    return { ...DEFAULT_NOTIFICATION_SETTINGS, ...JSON.parse(raw) };
+  } catch {
+    return DEFAULT_NOTIFICATION_SETTINGS;
+  }
+}
+
+export function saveNotificationSettings(s: NotificationSettings): void {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
+  } catch {
+    /* storage negato: le notifiche resteranno spente, non è un errore fatale */
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Permesso
+// -----------------------------------------------------------------------------
+
+/** Chiede il permesso, se non c'è già. Ritorna `true` se si può notificare.
+ *
+ *  ⚠️ Va chiesto quando l'utente ACCENDE le notifiche, mai al primo avvio: un
+ *  permesso chiesto prima che si capisca a cosa serve viene negato, e su iOS
+ *  negato significa che non si può più richiedere — resta solo il giro dalle
+ *  impostazioni di sistema, che nessuno fa. */
+export async function ensureNotificationPermission(): Promise<boolean> {
+  if (!isNative()) return false;
+  try {
+    const { LocalNotifications } = await import("@capacitor/local-notifications");
+    const current = await LocalNotifications.checkPermissions();
+    if (current.display === "granted") return true;
+    if (current.display === "denied") return false;
+    const asked = await LocalNotifications.requestPermissions();
+    return asked.display === "granted";
+  } catch {
+    return false;
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Testi
+// -----------------------------------------------------------------------------
+
+/** Il testo si compone QUI e non in `plan.ts`: là non deve entrare né la lingua
+ *  né la valuta, sennò non si potrebbe più provare con un orologio finto. */
+function render(n: Planned): { title: string; body: string } {
+  switch (n.kind) {
+    case "monthly": {
+      const mese = monthName(Number(n.monthKey.slice(5, 7)) - 1);
+      return {
+        title: t("notif.monthly.title", { month: mese }),
+        body: t("notif.monthly.body", { month: mese }),
+      };
+    }
+    case "recurring":
+      return {
+        title: t("notif.recurring.title"),
+        body: t("notif.recurring.body", {
+          vendor: n.vendor,
+          amount: formatMoney(n.amount),
+        }),
+      };
+    case "budget":
+      return {
+        title: t("notif.budget.title", { category: n.categoryName }),
+        body: t("notif.budget.body", {
+          category: n.categoryName,
+          percent: n.percent,
+        }),
+      };
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Quali budget sono quasi sfondati
+// -----------------------------------------------------------------------------
+
+/** Si guarda il mese CORRENTE e le sole uscite: un budget si sfonda spendendo.
+ *  Solo i budget complessivi (`accountId: null`), perché è la vista in cui
+ *  l'utente ragiona — spezzarlo per conto darebbe tre avvisi per la stessa
+ *  spesa. */
+function budgetUsageNow(state: AppState, now: Date): BudgetUsage[] {
+  const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  try {
+    return getBudgetVsActualTree(
+      state.transactions,
+      state.categories,
+      state.budgets,
+      key,
+      null,
+      "monthly",
+      "expense"
+    )
+      .filter((p) => p.effectiveBudget > 0 && p.ratio >= BUDGET_THRESHOLD)
+      .map((p) => ({
+        categoryId: p.categoryId,
+        categoryName: p.name,
+        ratio: p.ratio,
+      }));
+  } catch {
+    // Un errore nel calcolo non deve impedire le altre notifiche.
+    return [];
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Programmazione
+// -----------------------------------------------------------------------------
+
+/** Ricalcola e riprogramma tutto. Da chiamare dopo ogni `load()` andato a buon
+ *  fine e quando l'utente cambia le impostazioni.
+ *
+ *  Best-effort in ogni suo passo: un'app che non parte perché non è riuscita a
+ *  programmare un promemoria sarebbe un pessimo affare. */
+export async function rescheduleNotifications(state: AppState): Promise<number> {
+  if (!isNative()) return 0;
+  const settings = getNotificationSettings();
+  try {
+    const { LocalNotifications } = await import("@capacitor/local-notifications");
+
+    // Prima si cancella ciò che è in attesa: senza, una notifica non più
+    // pertinente (budget rientrato, ricorrente cancellata) resterebbe
+    // programmata a tempo indeterminato.
+    const pending = await LocalNotifications.getPending();
+    if (pending.notifications.length > 0) {
+      await LocalNotifications.cancel({ notifications: pending.notifications });
+    }
+
+    if (!settings.enabled) return 0;
+    if (!(await ensureNotificationPermission())) return 0;
+
+    const now = new Date();
+    const planned = planNotifications({
+      now,
+      settings,
+      rules: state.recurringRules ?? [],
+      budgetUsage: settings.budgetThreshold ? budgetUsageNow(state, now) : [],
+    });
+    if (planned.length === 0) return 0;
+
+    await LocalNotifications.schedule({
+      notifications: planned.map((n) => {
+        const { title, body } = render(n);
+        return {
+          id: n.id,
+          title,
+          body,
+          // Niente `allowWhileIdle`: pretenderebbe l'allarme ESATTO su Android
+          // 12+, che è un permesso sensibile e guardato male in fase di
+          // pubblicazione. Un promemoria delle 20:00 che arriva alle 20:15
+          // perché il telefono dormiva non ha fatto male a nessuno.
+          schedule: { at: n.at },
+          // Dove atterrare al tocco. Viaggia nella notifica e non in una
+          // variabile: quando l'utente la tocca, l'app può essere stata chiusa
+          // e riaperta da capo, e nessuno stato in memoria è sopravvissuto.
+          extra: { route: routeFor(n) },
+        };
+      }),
+    });
+    return planned.length;
+  } catch (e) {
+    console.error("[notifiche] programmazione fallita", e);
+    return 0;
+  }
+}
+
+/** Spegne tutto e dimentica quanto programmato. */
+export async function cancelAllNotifications(): Promise<void> {
+  if (!isNative()) return;
+  try {
+    const { LocalNotifications } = await import("@capacitor/local-notifications");
+    const pending = await LocalNotifications.getPending();
+    if (pending.notifications.length > 0) {
+      await LocalNotifications.cancel({ notifications: pending.notifications });
+    }
+  } catch {
+    /* niente da cancellare, o plugin assente */
+  }
+}

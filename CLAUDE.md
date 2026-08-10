@@ -417,9 +417,31 @@ L'utente **non vuole poter vedere i dati degli utenti**. Fatto e da fare:
 Nell'ordine in cui l'utente le ha elencate. Nessuna è iniziata; UI e dettagli
 si decidono quando si arriva, non prima.
 
-1. **Notifiche** (budget quasi sfondato, ricorrente in scadenza, riepilogo
-   settimanale). È la leva n.1 di retention: oggi l'app è **muta** quando è
-   chiusa.
+1. ✅ **Notifiche** (10 agosto). Tre sole, decise col committente — niente
+   riepilogo settimanale, niente countdown di fine mese, niente «non registri
+   spese da N giorni»: sono quelle che fanno spegnere anche le altre.
+   - **Riepilogo mensile**, il **1° di ogni mese alle 09:00** — a calendario,
+     non a 30 giorni dall'installazione. Il tocco porta su
+     `/reports/month?key=<mese chiuso>`.
+   - **Ricorrente in scadenza**, il giorno prima alle 09:00, con nome e importo
+     ESATTI: è l'unica famiglia che li può portare, perché data e importo sono
+     già scritti nella regola.
+   - **Budget oltre l'80%**, la sera alle 20:00 (o la sera dopo, se le 20 sono
+     passate).
+   ⚠️ **Il testo è congelato quando si programma.** A notifica scattata l'app è
+   chiusa e non ricalcola niente, e con la E2EE **nemmeno il server può**: gli
+   importi non sa leggerli. Quindi ciò che dipende dal futuro (quanto avrai
+   speso il 1°) resta generico e i numeri si vedono aprendo. Non è un limite da
+   aggirare, è il prezzo della cifratura.
+   ⚠️ **Il permesso si chiede quando l'utente accende l'interruttore**, mai al
+   primo avvio: su iOS un permesso negato **non si può più richiedere**.
+   `src/lib/notifications/plan.ts` decide (puro, 32 asserzioni in
+   `scripts/test-notification-plan.sh`), `notify.ts` esegue. Si riprogramma
+   tutto a ogni apertura: gli id sono stabili, quindi **sostituiscono** invece
+   di accumulare, e iOS tiene al massimo **64 notifiche in attesa**.
+   ⚠️ Da provare su un telefono vero: il tocco ad **app chiusa**. Coi link
+   universali quel caso non funzionava; qui il plugin dichiara di tenere
+   l'evento in coda, ma non è verificato sul campo.
 2. **Widget iOS + Siri** («aggiungi 12€ bar»): presenza quotidiana sulla home
    senza aprire l'app.
 3. **Import CSV bancari con preset** (Intesa, Revolut, N26…). Copre metà del
@@ -492,6 +514,7 @@ Fixture (Node con strip-types, nessun framework):
 ```bash
 node --experimental-strip-types scripts/test-ocr-parse.ts
 node --experimental-strip-types scripts/test-recurrence.ts
+sh scripts/test-notification-plan.sh    # quando parte una notifica, e su cosa
 node --experimental-strip-types scripts/test-onboarding-steps.ts
 node --experimental-strip-types scripts/test-storage-mode.ts
 node --experimental-strip-types scripts/test-crypto.ts   # nucleo E2EE

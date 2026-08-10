@@ -9,6 +9,7 @@ import { ToastProvider } from "@/components/ui/toaster";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/lib/theme-context";
 import { RecoveryRedirect } from "@/components/auth/recovery-redirect";
 import { DeepLinkHandler } from "@/components/native/deep-link-handler";
+import { NotificationTapHandler } from "@/components/native/notification-tap-handler";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -120,6 +121,7 @@ export default function RootLayout({
         {/* Nel root layout e non in (main): il link di reimpostazione arriva
             quando l'utente è FUORI dall'app. */}
         <DeepLinkHandler />
+        <NotificationTapHandler />
         <ThemeProvider>
           <ToastProvider>{children}</ToastProvider>
         </ThemeProvider>
