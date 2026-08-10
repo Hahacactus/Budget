@@ -631,21 +631,29 @@ export class SupabaseRepository implements Repository {
     return total;
   }
 
-  /** Sposta dei movimenti su un altro conto RICIFRANDOLI con la chiave di
-   *  destinazione.
+  /** Sposta righe su un altro conto RICIFRANDOLE con la chiave di destinazione.
    *
    *  ⚠️ Cambiare `account_id` e basta non è una scorciatoia, è una perdita di
-   *  dati. I campi cifrati di un movimento sono chiusi con la chiave del CONTO
-   *  (`key-ring.ts`): appena la riga cambia padrone, `load()` prova la chiave
-   *  del conto NUOVO e poi la personale, nessuna delle due apre, e il
-   *  caricamento si interrompe. Finché il conto di partenza esiste il danno è
-   *  reversibile — la sua chiave è ancora nel suo `wrapped_key`. Ma se il conto
-   *  viene eliminato quell'involucro sparisce con lui, e quei movimenti non si
-   *  riaprono più: non "fino al prossimo avvio", mai.
+   *  dati. I campi cifrati di queste tabelle sono chiusi con la chiave del
+   *  CONTO (vedi `ownerAccountOf`): appena la riga cambia padrone, `load()`
+   *  prova la chiave del conto NUOVO e poi la personale, nessuna delle due
+   *  apre, e il caricamento si interrompe. Finché il conto di partenza esiste
+   *  il danno è reversibile — la sua chiave è ancora nel suo `wrapped_key`. Ma
+   *  se il conto viene eliminato quell'involucro sparisce con lui, e quelle
+   *  righe non si riaprono più: non "fino al prossimo avvio", mai.
+   *
+   *  ⚠️ Vale per i MOVIMENTI **e per i BUDGET**. Darlo per scontato è già
+   *  costato una svista: i budget sembrano anagrafica e invece stanno in
+   *  `ownerAccountOf` come i movimenti. Prima di aggiungere una tabella qui,
+   *  guardare là.
    *
    *  Righe intere e non i soli campi cifrati: un `upsert` parziale ripiegerebbe
    *  su un INSERT a cui mancano le colonne NOT NULL. */
-  private async moveTxToAccount(ids: string[], toAccountId: string): Promise<void> {
+  private async moveRowsToAccount(
+    table: "transactions" | "budgets",
+    ids: string[],
+    toAccountId: string
+  ): Promise<void> {
     if (ids.length === 0) return;
     const c = sb();
     const stamp = new Date().toISOString();
@@ -655,41 +663,59 @@ export class SupabaseRepository implements Repository {
       // migrato) e spostarle non richiede altro.
       for (const slice of chunk(ids, 500)) {
         const { error } = await c
-          .from("transactions")
+          .from(table)
           .update({ account_id: toAccountId, updated_at: stamp })
           .in("id", slice);
-        if (error) throw enrichSupabaseError(error, "transactions");
+        if (error) throw enrichSupabaseError(error, table);
       }
       return;
     }
     const dest = keyForAccount(toAccountId, ks.personal);
     for (const slice of chunk(ids, 200)) {
-      const { data, error } = await c
-        .from("transactions")
-        .select("*")
-        .in("id", slice);
-      if (error) throw enrichSupabaseError(error, "transactions");
+      const { data, error } = await c.from(table).select("*").in("id", slice);
+      if (error) throw enrichSupabaseError(error, table);
       const rows = (data ?? []) as Record<string, unknown>[];
       const out: Record<string, unknown>[] = [];
       for (const row of rows) {
         const from = typeof row.account_id === "string" ? row.account_id : null;
         const src = keyForAccount(from, ks.personal);
         const plain = await decryptRowTryKeys(
-          "transactions",
+          table,
           row,
           src === ks.personal ? [src] : [src, ks.personal]
         );
         out.push({
-          ...(await encryptRow("transactions", plain, dest)),
+          ...(await encryptRow(table, plain, dest)),
           account_id: toAccountId,
           updated_at: stamp,
         });
       }
       if (out.length === 0) continue;
-      const { error: e2 } = await c
-        .from("transactions")
-        .upsert(out, { onConflict: "id" });
-      if (e2) throw enrichSupabaseError(e2, "transactions");
+      const { error: e2 } = await c.from(table).upsert(out, { onConflict: "id" });
+      if (e2) throw enrichSupabaseError(e2, table);
+    }
+  }
+
+  /** Gli id di tutte le righe di un conto, PAGINATI: `.select()` tronca a 1000
+   *  e restituisce comunque un successo, quindi senza pagine un conto con più
+   *  di mille movimenti ne lascerebbe indietro una parte — cifrata con una
+   *  chiave che sta per essere distrutta. */
+  private async idsForAccount(
+    table: "transactions" | "budgets",
+    accountId: string
+  ): Promise<string[]> {
+    const out: string[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb()
+        .from(table)
+        .select("id")
+        .eq("account_id", accountId)
+        .order("id")
+        .range(from, from + 999);
+      if (error) throw enrichSupabaseError(error, table);
+      const page = (data ?? []) as { id: string }[];
+      out.push(...page.map((r) => r.id));
+      if (page.length < 1000) return out;
     }
   }
 
@@ -986,31 +1012,19 @@ export class SupabaseRepository implements Repository {
       throw new Error("Devi avere almeno un conto.");
     }
     const fallbackId = others[0].id;
-    // I movimenti si spostano RICIFRATI: la chiave che li apre è quella del
-    // conto che sta per essere eliminato, e fra due righe non esisterà più.
-    // Vanno letti tutti (paginati: `.in()` non ha il tetto di PostgREST, ma
-    // la select sì), non i primi mille.
-    const moving: string[] = [];
-    for (let from = 0; ; from += 1000) {
-      const { data, error: eIds } = await c
-        .from("transactions")
-        .select("id")
-        .eq("account_id", id)
-        .order("id")
-        .range(from, from + 999);
-      if (eIds) throw eIds;
-      const page = (data ?? []) as { id: string }[];
-      moving.push(...page.map((r) => r.id));
-      if (page.length < 1000) break;
-    }
-    await this.moveTxToAccount(moving, fallbackId);
-    // I budget usano la chiave PERSONALE, non quella del conto: cambiare
-    // `account_id` non li rende illeggibili e non serve ricifrarli.
-    const { error: e3 } = await c
-      .from("budgets")
-      .update({ account_id: fallbackId })
-      .eq("account_id", id);
-    if (e3) throw e3;
+    // Movimenti E budget si spostano RICIFRATI: entrambi sono chiusi con la
+    // chiave del conto che sta per essere eliminato, e fra poche righe quella
+    // chiave non esisterà più.
+    await this.moveRowsToAccount(
+      "transactions",
+      await this.idsForAccount("transactions", id),
+      fallbackId
+    );
+    await this.moveRowsToAccount(
+      "budgets",
+      await this.idsForAccount("budgets", id),
+      fallbackId
+    );
     const { error: e4 } = await c.from("accounts").delete().eq("id", id);
     if (e4) throw e4;
   }
@@ -1279,7 +1293,7 @@ export class SupabaseRepository implements Repository {
     // partenza, e nessuno andrà più a cercarla. Spostare senza ricifrare
     // rendeva illeggibile ogni movimento spostato in blocco.
     if (changes.accountId !== undefined && changes.accountId !== null) {
-      await this.moveTxToAccount(ids, changes.accountId);
+      await this.moveRowsToAccount("transactions", ids, changes.accountId);
     }
 
     const hasSecret =

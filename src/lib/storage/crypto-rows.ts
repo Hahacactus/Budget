@@ -83,10 +83,14 @@ const NUMERIC_FIELDS: Record<EncryptedTable, readonly string[]> = {
   recurring_rules: ["amount"],
   scan_memory: [],
   investment_portfolios: [],
-  // I prezzi di mercato NON si cifrano: sono dati pubblici di borsa, uguali
-  // per tutti, e servono alla cache dei prezzi che non deve bumpare updatedAt.
-  // Quantità e prezzo d'acquisto sì: quelli dicono quanto possiedi.
-  investment_assets: [],
+  // `last_price` NON si cifra: è una quotazione pubblica, uguale per tutti, e
+  // serve alla cache dei prezzi che non deve bumpare updatedAt.
+  // ⚠️ `manual_price` SÌ, e per un pezzo è stato nel mucchio sbagliato: non è
+  // un prezzo di borsa ma la valutazione che l'utente digita a mano per ciò
+  // che una quotazione non ce l'ha — un fondo non quotato, dell'oro, una casa.
+  // In `holdings.ts` scavalca il prezzo di mercato: è un dato suo, non del
+  // mondo. La colonna è `text` (`supabase_e2ee_keys.sql`, in coda).
+  investment_assets: ["manual_price"],
   investment_transactions: ["quantity", "price", "fees"],
 };
 

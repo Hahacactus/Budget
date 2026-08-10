@@ -184,3 +184,16 @@ alter table public.investment_assets       add constraint investment_assets_name
 alter table public.investment_assets       add constraint investment_assets_isin_maxlen        check (isin is null or length(isin) <= 1024);
 alter table public.investment_assets       add constraint investment_assets_exchange_maxlen    check (exchange is null or length(exchange) <= 1024);
 alter table public.investment_transactions add constraint investment_transactions_notes_maxlen check (notes is null or length(notes) <= 8192);
+
+-- ---------------------------------------------------------------------------
+-- Il prezzo MANUALE di un asset si cifra (10 agosto 2026).
+-- ---------------------------------------------------------------------------
+-- `last_price` resta in chiaro perche' e' una quotazione pubblica, uguale per
+-- tutti. `manual_price` no: e' la valutazione che l'utente digita per cio' che
+-- una quotazione non ce l'ha — un fondo non quotato, dell'oro, una casa — e in
+-- `holdings.ts` scavalca il prezzo di mercato. Era in chiaro perche' era stato
+-- messo nello stesso mucchio dei prezzi di borsa.
+-- Come per gli altri importi, la colonna deve accettare TESTO prima che la
+-- migrazione ci passi sopra: un involucro non entra in un `numeric`.
+alter table public.investment_assets
+  alter column manual_price type text using manual_price::text;

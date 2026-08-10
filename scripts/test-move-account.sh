@@ -83,6 +83,28 @@ const throws = async (label, fn) => {
   // il database si aspetta assenza di valore.
   eq("le note vuote restano vuote", riletto.notes, "");
 
+  // --- i BUDGET seguono la stessa regola, e sembra di no ---------------------
+  // Sembrano anagrafica, invece stanno in `ownerAccountOf` come i movimenti:
+  // un budget legato a un conto e' chiuso con la chiave di quel conto.
+  await openAccountKey("conto-A", A.wrapped, personale);
+  const budget = { id: "b1", account_id: "conto-A", amount: "300", month_key: "2026-08" };
+  const budgetSuA = await encryptRow("budgets", budget, keyForAccount("conto-A", personale));
+  eq("il budget esce cifrato", isEncrypted(budgetSuA.amount), true);
+  await throws(
+    "budget spostato senza ricifrare: non si apre",
+    () => decryptRowTryKeys("budgets", { ...budgetSuA, account_id: "conto-B" }, [
+      keyForAccount("conto-B", personale), personale,
+    ])
+  );
+  const budgetInChiaro = await decryptRow("budgets", budgetSuA, keyForAccount("conto-A", personale));
+  const budgetSpostato = {
+    ...(await encryptRow("budgets", budgetInChiaro, keyForAccount("conto-B", personale))),
+    account_id: "conto-B",
+  };
+  const budgetRiletto = await decryptRow("budgets", budgetSpostato, keyForAccount("conto-B", personale));
+  eq("budget ricifrato: il conto nuovo lo apre", budgetRiletto.amount, "300");
+  eq("il mese non e' cifrato (serve alle query)", budgetSpostato.month_key, "2026-08");
+
   console.log(failures ? `\n${failures} asserzioni fallite` : "\nTutto a posto");
   process.exit(failures ? 1 : 0);
 })();
