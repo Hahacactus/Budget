@@ -10,9 +10,29 @@
 // messaggi restano identici.
 // =============================================================================
 
+/** Quel poco che serve di un errore, da qualunque forma arrivi: una stringa,
+ *  un `Error`, un `AuthError` di supabase, o un oggetto qualunque preso da un
+ *  `catch`. Normalizzare qui evita di ripetere quei controlli a ogni chiamata. */
+type Parts = { message: string; name: string; status?: number };
+
+function parts(err: unknown): Parts {
+  if (typeof err === "string") return { message: err, name: "" };
+  if (err && typeof err === "object") {
+    const e = err as { message?: unknown; name?: unknown; status?: unknown };
+    return {
+      message: typeof e.message === "string" ? e.message : "",
+      name: typeof e.name === "string" ? e.name : "",
+      status: typeof e.status === "number" ? e.status : undefined,
+    };
+  }
+  return { message: "", name: "" };
+}
+
 /** Un errore di rete travestito da errore di credenziali. I testi cambiano fra
- *  WebView iOS («Load failed»), Android e Node, quindi si guardano tutte le
- *  varianti invece di fidarsi di una sola. */
+ *  WebView iOS («Load failed»), Android («Failed to fetch») e Node («fetch
+ *  failed»), quindi si guardano tutte le varianti invece di fidarsi di una
+ *  sola — ed è comunque solo la RETE DI RISERVA: il segnale buono è il nome
+ *  dell'errore, vedi `codeForSupabaseError`. */
 export function looksLikeNetworkError(message: string): boolean {
   const msg = message.toLowerCase();
   return (
@@ -21,11 +41,15 @@ export function looksLikeNetworkError(message: string): boolean {
     msg.includes("load failed") ||
     msg.includes("networkerror") ||
     msg.includes("network request failed") ||
-    msg.includes("network error")
+    msg.includes("network error") ||
+    // Il testo di NSURLErrorNotConnectedToInternet, che affiora su iOS.
+    msg.includes("internet connection appears to be offline") ||
+    msg.includes("connessione a internet")
   );
 }
 
-/** Il codice del messaggio da mostrare.
+/** Il codice del messaggio da mostrare. Accetta l'errore INTERO, non il solo
+ *  testo: è il nome a dire con certezza che la richiesta non è mai arrivata.
  *
  *  `offline` è ciò che dice il sistema operativo, e serve solo come ULTIMA
  *  spiegazione: se il server ha risposto, quello che ha detto vale di più.
@@ -33,8 +57,20 @@ export function looksLikeNetworkError(message: string): boolean {
  *  password sbagliata digitata nell'istante in cui la rete sfarfalla
  *  diventerebbe «sei senza connessione», e l'utente riproverebbe la stessa
  *  password all'infinito senza mai sapere che è quella il problema. */
-export function codeForSupabaseError(message: string, offline = false): string {
+export function codeForSupabaseError(err: unknown, offline = false): string {
+  const { message, name, status } = parts(err);
   const msg = message.toLowerCase();
+
+  // ⚠️ IL SEGNALE BUONO È IL NOME, NON IL TESTO. supabase-js marca
+  // `AuthRetryableFetchError` ogni richiesta che non ha ottenuto risposta, e
+  // con `status 0` non è nemmeno partita dal dispositivo. È identico su iOS,
+  // Android e web, mentre il testo dell'errore lo scrive il WebView e cambia
+  // da piattaforma a piattaforma — e in certe lingue non è nemmeno in inglese.
+  // Riconoscere la rete assente dal solo testo era il difetto della prima
+  // versione di questo file.
+  if (name === "AuthRetryableFetchError" && (status === 0 || status === undefined)) {
+    return "offline";
+  }
   if (looksLikeNetworkError(msg)) return "offline";
   if (msg.includes("invalid login credentials")) return "invalid";
   if (msg.includes("email not confirmed")) return "unconfirmed";

@@ -27,7 +27,43 @@ const eq = (label, got, want) => {
   } else console.log(`ok   ${label}`);
 };
 
-// --- 1. La rete assente si riconosce dal messaggio ---------------------------
+// --- 0. Il segnale BUONO: il nome dell'errore, non il suo testo --------------
+// ⚠️ La prima versione di questo file riconosceva la rete assente solo dal
+// testo, che pero' lo scrive il WebView: cambia fra iOS, Android e web, e in
+// certe condizioni non e' nemmeno in inglese. supabase-js invece marca
+// `AuthRetryableFetchError` ogni richiesta che non ha ottenuto risposta, e con
+// `status 0` non e' nemmeno partita dal dispositivo. Quello e' identico
+// ovunque.
+const retryable = (message, status = 0) => ({
+  name: "AuthRetryableFetchError",
+  message,
+  status,
+});
+eq(
+  "nome dell'errore: basta lui",
+  codeForSupabaseError(retryable("qualunque cosa in qualunque lingua")),
+  "offline"
+);
+eq(
+  "anche con un testo che non dice niente",
+  codeForSupabaseError(retryable("")),
+  "offline"
+);
+eq(
+  "iOS, testo di sistema",
+  codeForSupabaseError(retryable("The Internet connection appears to be offline.")),
+  "offline"
+);
+// Un 503 e' un'altra cosa: il server ha risposto, e c'e' arrivata la risposta.
+// Dire "sei senza connessione" a chi la connessione ce l'ha lo manda a
+// controllare il wifi per un problema che non e' suo.
+eq(
+  "il servizio giu' NON e' essere offline",
+  codeForSupabaseError(retryable("Service Unavailable", 503)),
+  "generic"
+);
+
+// --- 1. La rete assente si riconosce anche dal messaggio (rete di riserva) ---
 // I testi cambiano da piattaforma a piattaforma: WebKit dice "Load failed",
 // Chromium "Failed to fetch", Node "fetch failed". Fidarsi di uno solo
 // significa che sulle altre l'utente ricade nel messaggio generico.

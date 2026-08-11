@@ -761,8 +761,14 @@ navigazione.
   ⚠️ **`offline` è l'ULTIMA spiegazione, mai la prima**: se il server ha
   risposto vince ciò che ha detto, sennò una password sbagliata digitata mentre
   la rete sfarfalla diventa «sei senza connessione» e l'utente riprova la
-  stessa password all'infinito. Mappa pura in `src/lib/auth-errors.ts`, 20
+  stessa password all'infinito. Mappa pura in `src/lib/auth-errors.ts`, 24
   asserzioni in `scripts/test-auth-errors.sh`.
+  ⚠️ **La rete assente si riconosce dal NOME dell'errore, non dal testo.**
+  supabase-js marca `AuthRetryableFetchError` con `status 0` ogni richiesta che
+  non è mai partita, e vale identico ovunque; il testo invece lo scrive il
+  WebView («Load failed» su iOS, «Failed to fetch» su Android) e può non essere
+  nemmeno in inglese. La prima versione guardava solo il testo, e su iOS non
+  scattava. `navigator.onLine` resta un di più: nel WKWebView non è affidabile.
   ℹ️ Chi ha già fatto l'accesso su quel dispositivo **non vede il login**: il
   marcatore sta nelle Preferences, che sono locali (`hasLoginMarker`).
 - 🔴 **`AuthGate` non aspetta la rete per far entrare.** Chi ha già il marker

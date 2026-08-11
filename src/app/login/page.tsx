@@ -175,7 +175,7 @@ function LoginPageInner() {
         password: cred.password,
       });
       if (err) {
-        setError(messageForError(codeForSupabaseError(err.message, isOffline())));
+        setError(messageForError(codeForSupabaseError(err, isOffline())));
         setSubmitting(false);
         return;
       }
@@ -184,8 +184,8 @@ function LoginPageInner() {
       // l'accesso se fallisce: si vedrebbero comunque i propri dati.
       await unlockKeysAfterSignIn(cred.password);
       router.replace(nextUrl || "/");
-    } catch {
-      setError(messageForError(isOffline() ? "offline" : "generic"));
+    } catch (e) {
+      setError(messageForError(codeForSupabaseError(e, isOffline())));
       setSubmitting(false);
     }
   }, [nextUrl, router]);
@@ -265,7 +265,7 @@ function LoginPageInner() {
             password,
           });
           if (err) {
-            setError(messageForError(codeForSupabaseError(err.message, isOffline())));
+            setError(messageForError(codeForSupabaseError(err, isOffline())));
             setSubmitting(false);
             return;
           }
@@ -308,7 +308,7 @@ function LoginPageInner() {
             },
           });
           if (err) {
-            setError(messageForError(codeForSupabaseError(err.message, isOffline())));
+            setError(messageForError(codeForSupabaseError(err, isOffline())));
             setSubmitting(false);
             return;
           }
@@ -336,10 +336,10 @@ function LoginPageInner() {
           await setUpKeysForNewUser(password);
           router.replace("/");
         }
-      } catch {
+      } catch (e) {
         // La rete può cadere DOPO il controllo iniziale (aereo acceso a metà,
         // ascensore): l'esito è lo stesso e il messaggio deve esserlo.
-        setError(messageForError(isOffline() ? "offline" : "generic"));
+        setError(messageForError(codeForSupabaseError(e, isOffline())));
         setSubmitting(false);
       }
     })();
@@ -368,7 +368,7 @@ function LoginPageInner() {
           { redirectTo }
         );
         if (err) {
-          const code = codeForSupabaseError(err.message, isOffline());
+          const code = codeForSupabaseError(err, isOffline());
           // Anti-enumeration: solo il rate-limit e la rete assente meritano un
           // errore visibile — nessuno dei due dice niente su quali indirizzi
           // esistano. Per il resto si mostra comunque la conferma generica.
@@ -379,8 +379,8 @@ function LoginPageInner() {
           }
         }
         setForgotSent(true);
-      } catch {
-        setError(messageForError(isOffline() ? "offline" : "generic"));
+      } catch (e) {
+        setError(messageForError(codeForSupabaseError(e, isOffline())));
       } finally {
         setSubmitting(false);
       }
