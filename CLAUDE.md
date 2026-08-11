@@ -917,6 +917,7 @@ Tutte in radice, additive e idempotenti, **tutte già applicate live**.
 | `supabase_e2ee_keys.sql` | `user_keys`: la chiave personale incartata dalla password. **Fuori da realtime di proposito** |
 | `supabase_e2ee_group_keys.sql` | `group_keys` (chiave di gruppo incartata per ogni membro) + `group_labels` (dizionario condiviso) |
 | `supabase_e2ee_group_account_keys.sql` | `group_account_keys`: la chiave di ogni conto condiviso, incartata con quella di gruppo |
+| `supabase_rpc_execute_hardening.sql` | revoca `EXECUTE` a `anon`/`PUBLIC` su `fv_group_add_transaction` (regredita cambiando firma) + drop di `fv_group_update_transaction`. Con la query di verifica dei privilegi |
 
 ⚠️ Applicare le `create function` **senza** test che sollevano eccezioni nella
 stessa transazione, o il rollback si porta via anche la funzione.
@@ -954,9 +955,36 @@ Senza la service role, `/api/account/delete` risponde 501.
 
 Audit completo il 26 luglio 2026, con prove d'attacco eseguite davvero (JWT
 simulati e rollback): il modello di autorizzazione è **corretto**. RLS attiva su
-tutte le 13 tabelle, zero policy per `anon`, le 23 funzioni `SECURITY DEFINER`
+tutte le tabelle, zero policy per `anon`, le funzioni `SECURITY DEFINER`
 hanno `search_path=public` e delegano il controllo ad `fv_can_edit_account`.
 Nessuna chiave server nei bundle client.
+
+**Ri-audit dell'11 agosto 2026** (attacco attivo sul progetto vero: utente
+autenticato qualunque simulato via `request.jwt.claims`, tutto in rollback,
+solo conteggi mai contenuti). Un solo buco, **trovato e chiuso**:
+- 🔴 **`fv_group_add_transaction` era eseguibile da `anon`/`PUBLIC`** — l'unica
+  delle 26 `fv_*`. Regressione del 10 agosto: cambiarne la firma (`p_amount`
+  `numeric`→`text`, per cifrare l'importo) l'ha **ricreata**, e in Postgres una
+  funzione nuova nasce con `EXECUTE` a `PUBLIC`. Provato dal vivo: la chiamata
+  anonima arrivava a interrogare il DB (400 «account not found») invece di
+  essere respinta (401). Non scrivibile davvero — `fv_can_edit_account` esige
+  `auth.uid() is not null` — ma porta aperta su una `SECURITY DEFINER` che
+  scavalca le RLS. Chiuso in `supabase_rpc_execute_hardening.sql`, ri-testato:
+  ora 401. **Regola: dopo ogni `create function` con firma cambiata,
+  ricontrollare i privilegi** (`get_advisors` o la query in coda a quel file).
+  Nello stesso file, drop di `fv_group_update_transaction` (firma vecchia
+  `numeric`, mai chiamata, avrebbe scritto importi in chiaro).
+
+Tutto il resto **regge**, verificato all'attacco: 4507 movimenti veri e 12
+utenti, e un estraneo autenticato ne legge **0** (ogni tabella), ne modifica
+**0**, ne cancella **0**; non può sabotare le chiavi E2EE altrui (`user_keys`,
+`group_keys` → 0); da non-membro non legge movimenti né chiavi del gruppo; il
+codice d'invito è un UUID (122 bit, non forzabile); il bucket `receipts` lega
+la cartella all'uid su tutte e 4 le operazioni (INSERT compreso); `safeNext`
+regge i trick di open-redirect; `/api/account/delete` prende l'uid dal token
+validato, mai da un parametro. **Nota di config** (non un buco): la protezione
+password-compromesse nativa di Supabase è OFF, ma l'app fa il proprio controllo
+HIBP ai tre punti di password — coperto a livello app, accenderla è di più.
 
 Difese attive da conoscere:
 
