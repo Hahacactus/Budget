@@ -429,8 +429,17 @@ si decidono quando si arriva, non prima.
    - **Ricorrente in scadenza**, il giorno prima alle 09:00, con nome e importo
      ESATTI: è l'unica famiglia che li può portare, perché data e importo sono
      già scritti nella regola.
-   - **Budget oltre l'80%**, la sera alle 20:00 (o la sera dopo, se le 20 sono
-     passate).
+   - **Budget: un avviso all'80% e uno al 100%**, la sera alle 20:00 (o la sera
+     dopo, se le 20 sono passate), **una volta ciascuno per mese** — non ogni
+     sera come prima. ⚠️ «Una volta al mese» è per forza CON STATO: il
+     pianificatore è puro, quindi `notify.ts` ricorda in `localStorage`
+     (`familyvault.notifications.budgetSeen`, chiave `categoria:mese:soglia` →
+     orario) l'istante fissato la prima volta e lo ripassa a `plan.ts`. Un flag
+     booleano non basterebbe: il reschedule cancella le pending e le riprogramma,
+     e senza l'orario fisso la notifica della sera verrebbe cancellata a ogni
+     riapertura. Per categoria si prende la soglia PIÙ ALTA superata non ancora
+     avvisata: chi salta dritto oltre il 100% riceve solo quello. La memoria
+     tiene solo il mese corrente (si azzera da sé a mese nuovo).
    ⚠️ **Il testo è congelato quando si programma.** A notifica scattata l'app è
    chiusa e non ricalcola niente, e con la E2EE **nemmeno il server può**: gli
    importi non sa leggerli. Quindi ciò che dipende dal futuro (quanto avrai

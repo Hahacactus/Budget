@@ -39,8 +39,16 @@ export const MONTHLY_HORIZON = 12;
 const MAX_RECURRING = 30;
 const MAX_BUDGET = 10;
 
-/** Oltre questa quota di budget consumata, si avvisa. */
+/** La quota MINIMA di budget che merita un avviso: sotto questa non si guarda
+ *  nemmeno. Usata da chi calcola l'uso (notify.ts) per filtrare le categorie. */
 export const BUDGET_THRESHOLD = 0.8;
+
+/** Le due soglie che fanno scattare un avviso, dalla più alta. Una notifica per
+ *  soglia per mese: «ti stai avvicinando» (80%) e «ci sei arrivato» (100%).
+ *  In ordine decrescente perché per categoria si prende la PIÙ ALTA superata e
+ *  non ancora avvisata — chi salta dritto oltre il 100% riceve solo quello, non
+ *  anche l'80% ormai scontato. */
+export const BUDGET_THRESHOLDS = [1, 0.8] as const;
 
 export interface NotificationSettings {
   /** L'interruttore generale: spento, non si programma niente. */
@@ -85,8 +93,14 @@ export type Planned =
       at: Date;
       categoryId: string;
       categoryName: string;
-      /** Percentuale intera, già arrotondata: 87 e non 0,8712. */
+      /** Percentuale REALE, intera: 87, o anche 130 se il budget è sforato.
+       *  È ciò che si mostra — dice la verità sul consumo. */
       percent: number;
+      /** La SOGLIA che ha fatto scattare l'avviso (80 o 100). Distinta dal
+       *  `percent` reale: serve a dare identità stabile alla notifica (id +
+       *  memoria) così «80%» e «100%» dello stesso mese non si sovrascrivono e
+       *  nessuno dei due si ripete. */
+      thresholdPct: number;
     };
 
 export interface PlanInput {
@@ -94,6 +108,13 @@ export interface PlanInput {
   settings: NotificationSettings;
   rules: readonly RecurringRule[];
   budgetUsage: readonly BudgetUsage[];
+  /** L'orario a cui una notifica-budget è già stata FISSATA, per chiave
+   *  `categoria:mese:soglia`. È la memoria che rende «una volta al mese»
+   *  possibile tenendo puro questo modulo: la tiene `notify.ts`. Se l'orario
+   *  è passato, l'avviso è già stato dato e non si ripete; se è futuro, si
+   *  riprogramma sullo STESSO istante (idempotente), sennò riaprire l'app
+   *  prima di sera lo cancellerebbe. Vuota = com'era prima. */
+  budgetSeen?: Readonly<Record<string, string>>;
 }
 
 // -----------------------------------------------------------------------------
@@ -188,44 +209,55 @@ function planRecurring(now: Date, rules: readonly RecurringRule[]): Planned[] {
   return out.sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, MAX_RECURRING);
 }
 
-/** I budget quasi sfondati: stasera, o domani sera se stasera è già passata.
+/** Stasera alle 20, o domani sera se le 20 sono già passate. */
+function eveningOf(now: Date): Date {
+  const tonight = new Date(now.getFullYear(), now.getMonth(), now.getDate(), BUDGET_HOUR, 0, 0, 0);
+  if (tonight.getTime() > now.getTime()) return tonight;
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, BUDGET_HOUR, 0, 0, 0);
+}
+
+/** I budget quasi sfondati: UNA notifica all'80% e UNA al 100%, per mese.
  *
- *  L'app se ne accorge solo da aperta — ed è sufficiente, perché la soglia la
+ *  ⚠️ Prima arrivava OGNI SERA finché si restava oltre soglia: la notifica era
+ *  programmata «per stasera relativo a ORA», e riprogrammando a ogni apertura
+ *  l'orario si spostava di giorno in giorno, così ne scattava una nuova ogni
+ *  sera. Ora l'orario della prima volta si RICORDA (`budgetSeen`), quindi
+ *  riaprire l'app riprogramma lo stesso istante invece di crearne un altro, e
+ *  a sera avvenuta non si ripete più fino al mese dopo.
+ *
+ *  L'app se ne accorge solo da aperta — ed è sufficiente, perché una soglia la
  *  si supera proprio aggiungendo un movimento. */
-function planBudget(now: Date, usage: readonly BudgetUsage[]): Planned[] {
-  const tonight = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-    BUDGET_HOUR,
-    0,
-    0,
-    0
-  );
-  const at =
-    tonight.getTime() > now.getTime()
-      ? tonight
-      : new Date(
-          now.getFullYear(),
-          now.getMonth(),
-          now.getDate() + 1,
-          BUDGET_HOUR,
-          0,
-          0,
-          0
-        );
-  return usage
-    .filter((u) => u.ratio >= BUDGET_THRESHOLD)
-    .sort((a, b) => b.ratio - a.ratio)
-    .slice(0, MAX_BUDGET)
-    .map((u) => ({
-      id: KIND_OFFSET.budget + hashId(u.categoryId),
-      kind: "budget" as const,
-      at,
-      categoryId: u.categoryId,
-      categoryName: u.categoryName,
-      percent: Math.round(u.ratio * 100),
-    }));
+function planBudget(
+  now: Date,
+  usage: readonly BudgetUsage[],
+  seen: Readonly<Record<string, string>>
+): Planned[] {
+  const monthKey = monthKeyOf(now);
+  const out: Planned[] = [];
+  for (const u of [...usage].sort((a, b) => b.ratio - a.ratio)) {
+    // Per categoria si guarda la soglia PIÙ ALTA superata. Se il suo avviso è
+    // già stato dato (orario ricordato ma passato) ci si ferma: le soglie più
+    // basse sono comunque scontate, e riavvisare l'80% di chi è già al 100%
+    // non serve.
+    for (const thr of BUDGET_THRESHOLDS) {
+      if (u.ratio < thr) continue;
+      const thresholdPct = Math.round(thr * 100);
+      const key = `${u.categoryId}:${monthKey}:${thresholdPct}`;
+      const at = seen[key] ? new Date(seen[key]!) : eveningOf(now);
+      if (at.getTime() <= now.getTime()) break; // già avvisata a questa soglia
+      out.push({
+        id: KIND_OFFSET.budget + hashId(key),
+        kind: "budget",
+        at,
+        categoryId: u.categoryId,
+        categoryName: u.categoryName,
+        percent: Math.round(u.ratio * 100),
+        thresholdPct,
+      });
+      break; // una sola soglia (la più alta ancora attiva) per categoria
+    }
+  }
+  return out.slice(0, MAX_BUDGET);
 }
 
 /** Tutto ciò che va programmato adesso, in ordine di arrivo.
@@ -238,7 +270,7 @@ export function planNotifications(input: PlanInput): Planned[] {
   const out: Planned[] = [
     ...(settings.monthlyReport ? planMonthly(now) : []),
     ...(settings.recurringDue ? planRecurring(now, rules) : []),
-    ...(settings.budgetThreshold ? planBudget(now, budgetUsage) : []),
+    ...(settings.budgetThreshold ? planBudget(now, budgetUsage, input.budgetSeen ?? {}) : []),
   ];
   return out.sort((a, b) => a.at.getTime() - b.at.getTime());
 }

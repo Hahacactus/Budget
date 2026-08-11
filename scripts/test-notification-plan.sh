@@ -204,6 +204,65 @@ eq(
   eq("dopo le 20: domani sera, non subito", stamp(sera[0].at), "2026-08-11 20:00");
 }
 
+// --- 6b. Una volta al mese, non ogni sera --------------------------------------
+// Il difetto era: riaprendo l'app ogni giorno oltre l'80%, un avviso ogni sera.
+// Ora l'orario si RICORDA (budgetSeen) e a sera avvenuta non si ripete.
+{
+  const settings = solo({ budgetThreshold: true });
+  const uso = [{ categoryId: "c1", categoryName: "Spesa", ratio: 0.9 }];
+
+  const primo = kind(planNotifications({ now: new Date(2026, 7, 10, 14, 0), settings, rules: [], budgetUsage: uso, budgetSeen: {} }), "budget");
+  eq("prima volta: un avviso", primo.length, 1);
+  eq("alla soglia 80", primo[0].thresholdPct, 80);
+  eq("stasera", stamp(primo[0].at), "2026-08-10 20:00");
+
+  // Riapertura lo STESSO giorno con l'orario gia' fissato: stesso avviso, stesso
+  // istante (idempotente) — non se ne accumula un secondo.
+  const seenFuturo = { "c1:2026-08:80": new Date(2026, 7, 10, 20, 0).toISOString() };
+  const riapre = kind(planNotifications({ now: new Date(2026, 7, 10, 16, 0), settings, rules: [], budgetUsage: uso, budgetSeen: seenFuturo }), "budget");
+  eq("riaprendo: ancora UN avviso", riapre.length, 1);
+  eq("allo STESSO istante", stamp(riapre[0].at), "2026-08-10 20:00");
+
+  // Il giorno DOPO, avviso di ieri gia' scattato (orario passato): niente.
+  const domani = kind(planNotifications({ now: new Date(2026, 7, 11, 14, 0), settings, rules: [], budgetUsage: uso, budgetSeen: seenFuturo }), "budget");
+  eq("il giorno dopo NON si ripete", domani.length, 0);
+}
+
+// --- 6c. Due soglie: 80% e 100% sono due avvisi distinti -----------------------
+{
+  const settings = solo({ budgetThreshold: true });
+  const now = new Date(2026, 7, 10, 14, 0);
+
+  // A 105% senza memoria: scatta il 100% (la soglia piu' alta), non l'80.
+  const alto = kind(planNotifications({ now, settings, rules: [], budgetUsage: [{ categoryId: "c1", categoryName: "Bar", ratio: 1.05 }], budgetSeen: {} }), "budget");
+  eq("oltre il 100: un solo avviso", alto.length, 1);
+  eq("ed e' il 100, non l'80", alto[0].thresholdPct, 100);
+  eq("mostra la percentuale VERA (105), non la soglia", alto[0].percent, 105);
+
+  // Gia' avvisato l'80% (passato), ora al 105%: scatta il 100% (secondo avviso).
+  const seen80 = { "c1:2026-08:80": new Date(2026, 7, 5, 20, 0).toISOString() };
+  const poi100 = kind(planNotifications({ now, settings, rules: [], budgetUsage: [{ categoryId: "c1", categoryName: "Bar", ratio: 1.05 }], budgetSeen: seen80 }), "budget");
+  eq("dopo l'80, al 100: un secondo avviso", poi100.length, 1);
+  eq("ed e' il 100", poi100[0].thresholdPct, 100);
+
+  // Entrambe gia' date (orari passati): silenzio fino al mese dopo.
+  const seenEntrambe = {
+    "c1:2026-08:80": new Date(2026, 7, 5, 20, 0).toISOString(),
+    "c1:2026-08:100": new Date(2026, 7, 8, 20, 0).toISOString(),
+  };
+  const zitto = kind(planNotifications({ now, settings, rules: [], budgetUsage: [{ categoryId: "c1", categoryName: "Bar", ratio: 1.3 }], budgetSeen: seenEntrambe }), "budget");
+  eq("entrambe date: piu' niente questo mese", zitto.length, 0);
+}
+
+// --- 6d. Il mese nuovo azzera --------------------------------------------------
+// La memoria di agosto non deve zittire settembre: la chiave contiene il mese.
+{
+  const seenAgosto = { "c1:2026-08:80": new Date(2026, 7, 5, 20, 0).toISOString() };
+  const settembre = kind(planNotifications({ now: new Date(2026, 8, 3, 14, 0), settings: solo({ budgetThreshold: true }), rules: [], budgetUsage: [{ categoryId: "c1", categoryName: "Spesa", ratio: 0.9 }], budgetSeen: seenAgosto }), "budget");
+  eq("il mese nuovo riparte", settembre.length, 1);
+  eq("per stasera di settembre", stamp(settembre[0].at), "2026-09-03 20:00");
+}
+
 // --- 7. Gli id sono STABILI -------------------------------------------------
 // Riaprire l'app dieci volte al giorno non deve accumulare dieci avvisi dello
 // stesso budget: lo stesso id SOSTITUISCE la notifica invece di aggiungerne una.

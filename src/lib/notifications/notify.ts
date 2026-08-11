@@ -148,6 +148,52 @@ function budgetUsageNow(state: AppState, now: Date): BudgetUsage[] {
 // Programmazione
 // -----------------------------------------------------------------------------
 
+// -----------------------------------------------------------------------------
+// Memoria «già avvisato» per i budget — una notifica per soglia per mese
+// -----------------------------------------------------------------------------
+// Per chiave `categoria:mese:soglia` tiene l'orario a cui l'avviso è stato
+// FISSATO la prima volta. Senza, la notifica budget si riprogrammava per
+// «stasera» a ogni apertura e ne scattava una nuova ogni giorno. Vive qui e non
+// in plan.ts perché quel modulo è puro e non deve ricordare niente.
+
+const BUDGET_SEEN_KEY = "familyvault.notifications.budgetSeen";
+
+function monthKeyNow(now: Date): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function getBudgetSeen(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(BUDGET_SEEN_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Salva la memoria dopo aver programmato: tiene solo il mese corrente (le voci
+ *  vecchie sono inerti) e fissa l'orario della PRIMA volta per ogni avviso,
+ *  **senza sovrascriverlo** — così l'istante non si sposta più e a sera avvenuta
+ *  la notifica non si ripete. */
+function persistBudgetSeen(planned: Planned[], now: Date): void {
+  try {
+    const monthKey = monthKeyNow(now);
+    const next: Record<string, string> = {};
+    for (const [k, v] of Object.entries(getBudgetSeen())) {
+      if (k.includes(`:${monthKey}:`)) next[k] = v; // scarta i mesi passati
+    }
+    for (const p of planned) {
+      if (p.kind !== "budget") continue;
+      const key = `${p.categoryId}:${monthKey}:${p.thresholdPct}`;
+      if (!next[key]) next[key] = p.at.toISOString();
+    }
+    localStorage.setItem(BUDGET_SEEN_KEY, JSON.stringify(next));
+  } catch {
+    /* storage negato: al massimo un avviso in più, mai un dato perso */
+  }
+}
+
 /** Ricalcola e riprogramma tutto. Da chiamare dopo ogni `load()` andato a buon
  *  fine e quando l'utente cambia le impostazioni.
  *
@@ -176,7 +222,12 @@ export async function rescheduleNotifications(state: AppState): Promise<number> 
       settings,
       rules: state.recurringRules ?? [],
       budgetUsage: settings.budgetThreshold ? budgetUsageNow(state, now) : [],
+      budgetSeen: getBudgetSeen(),
     });
+    // Registra l'orario fissato per gli avvisi-budget (e ripulisce i mesi
+    // passati) PRIMA del `return`: così vale anche quando non c'è altro da
+    // programmare.
+    persistBudgetSeen(planned, now);
     if (planned.length === 0) return 0;
 
     await LocalNotifications.schedule({
