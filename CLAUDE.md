@@ -563,6 +563,7 @@ node --experimental-strip-types scripts/test-recurrence.ts
 sh scripts/test-notification-plan.sh    # quando parte una notifica, e su cosa
 node --experimental-strip-types scripts/test-onboarding-steps.ts
 sh scripts/test-auth-errors.sh        # la frase giusta davanti al problema giusto
+node --experimental-strip-types scripts/test-import-amount.ts  # importo giusto da una cella importata
 node --experimental-strip-types scripts/test-storage-mode.ts
 node --experimental-strip-types scripts/test-crypto.ts   # nucleo E2EE
 node --experimental-strip-types scripts/test-search-price.ts

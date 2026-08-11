@@ -1,6 +1,7 @@
 import * as XLSX from "xlsx";
 import { t } from "./i18n/dictionaries";
 import { saveWorkbook } from "./xlsx-save";
+import { parseImportAmount } from "./import-amount";
 import type { Account, Category, Vendor } from "./types";
 
 // =============================================================================
@@ -415,7 +416,7 @@ function validateOneRow(
   else r.date = date;
 
   // --- Importo ---
-  const amount = parseStrictAmount(r.raw.Importo);
+  const amount = parseImportAmount(r.raw.Importo);
   if (amount === null) {
     r.errors.push(`Importo "${r.raw.Importo}" non valido`);
   } else if (amount <= 0) {
@@ -652,24 +653,6 @@ function iso(y: number, m: number, d: number): string {
   return `${y.toString().padStart(4, "0")}-${m
     .toString()
     .padStart(2, "0")}-${d.toString().padStart(2, "0")}`;
-}
-
-function parseStrictAmount(input: string): number | null {
-  if (!input) return null;
-  let s = input.trim();
-  if (!s) return null;
-  s = s.replace(/[€$£¥\s]/g, "");
-  const hasComma = s.includes(",");
-  const hasDot = s.includes(".");
-  if (hasComma && hasDot) {
-    const lastComma = s.lastIndexOf(",");
-    const lastDot = s.lastIndexOf(".");
-    if (lastComma > lastDot) s = s.replace(/\./g, "").replace(",", ".");
-    else s = s.replace(/,/g, "");
-  } else if (hasComma) s = s.replace(",", ".");
-  const n = parseFloat(s);
-  if (Number.isNaN(n)) return null;
-  return Math.abs(n);
 }
 
 function closestNameSuggestion(needle: string, pool: string[]): string | null {
