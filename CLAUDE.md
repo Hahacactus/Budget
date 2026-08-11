@@ -517,6 +517,22 @@ esiste più è peggio di nessun `.md`.
    te lo chieda**, e dillo.
 4. **Messaggio di commit** — descrive l'effetto per l'utente, non il file
    toccato.
+5. **Dire SEMPRE se serve una build** — richiesto esplicitamente dall'utente
+   l'11 agosto, e va detto a ogni consegna anche quando la risposta è no.
+   Nessuno tiene a mente quali file finiscono in quale pacchetto, e una
+   modifica invisibile sul telefono perché nessuno ha rifatto la build è il
+   modo più stupido di perdere un pomeriggio. Due righe secche:
+   - **Xcode / iPhone**: serve se il lavoro tocca `src/` (JavaScript condiviso)
+     o `ios/`. Solo `android/` ⇒ **no**. La sequenza è `npm run build:native` →
+     `npx cap sync ios` → Run o Archive. ⚠️ `xcodebuild` da solo **non copia il
+     bundle web**: senza il sync si prova il JavaScript vecchio.
+   - **TestFlight (tester interni)**: vale la pena quando cambia qualcosa che i
+     tester possono *vedere o sentire* — non per una correzione interna. Serve
+     il **numero di build incrementato**. I tester **interni** non passano dalla
+     Beta App Review, quindi si può fare anche con la scheda ferma; gli esterni
+     sì. Passo passo in `docs/come-fare-una-build.md`.
+   - **Android**: `npm run apk` copre tutto e lascia `.apk` + `.apk.zip` sul
+     Desktop.
 
 ---
 
