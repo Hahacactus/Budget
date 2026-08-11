@@ -424,13 +424,35 @@ export class SyncRepository implements Repository {
 
   // ---- Repository: load ------------------------------------------------------------
 
+  /** Solo ciò che è già sul dispositivo: nessuna rete, nessuna attesa.
+   *
+   *  ⚠️ Esiste perché `load()` qui sotto **aspetta il cloud prima di
+   *  restituire dati che ha già in mano**, e su un telefono quella era
+   *  un'attesa di secondi a schermo vuoto — l'app sembrava rotta. I dati
+   *  locali sono la stessa cosa che si vedrà dopo: la sincronizzazione può
+   *  arrivare mentre l'utente guarda.
+   *
+   *  `null` se non c'è ancora niente (primo accesso su questo dispositivo):
+   *  dipingere un'app vuota che un secondo dopo si popola è peggio di
+   *  un'attesa. */
+  async loadFast(): Promise<AppState | null> {
+    await this.hydrate();
+    const state = await this.local.load();
+    return state.accounts.length > 0 ? state : null;
+  }
+
+  /** Ri-idrata da file durevole se iOS ha spurgato il localStorage. Una volta
+   *  sola per sessione, e attesa da chiunque arrivi per primo. */
+  private async hydrate(): Promise<void> {
+    if (this.hydrated) return;
+    await hydrateFromDurable(LOCAL_STATE_KEY);
+    await hydrateFromDurable(QUEUE_KEY);
+    this.hydrated = true;
+  }
+
   async load(): Promise<AppState> {
     // 1. Ri-idrata da file durevole se iOS ha spurgato il localStorage.
-    if (!this.hydrated) {
-      await hydrateFromDurable(LOCAL_STATE_KEY);
-      await hydrateFromDurable(QUEUE_KEY);
-      this.hydrated = true;
-    }
+    await this.hydrate();
     this.loadQueue();
 
     // 2. Se online: push della coda; se svuotata, pull del remoto.

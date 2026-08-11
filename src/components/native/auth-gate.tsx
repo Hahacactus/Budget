@@ -1,14 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { markBoot } from "@/lib/boot-trace";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { purgeLocalData } from "@/lib/storage/sync";
 import { lock, forgetDeviceKey } from "@/lib/crypto-session";
 import { clearKeyRing } from "@/lib/storage/key-ring";
 import { isLocalOnly } from "@/lib/storage/mode";
-import { unlockKeysFromDevice } from "@/lib/storage/unlock";
+import { unlockKeysFromDevice, resumePendingMigration } from "@/lib/storage/unlock";
 import {
   isNative,
   IS_NATIVE_BUILD,
@@ -59,28 +58,47 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
     (async () => {
       try {
-        markBoot("authgate:sessione");
+        // 1. Chi ha già fatto l'accesso su questo dispositivo entra SUBITO.
+        //    L'unica cosa che deve precedere lo store è la chiave, che sta nel
+        //    Keychain: lettura locale, millisecondi. Senza, il primo `load()`
+        //    troverebbe righe cifrate e mostrerebbe «chiavi bloccate».
+        const known = await hasLoginMarker();
+        if (cancelled) return;
+        if (known) {
+          await unlockKeysFromDevice();
+          // Istantanea quando non c'è niente da cifrare (il caso normale). Va
+          // attesa nell'altro caso: righe in chiaro con le chiavi presenti non
+          // si lasciano leggere, e l'app si mostrerebbe vuota.
+          await resumePendingMigration();
+          if (cancelled) return;
+          setReady(true);
+        }
+
+        // 2. La sessione si verifica DOPO, senza far aspettare nessuno.
+        //    ⚠️ Qui se ne andavano 30 secondi col telefono in aereo:
+        //    `getSession()` senza rete non fallisce subito, riprova con attese
+        //    che raddoppiano ogni volta. Metterlo davanti al primo pixel
+        //    significava un'app che sembrava rotta ogni volta che la rete non
+        //    c'era.
         const {
           data: { session },
         } = await supabase.auth.getSession();
         if (cancelled) return;
         if (session) {
           await setLoginMarker();
-          // Riavvio dell'app: la chiave e' nel Keychain e la password non
-          // serve. Se non c'e' (reinstallazione, dispositivo nuovo) si entra
-          // lo stesso: i dati restano cifrati e illeggibili finche' non si
-          // rientra con la password, ma l'app non si blocca.
-          markBoot("authgate:chiavi-dal-dispositivo");
-          await unlockKeysFromDevice();
-          setReady(true);
+          if (!known) {
+            // Primo accesso su questo dispositivo: qui l'attesa non si può
+            // evitare, non c'è ancora niente di locale da mostrare.
+            await unlockKeysFromDevice();
+            await resumePendingMigration();
+            if (cancelled) return;
+            setReady(true);
+          }
           return;
         }
-        if (await hasLoginMarker()) {
-          // Offline / token scaduto ma utente già loggato in passato.
-          if (!cancelled) setReady(true);
-          return;
-        }
-        router.replace("/login");
+        // Nessuna sessione: chi era già entrato resta dentro (offline o token
+        // da rinnovare), gli altri al login.
+        if (!known) router.replace("/login");
       } catch {
         // Errore imprevisto nel check: non bloccare l'utente fuori dai suoi
         // dati locali se risulta già loggato.

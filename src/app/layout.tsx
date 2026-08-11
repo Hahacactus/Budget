@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { BootGuard } from "@/components/native/boot-guard";
 import { Plus_Jakarta_Sans, JetBrains_Mono, Fraunces } from "next/font/google";
 import "./globals.css";
 // Nota: StoreProvider e AccountProvider vengono montati nel layout (main),
@@ -125,7 +124,7 @@ export default function RootLayout({
         <NotificationTapHandler />
         <ThemeProvider>
           <ToastProvider>
-              <BootGuard>{children}</BootGuard>
+              {children}
             </ToastProvider>
         </ThemeProvider>
         <script

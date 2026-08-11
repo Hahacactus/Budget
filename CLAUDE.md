@@ -442,6 +442,16 @@ si decidono quando si arriva, non prima.
    `scripts/test-notification-plan.sh`), `notify.ts` esegue. Si riprogramma
    tutto a ogni apertura: gli id sono stabili, quindi **sostituiscono** invece
    di accumulare, e iOS tiene al massimo **64 notifiche in attesa**.
+   🔴 **`allowWhileIdle: true` su OGNI programmazione, prova compresa.** Non
+   pretende affatto l'allarme esatto — quello è un permesso a parte, e non lo
+   vogliamo. Su Android decide fra `alarmManager.set(RTC, …)`, che **non
+   sveglia il telefono** e fa uscire tutte le notifiche insieme quando si
+   riapre l'app (successo sul campo l'11 agosto, con una nota nel codice che
+   sosteneva il contrario), e `setAndAllowWhileIdle(RTC_WAKEUP, …)`, che
+   sveglia il telefono e attraversa il risparmio energetico. Resta impreciso di
+   qualche minuto ed è la scelta voluta. Guardia in coda a
+   `scripts/test-notification-plan.sh`: si regredisce togliendo due parole e
+   nessun test sul *quando* se ne accorgerebbe.
    ⚠️ **L'ACCENSIONE STA IN FONDO AL TUTORIAL, e il bottone «Non ora» non è
    una cortesia: è la parte che protegge tutto.** Su iOS il permesso si chiede
    **una volta sola** — un «Non consentire» non si ribalta più dall'app, resta
@@ -470,7 +480,9 @@ si decidono quando si arriva, non prima.
 5. **Regole di auto-categorizzazione** sui movimenti importati: `scan_memory`
    lo fa già per gli scontrini, si tratta di estenderlo.
 6. **Storico del saldo di un conto.**
-7. **Revisione del menu Impostazioni.**
+7. **Revisione del menu Impostazioni** — e nello stesso giro due riquadri che
+   **escono dallo schermo sul telefono**: «budget vs confronto» e il dettaglio
+   di fornitori e categorie.
 8. **Più gruppi condivisi** (oggi ne esiste uno solo). Lo schema regge già:
    `group_keys` e `group_account_keys` hanno `group_id` nella chiave primaria.
 
@@ -533,7 +545,6 @@ Fixture (Node con strip-types, nessun framework):
 node --experimental-strip-types scripts/test-ocr-parse.ts
 node --experimental-strip-types scripts/test-recurrence.ts
 sh scripts/test-notification-plan.sh    # quando parte una notifica, e su cosa
-sh scripts/test-boot-trace.sh          # riconoscere una morte da un'uscita normale
 node --experimental-strip-types scripts/test-onboarding-steps.ts
 node --experimental-strip-types scripts/test-storage-mode.ts
 node --experimental-strip-types scripts/test-crypto.ts   # nucleo E2EE
@@ -666,6 +677,16 @@ env ci sono, altrimenti **Local** (localStorage).
   ordinato verso Supabase (errore di rete → retry con backoff; errore permanente
   → scarto e `lastError`). `load()` = idrata → push → pull → replace. Offline
   ritorna il locale.
+- 🔴 **All'avvio si dipinge PRIMA il locale, poi si allinea** — `loadFast()` sul
+  `SyncRepository`, usato solo dal primo caricamento dello store. `load()`
+  aspetta il cloud prima di restituire dati che ha già in mano: su un telefono
+  erano **secondi a schermo vuoto a ogni accesso**, e un'app che non mostra
+  niente sembra rotta. `loadFast()` torna `null` quando non c'è niente di
+  locale (primo accesso su un dispositivo nuovo): lì si aspetta, perché un'app
+  vuota che poi si popola è peggio di un'attesa.
+  ⚠️ **Senza `materializeDue` sulla via veloce**: quella SCRIVE (crea le
+  occorrenze dei ricorrenti scadute) e non deve partire due volte. La fa il
+  caricamento completo un istante dopo.
 - **`load()` è paginato** (`.range()` a 1000 righe, ordine `date desc, created_at
   desc, id asc`, cap 10 000): PostgREST tronca a 1000 e i movimenti vecchi
   sparirebbero in silenzio. Qualunque nuova `.select()` su transactions deve
@@ -712,6 +733,19 @@ navigazione.
   `//host`, `/\host`, URL assolute e i trick dot-segment (`/..//host`).
 - Nel nativo l'auth è client-side (sessione in Capacitor Preferences) e
   `AuthGate` sostituisce il middleware.
+- 🔴 **`AuthGate` non aspetta la rete per far entrare.** Chi ha già il marker
+  d'accesso entra dopo la sola lettura del Keychain; `getSession()` si verifica
+  DOPO. ⚠️ Senza rete quella chiamata **non fallisce subito**: supabase-js
+  riprova con attese che raddoppiano, ed erano **30 secondi a schermo vuoto col
+  telefono in aereo** (misurato l'11 agosto). Per lo stesso motivo `userId()`
+  usa `getSession()` e non `getUser()`, che è un giro di rete in più: l'uid
+  serve solo a timbrare `user_id`, e a rifiutare una scrittura sbagliata è
+  comunque il server con le RLS.
+  ⚠️ **La chiave dal Keychain sì che va attesa**: senza, il primo `load()`
+  trova righe cifrate e mostra «chiavi bloccate» a chi non ha nessun problema.
+  E con lei `resumePendingMigration()`, che però **guarda prima il flag** ed è
+  istantanea quando non c'è niente da cifrare — prima invece ogni accesso
+  rileggeva tutte le tabelle per scoprire che non c'era niente da fare.
 - ⚠️ **Un cookie di sessione rotto va cancellato, non ripresentato.** Il
   middleware gira anche sui *prefetch* di `<Link>`: con 12 voci di menu una sola
   visita tentava ~12 refresh, tutti falliti, all'infinito. Misurato in
@@ -755,20 +789,21 @@ navigazione.
   kotlin-stdlib` deve convergere sulla più alta, e la classe dev'essere
   **definita** nel dex (`dexdump -f | grep "Class descriptor.*SpillingKt"` — la
   sola stringa non basta, un riferimento la contiene comunque).
-- **Diagnosi di un'app che si chiude e basta** — tre strumenti, in ordine di
-  quanto reggono: `CrashCatcher.java` (gestore delle eccezioni non catturate,
+- **Diagnosi di un'app che si chiude e basta** — due strumenti, entrambi
+  nativi: `CrashCatcher.java` (gestore delle eccezioni non catturate,
   installato per primo in `onCreate`, scrive con **`commit()`** perché il
   differito non arriva mai) dice **quale** eccezione; `CrashReport.java`
   (`getHistoricalProcessExitReasons`, Android 11+) dice **perché** il processo
-  è uscito; `boot-trace.ts` dice **dove** era arrivato il JavaScript. Il
-  rapporto è un **dialog nativo** con «Copia»: se a morire è il WebView, una
-  schermata HTML non comparirebbe mai.
+  è uscito. Il rapporto è un **dialog nativo** con «Copia»: se a morire è il
+  WebView, una schermata HTML non comparirebbe mai.
   ⚠️ **Vanno letti PIÙ verbali, non solo l'ultimo**: la app occupa due processi
   e quando uno cade l'altro lo segue con «isolated not needed», che è solo
   Android che ripulisce un processo rimasto senza clienti. Il più recente è
   quasi sempre l'effetto — due diagnosi sbagliate sono nate da lì.
-  ⚠️ **La traccia JS non regge una morte brutale**: sta in `localStorage`, che
-  il WebView scrive su disco in differita.
+  ⚠️ **Una traccia lato JS non serve**: stava in `localStorage`, che il WebView
+  scrive su disco in differita, quindi spariva proprio nel caso da coprire; e
+  mostrava all'utente una schermata tecnica. Rimossa l'11 agosto — se
+  riservisse, si rifà nativa.
 - **`onRenderProcessGone` va gestito** (`RendererGuard.java`): chi non dichiara
   di averlo gestito si vede **terminare il processo dal sistema**, e Capacitor
   lascia il default, che significa "non gestito". Non era la causa del crash

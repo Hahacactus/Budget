@@ -234,6 +234,14 @@ export interface TransactionBulkChanges {
 
 export interface Repository {
   load(): Promise<AppState>;
+  /** Ciò che è GIÀ sul dispositivo, senza toccare la rete — per dipingere
+   *  subito invece di lasciare lo schermo vuoto durante lo scaricamento.
+   *  `null` quando non c'è niente di locale (primo accesso su un dispositivo
+   *  nuovo): lì si aspetta `load()`, perché mostrare un'app vuota che poi si
+   *  riempie è peggio di un'attesa dichiarata.
+   *  La implementa il solo `SyncRepository`: è l'unico che tiene una copia
+   *  locale, e negli altri `load()` è già la via più breve. */
+  loadFast?(): Promise<AppState | null>;
   // accounts
   upsertAccount(a: Account): Promise<Account>;
   deleteAccount(id: string): Promise<void>;

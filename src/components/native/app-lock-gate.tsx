@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { markBoot } from "@/lib/boot-trace";
 import { Lock } from "lucide-react";
 import { App } from "@capacitor/app";
 import { isNative } from "@/lib/native";
@@ -66,9 +65,7 @@ export function AppLockGate({ children }: { children: React.ReactNode }) {
     let cancelled = false;
 
     (async () => {
-      markBoot("applock:controllo");
       const enabled = await isLockEnabled();
-      markBoot("applock:controllato");
       if (cancelled) return;
       enabledRef.current = enabled;
       if (enabled) {

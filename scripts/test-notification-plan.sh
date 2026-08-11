@@ -6,6 +6,7 @@
 # Uso: sh scripts/test-notification-plan.sh
 set -e
 cd "$(dirname "$0")/.."
+ROOT="$PWD"
 OUT="$(mktemp -d "$PWD/.tmp-np-XXXXXX")"
 trap 'rm -rf "$OUT"' EXIT
 node_modules/.bin/tsc --module commonjs --target es2022 --moduleResolution node \
@@ -232,3 +233,17 @@ process.exit(failures ? 1 : 0);
 JS
 
 cd "$OUT" && node run.cjs
+
+# --- Guardia sulla consegna, non sul calcolo -----------------------------------
+# ⚠️ Senza `allowWhileIdle` Android programma un allarme che **non sveglia il
+# telefono**: la notifica non arriva all'ora giusta, esce tutta insieme quando
+# si riapre l'app. Successo sul campo il 10 agosto, e la nota che c'era qui
+# sopra sosteneva il contrario. Si regredisce togliendo due parole, e nessun
+# test sul piano se ne accorgerebbe: il calcolo di QUANDO resta perfetto.
+N=$(grep -c "allowWhileIdle: true" "$ROOT"/src/lib/notifications/notify.ts)
+if [ "$N" -eq 2 ]; then
+  echo "ok   allowWhileIdle su entrambe le programmazioni (vere + prova)"
+else
+  echo "FAIL allowWhileIdle presente $N volte su 2 in notify.ts"
+  exit 1
+fi

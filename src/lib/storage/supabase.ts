@@ -1,5 +1,4 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { markBoot } from "../boot-trace";
 import { v4 as uuid } from "uuid";
 import { createClient as createBrowserSupabaseClient } from "../supabase/client";
 import {
@@ -209,13 +208,21 @@ export class SupabaseRepository implements Repository {
   async userId(): Promise<string> {
     if (!this.userIdPromise) {
       this.userIdPromise = (async () => {
-        const { data, error } = await sb().auth.getUser();
-        if (error || !data.user) {
+        // ⚠️ `getSession()` e NON `getUser()`: il secondo è un giro di rete
+        // (`/user`) su ogni avvio, ed era il percorso più battuto di tutti nei
+        // log. Qui l'uid serve solo a timbrare `user_id` sulle righe che si
+        // scrivono: se fosse sbagliato o scaduto, a rifiutare la scrittura è
+        // comunque il server, che convalida il JWT e applica le RLS. Chiederlo
+        // via rete non aggiunge nessuna garanzia e costa un'attesa — senza
+        // rete, una lunga.
+        const { data, error } = await sb().auth.getSession();
+        const id = data.session?.user?.id;
+        if (error || !id) {
           throw new Error(
             "Nessun utente loggato — impossibile leggere/scrivere dati protetti da RLS."
           );
         }
-        return data.user.id;
+        return id;
       })();
     }
     return this.userIdPromise;
@@ -471,7 +478,6 @@ export class SupabaseRepository implements Repository {
   ): Promise<{ table: EncryptedTable; migrated: number }[]> {
     const ks = getKeySession();
     if (!ks) throw new Error("Chiavi bloccate: la migrazione non può iniziare");
-    markBoot("migra:inizio");
     const c = sb();
     const uid = await this.userId();
     const summary: { table: EncryptedTable; migrated: number }[] = [];
@@ -498,9 +504,7 @@ export class SupabaseRepository implements Repository {
       }
     }
 
-    markBoot("migra:chiavi-conti-ok");
     for (const table of MIGRATION_ORDER) {
-      markBoot(`migra:${table}`);
       const fields = encryptedFieldsOf(table);
       if (fields.length === 0) continue;
       // ⚠️ PAGINATO. PostgREST tronca ogni SELECT a 1000 righe: con

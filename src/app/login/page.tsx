@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { markBoot } from "@/lib/boot-trace";
 import { Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -164,7 +163,6 @@ function LoginPageInner() {
   const autoPrompted = React.useRef(false);
 
   // Punto di riposo legittimo: chi resta qui e chiude l'app non e' crashato.
-  React.useEffect(() => markBoot("login:pronto"), []);
 
   const handleSavedPasswordLogin = React.useCallback(async () => {
     const cred = await requestSavedCredential();
@@ -173,7 +171,6 @@ function LoginPageInner() {
     setSubmitting(true);
     setError(null);
     try {
-      markBoot("accesso:password-salvata");
       const { error: err } = await createClient().auth.signInWithPassword({
         email: cred.email,
         password: cred.password,
@@ -272,9 +269,7 @@ function LoginPageInner() {
           // l'eventuale conferma di sistema sopravvive alla navigazione.
           void saveSharedCredential(email.trim(), password);
           await setLoginMarker();
-          markBoot("accesso:chiavi");
           await unlockKeysAfterSignIn(password);
-          markBoot("accesso:chiavi-ok");
           router.replace(nextUrl || "/");
         } else {
           // ⚠️ QUESTO RAMO E' UNA SECONDA IMPLEMENTAZIONE della registrazione:
@@ -297,7 +292,6 @@ function LoginPageInner() {
             setSubmitting(false);
             return;
           }
-          markBoot("registrazione");
           const { data, error: err } = await supabase.auth.signUp({
             email: email.trim(),
             password,
@@ -334,7 +328,6 @@ function LoginPageInner() {
           }
           await setLoginMarker();
           // Prima di qualunque dato: cosi' non nasce mai una riga in chiaro.
-          markBoot("registrazione:chiavi");
           await setUpKeysForNewUser(password);
           router.replace("/");
         }

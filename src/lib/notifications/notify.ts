@@ -186,11 +186,20 @@ export async function rescheduleNotifications(state: AppState): Promise<number> 
           id: n.id,
           title,
           body,
-          // Niente `allowWhileIdle`: pretenderebbe l'allarme ESATTO su Android
-          // 12+, che è un permesso sensibile e guardato male in fase di
-          // pubblicazione. Un promemoria delle 20:00 che arriva alle 20:15
-          // perché il telefono dormiva non ha fatto male a nessuno.
-          schedule: { at: n.at },
+          // ⚠️ `allowWhileIdle` SERVE, e la nota precedente qui diceva il
+          // contrario: non pretende affatto il permesso di allarme esatto.
+          // Su Android decide fra due cose diverse —
+          //   senza → `alarmManager.set(RTC, …)`: impreciso E **non sveglia il
+          //           telefono**, quindi la notifica esce solo quando il
+          //           dispositivo è già attivo. Sul campo si presentava tutta
+          //           insieme nell'istante in cui si apriva l'app.
+          //   con   → `setAndAllowWhileIdle(RTC_WAKEUP, …)`: sveglia il
+          //           telefono e attraversa il risparmio energetico.
+          // Resta impreciso — l'allarme al secondo vorrebbe un permesso a
+          // parte, pensato per sveglie e calendari — e va benissimo: un
+          // promemoria delle 20:00 che arriva alle 20:05 non ha fatto male a
+          // nessuno.
+          schedule: { at: n.at, allowWhileIdle: true },
           // Dove atterrare al tocco. Viaggia nella notifica e non in una
           // variabile: quando l'utente la tocca, l'app può essere stata chiusa
           // e riaperta da capo, e nessuno stato in memoria è sopravvissuto.
@@ -248,7 +257,10 @@ export async function sendTestNotification(): Promise<boolean> {
           id: 999_001,
           title: t("notif.monthly.title", { month: mese }),
           body: t("notif.test.body"),
-          schedule: { at: new Date(now.getTime() + TEST_DELAY_MS) },
+          // Come quelle vere: senza `allowWhileIdle` questa prova non sveglia
+          // il telefono e arriva solo quando si riapre l'app — cioè non
+          // proverebbe niente.
+          schedule: { at: new Date(now.getTime() + TEST_DELAY_MS), allowWhileIdle: true },
           extra: { route: `/reports/month?key=${key}` },
         },
       ],

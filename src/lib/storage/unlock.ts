@@ -17,7 +17,6 @@
 // =============================================================================
 
 import { getRepository } from "./index";
-import { markBoot } from "../boot-trace";
 import { SupabaseRepository } from "./supabase";
 import { SyncRepository } from "./sync";
 import { unlockFromDevice, isUnlocked } from "../crypto-session";
@@ -59,17 +58,16 @@ export async function unlockKeysAfterSignIn(password: string): Promise<void> {
   const repo = remote();
   if (!repo) return;
   try {
-    markBoot("chiavi:apertura-con-password");
     const had = await repo.unlockKeys(password);
-    markBoot(had ? "chiavi:gia-esistenti" : "chiavi:da-creare");
     if (!had) {
       // Account creato prima della cifratura: gli si danno le chiavi ora, e la
       // migrazione sotto porterà i dati esistenti sotto chiave.
       await repo.createKeys(password);
     }
-    markBoot("migra:chiamata");
-    await migrateQuietly(repo);
-    markBoot("migra:tornata");
+    // ⚠️ Passa dal flag invece di rileggere sempre tutto: quando non è rimasto
+    // niente da cifrare — cioè a ogni accesso dopo il primo — costa zero
+    // invece di una lettura completa del database prima di far entrare.
+    await resumePendingMigration();
   } catch (e) {
     console.error("[e2ee] sblocco fallito", errorMessage(e));
   }
@@ -77,31 +75,47 @@ export async function unlockKeysAfterSignIn(password: string): Promise<void> {
 
 /** Riavvio dell'app: la chiave è nel Keychain, la password non serve.
  *
- *  ⚠️ RIPROVA ANCHE LA MIGRAZIONE, e non è un di più. Alla migrazione serve la
- *  sola chiave personale — la coppia RSA riguarda la condivisione, non la
- *  cifratura delle righe — e quella dal Keychain torna. Senza questo, un
- *  account che resta connesso per mesi non riproverebbe MAI dopo un errore: i
- *  dati resterebbero in chiaro a tempo indeterminato e nessuno se ne
- *  accorgerebbe, che è esattamente com'è andata l'8 agosto. */
+ *  ⚠️ SOLO IL KEYCHAIN — niente rete. È l'unica cosa che deve per forza
+ *  succedere prima che lo store legga: senza chiave, il primo `load()` trova
+ *  righe cifrate e mostra «chiavi bloccate» a chi non ha nessun problema.
+ *  Tutto il resto (verifica della sessione, migrazione) è stato spostato dopo
+ *  il primo pixel — vedi `resumePendingMigration`. */
 export async function unlockKeysFromDevice(): Promise<boolean> {
   if (!isNative()) return false;
+  if (isUnlocked()) return true;
   try {
-    markBoot("keychain:lettura");
-    if (!(await unlockFromDevice())) return false;
-    markBoot("keychain:letto");
-    const repo = remote();
-    // Atteso e non lanciato in parallelo: finché resta roba in chiaro, farla
-    // finire PRIMA del `load()` evita che le due cose si pestino sulla stessa
-    // riga. Quando non c'è più niente da fare il flag qui sotto la salta del
-    // tutto, quindi l'avvio normale non paga niente.
-    if (repo && !(await alreadyMigrated(repo))) {
-      markBoot("migrazione:inizio");
-      await migrateQuietly(repo);
-      markBoot("migrazione:fatta");
-    }
-    return true;
+    return await unlockFromDevice();
   } catch {
     return false;
+  }
+}
+
+/** La migrazione rimasta indietro, se ne è rimasta.
+ *
+ *  ⚠️ VA ATTESA, e non è una svista: un account che ha le chiavi ma ha ancora
+ *  righe in chiaro **non riesce a caricare** finché non è migrato, perché in
+ *  lettura un valore in chiaro è un errore. Farla in secondo piano
+ *  riaprirebbe quel buco.
+ *
+ *  Ciò che si può togliere è il suo COSTO nel caso normale, che è il 99% degli
+ *  avvii: prima si guarda il flag — lettura locale, istantanea — e solo se
+ *  c'è davvero da lavorare si legge il database. Prima invece ogni singolo
+ *  accesso rileggeva TUTTE le tabelle per scoprire che non c'era niente da
+ *  fare, ed è metà dell'attesa che si vedeva a ogni avvio.
+ *
+ *  Senza rete si rinuncia subito: non c'è niente da migrare quando il server
+ *  non si raggiunge, e provarci significherebbe aspettare che una catena di
+ *  richieste fallisca una per una. */
+export async function resumePendingMigration(): Promise<void> {
+  if (!isNative()) return;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+  try {
+    const repo = remote();
+    if (!repo || !isUnlocked()) return;
+    if (await alreadyMigrated(repo)) return;
+    await migrateQuietly(repo);
+  } catch (e) {
+    console.error("[e2ee] ripresa migrazione fallita", errorMessage(e));
   }
 }
 

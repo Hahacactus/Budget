@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { markBoot } from "./boot-trace";
 import { v4 as uuid } from "uuid";
 import { getRepository } from "./storage";
 import { getSystemVendorId } from "./seed";
@@ -121,6 +120,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     let mounted = true;
     (async () => {
+      // 1. PRIMA ciò che è già sul dispositivo. `load()` qui sotto aspetta il
+      //    cloud — scaricare e decifrare migliaia di righe sono secondi a
+      //    schermo vuoto, e un'app che non mostra niente sembra rotta. I dati
+      //    locali sono gli stessi che si vedranno dopo.
+      //    ⚠️ Senza `materializeDue`: quella SCRIVE (crea le occorrenze dei
+      //    ricorrenti scadute) e non deve partire due volte. Se ne occupa il
+      //    caricamento completo un istante dopo.
+      try {
+        const fast = await repo.loadFast?.();
+        if (fast && mounted) {
+          setState(fast);
+          setReady(true);
+        }
+      } catch {
+        /* la via veloce è un di più: se manca, si aspetta load() come prima */
+      }
+      // 2. POI l'allineamento col cloud, che sostituisce quanto sopra.
       try {
         const data = await materializeDue(await repo.load());
         if (mounted) {
@@ -160,9 +176,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     const doRefresh = async () => {
       try {
-        markBoot("dati:caricamento");
         const data = await repo.load();
-        markBoot("dati:caricati");
         setState(data);
         lastRefresh = Date.now();
       } catch (e) {
