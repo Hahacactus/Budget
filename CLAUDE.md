@@ -562,6 +562,7 @@ node --experimental-strip-types scripts/test-ocr-parse.ts
 node --experimental-strip-types scripts/test-recurrence.ts
 sh scripts/test-notification-plan.sh    # quando parte una notifica, e su cosa
 node --experimental-strip-types scripts/test-onboarding-steps.ts
+sh scripts/test-auth-errors.sh        # la frase giusta davanti al problema giusto
 node --experimental-strip-types scripts/test-storage-mode.ts
 node --experimental-strip-types scripts/test-crypto.ts   # nucleo E2EE
 node --experimental-strip-types scripts/test-search-price.ts
@@ -749,6 +750,21 @@ navigazione.
   `//host`, `/\host`, URL assolute e i trick dot-segment (`/..//host`).
 - Nel nativo l'auth è client-side (sessione in Capacitor Preferences) e
   `AuthGate` sostituisce il middleware.
+- ⚠️ **Senza rete non si ACCEDE, e va detto invece di lasciarlo intuire.** La
+  password la verifica il server e sul dispositivo non ne esiste copia: un
+  errore è l'esito corretto, ma «Si è verificato un errore» faceva credere di
+  aver sbagliato password (successo l'11 agosto col telefono in aereo). Ora
+  `login.err.offline` lo dice, e i tre percorsi — accesso, registrazione,
+  password dimenticata — **non partono nemmeno**. ⚠️ Il «password dimenticata»
+  era il peggiore: l'anti-enumeration inghiotte gli errori e mostrava «ti
+  abbiamo scritto» quando non era partito niente.
+  ⚠️ **`offline` è l'ULTIMA spiegazione, mai la prima**: se il server ha
+  risposto vince ciò che ha detto, sennò una password sbagliata digitata mentre
+  la rete sfarfalla diventa «sei senza connessione» e l'utente riprova la
+  stessa password all'infinito. Mappa pura in `src/lib/auth-errors.ts`, 20
+  asserzioni in `scripts/test-auth-errors.sh`.
+  ℹ️ Chi ha già fatto l'accesso su quel dispositivo **non vede il login**: il
+  marcatore sta nelle Preferences, che sono locali (`hasLoginMarker`).
 - 🔴 **`AuthGate` non aspetta la rete per far entrare.** Chi ha già il marker
   d'accesso entra dopo la sola lettura del Keychain; `getSession()` si verifica
   DOPO. ⚠️ Senza rete quella chiamata **non fallisce subito**: supabase-js

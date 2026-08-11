@@ -33,6 +33,7 @@ import {
 } from "@/lib/native-credentials";
 import { WelcomeGate } from "@/components/onboarding/welcome-gate";
 import { createClient } from "@/lib/supabase/client";
+import { codeForSupabaseError } from "@/lib/auth-errors";
 import { useT } from "@/lib/i18n/locale-context";
 import { setStorageMode, resetRepository } from "@/lib/storage";
 import {
@@ -53,15 +54,26 @@ export default function LoginPage() {
 
 type Mode = "signin" | "signup";
 
-/** Mappa il codice errore (query param ?error=) a un messaggio leggibile.
- *  Gli errori arrivano via redirect dalle route handler /api/auth/* (vedi
- *  src/app/api/auth/signin/route.ts). Messaggi volutamente generici per non
- *  rivelare se un'email esiste (anti-enumeration). */
-/** Ritorna la CHIAVE di traduzione del messaggio d'errore, non il testo:
- *  la schermata di accesso era l'unica dell'app con le stringhe scritte a
- *  mano in italiano, quindi un utente inglese vedeva comunque l'italiano. */
+/** Senza rete l'accesso non può riuscire, e non è un difetto da aggirare: la
+ *  password la verifica il server, e sul dispositivo non ne esiste una copia
+ *  con cui controllarla. L'unica cosa che si può fare è **dirlo con le parole
+ *  giuste e subito**, invece di lasciar credere di aver sbagliato password. */
+function isOffline(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
+/** Dal codice errore alla CHIAVE di traduzione, non al testo: la schermata di
+ *  accesso era l'unica dell'app con le stringhe scritte a mano in italiano,
+ *  quindi un utente inglese vedeva comunque l'italiano.
+ *
+ *  I codici arrivano da due strade che devono dire le stesse cose: il query
+ *  param `?error=` delle route handler `/api/auth/*` (web) e
+ *  `codeForSupabaseError` (nativo). Messaggi volutamente generici dove
+ *  servirebbe a qualcuno sapere se un'email esiste (anti-enumeration). */
 function messageForError(code: string | null): string | null {
   switch (code) {
+    case "offline":
+      return "login.err.offline";
     case "missing":
       return "login.err.missing";
     case "invalid":
@@ -81,25 +93,6 @@ function messageForError(code: string | null): string | null {
     default:
       return code ? "login.err.generic" : null;
   }
-}
-
-/** Mappa gli errori supabase-js (auth client-side, build NATIVA) sugli stessi
- *  codici usati dalle route server, così i messaggi restano identici. */
-function codeForSupabaseError(message: string): string {
-  const msg = message.toLowerCase();
-  if (msg.includes("invalid login credentials")) return "invalid";
-  if (msg.includes("email not confirmed")) return "unconfirmed";
-  if (msg.includes("already registered")) return "exists";
-  if (msg.includes("at least") || msg.includes("password should be"))
-    return "weak";
-  // ⚠️ Due limiti diversi, e confonderli fa arrabbiare chi non ha colpa.
-  // «email rate limit exceeded» è il tetto di invio dell'SMTP: l'utente non ha
-  // sbagliato nulla e riprovare fra un minuto non serve. Verificato nei log:
-  // le password sbagliate rispondono 400, non 429.
-  if (msg.includes("email rate limit") || msg.includes("over_email_send_rate_limit"))
-    return "emailratelimit";
-  if (msg.includes("rate limit") || msg.includes("too many")) return "ratelimit";
-  return "generic";
 }
 
 function LoginPageInner() {
@@ -165,6 +158,12 @@ function LoginPageInner() {
   // Punto di riposo legittimo: chi resta qui e chiude l'app non e' crashato.
 
   const handleSavedPasswordLogin = React.useCallback(async () => {
+    // ⚠️ Questo tentativo parte DA SOLO all'arrivo sul login. Senza rete non
+    // può riuscire, quindi non si apre nemmeno la finestra del gestore
+    // password — e si tace: mettere davanti un errore rosso per un'azione che
+    // l'utente non ha chiesto lo farebbe sembrare colpevole di qualcosa. Se
+    // proverà ad accedere davvero, lì il messaggio arriva.
+    if (isOffline()) return;
     const cred = await requestSavedCredential();
     if (!cred) return; // annullato / niente password salvate → form manuale
     setEmail(cred.email);
@@ -176,7 +175,7 @@ function LoginPageInner() {
         password: cred.password,
       });
       if (err) {
-        setError(messageForError(codeForSupabaseError(err.message)));
+        setError(messageForError(codeForSupabaseError(err.message, isOffline())));
         setSubmitting(false);
         return;
       }
@@ -186,7 +185,7 @@ function LoginPageInner() {
       await unlockKeysAfterSignIn(cred.password);
       router.replace(nextUrl || "/");
     } catch {
-      setError(messageForError("generic"));
+      setError(messageForError(isOffline() ? "offline" : "generic"));
       setSubmitting(false);
     }
   }, [nextUrl, router]);
@@ -249,6 +248,12 @@ function LoginPageInner() {
       return; // submit nativa del browser → POST /api/auth/*
     }
     e.preventDefault();
+    // Senza rete non si parte nemmeno: la richiesta fallirebbe comunque, e
+    // aspettare che fallisca aggiunge un'attesa a un esito già noto.
+    if (isOffline()) {
+      setError(messageForError("offline"));
+      return;
+    }
     void (async () => {
       setSubmitting(true);
       setError(null);
@@ -260,7 +265,7 @@ function LoginPageInner() {
             password,
           });
           if (err) {
-            setError(messageForError(codeForSupabaseError(err.message)));
+            setError(messageForError(codeForSupabaseError(err.message, isOffline())));
             setSubmitting(false);
             return;
           }
@@ -303,7 +308,7 @@ function LoginPageInner() {
             },
           });
           if (err) {
-            setError(messageForError(codeForSupabaseError(err.message)));
+            setError(messageForError(codeForSupabaseError(err.message, isOffline())));
             setSubmitting(false);
             return;
           }
@@ -332,7 +337,9 @@ function LoginPageInner() {
           router.replace("/");
         }
       } catch {
-        setError(messageForError("generic"));
+        // La rete può cadere DOPO il controllo iniziale (aereo acceso a metà,
+        // ascensore): l'esito è lo stesso e il messaggio deve esserlo.
+        setError(messageForError(isOffline() ? "offline" : "generic"));
         setSubmitting(false);
       }
     })();
@@ -342,6 +349,13 @@ function LoginPageInner() {
   // mail atterra su /login/reset (pagina web), che imposta la nuova password.
   const handleForgot = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    // ⚠️ Qui l'anti-enumeration inghiotte gli errori e mostra comunque «ti
+    // abbiamo scritto». Senza rete quella conferma sarebbe una bugia: l'email
+    // non è partita, e l'utente resterebbe ad aspettarla.
+    if (isOffline()) {
+      setError(messageForError("offline"));
+      return;
+    }
     void (async () => {
       setSubmitting(true);
       setError(null);
@@ -354,18 +368,19 @@ function LoginPageInner() {
           { redirectTo }
         );
         if (err) {
-          const code = codeForSupabaseError(err.message);
-          // Anti-enumeration: solo il rate-limit merita un errore visibile,
-          // per il resto mostriamo comunque la conferma generica.
-          if (code === "ratelimit") {
-            setError(messageForError("ratelimit"));
+          const code = codeForSupabaseError(err.message, isOffline());
+          // Anti-enumeration: solo il rate-limit e la rete assente meritano un
+          // errore visibile — nessuno dei due dice niente su quali indirizzi
+          // esistano. Per il resto si mostra comunque la conferma generica.
+          if (code === "ratelimit" || code === "offline") {
+            setError(messageForError(code));
             setSubmitting(false);
             return;
           }
         }
         setForgotSent(true);
       } catch {
-        setError(messageForError("generic"));
+        setError(messageForError(isOffline() ? "offline" : "generic"));
       } finally {
         setSubmitting(false);
       }

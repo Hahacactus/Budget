@@ -176,6 +176,7 @@ const it: Dict = {
   "login.err.pwned": "Questa password è già comparsa in violazioni di dati note: chi attacca la prova per prima. Scegline un'altra.",
   "login.err.ratelimit": "Troppi tentativi ravvicinati. Aspetta qualche minuto e riprova.",
   "login.err.emailratelimit": "Non riusciamo a inviare altre email in questo momento: è un limite del servizio di posta, non un tuo errore. Riprova fra un'ora.",
+  "login.err.offline": "Sei senza connessione. Per accedere serve internet, perché la password la verifica il server. Una volta entrato, l'app funziona anche offline.",
   "login.err.generic": "Si è verificato un errore. Riprova.",
   // --- chiavi bloccate: i dati ci sono, manca la chiave --------------------
   "locked.title": "I tuoi dati sono al sicuro, ma qui non si aprono",
@@ -1573,6 +1574,7 @@ const en: Dict = {
   "login.err.pwned": "This password has appeared in known data breaches — attackers try those first. Please choose another.",
   "login.err.ratelimit": "Too many attempts in a row. Wait a few minutes and try again.",
   "login.err.emailratelimit": "We can't send any more emails right now — that's a limit of the mail service, not something you did wrong. Please try again in an hour.",
+  "login.err.offline": "You're offline. Signing in needs a connection, because the server is what checks your password. Once you're in, the app works offline too.",
   "login.err.generic": "Something went wrong. Please try again.",
   // --- keys locked: the data is there, the key isn't -----------------------
   "locked.title": "Your data is safe, but it won't open here",
