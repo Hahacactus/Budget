@@ -546,9 +546,32 @@ si decidono quando si arriva, non prima.
    sono letterali, elencarle costa nulla e non c'è un ramo che possa sbagliare.
    Verifica dopo una build: `it.lproj/Localizable.strings` dentro `App.app` e
    le frasi in `Metadata.appintents/extract.actionsdata`.
-3. **Import CSV bancari con preset** (Intesa, Revolut, N26…). Copre metà del
-   valore del collegamento bancario a costo zero — l'open banking vero
-   (Plaid/Tink) costa centinaia di €/mese.
+3. ✅ **Import CSV bancari** (12 agosto). `src/lib/bank-csv.ts` (puro, 45
+   asserzioni in `scripts/test-bank-csv.sh`) + pagina `/import/bank`.
+   ⚠️ **Pagina separata da `/import`, di proposito.** Quella pretende le NOSTRE
+   colonne e valida contro categorie e fornitori esistenti; qui il file lo
+   scrive la banca e non c'è niente da validare. Mettere i due flussi insieme
+   avrebbe portato quella pagina oltre le 2000 righe.
+   ⚠️ **Non si chiede all'utente di rinominare colonne**: si riconosce il file.
+   Separatore dedotto dalla COSTANZA del numero di campi (contare le occorrenze
+   sbaglia su un `;` con le causali piene di virgole), intestazione cercata
+   nelle prime 40 righe (gli estratti italiani aprono con intestatario e IBAN),
+   colonne per sottostringa, importo in una colonna con segno o in due
+   (dare/avere), negativo scritto `-12,00` · `12,00-` · `(12,00)`.
+   🔴 **`dd/mm` contro `mm/dd` non si risolve guardando una riga**: `01/02` è
+   valido in entrambe le letture e sbagliarlo sposta i movimenti di mesi. Si
+   guarda TUTTA la colonna cercando un numero sopra 12, e in mancanza di prove
+   si sceglie l'europeo — dichiarandolo nella UI.
+   ⚠️ **Nessuna riga sparisce in silenzio**: gli scarti tornano con motivo e
+   numero di riga, perché un estratto conto lo si confronta col PDF della banca.
+   ⚠️ **Categoria e fornitore restano VUOTI.** Un estratto conto non li ha, e
+   indovinarli è il punto 4. La causale va nelle note: creare un fornitore per
+   ogni causale riempirebbe l'anagrafica di codici.
+   ⚠️ **I preset non sono parser**: il file si legge comunque: servono solo a
+   dire «Riconosciuto: Intesa» invece di «file CSV». Scritti su tracciati noti e
+   **mai verificati su un export vero** — quando arriva un file reale, si
+   controlla la firma in `PRESETS` e si corregge (già successo con Revolut, che
+   da anni esporta una colonna `Amount` unica invece di `Paid Out`/`Paid In`).
 4. **Regole di auto-categorizzazione** sui movimenti importati: `scan_memory`
    lo fa già per gli scontrini, si tratta di estenderlo.
 5. **Storico del saldo di un conto.**
@@ -640,6 +663,7 @@ node --experimental-strip-types scripts/test-scan-memory.ts  # una correzione in
 node --experimental-strip-types scripts/test-recurrence.ts
 sh scripts/test-notification-plan.sh    # quando parte una notifica, e su cosa
 sh scripts/test-widget-snapshot.sh      # cosa finisce (e cosa NON finisce) nel widget
+sh scripts/test-bank-csv.sh             # riconoscere l'estratto conto di una banca
 sh scripts/render-widgets.sh            # disegna i widget su PNG, per guardarli
 node --experimental-strip-types scripts/test-onboarding-steps.ts
 sh scripts/test-auth-errors.sh        # la frase giusta davanti al problema giusto
@@ -670,7 +694,8 @@ bash scripts/test-recurring-rules.sh   # motore ricorrenze sui moduli compilati
 src/
 ├── app/
 │   ├── (main)/              rotte protette: dashboard, accounts, budget,
-│   │                        categories, import, investments, reports, scan,
+│   │                        categories, import (+ /import/bank), investments,
+│   │                        reports, scan,
 │   │                        settings, sharing, transactions, vendors
 │   ├── (public)/            sito pubblico bilingue senza auth né Store:
 │   │                        /scarica, /privacy, /cookie, /termini, /delete-account
@@ -697,6 +722,7 @@ src/
 │   │                        sync, driver, receipt-images, supabase-mappers
 │   ├── supabase/            client, server, route, admin, middleware
 │   ├── widget/              snapshot (puro: cosa vede il widget iOS), push
+│   ├── bank-csv.ts          riconosce l'estratto conto di una banca (puro)
 │   ├── store.tsx            StoreProvider + useStore — unica fonte di verità
 │   ├── recurring-rules.ts   motore ricorrenze (puro, senza stato)
 │   └── types.ts             AppState, entità, Repository

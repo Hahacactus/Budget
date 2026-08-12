@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Upload,
   AlertCircle,
@@ -17,6 +18,7 @@ import {
   ChevronDown,
   Trash2,
   Loader2,
+  Landmark,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTip } from "@/components/onboarding/page-tip";
@@ -563,6 +565,25 @@ export default function ImportPage() {
         }
       />
       <PageTip pageKey="import" titleKey="onboarding.tip.import.title" bodyKey="onboarding.tip.import.body" />
+
+      {/* Vengono da qui anche quelli che hanno in mano l'estratto conto della
+          banca, non un nostro modello: quel file NON passa da questa pagina —
+          ha le colonne della banca — e senza un cartello si finisce a provare
+          a caricarlo qui e a vedersi dire che mancano le intestazioni. */}
+      <Card className="mb-4">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div className="text-sm">
+            <p className="font-medium">{t("import.bankTitle")}</p>
+            <p className="text-muted-foreground">{t("import.bankIntro")}</p>
+          </div>
+          <Button asChild variant="outline">
+            <Link href="/import/bank">
+              <Landmark className="h-4 w-4" />
+              {t("import.bankCta")}
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
 
       {/* SPECIFICA DEL FORMATO */}
       <Card className="mb-4">
