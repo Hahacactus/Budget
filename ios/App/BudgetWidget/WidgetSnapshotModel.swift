@@ -1,0 +1,236 @@
+import Foundation
+import SwiftUI
+
+// =============================================================================
+// WidgetSnapshotModel.swift — l'altra metà del contratto con l'app.
+// =============================================================================
+// Rispecchia `WidgetSnapshot` di `src/lib/widget/snapshot.ts`. Se di là si
+// aggiunge un campo, di qua va aggiunto qui — ma NON è un obbligo simmetrico:
+// i campi in più che arrivano dall'app vengono ignorati senza rompere niente,
+// mentre un campo che il widget si aspetta e non arriva farebbe fallire tutta
+// la decodifica e svuoterebbe il widget. Da qui la regola: tutto opzionale o
+// con un valore di ripiego, tranne la versione.
+// =============================================================================
+
+struct WidgetAccount: Codable, Hashable {
+    var name: String
+    var color: String
+    var balance: Double
+}
+
+struct WidgetRecent: Codable, Hashable {
+    var date: String
+    var vendor: String
+    var category: String?
+    var amount: Double
+    var income: Bool
+}
+
+struct WidgetMonth: Codable, Hashable {
+    var key: String
+    var spent: Double
+    var income: Double
+    var budget: Double
+    var budgetSpent: Double
+
+    /// Quanto del budget è stato consumato, 0…∞. `nil` quando non c'è budget:
+    /// distinto da "zero speso", che è tutt'altra cosa e va mostrato diverso.
+    var ratio: Double? {
+        guard budget > 0 else { return nil }
+        return budgetSpent / budget
+    }
+}
+
+struct WidgetBalance: Codable, Hashable {
+    var total: Double
+    var accounts: [WidgetAccount]
+}
+
+/// Le parole accanto ai numeri, già tradotte dall'app.
+///
+/// ⚠️ Arrivano dalla fotografia e non da un file di localizzazione qui dentro,
+/// per un motivo che si vede solo in un caso preciso: la lingua di
+/// un'estensione la decide il TELEFONO, quella dell'app la sceglie l'utente
+/// nelle impostazioni. Chi tiene BudgetBase in italiano su un iPhone in inglese
+/// si troverebbe il widget inglese appoggiato a un'app italiana, sulla stessa
+/// schermata. Costa mezzo kilobyte ed è la fine del problema.
+struct WidgetLabels: Codable, Hashable {
+    var spent: String
+    var budget: String
+    var left: String
+    var perDay: String
+    var balance: String
+    var recent: String
+    var income: String
+    var updated: String
+    var noBudget: String
+}
+
+extension WidgetLabels {
+    /// Le parole da usare quando una fotografia NON c'è: appena installato,
+    /// dopo un'uscita dall'account, o nella galleria di scelta dei widget.
+    ///
+    /// È l'unico punto in cui la lingua si prende dal telefono, e non c'è
+    /// alternativa: senza fotografia non si sa cosa l'utente abbia scelto
+    /// nell'app. Due lingue scritte a mano invece di un impianto di
+    /// localizzazione, perché sono nove parole che si vedono per pochi secondi.
+    static var fallback: WidgetLabels {
+        let italian = Locale.current.identifier.hasPrefix("it")
+        return italian
+            ? WidgetLabels(
+                spent: "Speso questo mese", budget: "Budget", left: "rimasti",
+                perDay: "al giorno", balance: "Saldo", recent: "Ultimi movimenti",
+                income: "Entrate", updated: "aggiornato",
+                noBudget: "Nessun budget impostato")
+            : WidgetLabels(
+                spent: "Spent this month", budget: "Budget", left: "left",
+                perDay: "per day", balance: "Balance", recent: "Recent",
+                income: "Income", updated: "updated", noBudget: "No budget set")
+    }
+
+    /// L'invito ad aprire l'app, quando non c'è ancora niente da mostrare.
+    static var openApp: String {
+        Locale.current.identifier.hasPrefix("it")
+            ? "Apri BudgetBase" : "Open BudgetBase"
+    }
+}
+
+struct WidgetSnapshot: Codable, Hashable {
+    var v: Int
+    var updatedAt: String
+    var locale: String
+    var currency: String
+    var month: WidgetMonth
+    var balance: WidgetBalance
+    var recent: [WidgetRecent]
+    var labels: WidgetLabels
+
+    /// La versione che questa estensione sa leggere. Se non combacia si mostra
+    /// "apri l'app" invece di numeri interpretati male: l'app e il widget si
+    /// aggiornano insieme, ma fra lo scaricamento e il primo avvio c'è una
+    /// finestra in cui in memoria c'è ancora il widget vecchio.
+    static let supportedVersion = 1
+
+    static func load() -> WidgetSnapshot? {
+        guard
+            let raw = WidgetShared.defaults()?.string(forKey: WidgetShared.snapshotKey),
+            let data = raw.data(using: .utf8),
+            let decoded = try? JSONDecoder().decode(WidgetSnapshot.self, from: data),
+            decoded.v == supportedVersion
+        else { return nil }
+        return decoded
+    }
+
+    /// Il campione che iOS mostra nella galleria di scelta dei widget, e che
+    /// compare per un istante mentre il widget vero si carica. Numeri
+    /// verosimili e non zeri: una galleria piena di "0,00 €" non fa capire a
+    /// cosa serva il widget.
+    static var placeholder: WidgetSnapshot {
+        WidgetSnapshot(
+            v: supportedVersion,
+            updatedAt: ISO8601DateFormatter().string(from: Date()),
+            locale: Locale.current.identifier,
+            currency: "EUR",
+            month: WidgetMonth(key: "2026-08", spent: 842, income: 2100, budget: 1200, budgetSpent: 960),
+            balance: WidgetBalance(total: 4210, accounts: [
+                WidgetAccount(name: "Principale", color: "#3B82F6", balance: 3120),
+                WidgetAccount(name: "Risparmi", color: "#22C55E", balance: 1090)
+            ]),
+            recent: [
+                WidgetRecent(date: "2026-08-12", vendor: "Supermercato", category: "Spesa", amount: 43.20, income: false),
+                WidgetRecent(date: "2026-08-11", vendor: "Bar", category: "Fuori casa", amount: 4.50, income: false),
+                WidgetRecent(date: "2026-08-10", vendor: "Stipendio", category: nil, amount: 2100, income: true)
+            ],
+            labels: .fallback
+        )
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Formattazione — la lingua e la valuta le decide l'APP, non il telefono.
+// -----------------------------------------------------------------------------
+// Chi tiene l'app in italiano su un telefono in inglese ha fatto una scelta, e
+// il widget deve rispettarla: sono la stessa app, uno accanto all'altro sulla
+// stessa schermata.
+
+extension WidgetSnapshot {
+    var formatterLocale: Locale { Locale(identifier: locale) }
+
+    func money(_ value: Double, compact: Bool = false) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .currency
+        f.locale = formatterLocale
+        f.currencyCode = currency
+        // Sullo spazio stretto (widget piccolo, schermata di blocco) i decimali
+        // sono i primi a cadere: "1.234 €" si legge, "1.234,56 €" troncato a
+        // metà no.
+        f.maximumFractionDigits = compact ? 0 : 2
+        f.minimumFractionDigits = compact ? 0 : 2
+        return f.string(from: NSNumber(value: value)) ?? "—"
+    }
+
+    func percent(_ ratio: Double) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .percent
+        f.locale = formatterLocale
+        f.maximumFractionDigits = 0
+        return f.string(from: NSNumber(value: ratio)) ?? "—"
+    }
+
+    /// "aggiornato alle 14:32" / "aggiornato il 10/08".
+    ///
+    /// ⚠️ Non è decorazione. Il widget mostra la situazione all'ULTIMA APERTURA
+    /// dell'app — non può fare altrimenti, non sapendo decifrare i dati — e un
+    /// numero vecchio che non dice di esserlo è una bugia. Con la data lì
+    /// sotto, l'utente sa quanto fidarsi.
+    var freshness: String {
+        let parser = ISO8601DateFormatter()
+        parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let date = parser.date(from: updatedAt)
+            ?? ISO8601DateFormatter().date(from: updatedAt)
+        guard let date else { return "" }
+        let f = DateFormatter()
+        f.locale = formatterLocale
+        if Calendar.current.isDateInToday(date) {
+            f.timeStyle = .short
+            f.dateStyle = .none
+        } else {
+            f.dateFormat = "d MMM"
+        }
+        return f.string(from: date)
+    }
+
+    /// La data di un movimento, corta: "12 ago".
+    func shortDate(_ iso: String) -> String {
+        let parser = DateFormatter()
+        parser.dateFormat = "yyyy-MM-dd"
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        guard let date = parser.date(from: iso) else { return iso }
+        let f = DateFormatter()
+        f.locale = formatterLocale
+        f.dateFormat = "d MMM"
+        return f.string(from: date)
+    }
+}
+
+// -----------------------------------------------------------------------------
+
+extension Color {
+    /// "#3B82F6" → Color. Il ripiego è grigio e non `.clear`: un pallino
+    /// invisibile sembrerebbe un difetto di disegno, uno grigio si legge come
+    /// "senza colore".
+    init(hex: String) {
+        let cleaned = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
+        guard cleaned.count == 6, let value = UInt64(cleaned, radix: 16) else {
+            self = .gray
+            return
+        }
+        self.init(
+            .sRGB,
+            red: Double((value >> 16) & 0xFF) / 255,
+            green: Double((value >> 8) & 0xFF) / 255,
+            blue: Double(value & 0xFF) / 255,
+            opacity: 1
+        )
+    }
+}

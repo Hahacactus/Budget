@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { purgeLocalData } from "@/lib/storage/sync";
 import { lock, forgetDeviceKey } from "@/lib/crypto-session";
 import { clearKeyRing } from "@/lib/storage/key-ring";
+import { clearWidgetSnapshot } from "@/lib/widget/push";
 import { isLocalOnly } from "@/lib/storage/mode";
 import { unlockKeysFromDevice, resumePendingMigration } from "@/lib/storage/unlock";
 import {
@@ -120,6 +121,12 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         clearKeyRing();
         void forgetDeviceKey();
         void clearLoginMarker();
+        // E la fotografia del widget: sta FUORI dall'app, sulla home del
+        // telefono, e i widget della schermata di blocco la mostrano perfino a
+        // telefono bloccato. Senza questa riga i numeri di chi esce restano lì
+        // per il prossimo che accede — l'unico dato che sopravviverebbe a un
+        // logout.
+        void clearWidgetSnapshot();
         router.replace("/login");
       }
     });

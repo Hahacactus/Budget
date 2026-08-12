@@ -12,6 +12,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(VisionOcrPlugin())
         bridge?.registerPluginInstance(SharedWebCredentialsPlugin())
         bridge?.registerPluginInstance(FileExporterPlugin())
+        bridge?.registerPluginInstance(WidgetBridgePlugin())
     }
 
     override func viewDidLoad() {

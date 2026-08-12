@@ -6,6 +6,8 @@ import { AppLockGate } from "@/components/native/app-lock-gate";
 import { SyncBanner } from "@/components/native/sync-banner";
 import { KeysLockedGate } from "@/components/native/keys-locked-gate";
 import { NotificationScheduler } from "@/components/native/notification-scheduler";
+import { WidgetSync } from "@/components/native/widget-sync";
+import { SiriInboxHandler } from "@/components/native/siri-inbox-handler";
 import { StoreProvider } from "@/lib/store";
 import { SharedScopeProvider } from "@/lib/groups/scope-context";
 import { AccountProvider } from "@/lib/account-context";
@@ -43,6 +45,10 @@ export default function MainLayout({
             <NavVisitedProvider>
             <AppLockGate>
             <NotificationScheduler />
+            {/* Dentro LocaleProvider: la fotografia del widget si porta dietro
+                lingua e valuta, che il runtime i18n conosce solo da qui in giù. */}
+            <WidgetSync />
+            <SiriInboxHandler />
             <div className="min-h-dvh flex bg-background text-foreground">
               <Sidebar />
               <div className="flex-1 flex flex-col min-w-0">

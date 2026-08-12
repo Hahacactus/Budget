@@ -32,6 +32,22 @@ import { isNative } from "@/lib/native";
  *  vuole dentro un'app che mostra i suoi soldi. */
 const ALLOWED = ["/login/reset", "/login/confirmed"];
 
+/** Dove può portare il tocco su un widget. Schema privato `budgetbase://`,
+ *  dichiarato in `App/Info.plist`.
+ *
+ *  ⚠️ Elenco chiuso per lo stesso motivo di `ALLOWED`, e qui vale doppio: uno
+ *  schema personalizzato lo può invocare chiunque — basta un link su una
+ *  pagina web — e non c'è modo di distinguere il widget da un estraneo. Le tre
+ *  destinazioni sono tutte schermate di sola LETTURA: nessuna compie
+ *  un'azione, nessuna accetta parametri. Aggiungerne una che apra un modulo
+ *  precompilato, o peggio che salvi qualcosa, vorrebbe dire dare a una pagina
+ *  web il potere di scrivere nei conti di chi la visita. */
+const WIDGET_ROUTES: Record<string, string> = {
+  budget: "/budget",
+  accounts: "/accounts",
+  transactions: "/transactions",
+};
+
 /** Il passaggio di consegne fra il link di sistema e la pagina che lo consuma.
  *  One-shot: chi lo legge lo cancella, così un token già speso non riappare al
  *  prossimo avvio facendo credere a un link valido. */
@@ -65,6 +81,14 @@ export function DeepLinkHandler() {
       lastHandled = url;
       try {
         const target = new URL(url);
+        // Tocco su un widget: `budgetbase://budget`. La destinazione sta
+        // nell'host, non nel percorso — `new URL("budgetbase://budget")` lascia
+        // il pathname vuoto — e non porta mai niente con sé.
+        if (target.protocol === "budgetbase:") {
+          const route = WIDGET_ROUTES[target.host];
+          if (route) router.replace(route);
+          return;
+        }
         if (!ALLOWED.includes(target.pathname)) return;
         // Query E hash vanno tenuti entrambi: il token del reset viaggia
         // ora nell'una ora nell'altro a seconda del flusso (verifyOtp,

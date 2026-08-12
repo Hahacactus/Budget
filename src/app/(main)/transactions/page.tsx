@@ -51,6 +51,7 @@ import {
   describeTransaction,
 } from "@/lib/duplicates";
 import type { TransactionFormValues } from "@/components/transactions/transaction-form";
+import { takePrefilledExpense } from "@/components/native/siri-inbox-handler";
 import { v4 as uuid } from "uuid";
 import { useScopedStore, useSharedScope } from "@/lib/groups/scope-context";
 import { PersonSwitcher } from "@/components/sharing/person-switcher";
@@ -102,6 +103,45 @@ function TransactionsPageInner() {
 
   const [open, setOpen] = React.useState(params.get("new") === "1");
   const [editing, setEditing] = React.useState<Transaction | null>(null);
+  /** Il modulo già compilato che arriva da Siri («aggiungi 12 euro bar»).
+   *  Siri non può scrivere il movimento da sé — l'importo va cifrato con la
+   *  chiave del conto, che vive nell'app — quindi porta qui i due valori e la
+   *  scrittura avviene per la strada normale. */
+  const [prefill, setPrefill] =
+    React.useState<Partial<TransactionFormValues> | null>(null);
+
+  // ⚠️ La dipendenza è l'INTERA query, non il solo `new`. Con l'app già aperta
+  // su questa pagina la scorciatoia rimanda allo stesso indirizzo: se si
+  // guardasse solo `new`, il valore sarebbe già "1", l'effetto non ripartirebbe
+  // e dettare una spesa non aprirebbe niente. La scorciatoia aggiunge un
+  // `siri=<istante>` che rende la query diversa a ogni giro.
+  const query = params.toString();
+  React.useEffect(() => {
+    if (params.get("new") !== "1") return;
+    const dictated = takePrefilledExpense();
+    if (dictated) {
+      // Il fornitore dettato si cerca fra quelli che esistono già: è quasi
+      // sempre uno che si usa di continuo ("bar", "esselunga"). Se non lo si
+      // riconosce NON si butta via — finisce nelle note, dove l'utente lo vede
+      // e decide. Perderlo in silenzio sarebbe il peggiore dei tre esiti.
+      const match = dictated.vendor
+        ? store.vendors.find(
+            (v) => v.name.toLowerCase() === dictated.vendor.toLowerCase()
+          )
+        : undefined;
+      setPrefill({
+        kind: "expense",
+        amount: dictated.amount,
+        ...(match
+          ? { vendorId: match.id, vendor: match.name }
+          : dictated.vendor
+            ? { notes: dictated.vendor }
+            : {}),
+      });
+    }
+    setOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
   /** Lista movimenti oppure serie ricorrenti (linguette in cima). */
   const [view, setView] = React.useState<"list" | "recurring">("list");
 
@@ -1443,7 +1483,13 @@ function TransactionsPageInner() {
         open={open}
         onOpenChange={(o) => {
           setOpen(o);
-          if (!o) setEditing(null);
+          if (!o) {
+            setEditing(null);
+            // Il precompilato vale per UNA apertura: senza questo, il prossimo
+            // "nuovo movimento" toccato a mano riproporrebbe l'importo dettato
+            // a Siri mezz'ora prima.
+            setPrefill(null);
+          }
         }}
       >
         <DialogContent>
@@ -1454,7 +1500,7 @@ function TransactionsPageInner() {
             <DialogDescription>{t("tx.dialogDesc")}</DialogDescription>
           </DialogHeader>
           <TransactionForm
-            initial={editing ?? undefined}
+            initial={editing ?? prefill ?? undefined}
             categories={store.categories}
             accounts={accounts}
             vendors={store.vendors}

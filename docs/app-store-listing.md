@@ -118,6 +118,9 @@ Portafogli, titoli, operazioni di acquisto e vendita, guadagno potenziale e già
 CONDIVIDI SOLO QUELLO CHE VUOI
 Collega il tuo account a quello di un'altra persona e scegli tu cosa mostrare: quali conti, in sola lettura o con modifica, nascondendo le categorie che vuoi tenere private.
 
+SEMPRE SOTT'OCCHIO
+Widget per la schermata Home e di blocco — quanto hai speso, quanto resta del budget, il saldo, gli ultimi movimenti. E con Siri aggiungi una spesa senza cercare l'app.
+
 FUNZIONA ANCHE OFFLINE
 I dati vivono sul tuo iPhone: l'app si apre e funziona senza rete e si sincronizza quando torni online, anche tra più dispositivi.
 
@@ -158,6 +161,9 @@ Portfolios, holdings, buy and sell trades, potential and realized gains, with th
 
 SHARE ONLY WHAT YOU WANT
 Link your account with someone else and decide exactly what they see: which accounts, read-only or editable, hiding the categories you want to keep private.
+
+ALWAYS IN SIGHT
+Home and Lock Screen widgets — what you've spent, what's left of the budget, your balance, your latest transactions. And Siri adds an expense without you hunting for the app.
 
 WORKS OFFLINE
 Your data lives on your iPhone: the app opens and works with no connection, and syncs when you're back online — across devices too.

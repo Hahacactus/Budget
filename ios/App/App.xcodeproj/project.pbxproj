@@ -20,6 +20,14 @@
 		BADA110C4B4F000000000022 /* SharedWebCredentialsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000021 /* SharedWebCredentialsPlugin.swift */; };
 		BADA110C4B4F000000000042 /* FileExporterPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000041 /* FileExporterPlugin.swift */; };
 		BADA110C4B4F000000000052 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000051 /* PrivacyInfo.xcprivacy */; };
+		BADA110C4B4F000000000102 /* WidgetShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000101 /* WidgetShared.swift */; };
+		BADA110C4B4F000000000103 /* WidgetShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000101 /* WidgetShared.swift */; };
+		BADA110C4B4F000000000112 /* WidgetBridgePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000111 /* WidgetBridgePlugin.swift */; };
+		BADA110C4B4F000000000122 /* AddExpenseIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000121 /* AddExpenseIntent.swift */; };
+		BADA110C4B4F000000000132 /* WidgetSnapshotModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000131 /* WidgetSnapshotModel.swift */; };
+		BADA110C4B4F000000000142 /* BudgetWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000141 /* BudgetWidgetViews.swift */; };
+		BADA110C4B4F000000000152 /* BudgetWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000151 /* BudgetWidgetBundle.swift */; };
+		BADA110C4B4F000000000182 /* BudgetWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000181 /* BudgetWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -39,6 +47,15 @@
 		BADA110C4B4F000000000031 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		BADA110C4B4F000000000041 /* FileExporterPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileExporterPlugin.swift; sourceTree = "<group>"; };
 		BADA110C4B4F000000000051 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		BADA110C4B4F000000000101 /* WidgetShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetShared.swift; sourceTree = "<group>"; };
+		BADA110C4B4F000000000111 /* WidgetBridgePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetBridgePlugin.swift; sourceTree = "<group>"; };
+		BADA110C4B4F000000000121 /* AddExpenseIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddExpenseIntent.swift; sourceTree = "<group>"; };
+		BADA110C4B4F000000000131 /* WidgetSnapshotModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotModel.swift; sourceTree = "<group>"; };
+		BADA110C4B4F000000000141 /* BudgetWidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetWidgetViews.swift; sourceTree = "<group>"; };
+		BADA110C4B4F000000000151 /* BudgetWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetWidgetBundle.swift; sourceTree = "<group>"; };
+		BADA110C4B4F000000000161 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		BADA110C4B4F000000000171 /* BudgetWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BudgetWidget.entitlements; sourceTree = "<group>"; };
+		BADA110C4B4F000000000181 /* BudgetWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BudgetWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -50,7 +67,28 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BADA110C4B4F0000000001A3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		BADA110C4B4F0000000001A5 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				BADA110C4B4F000000000182 /* BudgetWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXGroup section */
 		504EC2FB1FED79650016851F = {
@@ -58,14 +96,37 @@
 			children = (
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
+				BADA110C4B4F000000000191 /* Shared */,
+				BADA110C4B4F000000000192 /* BudgetWidget */,
 				504EC3051FED79650016851F /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		BADA110C4B4F000000000191 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				BADA110C4B4F000000000101 /* WidgetShared.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		BADA110C4B4F000000000192 /* BudgetWidget */ = {
+			isa = PBXGroup;
+			children = (
+				BADA110C4B4F000000000151 /* BudgetWidgetBundle.swift */,
+				BADA110C4B4F000000000141 /* BudgetWidgetViews.swift */,
+				BADA110C4B4F000000000131 /* WidgetSnapshotModel.swift */,
+				BADA110C4B4F000000000171 /* BudgetWidget.entitlements */,
+				BADA110C4B4F000000000161 /* Info.plist */,
+			);
+			path = BudgetWidget;
 			sourceTree = "<group>";
 		};
 		504EC3051FED79650016851F /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				BADA110C4B4F000000000181 /* BudgetWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -79,6 +140,8 @@
 				BADA110C4B4F000000000011 /* MainViewController.swift */,
 				BADA110C4B4F000000000021 /* SharedWebCredentialsPlugin.swift */,
 				BADA110C4B4F000000000041 /* FileExporterPlugin.swift */,
+				BADA110C4B4F000000000111 /* WidgetBridgePlugin.swift */,
+				BADA110C4B4F000000000121 /* AddExpenseIntent.swift */,
 				BADA110C4B4F000000000031 /* App.entitlements */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -101,10 +164,12 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				BADA110C4B4F0000000001A5 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				BADA110C4B4F0000000001C1 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -114,7 +179,42 @@
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
 		};
+		BADA110C4B4F0000000001A1 /* BudgetWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BADA110C4B4F0000000001B1 /* Build configuration list for PBXNativeTarget "BudgetWidgetExtension" */;
+			buildPhases = (
+				BADA110C4B4F0000000001A2 /* Sources */,
+				BADA110C4B4F0000000001A3 /* Frameworks */,
+				BADA110C4B4F0000000001A4 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BudgetWidgetExtension;
+			productName = BudgetWidgetExtension;
+			productReference = BADA110C4B4F000000000181 /* BudgetWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
+
+/* Begin PBXContainerItemProxy section */
+		BADA110C4B4F0000000001C2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BADA110C4B4F0000000001A1;
+			remoteInfo = BudgetWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		BADA110C4B4F0000000001C1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BADA110C4B4F0000000001A1 /* BudgetWidgetExtension */;
+			targetProxy = BADA110C4B4F0000000001C2 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXProject section */
 		504EC2FC1FED79650016851F /* Project object */ = {
@@ -127,6 +227,10 @@
 					504EC3031FED79650016851F = {
 						CreatedOnToolsVersion = 9.2;
 						LastSwiftMigration = 1100;
+						ProvisioningStyle = Automatic;
+					};
+					BADA110C4B4F0000000001A1 = {
+						CreatedOnToolsVersion = 26.0;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -148,6 +252,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				BADA110C4B4F0000000001A1 /* BudgetWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -167,6 +272,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		BADA110C4B4F0000000001A4 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -179,6 +291,20 @@
 				BADA110C4B4F000000000012 /* MainViewController.swift in Sources */,
 				BADA110C4B4F000000000022 /* SharedWebCredentialsPlugin.swift in Sources */,
 				BADA110C4B4F000000000042 /* FileExporterPlugin.swift in Sources */,
+				BADA110C4B4F000000000112 /* WidgetBridgePlugin.swift in Sources */,
+				BADA110C4B4F000000000122 /* AddExpenseIntent.swift in Sources */,
+				BADA110C4B4F000000000102 /* WidgetShared.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BADA110C4B4F0000000001A2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BADA110C4B4F000000000152 /* BudgetWidgetBundle.swift in Sources */,
+				BADA110C4B4F000000000142 /* BudgetWidgetViews.swift in Sources */,
+				BADA110C4B4F000000000132 /* WidgetSnapshotModel.swift in Sources */,
+				BADA110C4B4F000000000103 /* WidgetShared.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -332,7 +458,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 13;
+				CURRENT_PROJECT_VERSION = 19;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -357,7 +483,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 13;
+				CURRENT_PROJECT_VERSION = 19;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -370,6 +496,60 @@
 				SUPPORTS_MACCATALYST = NO;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		BADA110C4B4F0000000001B2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = BudgetWidget/BudgetWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 19;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BudgetWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.iVault.BudgetWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		BADA110C4B4F0000000001B3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = BudgetWidget/BudgetWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 19;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BudgetWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.iVault.BudgetWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -392,6 +572,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BADA110C4B4F0000000001B1 /* Build configuration list for PBXNativeTarget "BudgetWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BADA110C4B4F0000000001B2 /* Debug */,
+				BADA110C4B4F0000000001B3 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

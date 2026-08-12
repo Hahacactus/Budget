@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- L'unico terreno comune con l'app: da qui il widget legge la "fotografia"
+	     dei dati (numeri già calcolati — non sa e non deve saper decifrare).
+	     ⚠️ Deve essere IDENTICO a quello in App/App.entitlements: sono due
+	     processi che si parlano solo attraverso questo identificativo, e se
+	     divergono non c'è nessun errore di compilazione — solo un widget
+	     eternamente vuoto. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.app.iVault</string>
+	</array>
+</dict>
+</plist>

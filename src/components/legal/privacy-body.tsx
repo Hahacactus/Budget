@@ -91,6 +91,22 @@ function PrivacyIt() {
         biometrico.
       </p>
       <p>
+        <strong>Widget e scorciatoia Siri (iOS):</strong> se aggiungi un widget
+        alla schermata Home o di blocco, l’app deposita sul{" "}
+        <strong>solo dispositivo</strong>, in un’area condivisa con il widget,
+        una piccola sintesi <strong>già calcolata</strong> di ciò che il widget
+        mostra: spesa e budget del mese, saldo dei conti e gli ultimi movimenti.
+        Contiene soltanto importi e nomi visibili nel widget — nessun
+        identificativo, nessuna nota, nessun documento — e{" "}
+        <strong>non viene trasmessa a nessun server</strong>. Si aggiorna
+        all’apertura dell’app e viene <strong>cancellata all’uscita</strong>
+        dall’account. Se scegli un widget della schermata di blocco, i dati che
+        mostra sono per loro natura visibili senza sbloccare il telefono.
+        La scorciatoia Siri «aggiungi una spesa» non registra nulla da sola:
+        apre l’app con il modulo precompilato. Il riconoscimento vocale è
+        gestito dal sistema operativo secondo le regole di Apple.
+      </p>
+      <p>
         <strong>Password e gestore password di sistema:</strong> nell’app
         nativa le credenziali di accesso possono essere salvate — previa
         conferma dell’utente — nel <strong>gestore password del sistema
@@ -402,6 +418,21 @@ function PrivacyEn() {
         biometric check is handled <strong>by the device operating system</strong>.
         The app only receives the result (success/failure) and{" "}
         <strong>does not process or store</strong> any biometric data.
+      </p>
+      <p>
+        <strong>Widgets and the Siri shortcut (iOS):</strong> if you add a
+        widget to your Home or Lock Screen, the app stores{" "}
+        <strong>on the device only</strong>, in an area shared with the widget,
+        a small <strong>pre-computed</strong> summary of what the widget shows:
+        this month’s spending and budget, account balances and your most recent
+        transactions. It contains only the amounts and names visible in the
+        widget — no identifiers, no notes, no documents — and is{" "}
+        <strong>never sent to any server</strong>. It refreshes when you open
+        the app and is <strong>deleted when you sign out</strong>. If you choose
+        a Lock Screen widget, the data it shows is by its nature visible without
+        unlocking the phone. The “add an expense” Siri shortcut does not record
+        anything on its own: it opens the app with the form pre-filled. Speech
+        recognition is handled by the operating system under Apple’s rules.
       </p>
       <p>
         <strong>Passwords and the system password manager:</strong> in the

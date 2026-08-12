@@ -18,6 +18,22 @@
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
+	<!-- Schema privato usato SOLO dai widget per aprire l'app sulla schermata
+	     giusta (budgetbase://budget, ://accounts, ://transactions).
+	     ⚠️ Uno schema personalizzato lo può invocare CHIUNQUE, anche una pagina
+	     web: per questo `deep-link-handler.tsx` accetta un elenco chiuso di
+	     destinazioni, tutte di sola lettura. Non ci passa mai un'azione. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>app.iVault.widget</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>budgetbase</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>

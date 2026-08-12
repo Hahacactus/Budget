@@ -479,8 +479,40 @@ si decidono quando si arriva, non prima.
    l'evento in coda, ma non è verificato sul campo. **Si prova col bottone
    «Provala adesso»** nella card Impostazioni → notifica fra 15 secondi, il
    tempo di chiudere del tutto l'app.
-2. **Widget iOS + Siri** («aggiungi 12€ bar»): presenza quotidiana sulla home
-   senza aprire l'app.
+2. ✅ **Widget iOS + Siri** (12 agosto). Tre widget — budget del mese, saldo,
+   ultimi movimenti — in tutte le misure, schermata di blocco compresa, più la
+   scorciatoia «aggiungi una spesa».
+   🔴 **Il widget non sa decifrare**, quindi non legge i dati: legge una
+   FOTOGRAFIA già calcolata che l'app gli lascia nell'App Group a ogni
+   caricamento (`src/lib/widget/snapshot.ts`, puro). Ne segue che **mostra la
+   situazione all'ultima apertura dell'app** — stesso prezzo delle notifiche e
+   stesso motivo — e per questo ogni widget ne scrive l'ora sotto ai numeri.
+   ⚠️ **Nella fotografia va il minimo**: sta **in chiaro** su disco e i widget
+   della schermata di blocco la leggono a telefono bloccato. Niente id, note o
+   documenti — l'asserzione 11 lo verifica sul JSON vero e sorveglia anche la
+   dimensione (562 byte). Si **cancella all'uscita** (`auth-gate`, SIGNED_OUT):
+   senza, i numeri di chi esce restano sulla home per il prossimo che accede.
+   ⚠️ **Le etichette viaggiano DENTRO la fotografia**: l'estensione non ha i18n
+   e prenderebbe la lingua dal telefono invece che dalle impostazioni dell'app.
+   ⚠️ **Siri non scrive**: deposita importo e fornitore e apre l'app, che
+   precompila il modulo. Scrivere davvero vorrebbe dire portare le chiavi fuori
+   dall'app. Il ritiro si tenta al montaggio E al ritorno in primo piano E con
+   due ritardi: ad app chiusa la scorciatoia deposita mentre il WebView si sta
+   ancora avviando, ed è una corsa che si perde a intermittenza.
+   ⚠️ **App Group `group.app.iVault`, in DUE `.entitlements`.** Se manca dal
+   profilo di firma non c'è nessun errore: `UserDefaults(suiteName:)` torna nil
+   e il widget resta vuoto per sempre.
+   ⚠️ **Le viste si guardano senza aggiungere il widget a mano**:
+   `sh scripts/render-widgets.sh` le compila per macOS e le disegna su PNG. Ha
+   già trovato due difetti che né la compilazione né un simulatore aggiornato
+   avrebbero mostrato: il `Gauge` lineare che sulla schermata di blocco
+   disegnava il segnaposto d'errore di SwiftUI, e i margini assenti su iOS 16
+   (fino a iOS 16 i widget non ricevono margini dal sistema — li ha portati
+   `containerBackground`, che è iOS 17). Per questo le viste per famiglia non
+   sono `private`: `\.widgetFamily` è di sola lettura e da fuori non si può
+   imporre.
+   ⚠️ Lo schema `budgetbase://` lo può invocare **chiunque**, anche una pagina
+   web: `deep-link-handler` accetta tre destinazioni, tutte di sola lettura.
 3. **Import CSV bancari con preset** (Intesa, Revolut, N26…). Copre metà del
    valore del collegamento bancario a costo zero — l'open banking vero
    (Plaid/Tink) costa centinaia di €/mese.
@@ -570,6 +602,8 @@ Fixture (Node con strip-types, nessun framework):
 node --experimental-strip-types scripts/test-ocr-parse.ts
 node --experimental-strip-types scripts/test-recurrence.ts
 sh scripts/test-notification-plan.sh    # quando parte una notifica, e su cosa
+sh scripts/test-widget-snapshot.sh      # cosa finisce (e cosa NON finisce) nel widget
+sh scripts/render-widgets.sh            # disegna i widget su PNG, per guardarli
 node --experimental-strip-types scripts/test-onboarding-steps.ts
 sh scripts/test-auth-errors.sh        # la frase giusta davanti al problema giusto
 node --experimental-strip-types scripts/test-import-amount.ts  # importo giusto da una cella importata
@@ -625,6 +659,7 @@ src/
 │   ├── storage/             index (sceglie il repository), local, supabase,
 │   │                        sync, driver, receipt-images, supabase-mappers
 │   ├── supabase/            client, server, route, admin, middleware
+│   ├── widget/              snapshot (puro: cosa vede il widget iOS), push
 │   ├── store.tsx            StoreProvider + useStore — unica fonte di verità
 │   ├── recurring-rules.ts   motore ricorrenze (puro, senza stato)
 │   └── types.ts             AppState, entità, Repository

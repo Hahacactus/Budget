@@ -95,6 +95,7 @@ trasferiti dati personali.
 | Tutto il precedente, dopo cancellazione | eliminato in cascata (`ON DELETE CASCADE` sulle FK a `auth.users`) |
 | Backup automatici | breve periodo tecnico di ritenzione del fornitore |
 | Log tecnici | secondo la ritenzione dell'infrastruttura |
+| Sintesi per i widget iOS | **solo sul dispositivo**, mai trasmessa: numeri già aggregati in un'area condivisa con l'estensione. Cancellata all'uscita dall'account o rimuovendo l'app |
 
 ## H. Misure di sicurezza (descrizione generale, art. 30.1.g)
 
