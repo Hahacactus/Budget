@@ -11,6 +11,38 @@ arrivare una versione nuova dell'app a te o agli altri.
 
 ---
 
+## ⚠️ UNA VOLTA SOLA: il permesso condiviso per i widget (12 agosto 2026)
+
+Da fare **la prima volta che apri Xcode dopo i widget**, e mai più. Salta questo
+passaggio e i widget si installano, si vedono nella galleria, si aggiungono alla
+home — e restano **vuoti per sempre**, senza nessun messaggio d'errore da nessuna
+parte. È il modo peggiore di perdere un pomeriggio, quindi si fa subito.
+
+Serve perché l'app e il widget sono due programmi separati: l'unico posto in cui
+possono parlarsi è una cartella condivisa, e quella cartella va autorizzata.
+
+1. Apri `ios/App/App.xcworkspace` (o `App.xcodeproj`).
+2. Nella colonna di sinistra clicca l'icona blu **App** in cima.
+3. Al centro, sotto **TARGETS**, seleziona **App** → linguetta
+   **Signing & Capabilities**.
+4. Cerca il riquadro **App Groups**. Dentro deve esserci
+   **`group.app.iVault`** con la **spunta attiva**.
+   - Se il riquadro non c'è: **+ Capability** (in alto a sinistra della
+     linguetta), scrivi «App Groups», doppio clic. Poi **+** dentro al riquadro
+     e scrivi `group.app.iVault` esatto.
+   - Se compare un errore rosso tipo *"Provisioning profile doesn't include..."*:
+     clicca **Try Again**. Xcode lo registra da solo sul portale Apple.
+5. **Ripeti dal punto 3 per l'altro target**: sotto **TARGETS** ora c'è anche
+   **BudgetWidgetExtension**. Stessa linguetta, stesso `group.app.iVault`.
+   ⚠️ Devono essere **identici**. Se su uno c'è e sull'altro no, non si vedono.
+6. Fatto. Da qui in poi non ci pensi più: resta salvato nel progetto.
+
+> Come capire se ha funzionato, dopo aver installato: aggiungi un widget alla
+> home. Se mostra dei numeri, siamo a posto. Se mostra «Apri BudgetBase» anche
+> dopo aver aperto l'app e aspettato qualche secondo, torna al punto 4.
+
+---
+
 ## Errori che vedrai, e cosa significano
 
 | Messaggio | Cosa vuol dire | Rimedio |
