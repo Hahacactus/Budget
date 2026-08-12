@@ -26,6 +26,7 @@ import { useToast } from "@/components/ui/toaster";
 import { formatMoney, errorMessage } from "@/lib/utils";
 import { parseBankCsv, type BankParseResult, type BankRow } from "@/lib/bank-csv";
 import { analyzeBatchForDuplicates } from "@/lib/duplicates";
+import { guessForBankRows, type BankGuess } from "@/lib/bank-categorize";
 import { getSystemVendorId } from "@/lib/seed";
 
 /** Quante righe si mostrano in anteprima. Un estratto conto annuale ne ha
@@ -61,6 +62,30 @@ export default function BankImportPage() {
     }
   };
 
+  /** Fornitore e categoria indovinati dalla causale. Il motore è lo stesso
+   *  degli scontrini: la memoria delle correzioni batte lo storico, che batte
+   *  il dizionario delle insegne. */
+  const guesses = React.useMemo<BankGuess[]>(() => {
+    if (!result?.rows.length) return [];
+    return guessForBankRows(result.rows, {
+      vendors: store.vendors,
+      categories: store.categories,
+      accounts: store.accounts,
+      transactions: store.transactions,
+      scanMemory: store.scanMemory,
+    });
+  }, [result, store.vendors, store.categories, store.accounts, store.transactions, store.scanMemory]);
+
+  const categorizzate = React.useMemo(
+    () => guesses.filter((g) => g.categoryId).length,
+    [guesses]
+  );
+
+  const nomeCategoria = React.useCallback(
+    (id: string | null) => store.categories.find((c) => c.id === id)?.name ?? null,
+    [store.categories]
+  );
+
   /** Quali righe esistono già fra i movimenti veri. Un estratto conto si
    *  riscarica volentieri con qualche giorno di sovrapposizione: senza questo
    *  controllo si raddoppia mezzo mese a ogni import. */
@@ -87,29 +112,33 @@ export default function BankImportPage() {
   }, [result, accountId, store.transactions, store.vendors]);
 
   const daImportare = React.useMemo(() => {
-    if (!result) return [] as BankRow[];
-    return result.rows.filter((_, i) => !(skipDuplicates && duplicates.has(i)));
-  }, [result, duplicates, skipDuplicates]);
+    if (!result) return [] as { row: BankRow; guess: BankGuess }[];
+    return result.rows
+      .map((row, i) => ({ row, guess: guesses[i], i }))
+      .filter(({ i }) => !(skipDuplicates && duplicates.has(i)));
+  }, [result, guesses, duplicates, skipDuplicates]);
 
   const doImport = async () => {
     if (!daImportare.length || !accountId) return;
     setImporting(true);
     try {
-      const vendorId = getSystemVendorId(store.vendors);
+      const sconosciuto = getSystemVendorId(store.vendors);
       const n = await store.bulkAddTransactions(
-        daImportare.map((r) => ({
-          date: r.date,
-          kind: r.income ? ("income" as const) : ("expense" as const),
+        daImportare.map(({ row, guess }) => ({
+          date: row.date,
+          kind: row.income ? ("income" as const) : ("expense" as const),
           accountId,
-          categoryId: null,
-          vendorId,
-          // La causale della banca finisce nelle NOTE, non nel fornitore: è un
-          // testo lungo e pieno di codici, e creare un fornitore per ognuno
-          // riempirebbe l'anagrafica di roba illeggibile. La categoria resta
-          // vuota: assegnarla è il passo successivo della coda di lavoro.
+          categoryId: guess?.categoryId ?? null,
+          // Solo fornitori che ESISTONO già. Il motore sa riconoscere anche
+          // insegne che l'utente non ha in anagrafica, ma crearne quaranta di
+          // colpo durante un import è un effetto collaterale che va deciso
+          // guardandoli, non subìto: sta nella revisione dell'import.
+          vendorId: guess?.vendorId ?? sconosciuto,
+          // La causale intera resta nelle NOTE: è l'unico posto dove non si
+          // perde, e serve a ritrovare il movimento cercandolo.
           vendor: "",
-          amount: r.amount,
-          notes: r.description,
+          amount: row.amount,
+          notes: row.description,
           checked: false,
         }))
       );
@@ -186,6 +215,12 @@ export default function BankImportPage() {
                     {t("bank.skippedRows", { n: result.skipped.length })}
                   </span>
                 ) : null}
+                <span className="text-muted-foreground">
+                  {t("bank.categorized", {
+                    n: categorizzate,
+                    total: result.rows.length,
+                  })}
+                </span>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -250,6 +285,7 @@ export default function BankImportPage() {
                     <tr>
                       <th className="px-3 py-2">{t("import.colDate")}</th>
                       <th className="px-3 py-2">{t("bank.colDescription")}</th>
+                      <th className="px-3 py-2">{t("bank.colGuess")}</th>
                       <th className="px-3 py-2 text-right">{t("import.colAmount")}</th>
                     </tr>
                   </thead>
@@ -272,6 +308,21 @@ export default function BankImportPage() {
                             </span>
                           ) : null}
                         </td>
+                        <td className="px-3 py-2">
+                          {guesses[i]?.categoryId || guesses[i]?.vendorId ? (
+                            <span className="text-xs">
+                              {guesses[i]?.vendorId ? (
+                                <span className="font-medium">
+                                  {guesses[i]?.vendorName}
+                                </span>
+                              ) : null}
+                              {guesses[i]?.vendorId && guesses[i]?.categoryId ? " · " : ""}
+                              {nomeCategoria(guesses[i]?.categoryId ?? null) ?? ""}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-muted-foreground">—</span>
+                          )}
+                        </td>
                         <td
                           className={`whitespace-nowrap px-3 py-2 text-right font-numeric tabular-nums ${
                             r.income ? "text-income" : ""
@@ -285,6 +336,9 @@ export default function BankImportPage() {
                   </tbody>
                 </table>
               </div>
+              <p className="border-t px-3 py-2 text-xs text-muted-foreground">
+                {t("bank.guessHint")}
+              </p>
               {result.rows.length > PREVIEW_MAX ? (
                 <p className="border-t px-3 py-2 text-xs text-muted-foreground">
                   {t("bank.previewLimit", {

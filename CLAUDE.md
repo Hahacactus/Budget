@@ -572,15 +572,40 @@ si decidono quando si arriva, non prima.
    **mai verificati su un export vero** — quando arriva un file reale, si
    controlla la firma in `PRESETS` e si corregge (già successo con Revolut, che
    da anni esporta una colonna `Amount` unica invece di `Paid Out`/`Paid In`).
-4. **Regole di auto-categorizzazione** sui movimenti importati: `scan_memory`
-   lo fa già per gli scontrini, si tratta di estenderlo.
+4. ✅ **Auto-categorizzazione degli importati** (12 agosto).
+   `src/lib/bank-categorize.ts` (puro, 22 asserzioni in
+   `scripts/test-bank-categorize.sh`), applicato in `/import/bank`.
+   ⚠️ **Nessun secondo motore di indovinelli**: si riusa `suggestFromReceipt`,
+   che già incrocia memoria delle correzioni → storico → dizionario insegne.
+   Una causale bancaria è testo come lo è uno scontrino. Tutto il lavoro nuovo
+   è UNO: `cleanBankDescription`, che toglie il gergo della banca (POS, SDD,
+   bonifico, IBAN, date, codici, numeri di carta) per far emergere il nome del
+   negozio.
+   🔴 **Quando non si capisce, si lascia vuoto.** «BONIFICO CRO 0123…» non
+   nomina nessun negozio: un fornitore inventato su un movimento importato non
+   si nota e falsa i report per sempre. Metà delle asserzioni sorveglia questo,
+   non il riconoscimento.
+   ⚠️ **Si assegnano solo fornitori che ESISTONO.** Il motore riconosce anche
+   insegne non in anagrafica, ma crearne quaranta durante un import è un
+   effetto collaterale da decidere guardandoli: sta nel punto 8.
+   ⚠️ Memoizzato sulla causale ripulita — `suggestFromReceipt` scorre lo
+   storico a ogni chiamata, e un estratto conto annuale ha centinaia di righe
+   su poche decine di negozi.
 5. **Storico del saldo di un conto.**
 6. **Revisione del menu Impostazioni** — e nello stesso giro due riquadri che
    **escono dallo schermo sul telefono**: «budget vs confronto» e il dettaglio
    di fornitori e categorie.
 7. **Più gruppi condivisi** (oggi ne esiste uno solo). Lo schema regge già:
    `group_keys` e `group_account_keys` hanno `group_id` nella chiave primaria.
-8. **Obiettivi di risparmio e patrimonio netto nel tempo**: conti e
+8. **Grande revisione dell'import** — richiesta il 12 agosto dopo aver provato
+   quello nuovo: «per ora fa schifio». Il motivo dichiarato è uno solo: i
+   movimenti entrano **senza fornitore e senza categoria**, quindi restano da
+   sistemare a mano uno per uno. Il punto 4 ne toglie una parte (indovina
+   fornitore e categoria dalla causale), ma la revisione vera riguarda la
+   PAGINA: poter correggere le assegnazioni prima di importare, e farlo per
+   ESERCENTE invece che per riga — un estratto conto ha 300 righe e forse 40
+   negozi. Quando si arriva qui, si parte da lì.
+9. **Obiettivi di risparmio e patrimonio netto nel tempo**: conti e
    investimenti ci sono già, manca la vista storica.
    ⚠️ **Spostata in fondo il 12 agosto, su richiesta**: non è calata di
    importanza, è il contrario — l'utente la vuole fare bene e vuole tempo per
@@ -664,6 +689,7 @@ node --experimental-strip-types scripts/test-recurrence.ts
 sh scripts/test-notification-plan.sh    # quando parte una notifica, e su cosa
 sh scripts/test-widget-snapshot.sh      # cosa finisce (e cosa NON finisce) nel widget
 sh scripts/test-bank-csv.sh             # riconoscere l'estratto conto di una banca
+sh scripts/test-bank-categorize.sh      # dalla causale della banca al negozio
 sh scripts/render-widgets.sh            # disegna i widget su PNG, per guardarli
 node --experimental-strip-types scripts/test-onboarding-steps.ts
 sh scripts/test-auth-errors.sh        # la frase giusta davanti al problema giusto
@@ -723,6 +749,7 @@ src/
 │   ├── supabase/            client, server, route, admin, middleware
 │   ├── widget/              snapshot (puro: cosa vede il widget iOS), push
 │   ├── bank-csv.ts          riconosce l'estratto conto di una banca (puro)
+│   ├── bank-categorize.ts   dalla causale al fornitore/categoria (puro)
 │   ├── store.tsx            StoreProvider + useStore — unica fonte di verità
 │   ├── recurring-rules.ts   motore ricorrenze (puro, senza stato)
 │   └── types.ts             AppState, entità, Repository
