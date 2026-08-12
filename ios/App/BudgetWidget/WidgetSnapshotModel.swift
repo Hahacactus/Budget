@@ -153,63 +153,101 @@ struct WidgetSnapshot: Codable, Hashable {
 // il widget deve rispettarla: sono la stessa app, uno accanto all'altro sulla
 // stessa schermata.
 
-extension WidgetSnapshot {
-    var formatterLocale: Locale { Locale(identifier: locale) }
+/// Formattatori COSTRUITI UNA VOLTA e riusati.
+///
+/// 🔴 `NumberFormatter` e `DateFormatter` sono fra gli oggetti più cari di
+/// Foundation da istanziare: dietro c'è ICU, e costruirne uno costa ordini di
+/// grandezza più del formattare. Prima se ne creava uno **per ogni numero
+/// scritto**: un widget grande stampa una dozzina di importi, e in una
+/// schermata di widget ce ne stanno tre. Sono le allocazioni che rendevano
+/// scattosa la pagina dei widget dopo averne aggiunti (segnalato il 12 agosto).
+///
+/// La chiave tiene dentro tutto ciò che cambia il risultato: lingua, valuta e
+/// numero di decimali. Un dizionario e non un singolo formattatore riusato e
+/// riconfigurato, perché riconfigurarne uno costa quasi quanto crearlo.
+///
+/// ⚠️ Nessun blocco di sincronizzazione: le viste dei widget si disegnano sul
+/// thread principale. Se un domani qualcosa formattasse fuori da lì, questa
+/// cache va protetta.
+private enum Formatters {
+    private static var numeri: [String: NumberFormatter] = [:]
+    private static var date: [String: DateFormatter] = [:]
 
-    func money(_ value: Double, compact: Bool = false) -> String {
+    static func currency(locale: String, code: String, decimals: Int) -> NumberFormatter {
+        let key = "c|\(locale)|\(code)|\(decimals)"
+        if let f = numeri[key] { return f }
         let f = NumberFormatter()
         f.numberStyle = .currency
-        f.locale = formatterLocale
-        f.currencyCode = currency
+        f.locale = Locale(identifier: locale)
+        f.currencyCode = code
+        f.maximumFractionDigits = decimals
+        f.minimumFractionDigits = decimals
+        numeri[key] = f
+        return f
+    }
+
+    static func percent(locale: String) -> NumberFormatter {
+        let key = "p|\(locale)"
+        if let f = numeri[key] { return f }
+        let f = NumberFormatter()
+        f.numberStyle = .percent
+        f.locale = Locale(identifier: locale)
+        f.maximumFractionDigits = 0
+        numeri[key] = f
+        return f
+    }
+
+    /// `pattern` vuoto = ora breve secondo la lingua; altrimenti un formato fisso.
+    static func date(locale: String, pattern: String) -> DateFormatter {
+        let key = "d|\(locale)|\(pattern)"
+        if let f = date[key] { return f }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: locale)
+        if pattern.isEmpty {
+            f.timeStyle = .short
+            f.dateStyle = .none
+        } else {
+            f.dateFormat = pattern
+        }
+        date[key] = f
+        return f
+    }
+
+    /// Due varianti: con e senza i millisecondi. `Date.toISOString()` del
+    /// JavaScript li mette sempre, ma un parser che non li aspetta restituisce
+    /// nil invece di ignorarli — e il widget resterebbe senza l'ora.
+    static let isoConMillis: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+    static let isoSenzaMillis = ISO8601DateFormatter()
+}
+
+extension WidgetSnapshot {
+    func money(_ value: Double, compact: Bool = false) -> String {
         // Sullo spazio stretto (widget piccolo, schermata di blocco) i decimali
         // sono i primi a cadere: "1.234 €" si legge, "1.234,56 €" troncato a
         // metà no.
-        f.maximumFractionDigits = compact ? 0 : 2
-        f.minimumFractionDigits = compact ? 0 : 2
-        return f.string(from: NSNumber(value: value)) ?? "—"
+        Formatters.currency(locale: locale, code: currency, decimals: compact ? 0 : 2)
+            .string(from: NSNumber(value: value)) ?? "—"
     }
 
     func percent(_ ratio: Double) -> String {
-        let f = NumberFormatter()
-        f.numberStyle = .percent
-        f.locale = formatterLocale
-        f.maximumFractionDigits = 0
-        return f.string(from: NSNumber(value: ratio)) ?? "—"
+        Formatters.percent(locale: locale).string(from: NSNumber(value: ratio)) ?? "—"
     }
 
-    /// "aggiornato alle 14:32" / "aggiornato il 10/08".
+    /// "aggiornato alle 14:32" / "aggiornato il 10 ago".
     ///
     /// ⚠️ Non è decorazione. Il widget mostra la situazione all'ULTIMA APERTURA
     /// dell'app — non può fare altrimenti, non sapendo decifrare i dati — e un
     /// numero vecchio che non dice di esserlo è una bugia. Con la data lì
     /// sotto, l'utente sa quanto fidarsi.
     var freshness: String {
-        let parser = ISO8601DateFormatter()
-        parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let date = parser.date(from: updatedAt)
-            ?? ISO8601DateFormatter().date(from: updatedAt)
-        guard let date else { return "" }
-        let f = DateFormatter()
-        f.locale = formatterLocale
-        if Calendar.current.isDateInToday(date) {
-            f.timeStyle = .short
-            f.dateStyle = .none
-        } else {
-            f.dateFormat = "d MMM"
-        }
-        return f.string(from: date)
-    }
-
-    /// La data di un movimento, corta: "12 ago".
-    func shortDate(_ iso: String) -> String {
-        let parser = DateFormatter()
-        parser.dateFormat = "yyyy-MM-dd"
-        parser.locale = Locale(identifier: "en_US_POSIX")
-        guard let date = parser.date(from: iso) else { return iso }
-        let f = DateFormatter()
-        f.locale = formatterLocale
-        f.dateFormat = "d MMM"
-        return f.string(from: date)
+        guard let date = Formatters.isoConMillis.date(from: updatedAt)
+            ?? Formatters.isoSenzaMillis.date(from: updatedAt) else { return "" }
+        let pattern = Calendar.current.isDateInToday(date) ? "" : "d MMM"
+        return Formatters.date(locale: locale, pattern: pattern).string(from: date)
     }
 }
 

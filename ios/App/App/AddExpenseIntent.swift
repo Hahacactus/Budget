@@ -92,20 +92,39 @@ struct AddExpenseIntent: AppIntent {
 /// telefono in inglese e parla italiano (o viceversa) viene capito comunque;
 /// Siri prova solo quelle della lingua in cui gli si parla, le altre restano
 /// lì senza dare fastidio.
+///
+/// 🔴 **Siri riconosce SOLO queste frasi, alla lettera.** Non c'è nessuna
+/// comprensione del linguaggio dietro: sono modelli fissi, e una variante non
+/// elencata semplicemente non esiste. Da qui due conseguenze da ricordare
+/// quando si segnala che «Siri non capisce»:
+///   1. **il nome dell'app è obbligatorio** — «aggiungi un movimento» da solo
+///      non può funzionare, e non è un difetto nostro: senza il nome Siri non
+///      ha modo di sapere a quale app parlare, e infatti `\(.applicationName)`
+///      è imposto dal sistema in ogni frase;
+///   2. **le parole vanno indovinate in anticipo.** L'app chiama «movimenti»
+///      ciò che qui si chiamava solo «spesa»: chi usa l'app dice la parola che
+///      legge nell'app, e infatti la prima segnalazione è arrivata proprio con
+///      «aggiungi un movimento». Aggiungere un sinonimo costa una riga: nel
+///      dubbio si aggiunge.
 @available(iOS 16.0, *)
 struct BudgetBaseShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: AddExpenseIntent(),
             phrases: [
-                // Italiano
+                // Italiano — «movimento» è la parola che si legge nell'app,
+                // «spesa» quella che viene spontanea a voce: servono entrambe.
                 "Aggiungi una spesa a \(.applicationName)",
+                "Aggiungi un movimento a \(.applicationName)",
                 "Segna una spesa su \(.applicationName)",
                 "Nuova spesa in \(.applicationName)",
+                "Nuovo movimento in \(.applicationName)",
                 // English
                 "Add an expense to \(.applicationName)",
+                "Add a transaction to \(.applicationName)",
                 "Log an expense in \(.applicationName)",
-                "New expense in \(.applicationName)"
+                "New expense in \(.applicationName)",
+                "New transaction in \(.applicationName)"
             ],
             shortTitle: "Add an expense",
             systemImageName: "eurosign.circle"

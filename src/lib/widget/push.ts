@@ -29,12 +29,20 @@ interface WidgetBridgePlugin {
 
 const WidgetBridge = registerPlugin<WidgetBridgePlugin>("WidgetBridge");
 
-/** Calcola la fotografia adesso e la consegna al widget.
+/** L'ultima fotografia consegnata, SENZA l'ora: serve a non ridisegnare i
+ *  widget quando i numeri non sono cambiati.
  *
- *  Non fa da sé nessun controllo su "è cambiato qualcosa?": quel filtro sta
- *  dove ha senso, cioè nelle dipendenze dell'effetto che la chiama
- *  (`widget-sync.tsx`). Metterlo anche qui vorrebbe dire due memorie da tenere
- *  d'accordo per risparmiare la scrittura di trecento byte. */
+ *  ⚠️ Il filtro non poteva stare nelle sole dipendenze dell'effetto che chiama
+ *  qui, com'era all'inizio. Quelle guardano l'IDENTITÀ degli array dello store,
+ *  e lo store li sostituisce a ogni caricamento — un refresh al ritorno in primo
+ *  piano, un evento realtime, un pull — anche quando dentro c'è esattamente la
+ *  stessa roba. Ogni sostituzione faceva scattare un `reloadAllTimelines()`, e
+ *  ogni ricarica ridisegna TUTTI i widget in home: con tre widget aggiunti alla
+ *  stessa schermata si vedeva scattare (segnalato il 12 agosto). Qui il
+ *  confronto è sul contenuto, che è l'unica cosa che conta davvero. */
+let ultimaFotografia: string | null = null;
+
+/** Calcola la fotografia adesso e la consegna al widget — se è cambiata. */
 export async function pushWidgetSnapshot(state: AppState): Promise<void> {
   if (!isNative()) return;
   try {
@@ -56,7 +64,16 @@ export async function pushWidgetSnapshot(state: AppState): Promise<void> {
         noBudget: t("widget.noBudget"),
       },
     });
+    // `updatedAt` cambia a ogni chiamata per definizione: confrontarlo
+    // renderebbe il controllo inutile. Fuori anche lui, quindi — e la
+    // conseguenza è voluta: se i numeri non si muovono, l'ora sotto al widget
+    // resta quella dell'ultima volta che si sono mossi. È più onesto del
+    // contrario, perché è esattamente da allora che quei numeri sono veri.
+    const { updatedAt: _, ...contenuto } = snapshot;
+    const firma = JSON.stringify(contenuto);
+    if (firma === ultimaFotografia) return;
     await WidgetBridge.sync({ json: JSON.stringify(snapshot) });
+    ultimaFotografia = firma;
   } catch {
     // Plugin assente (build nativa vecchia), App Group non concesso, disco
     // pieno: in tutti i casi si resta con il widget di prima. Non è un errore
@@ -69,6 +86,10 @@ export async function pushWidgetSnapshot(state: AppState): Promise<void> {
  *  che accede — e sulla schermata di blocco perfino senza sbloccarlo. */
 export async function clearWidgetSnapshot(): Promise<void> {
   if (!isNative()) return;
+  // Senza questo, chi esce e rientra con un altro account non vedrebbe
+  // aggiornarsi i widget: la fotografia del precedente risulterebbe "già
+  // consegnata" e la nuova, se per caso identica, verrebbe saltata.
+  ultimaFotografia = null;
   try {
     await WidgetBridge.clear();
   } catch {

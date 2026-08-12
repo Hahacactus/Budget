@@ -513,6 +513,28 @@ si decidono quando si arriva, non prima.
    imporre.
    ⚠️ Lo schema `budgetbase://` lo può invocare **chiunque**, anche una pagina
    web: `deep-link-handler` accetta tre destinazioni, tutte di sola lettura.
+   🔴 **Due cose rendevano scattosa la schermata dei widget** (segnalato il 12
+   agosto con tre widget affiancati), e vanno ricordate entrambe:
+   1. si costruiva un `NumberFormatter`/`DateFormatter` **a ogni numero
+      scritto** — 26 punti di chiamata, per widget, per disegno. Dietro c'è
+      ICU: istanziarlo costa ordini di grandezza più che formattare. Ora c'è
+      una cache per chiave (lingua, valuta, decimali) in `Formatters`.
+   2. `reloadAllTimelines()` partiva a ogni cambio di IDENTITÀ degli array
+      dello store — cioè a ogni refresh, evento realtime o pull, anche con
+      dentro esattamente gli stessi dati — e ogni ricarica ridisegna TUTTI i
+      widget. Ora `push.ts` confronta il CONTENUTO (senza `updatedAt`, che
+      cambierebbe sempre) e salta se è uguale. Conseguenza voluta: se i numeri
+      non si muovono, l'ora sotto al widget resta quella dell'ultima volta che
+      si sono mossi.
+   🔴 **Siri riconosce SOLO le frasi elencate, alla lettera** — non c'è nessuna
+   comprensione del linguaggio. Ne segue che *«aggiungi un movimento» da solo
+   non può funzionare*: il nome dell'app è obbligatorio in ogni frase, lo impone
+   il sistema (`\(.applicationName)`). E le parole vanno indovinate prima: c'è
+   voluta una segnalazione per accorgersi che l'app dice «movimenti» mentre le
+   frasi dicevano solo «spesa». Ora sono 10 (5+5) e ci sono entrambe; aggiungere
+   un sinonimo costa una riga, quindi nel dubbio si aggiunge. `Budget Base` e
+   `Budget` sono nomi alternativi accettati (`INAlternativeAppNames`), perché
+   «BudgetBase» detto in italiano esce in troppi modi.
    🔴 **Le stringhe di un App Intent devono essere LETTERALI.** A build time
    gira `appintentsmetadataprocessor`, che le estrae staticamente senza mai
    eseguire il nostro codice: una stringa calcolata (un ternario sulla lingua,
@@ -527,16 +549,19 @@ si decidono quando si arriva, non prima.
 3. **Import CSV bancari con preset** (Intesa, Revolut, N26…). Copre metà del
    valore del collegamento bancario a costo zero — l'open banking vero
    (Plaid/Tink) costa centinaia di €/mese.
-4. **Obiettivi di risparmio e patrimonio netto nel tempo**: conti e
-   investimenti ci sono già, manca la vista storica.
-5. **Regole di auto-categorizzazione** sui movimenti importati: `scan_memory`
+4. **Regole di auto-categorizzazione** sui movimenti importati: `scan_memory`
    lo fa già per gli scontrini, si tratta di estenderlo.
-6. **Storico del saldo di un conto.**
-7. **Revisione del menu Impostazioni** — e nello stesso giro due riquadri che
+5. **Storico del saldo di un conto.**
+6. **Revisione del menu Impostazioni** — e nello stesso giro due riquadri che
    **escono dallo schermo sul telefono**: «budget vs confronto» e il dettaglio
    di fornitori e categorie.
-8. **Più gruppi condivisi** (oggi ne esiste uno solo). Lo schema regge già:
+7. **Più gruppi condivisi** (oggi ne esiste uno solo). Lo schema regge già:
    `group_keys` e `group_account_keys` hanno `group_id` nella chiave primaria.
+8. **Obiettivi di risparmio e patrimonio netto nel tempo**: conti e
+   investimenti ci sono già, manca la vista storica.
+   ⚠️ **Spostata in fondo il 12 agosto, su richiesta**: non è calata di
+   importanza, è il contrario — l'utente la vuole fare bene e vuole tempo per
+   pensarci. Quando si arriva qui, si parte chiedendo, non proponendo.
 
 ---
 
