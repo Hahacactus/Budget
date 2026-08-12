@@ -18,9 +18,16 @@
 	<string>XPC!</string>
 	<!-- ⚠️ Versione e build DEVONO combaciare con quelle dell'app: App Store
 	     Connect rifiuta il pacchetto se un'estensione ha numeri diversi dal suo
-	     contenitore. Prendendole dalle stesse variabili di progetto non possono
-	     divergere per distrazione — e il numero di build si alza in un posto
-	     solo, come sempre. -->
+	     contenitore.
+	     Le due variabili qui sotto sono definite a livello di PROGETTO e non sui
+	     singoli target, proprio perché non possano divergere: il numero di build
+	     si alza in un posto solo e vale per entrambi. È già successo il 12
+	     agosto — app a 20, widget rimasto a 19 — e nessuno se ne accorge fino al
+	     rifiuto in fase di caricamento.
+	     ⚠️ In Xcode il campo «Build» si trova sotto il target App: modificarlo
+	     lì lo riscrive sul TARGET e la separazione torna. Se ricapita, spostare
+	     di nuovo `CURRENT_PROJECT_VERSION` sul progetto (Project → Build
+	     Settings, non Target) e cancellarlo dai due target. -->
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>

@@ -3,6 +3,7 @@
   "strings" : {
     "Add an expense" : {
       "comment" : "Nome della scorciatoia Siri, e titolo dell'azione nell'app Comandi.",
+      "extractionState" : "stale",
       "localizations" : {
         "it" : {
           "stringUnit" : {
@@ -14,6 +15,7 @@
     },
     "Add an expense of %1$@ at %2$@" : {
       "comment" : "Riepilogo dell'azione nell'editor dell'app Comandi. I due segnaposto sono importo e fornitore.",
+      "extractionState" : "stale",
       "localizations" : {
         "it" : {
           "stringUnit" : {
@@ -25,6 +27,7 @@
     },
     "Amount" : {
       "comment" : "Etichetta del parametro importo.",
+      "extractionState" : "stale",
       "localizations" : {
         "it" : {
           "stringUnit" : {
@@ -36,6 +39,7 @@
     },
     "How much did you spend?" : {
       "comment" : "Domanda che Siri pronuncia quando manca l'importo.",
+      "extractionState" : "stale",
       "localizations" : {
         "it" : {
           "stringUnit" : {
@@ -47,6 +51,7 @@
     },
     "Opens BudgetBase with a new expense already filled in, ready to save." : {
       "comment" : "Descrizione dell'azione nell'app Comandi.",
+      "extractionState" : "stale",
       "localizations" : {
         "it" : {
           "stringUnit" : {
@@ -58,6 +63,7 @@
     },
     "Where" : {
       "comment" : "Etichetta del parametro fornitore.",
+      "extractionState" : "stale",
       "localizations" : {
         "it" : {
           "stringUnit" : {
@@ -69,6 +75,7 @@
     },
     "Where did you spend it?" : {
       "comment" : "Domanda che Siri pronuncia quando manca il fornitore.",
+      "extractionState" : "stale",
       "localizations" : {
         "it" : {
           "stringUnit" : {

@@ -611,6 +611,7 @@ Fixture (Node con strip-types, nessun framework):
 
 ```bash
 node --experimental-strip-types scripts/test-ocr-parse.ts
+node --experimental-strip-types scripts/test-scan-memory.ts  # una correzione insegna davvero
 node --experimental-strip-types scripts/test-recurrence.ts
 sh scripts/test-notification-plan.sh    # quando parte una notifica, e su cosa
 sh scripts/test-widget-snapshot.sh      # cosa finisce (e cosa NON finisce) nel widget
@@ -707,6 +708,18 @@ Il movimento nasce quando la sua data arriva: `materializeDue` gira dopo ogni
 `repo.load()` e crea solo le occorrenze scadute, ricavando il da farsi dalle
 righe già esistenti (nessun `next_date` da tenere sincronizzato). L'indice unico
 `(series_id, date)` impedisce i doppioni fra dispositivi.
+
+**Memoria scansioni** (`scan_memory`) — una riga per IMPRONTA dell'esercente
+(`piva:…` / `name:…`), e un solo esercente ne lascia parecchie: la P.IVA, il
+nome letto dall'OCR, il nome del fornitore scelto. 🔴 **In lettura vince la più
+RECENTE, mai la prima**, e a parità di fornitore vince comunque l'ultima scelta
+fatta per quel fornitore. L'ordine di affidabilità (P.IVA prima del nome) serve
+a capire CHI è l'esercente, non QUANDO è stata fatta la scelta. Fermarsi al
+primo colpo — com'era fino al 12 agosto — significa che una correzione fatta su
+uno scontrino dove la P.IVA non si è letta resta imparata solo sul nome, mentre
+la riga della P.IVA conserva l'errore e continua a vincere per sempre: da fuori
+sembra che l'app «impari solo dal primo scontrino di ogni tipo». 14 asserzioni
+in `scripts/test-scan-memory.ts`, due delle quali riproducono il difetto.
 
 **Investimenti** — portafogli, asset, operazioni buy/sell con **movimento di
 cassa collegato** (`transactions.investment_tx_id`): escluso da spese/budget/

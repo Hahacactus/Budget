@@ -549,15 +549,50 @@ export function suggestFromReceipt(
   const canonicalName = merchant?.name ?? parsed.vendor ?? null;
   const fingerprints = receiptFingerprints(parsed.piva, canonicalName);
 
-  // 1) MEMORIA per impronta: la P.IVA ha priorità sul nome (fingerprints è
-  //    già in ordine).
-  let memory: ScanMemory | null = null;
-  for (const f of fingerprints) {
-    const hit = state.scanMemory.find((m) => m.fingerprint === f);
-    if (hit) {
-      memory = hit;
-      break;
-    }
+  // 1) MEMORIA per impronta: fra tutte quelle che colpiscono vince la più
+  //    RECENTE, non la prima.
+  //
+  //    ⚠️ Prima si scorreva `fingerprints` in ordine di affidabilità (P.IVA,
+  //    poi nome) e ci si fermava al primo colpo. Sembra ragionevole ed è il
+  //    difetto: un esercente lascia PIÙ righe di memoria — una per la P.IVA,
+  //    una per il nome letto, una per il nome del fornitore scelto — e l'OCR
+  //    non legge sempre le stesse cose. La P.IVA è la riga più piccola e
+  //    sbiadita di uno scontrino termico: capita spesso di leggerla e altrettanto
+  //    spesso di perderla. Basta che una correzione cada su uno scontrino in cui
+  //    la P.IVA non si è letta, e resta imparata solo sul nome: la riga della
+  //    P.IVA conserva la scelta sbagliata e, avendo la precedenza, continua a
+  //    vincere a ogni scansione successiva. Da fuori si vede questo, ed è la
+  //    forma esatta in cui è stato segnalato: «non aggiorna ciò che impara, fa
+  //    fede al primo scontrino di ogni tipo».
+  //
+  //    L'ordine di affidabilità serve a decidere CHI è l'esercente, non QUANDO
+  //    è stata fatta la scelta: a parità di esercente conta l'ultima volta che
+  //    l'utente si è espresso. Stessa regola del ripiego per fornitore qui
+  //    sotto, che già ordinava per `updatedAt`.
+  let memory: ScanMemory | null =
+    fingerprints
+      .map((f) => state.scanMemory.find((m) => m.fingerprint === f))
+      .filter((m): m is ScanMemory => !!m)
+      .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))[0] ?? null;
+
+  // 1a) …e fra le righe dello STESSO FORNITORE vince comunque la più recente.
+  //
+  //     Serve perché un esercente può lasciare righe che non si incontrano mai.
+  //     Chi chiama il proprio fornitore «Farmacia» mentre l'intestazione dice
+  //     «PARAFARMACIA DEL CORSO» non ha NESSUNA impronta in comune fra ciò che
+  //     si legge sullo scontrino e ciò che si è scelto: le impronte dello
+  //     scontrino restano ferme alla prima scelta e nulla le aggiorna mai.
+  //     Le impronte dicono CHI è l'esercente; il fornitore risolto dice che è
+  //     lo stesso anche quando le impronte non si somigliano, ed è l'unico filo
+  //     che tiene insieme le sue righe.
+  //     ⚠️ Circoscritto al medesimo `vendorId`, mai oltre: due esercenti
+  //     diversi non devono contaminarsi (lo sorveglia l'asserzione 5).
+  const learnedVendor = memory?.vendorId;
+  if (learnedVendor) {
+    const piuRecente = state.scanMemory
+      .filter((m) => m.vendorId === learnedVendor)
+      .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))[0];
+    if (piuRecente && piuRecente.updatedAt > memory!.updatedAt) memory = piuRecente;
   }
 
   // 2) Fornitore: memoria → match fuzzy sui vendor esistenti. Il fuzzy serve
