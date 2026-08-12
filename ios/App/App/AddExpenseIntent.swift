@@ -16,14 +16,37 @@ import Foundation
 //
 // ⚠️ iOS 16+. L'app supporta ancora iOS 15: lì la scorciatoia semplicemente non
 // compare, e non c'è niente da spiegare all'utente perché non la vede proprio.
+//
+// 🔴 **LE STRINGHE QUI DEVONO ESSERE LETTERALI, E IN INGLESE.**
+// Non è una preferenza di stile. A build time gira `appintentsmetadataprocessor`,
+// che ESTRAE staticamente ogni `LocalizedStringResource` per costruire i
+// metadati che Siri e l'app Comandi leggono senza mai eseguire il nostro codice.
+// Una stringa calcolata a runtime — un ternario sulla lingua del telefono, una
+// funzione di supporto — lo fa fallire con «must be initialized with a call to
+// its initializer or a string literal», e allora **l'intero target resta senza
+// metadati**: la scorciatoia sparisce del tutto, non solo la traduzione.
+// (Provato il 12 agosto: era il primo tentativo, e non compilava affatto.)
+//
+// Le traduzioni stanno quindi in `Localizable.xcstrings`, chiave = la frase
+// inglese qui sotto. La lingua base del bundle è `en`
+// (`CFBundleDevelopmentRegion`), e `it` è fra i `knownRegions` del progetto:
+// servono entrambe, sennò il catalogo viene compilato e poi ignorato.
+// ⚠️ Cambiando una stringa qui, va cambiata **anche la chiave** nel catalogo:
+// non c'è nessun errore se non combaciano, compare solo l'inglese.
+//
+// ⚠️ Resta il fatto che qui la lingua la decide il TELEFONO, non le
+// impostazioni dell'app — al contrario del widget, dove le etichette viaggiano
+// nella fotografia. È inevitabile: la scorciatoia esiste nell'app Comandi anche
+// prima che BudgetBase sia stata aperta la prima volta, quindi non c'è nessuna
+// preferenza da leggere.
 // =============================================================================
 
 @available(iOS 16.0, *)
 struct AddExpenseIntent: AppIntent {
-    static var title: LocalizedStringResource = "Aggiungi una spesa"
+    static var title: LocalizedStringResource = "Add an expense"
 
     static var description = IntentDescription(
-        "Apre BudgetBase con una nuova spesa già compilata, pronta da salvare."
+        "Opens BudgetBase with a new expense already filled in, ready to save."
     )
 
     /// L'app si apre SEMPRE. È il punto dell'intera scorciatoia: la spesa entra
@@ -31,14 +54,14 @@ struct AddExpenseIntent: AppIntent {
     /// emergerebbe chissà quando.
     static var openAppWhenRun: Bool = true
 
-    @Parameter(title: "Importo", requestValueDialog: "Quanto hai speso?")
+    @Parameter(title: "Amount", requestValueDialog: "How much did you spend?")
     var amount: Double
 
-    @Parameter(title: "Dove", requestValueDialog: "Dove?")
+    @Parameter(title: "Where", requestValueDialog: "Where did you spend it?")
     var vendor: String?
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Aggiungi una spesa di \(\.$amount) a \(\.$vendor)")
+        Summary("Add an expense of \(\.$amount) at \(\.$vendor)")
     }
 
     func perform() async throws -> some IntentResult {
@@ -63,21 +86,28 @@ struct AddExpenseIntent: AppIntent {
 /// sistema, non una convenzione — senza, le scorciatoie non vengono registrate
 /// affatto e Siri risponde che non capisce, senza nessun errore in compilazione.
 ///
-/// ⚠️ Le frasi sono in ITALIANO e basta. Localizzarle vorrebbe dire un String
-/// Catalog nel target dell'app: finché non c'è, su un telefono in inglese la
-/// scorciatoia esiste ma si evoca con le parole italiane. Il resto dell'app
-/// resta bilingue: questo riguarda solo ciò che si dice a Siri.
+/// ℹ️ Italiano e inglese stanno nella STESSA lista, e non in due file di
+/// localizzazione: le frasi sono letterali estratti a build time, quindi
+/// elencarle tutte costa nulla e non c'è un ramo che possa sbagliare. Chi ha il
+/// telefono in inglese e parla italiano (o viceversa) viene capito comunque;
+/// Siri prova solo quelle della lingua in cui gli si parla, le altre restano
+/// lì senza dare fastidio.
 @available(iOS 16.0, *)
 struct BudgetBaseShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: AddExpenseIntent(),
             phrases: [
+                // Italiano
                 "Aggiungi una spesa a \(.applicationName)",
                 "Segna una spesa su \(.applicationName)",
-                "Nuova spesa in \(.applicationName)"
+                "Nuova spesa in \(.applicationName)",
+                // English
+                "Add an expense to \(.applicationName)",
+                "Log an expense in \(.applicationName)",
+                "New expense in \(.applicationName)"
             ],
-            shortTitle: "Aggiungi una spesa",
+            shortTitle: "Add an expense",
             systemImageName: "eurosign.circle"
         )
     }

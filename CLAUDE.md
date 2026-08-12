@@ -513,6 +513,17 @@ si decidono quando si arriva, non prima.
    imporre.
    ⚠️ Lo schema `budgetbase://` lo può invocare **chiunque**, anche una pagina
    web: `deep-link-handler` accetta tre destinazioni, tutte di sola lettura.
+   🔴 **Le stringhe di un App Intent devono essere LETTERALI.** A build time
+   gira `appintentsmetadataprocessor`, che le estrae staticamente senza mai
+   eseguire il nostro codice: una stringa calcolata (un ternario sulla lingua,
+   una funzione di supporto) lo fa fallire e **il target resta senza metadati**,
+   cioè la scorciatoia sparisce del tutto — non è che perde la traduzione. Da
+   qui l'unico `.xcstrings` del progetto (`App/Localizable.xcstrings`, base
+   inglese), che vuole `it` fra i `knownRegions` sennò viene compilato e poi
+   ignorato. Le **frasi** invece stanno tutte e sei nella stessa lista, IT+EN:
+   sono letterali, elencarle costa nulla e non c'è un ramo che possa sbagliare.
+   Verifica dopo una build: `it.lproj/Localizable.strings` dentro `App.app` e
+   le frasi in `Metadata.appintents/extract.actionsdata`.
 3. **Import CSV bancari con preset** (Intesa, Revolut, N26…). Copre metà del
    valore del collegamento bancario a costo zero — l'open banking vero
    (Plaid/Tink) costa centinaia di €/mese.
@@ -963,6 +974,7 @@ Tutte in radice, additive e idempotenti, **tutte già applicate live**.
 | `supabase_e2ee_group_keys.sql` | `group_keys` (chiave di gruppo incartata per ogni membro) + `group_labels` (dizionario condiviso) |
 | `supabase_e2ee_group_account_keys.sql` | `group_account_keys`: la chiave di ogni conto condiviso, incartata con quella di gruppo |
 | `supabase_rpc_execute_hardening.sql` | revoca `EXECUTE` a `anon`/`PUBLIC` su `fv_group_add_transaction` (regredita cambiando firma) + drop di `fv_group_update_transaction`. Con la query di verifica dei privilegi |
+| `supabase_group_members_scope_fix.sql` | `fv_group_members` restituiva i membri di **tutti** i gruppi (mancava `gm.group_id = p_group_id`) + versiona `fv_my_shared_label_ids`, che esisteva solo live. Con le tre query di verifica |
 
 ⚠️ Applicare le `create function` **senza** test che sollevano eccezioni nella
 stessa transazione, o il rollback si porta via anche la funzione.
@@ -1003,6 +1015,31 @@ simulati e rollback): il modello di autorizzazione è **corretto**. RLS attiva s
 tutte le tabelle, zero policy per `anon`, le funzioni `SECURITY DEFINER`
 hanno `search_path=public` e delegano il controllo ad `fv_can_edit_account`.
 Nessuna chiave server nei bundle client.
+
+🔴 **12 agosto 2026 — `fv_group_members` restituiva i membri di TUTTI i gruppi**
+(id, ruolo ed **email**). Segnalato dall'utente come «una tester è entrata nel
+gruppo senza codice, ha la coroncina, non riesco a espellerla»: non era entrata
+affatto: aveva un gruppo suo, ed era la LISTA a essere sbagliata. Mancava
+`gm.group_id = p_group_id`; il `where` presente controllava solo *chi chiede*,
+mai *quali righe tornano* — un predicato costante rispetto alla tabella. Da lì
+tutti i sintomi in fila: la coroncina era il suo ruolo di owner del PROPRIO
+gruppo, e `fv_remove_member`/`fv_leave_group` "non funzionavano" perché facevano
+la cosa giusta (cancellano dove `group_id = p_group_id`, e lì non c'era nessuno).
+Nessun dato finanziario è uscito: provato che un non-membro, **anche avendo in
+mano l'id del gruppo**, ottiene 0 movimenti / conti / categorie / fornitori /
+portafogli — e l'id non era comunque ricavabile, perché la lista bacata non
+restituiva `group_id`. Chiuso in `supabase_group_members_scope_fix.sql`.
+⚠️ **La lezione: le RLS erano GIUSTE.** La policy di `group_members` è valutata
+riga per riga e una `select` diretta non avrebbe fatto trapelare niente. A
+perdere è stata la funzione che le RLS le **scavalca per mestiere**. Regola per
+ogni `SECURITY DEFINER`: se prende un `p_<qualcosa>_id`, quel parametro deve
+comparire nel `where` **anche per restringere le righe**, non solo per
+autorizzare il chiamante. La caccia che l'ha trovato (contare quante volte una
+funzione nomina il proprio `p_group_id`: una sola volta = sospetta) sta in coda
+a quel file, da rifare a ogni `fv_*` nuova o modificata.
+⚠️ Trovata nello stesso giro una **deriva di schema**: `fv_my_shared_label_ids`
+esisteva solo in produzione, in nessun file versionato. Verifica:
+`select proname from pg_proc … where proname like 'fv\_%'` confrontato col repo.
 
 **Ri-audit dell'11 agosto 2026** (attacco attivo sul progetto vero: utente
 autenticato qualunque simulato via `request.jwt.claims`, tutto in rollback,

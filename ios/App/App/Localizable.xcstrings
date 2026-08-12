@@ -1,0 +1,83 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Add an expense" : {
+      "comment" : "Nome della scorciatoia Siri, e titolo dell'azione nell'app Comandi.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi una spesa"
+          }
+        }
+      }
+    },
+    "Add an expense of %1$@ at %2$@" : {
+      "comment" : "Riepilogo dell'azione nell'editor dell'app Comandi. I due segnaposto sono importo e fornitore.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi una spesa di %1$@ a %2$@"
+          }
+        }
+      }
+    },
+    "Amount" : {
+      "comment" : "Etichetta del parametro importo.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importo"
+          }
+        }
+      }
+    },
+    "How much did you spend?" : {
+      "comment" : "Domanda che Siri pronuncia quando manca l'importo.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto hai speso?"
+          }
+        }
+      }
+    },
+    "Opens BudgetBase with a new expense already filled in, ready to save." : {
+      "comment" : "Descrizione dell'azione nell'app Comandi.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre BudgetBase con una nuova spesa già compilata, pronta da salvare."
+          }
+        }
+      }
+    },
+    "Where" : {
+      "comment" : "Etichetta del parametro fornitore.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dove"
+          }
+        }
+      }
+    },
+    "Where did you spend it?" : {
+      "comment" : "Domanda che Siri pronuncia quando manca il fornitore.",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dove l'hai spesa?"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

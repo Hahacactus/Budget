@@ -20,6 +20,7 @@
 		BADA110C4B4F000000000022 /* SharedWebCredentialsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000021 /* SharedWebCredentialsPlugin.swift */; };
 		BADA110C4B4F000000000042 /* FileExporterPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000041 /* FileExporterPlugin.swift */; };
 		BADA110C4B4F000000000052 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000051 /* PrivacyInfo.xcprivacy */; };
+		BADA110C4B4F000000000202 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000201 /* Localizable.xcstrings */; };
 		BADA110C4B4F000000000102 /* WidgetShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000101 /* WidgetShared.swift */; };
 		BADA110C4B4F000000000103 /* WidgetShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000101 /* WidgetShared.swift */; };
 		BADA110C4B4F000000000112 /* WidgetBridgePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000111 /* WidgetBridgePlugin.swift */; };
@@ -47,6 +48,7 @@
 		BADA110C4B4F000000000031 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		BADA110C4B4F000000000041 /* FileExporterPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileExporterPlugin.swift; sourceTree = "<group>"; };
 		BADA110C4B4F000000000051 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		BADA110C4B4F000000000201 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		BADA110C4B4F000000000101 /* WidgetShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetShared.swift; sourceTree = "<group>"; };
 		BADA110C4B4F000000000111 /* WidgetBridgePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetBridgePlugin.swift; sourceTree = "<group>"; };
 		BADA110C4B4F000000000121 /* AddExpenseIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddExpenseIntent.swift; sourceTree = "<group>"; };
@@ -147,6 +149,7 @@
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
+				BADA110C4B4F000000000201 /* Localizable.xcstrings */,
 				BADA110C4B4F000000000051 /* PrivacyInfo.xcprivacy */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
@@ -241,6 +244,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				it,
 				Base,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
@@ -269,6 +273,7 @@
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+				BADA110C4B4F000000000202 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
