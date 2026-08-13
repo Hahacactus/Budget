@@ -638,9 +638,40 @@ si decidono quando si arriva, non prima.
    dire che è una stima, e un tratteggio di 40 px non lo distingue nessuno.
    ⚠️ Il punto di **giunzione** fra linea piena e tratteggiata deve stare in
    entrambe le serie, sennò resta un buco largo un mese che sembra un errore.
-6. **Revisione del menu Impostazioni** — e nello stesso giro due riquadri che
-   **escono dallo schermo sul telefono**: «budget vs confronto» e il dettaglio
-   di fornitori e categorie.
+6. 🔨 **Revisione del menu Impostazioni — IN CORSO** (13 agosto).
+   ✅ **Struttura**: da una pagina di 579 righe a 8 sezioni.
+   `src/components/settings/sections.tsx` tiene i contenuti **e il registro**,
+   che è l'unica fonte di verità: da lì escono elenco, dettaglio e ricerca.
+   Aggiungere un'impostazione = una riga nel registro, e la lente la trova.
+   Elenco a sinistra + sezione a destra da `lg:`, su telefono due schermate.
+   ⚠️ **La sezione aperta sta nella QUERY (`?s=…`), non in uno stato React**:
+   serve al tasto Indietro e allo scorrimento dal bordo, che con uno stato
+   interno uscirebbero dalle Impostazioni invece di tornare all'elenco.
+   Da qui il confine **Suspense** attorno a `useSearchParams`, obbligatorio
+   nelle pagine dell'export statico: senza, `build:native` fallisce.
+   ✅ **Ricerca** (`src/lib/settings/search.ts`, pura, 33 asserzioni in
+   `scripts/test-settings-search.sh`): cerca le singole voci, non le sezioni —
+   «valuta» sta dentro «Aspetto» e nessuno lo indovina. Accenti ignorati,
+   sinonimi **IT+EN non tradotti** di proposito (chi ha l'app in italiano
+   digita «dark»), e refusi perdonati **da 5 lettere in su** con
+   Damerau-OSA: lo scambio di due lettere adiacenti («lingau») è il refuso più
+   comune e Levenshtein liscio lo conta due, quindi non lo perdonerebbe.
+   Sotto le 5 lettere no: «casa»/«cosa» sono parole diverse.
+   ✅ **Riquadro che usciva dallo schermo**: le targhette di categoria e conto
+   nel dettaglio di fornitori/categorie erano `shrink-0` **senza `max-w`**,
+   quindi un nome lungo spingeva fuori dalla card tutto ciò che aveva a destra.
+   ⏳ **Da fare**: profilo (foto + nome utente), e il secondo riquadro segnalato
+   («budget vs confronto») — non identificato nel codice, serve uno screenshot.
+   ⏳ **Profilo — deciso il 13 agosto, non rimetterlo in discussione:**
+   nome **libero** (spazi, accenti, maiuscole) di **2–20 caratteri**, unico a
+   livello globale, **in chiaro** (l'unicità pretende che il server legga) e
+   leggibile da chiunque sia autenticato ma **non enumerabile** — si cerca il
+   nome esatto, non si scarica l'elenco. Foto profilo **cifrata con la chiave
+   del gruppo**, più una copia sotto la chiave personale per poterla
+   re-incartare quando si entra in un gruppo nuovo (stesso schema di
+   `wrapped_for_self` in `group_keys`). Il nome si **propone entrando in un
+   gruppo**, saltabile: chi non lo mette continua a mostrare l'email, che è
+   quello che succede oggi a tutti.
 7. **Più gruppi condivisi** (oggi ne esiste uno solo). Lo schema regge già:
    `group_keys` e `group_account_keys` hanno `group_id` nella chiave primaria.
 8. **Grande revisione dell'import** — richiesta il 12 agosto dopo aver provato
@@ -737,6 +768,7 @@ sh scripts/test-widget-snapshot.sh      # cosa finisce (e cosa NON finisce) nel 
 sh scripts/test-bank-csv.sh             # riconoscere l'estratto conto di una banca
 sh scripts/test-bank-categorize.sh      # dalla causale della banca al negozio
 sh scripts/test-balance-history.sh      # storico del saldo, e che torni con la card
+sh scripts/test-settings-search.sh      # la lente delle impostazioni, coi refusi
 sh scripts/render-widgets.sh            # disegna i widget su PNG, per guardarli
 node --experimental-strip-types scripts/test-onboarding-steps.ts
 sh scripts/test-auth-errors.sh        # la frase giusta davanti al problema giusto

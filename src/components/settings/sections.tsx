@@ -1,0 +1,727 @@
+"use client";
+
+// =============================================================================
+// sections.tsx — le sezioni delle Impostazioni, e il registro che le elenca.
+// =============================================================================
+// Prima era tutto in `settings/page.tsx`: quasi 600 righe di card una sotto
+// l'altra, da scorrere fino in fondo per trovare qualsiasi cosa. Qui il
+// contenuto è lo stesso, diviso per argomento.
+//
+// Il REGISTRO in fondo è l'unica fonte di verità: da lì escono l'elenco, la
+// pagina di dettaglio e la ricerca. Aggiungere un'impostazione significa
+// aggiungere una riga lì, e la lente la trova da sola.
+//
+// ⚠️ Le `keywords` NON si traducono di proposito, e contengono sia italiano sia
+// inglese: sono parole che l'utente potrebbe digitare, non testo da mostrare.
+// Chi tiene l'app in italiano ma ha sempre avuto telefoni in inglese cerca
+// «dark», non «scuro», e deve trovarlo lo stesso.
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  AlertTriangle,
+  Cloud,
+  CloudOff,
+  Coins,
+  Download,
+  FileText,
+  HardDrive,
+  Languages,
+  LogOut,
+  Mail,
+  Palette,
+  RefreshCw,
+  ShieldCheck,
+  Smartphone,
+  Trash2,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { useStore } from "@/lib/store";
+import { useToast } from "@/components/ui/toaster";
+import { exportWorkbook } from "@/lib/export";
+import { createClient } from "@/lib/supabase/client";
+import { apiUrl, clearLoginMarker, isNative } from "@/lib/native";
+import { removeSharedCredential } from "@/lib/native-credentials";
+import { useSyncStatus, syncNow } from "@/lib/use-sync-status";
+import { AppLockSetting } from "@/components/native/app-lock-setting";
+import { NotificationSetting } from "@/components/native/notification-setting";
+import { EncryptionSetting } from "@/components/native/encryption-setting";
+import { ChangePasswordSetting } from "@/components/native/change-password-setting";
+import { RecoveryCodeSetting } from "@/components/native/recovery-code-setting";
+import { TutorialSetting } from "@/components/onboarding/tutorial-setting";
+import { LegalModal } from "@/components/legal/legal-modal";
+import type { LegalDoc } from "@/components/legal/legal-meta";
+import { purgeLocalData } from "@/lib/storage/sync";
+import { isLocalOnly, setStorageMode } from "@/lib/storage/mode";
+import { resetRepository } from "@/lib/storage";
+import { useLocale, useT } from "@/lib/i18n/locale-context";
+import {
+  CURRENCIES,
+  LOCALES,
+  type CurrencyCode,
+  type Locale,
+} from "@/lib/i18n/config";
+import { errorMessage, formatMoney } from "@/lib/utils";
+
+/** `localStorage` non esiste in SSR e la pagina è pre-renderizzata statica:
+ *  leggerlo nel render darebbe un hydration mismatch. */
+function useLocalOnly(): boolean {
+  const [v, setV] = React.useState(false);
+  React.useEffect(() => setV(isLocalOnly()), []);
+  return v;
+}
+
+// -----------------------------------------------------------------------------
+// Account
+// -----------------------------------------------------------------------------
+
+function AccountSection() {
+  const router = useRouter();
+  const toast = useToast();
+  const t = useT();
+  const localOnly = useLocalOnly();
+  const [email, setEmail] = React.useState<string | null>(null);
+  const [signingOut, setSigningOut] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
+  const [confirmOpen, setConfirmOpen] = React.useState(false);
+  const [confirmText, setConfirmText] = React.useState("");
+  const confirmWord = t("settings.deleteConfirmWord");
+
+  React.useEffect(() => {
+    let mounted = true;
+    (async () => {
+      const { data } = await createClient().auth.getUser();
+      if (mounted) setEmail(data.user?.email ?? null);
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    await createClient().auth.signOut();
+    router.replace("/login");
+    router.refresh();
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    try {
+      // NATIVO (Capacitor): la route vive sul deployment web → URL assoluto +
+      // Bearer token (i cookie non attraversano l'origin capacitor://).
+      // WEB: same-origin coi cookie di sessione, come prima.
+      const headers: Record<string, string> = {};
+      let sessionEmail: string | null = null;
+      if (isNative()) {
+        const {
+          data: { session },
+        } = await createClient().auth.getSession();
+        if (session?.access_token) {
+          headers.Authorization = `Bearer ${session.access_token}`;
+        }
+        // Serve DOPO l'eliminazione (la sessione non ci sarà più) per togliere
+        // la password dal gestore di sistema.
+        sessionEmail = session?.user?.email ?? null;
+      }
+      const res = await fetch(apiUrl("/api/account/delete"), {
+        method: "POST",
+        headers,
+      });
+      if (res.ok) {
+        toast.success(t("settings.deleteDone"), t("settings.deleteDoneDesc"));
+        if (isNative()) {
+          // Pulizia locale: dati+coda (SEC multi-tenant), sessione in
+          // Preferences e marker login; poi si torna al login.
+          purgeLocalData();
+          try {
+            await createClient().auth.signOut({ scope: "local" });
+          } catch {}
+          await clearLoginMarker();
+          // L'account non esiste più: via la password dal gestore di sistema.
+          if (sessionEmail) await removeSharedCredential(sessionEmail);
+          window.location.assign("/login/");
+          return;
+        }
+        // Navigazione piena: pulisce lo state in memoria; la sessione è già
+        // stata invalidata lato server.
+        window.location.assign("/scarica");
+        return;
+      }
+      if (res.status === 501) {
+        toast.error(
+          t("settings.deleteFailed"),
+          t("settings.deleteNotConfigured")
+        );
+      } else {
+        toast.error(t("settings.deleteFailed"));
+      }
+    } catch (e) {
+      toast.error(t("settings.deleteFailed"), errorMessage(e));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  // Senza account non c'è né una email da mostrare né una sessione da chiudere:
+  // al suo posto va dove vivono i dati, con LA VIA DI RITORNO al cloud. Senza,
+  // chi tocca «Usa senza account» dal login resta chiuso nella modalità locale
+  // per sempre e vede l'app vuota senza capire perché.
+  if (localOnly) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <HardDrive className="h-4 w-4" /> {t("settings.storage.title")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <p className="text-sm font-medium">
+            {t("settings.storage.local.state")}
+          </p>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {t("settings.storage.local.desc")}
+          </p>
+          <p className="text-xs text-muted-foreground leading-relaxed pt-1">
+            {t("settings.storage.toCloud")}
+          </p>
+          <Button
+            variant="outline"
+            className="w-full mt-1"
+            onClick={() => {
+              setStorageMode("cloud");
+              resetRepository();
+              router.replace("/login");
+            }}
+          >
+            <Cloud className="h-4 w-4" /> {t("settings.storage.useAccount")}
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Mail className="h-4 w-4" /> {t("settings.account")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground break-all">
+            {email
+              ? t("settings.connectedAs", { email })
+              : t("settings.loadingAccount")}
+          </p>
+          <Button variant="outline" onClick={handleSignOut} disabled={signingOut}>
+            <LogOut className="h-4 w-4" />{" "}
+            {signingOut ? t("settings.signingOut") : t("settings.signOut")}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Eliminazione account: richiesta da App Store e Play. Sta in fondo alla
+          sezione Account — è lì che la si cerca — ma con la cornice rossa, che
+          la tiene distinta da tutto il resto. */}
+      <Card className="border-expense/40">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base text-expense">
+            <AlertTriangle className="h-4 w-4" /> {t("settings.dangerZone")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            {t("settings.deleteAccountDesc")}
+          </p>
+          {!confirmOpen ? (
+            <Button
+              variant="outline"
+              className="border-expense/40 text-expense hover:bg-expense/5"
+              onClick={() => setConfirmOpen(true)}
+            >
+              <Trash2 className="h-4 w-4" /> {t("settings.deleteAccount")}
+            </Button>
+          ) : (
+            <div className="space-y-2 rounded-xl border border-expense/40 bg-expense/5 p-3">
+              <p className="text-sm">
+                {t("settings.deleteConfirmPrompt", { word: confirmWord })}
+              </p>
+              <Input
+                value={confirmText}
+                onChange={(e) => setConfirmText(e.target.value)}
+                placeholder={confirmWord}
+                autoFocus
+              />
+              <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-1">
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setConfirmOpen(false);
+                    setConfirmText("");
+                  }}
+                  disabled={deleting}
+                >
+                  {t("common.cancel")}
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={handleDeleteAccount}
+                  disabled={
+                    deleting ||
+                    confirmText.trim().toUpperCase() !== confirmWord.toUpperCase()
+                  }
+                >
+                  <Trash2 className="h-4 w-4" />{" "}
+                  {deleting
+                    ? t("settings.deleting")
+                    : t("settings.deletePermanently")}
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Aspetto — tema, lingua, valuta
+// -----------------------------------------------------------------------------
+
+function AppearanceSection() {
+  const t = useT();
+  const { locale, setLocale, currency, setCurrency } = useLocale();
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Palette className="h-4 w-4" /> {t("settings.appearance")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            {t("settings.appearanceDesc")}
+          </p>
+          <ThemeToggle variant="menu" className="w-full sm:w-auto" />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Languages className="h-4 w-4" /> {t("settings.language")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            {t("settings.languageDesc")}
+          </p>
+          <Select value={locale} onValueChange={(v) => setLocale(v as Locale)}>
+            <SelectTrigger className="w-full sm:w-[280px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LOCALES.map((l) => (
+                <SelectItem key={l.code} value={l.code}>
+                  {l.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Coins className="h-4 w-4" /> {t("settings.currency")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          <p className="text-sm text-muted-foreground">
+            {t("settings.currencyDesc")}
+          </p>
+          <Select
+            value={currency}
+            onValueChange={(v) => setCurrency(v as CurrencyCode)}
+          >
+            <SelectTrigger className="w-full sm:w-[280px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {CURRENCIES.map((c) => (
+                <SelectItem key={c.code} value={c.code}>
+                  {c.symbol} · {c.label} ({c.code})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">
+            {t("settings.example")}:{" "}
+            <span className="font-numeric">{formatMoney(1234.5)}</span>
+          </p>
+        </CardContent>
+      </Card>
+    </>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Notifiche · Sicurezza
+// -----------------------------------------------------------------------------
+
+function NotificationsSection() {
+  return <NotificationSetting />;
+}
+
+function SecuritySection() {
+  const localOnly = useLocalOnly();
+  return (
+    <>
+      <AppLockSetting />
+      {!localOnly ? <EncryptionSetting /> : null}
+      {!localOnly ? <ChangePasswordSetting /> : null}
+      {!localOnly ? <RecoveryCodeSetting /> : null}
+    </>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Dati e sincronizzazione
+// -----------------------------------------------------------------------------
+
+function DataSection() {
+  const store = useStore();
+  const toast = useToast();
+  const t = useT();
+  const [refreshing, setRefreshing] = React.useState(false);
+  // null sul web: la card sincronizzazione riguarda solo l'app nativa.
+  const syncStatus = useSyncStatus();
+
+  const handleExport = async () => {
+    try {
+      await exportWorkbook({
+        accounts: store.accounts,
+        categories: store.categories,
+        vendors: store.vendors,
+        transactions: store.transactions,
+        budgets: store.budgets,
+      });
+      toast.success(t("reports.exportDone"), t("reports.exportDoneDesc"));
+    } catch (e) {
+      toast.error(t("reports.exportFailed"), errorMessage(e));
+    }
+  };
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await store.refresh();
+      toast.success(t("settings.reloaded"));
+    } catch (e) {
+      toast.error(t("settings.reloadFailed"), errorMessage(e));
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Download className="h-4 w-4" /> {t("settings.data")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button variant="outline" onClick={handleExport}>
+              <Download className="h-4 w-4" /> {t("settings.exportExcel")}
+            </Button>
+            <Button variant="outline" onClick={handleRefresh} disabled={refreshing}>
+              <RefreshCw
+                className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+              />{" "}
+              {refreshing ? t("settings.reloading") : t("settings.reloadData")}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {store.isRemote ? t("settings.dataRemote") : t("settings.dataLocal")}{" "}
+            {t("settings.dataCounts", {
+              tx: store.transactions.length,
+              cat: store.categories.length,
+              ven: store.vendors.length,
+            })}
+          </p>
+        </CardContent>
+      </Card>
+
+      {syncStatus ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <RefreshCw className="h-4 w-4" /> {t("sync.title")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">{t("sync.desc")}</p>
+            <div className="text-sm">
+              {!syncStatus.online ? (
+                <span className="inline-flex items-center gap-1.5 text-warn-foreground">
+                  <CloudOff className="h-3.5 w-3.5" /> {t("sync.offline")}
+                </span>
+              ) : syncStatus.pending > 0 ? (
+                <span>{t("sync.pendingBadge", { n: syncStatus.pending })}</span>
+              ) : (
+                <span className="text-income">{t("sync.upToDate")}</span>
+              )}
+              <span className="block mt-1 text-xs text-muted-foreground">
+                {t("sync.lastSync")}:{" "}
+                {syncStatus.lastSyncAt
+                  ? new Date(syncStatus.lastSyncAt).toLocaleString()
+                  : t("sync.never")}
+              </span>
+              {syncStatus.lastError ? (
+                <span className="block mt-1 text-xs text-expense break-words">
+                  {t("sync.lastError")}: {syncStatus.lastError}
+                </span>
+              ) : null}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={syncStatus.syncing || !syncStatus.online}
+              onClick={() => void syncNow()}
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${syncStatus.syncing ? "animate-spin" : ""}`}
+              />
+              {t("sync.now")}
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
+// -----------------------------------------------------------------------------
+// Conti · Guida · Info e legale
+// -----------------------------------------------------------------------------
+
+function AccountsSection() {
+  const t = useT();
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <Wallet className="h-4 w-4" /> {t("settings.accounts")}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <p className="text-sm text-muted-foreground mb-3">
+          {t("settings.accountsDesc")}
+        </p>
+        <Button variant="outline" asChild>
+          <Link href="/accounts">{t("settings.manageAccounts")}</Link>
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+function GuideSection() {
+  const t = useT();
+  return (
+    <>
+      <TutorialSetting />
+      {/* Installazione PWA: inutile dentro l'app nativa, è già installata. */}
+      {!isNative() ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Smartphone className="h-4 w-4" /> {t("settings.app")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <p className="text-sm text-muted-foreground">
+              {t("settings.appDesc")}
+            </p>
+            <Button variant="outline" asChild>
+              <Link href="/scarica">{t("settings.howToInstall")}</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
+function LegalSection() {
+  const t = useT();
+  const { locale } = useLocale();
+  const [legalDoc, setLegalDoc] = React.useState<LegalDoc | null>(null);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <ShieldCheck className="h-4 w-4" /> {t("settings.infoLegal")}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <div className="flex flex-wrap gap-2">
+          <Button variant="ghost" size="sm" onClick={() => setLegalDoc("privacy")}>
+            <FileText className="h-3.5 w-3.5" /> {t("settings.privacy")}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setLegalDoc("cookie")}>
+            <FileText className="h-3.5 w-3.5" /> {t("settings.cookie")}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setLegalDoc("termini")}>
+            <FileText className="h-3.5 w-3.5" /> {t("settings.terms")}
+          </Button>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {t("settings.personalProject")}
+        </p>
+        <LegalModal
+          doc={legalDoc}
+          locale={locale === "en" ? "en" : "it"}
+          onClose={() => setLegalDoc(null)}
+        />
+      </CardContent>
+    </Card>
+  );
+}
+
+// =============================================================================
+// IL REGISTRO
+// =============================================================================
+
+export interface SettingsItem {
+  /** Chiave i18n del nome della voce, come appare nella ricerca. */
+  titleKey: string;
+  /** Parole con cui l'utente potrebbe cercarla. Non tradotte, IT + EN. */
+  keywords: string[];
+}
+
+export interface SettingsSectionDef {
+  id: string;
+  icon: LucideIcon;
+  titleKey: string;
+  descKey: string;
+  Body: React.ComponentType;
+  /** Le singole impostazioni dentro la sezione: servono SOLO alla ricerca. */
+  items: SettingsItem[];
+}
+
+export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
+  {
+    id: "account",
+    icon: Mail,
+    titleKey: "settings.sec.account",
+    descKey: "settings.sec.accountDesc",
+    Body: AccountSection,
+    items: [
+      { titleKey: "settings.signOut", keywords: ["logout", "sign out", "esci", "disconnetti", "uscire"] },
+      { titleKey: "settings.deleteAccount", keywords: ["cancella account", "delete account", "chiudi account", "elimina profilo", "eliminare"] },
+      { titleKey: "settings.storage.title", keywords: ["locale", "dispositivo", "senza account", "offline", "local only", "cloud"] },
+    ],
+  },
+  {
+    id: "aspetto",
+    icon: Palette,
+    titleKey: "settings.sec.appearance",
+    descKey: "settings.sec.appearanceDesc",
+    Body: AppearanceSection,
+    items: [
+      { titleKey: "settings.appearance", keywords: ["tema", "scuro", "chiaro", "notte", "theme", "dark", "light", "colori", "aspetto"] },
+      { titleKey: "settings.language", keywords: ["lingua", "language", "italiano", "inglese", "english", "traduzione"] },
+      { titleKey: "settings.currency", keywords: ["valuta", "euro", "eur", "dollaro", "sterlina", "currency", "simbolo", "soldi", "moneta"] },
+    ],
+  },
+  {
+    id: "notifiche",
+    icon: RefreshCw,
+    titleKey: "settings.sec.notifications",
+    descKey: "settings.sec.notificationsDesc",
+    Body: NotificationsSection,
+    items: [
+      { titleKey: "notif.title", keywords: ["notifiche", "avvisi", "promemoria", "notifications", "alert", "ricorrenti", "riepilogo", "soglia budget"] },
+    ],
+  },
+  {
+    id: "sicurezza",
+    icon: ShieldCheck,
+    titleKey: "settings.sec.security",
+    descKey: "settings.sec.securityDesc",
+    Body: SecuritySection,
+    items: [
+      { titleKey: "settings.appLockTitle", keywords: ["face id", "touch id", "impronta", "biometrico", "blocco", "app lock", "pin"] },
+      { titleKey: "settings.encryption", keywords: ["cifratura", "crittografia", "encryption", "e2ee", "chiavi", "privacy"] },
+      { titleKey: "settings.changePassword", keywords: ["password", "cambia password", "change password", "nuova password"] },
+      { titleKey: "settings.recoveryCode", keywords: ["codice di recupero", "recovery code", "password dimenticata", "emergenza", "backup chiave"] },
+    ],
+  },
+  {
+    id: "dati",
+    icon: Download,
+    titleKey: "settings.sec.data",
+    descKey: "settings.sec.dataDesc",
+    Body: DataSection,
+    items: [
+      { titleKey: "settings.exportExcel", keywords: ["esporta", "export", "excel", "xlsx", "backup", "scarica dati", "foglio"] },
+      { titleKey: "settings.reloadData", keywords: ["ricarica", "aggiorna", "refresh", "sincronizza"] },
+      { titleKey: "sync.title", keywords: ["sincronizzazione", "sync", "offline", "in coda", "nuvola", "cloud"] },
+    ],
+  },
+  {
+    id: "conti",
+    icon: Wallet,
+    titleKey: "settings.sec.accounts",
+    descKey: "settings.sec.accountsDesc",
+    Body: AccountsSection,
+    items: [
+      { titleKey: "settings.accounts", keywords: ["conti", "conto", "saldo iniziale", "carta", "banca", "accounts", "portafoglio"] },
+    ],
+  },
+  {
+    id: "guida",
+    icon: Smartphone,
+    titleKey: "settings.sec.guide",
+    descKey: "settings.sec.guideDesc",
+    Body: GuideSection,
+    items: [
+      { titleKey: "onboarding.settings.title", keywords: ["tutorial", "tour", "guida", "suggerimenti", "aiuto", "help", "onboarding", "rivedi"] },
+      { titleKey: "settings.app", keywords: ["installa", "install", "pwa", "home screen", "scarica app"] },
+    ],
+  },
+  {
+    id: "legale",
+    icon: FileText,
+    titleKey: "settings.sec.legal",
+    descKey: "settings.sec.legalDesc",
+    Body: LegalSection,
+    items: [
+      { titleKey: "settings.privacy", keywords: ["privacy", "dati personali", "gdpr", "informativa"] },
+      { titleKey: "settings.cookie", keywords: ["cookie", "tracciamento"] },
+      { titleKey: "settings.terms", keywords: ["termini", "condizioni", "terms", "licenza"] },
+    ],
+  },
+];
