@@ -190,7 +190,15 @@ function TermsIt() {
         </li>
         <li>
           inserire nel Servizio dati personali di terzi senza averne titolo, o
-          categorie particolari di dati ai sensi dell’art. 9 GDPR.
+          categorie particolari di dati ai sensi dell’art. 9 GDPR;
+        </li>
+        <li>
+          scegliere un <strong>nome utente</strong> o una{" "}
+          <strong>foto profilo</strong> offensivi, ingannevoli sull’identità di
+          chi li usa, o tali da far credere a un collegamento con il Titolare o
+          con l’assistenza del Servizio. Il Titolare può rimuovere un nome
+          utente o una foto che violino questa regola; il nome torna così
+          disponibile per altri utenti.
         </li>
       </ul>
       <p>
@@ -533,7 +541,15 @@ function TermsEn() {
         <li>use the Service for unlawful, fraudulent or harmful purposes;</li>
         <li>
           enter third parties’ personal data without being entitled to do so, or
-          special categories of data within the meaning of Article 9 GDPR.
+          special categories of data within the meaning of Article 9 GDPR;
+        </li>
+        <li>
+          choose a <strong>username</strong> or a{" "}
+          <strong>profile photo</strong> that is offensive, misleading as to who
+          is using it, or liable to suggest a connection with the Owner or with
+          the Service’s support. The Owner may remove a username or photo that
+          breaches this rule; the name then becomes available to other users
+          again.
         </li>
       </ul>
       <p>

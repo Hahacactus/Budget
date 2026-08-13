@@ -257,14 +257,31 @@ grant execute on function public.fv_group_profiles(uuid) to authenticated;
 -- -----------------------------------------------------------------------------
 -- 5. Sincronizzazione multi-dispositivo
 -- -----------------------------------------------------------------------------
--- Stessa guardia last-write-wins di tutte le altre tabelle, e realtime, così il
--- nome cambiato su un telefono compare sull'altro.
+-- Realtime, così il nome cambiato su un telefono compare sull'altro.
+--
+-- ⚠️ **Niente `fv_lww_guard` qui, a differenza di tutte le altre tabelle**, ed
+-- è deliberato. Su `profiles` esiste UN SOLO scrittore per riga — il
+-- proprietario, e lo impongono le RLS — quindi non esiste la scrittura
+-- concorrente che la guardia serve a dirimere. In più `fv_profiles_before_write`
+-- timbra `updated_at` lato server: le due cose sono entrambe trigger BEFORE
+-- UPDATE, si eseguirebbero in ordine alfabetico, e la guardia si troverebbe a
+-- confrontare un valore che il trigger successivo riscrive comunque. Un
+-- meccanismo che sembra attivo e non decide niente è peggio di uno assente.
 do $$
 begin
-  if exists (select 1 from pg_proc where proname = 'fv_lww_guard') then
-    execute 'drop trigger if exists fv_lww_profiles on public.profiles';
-    execute 'create trigger fv_lww_profiles before update on public.profiles
-             for each row execute function public.fv_lww_guard()';
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public' and tablename = 'profiles'
+  ) then
+    execute 'alter publication supabase_realtime add table public.profiles';
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public' and tablename = 'group_profiles'
+  ) then
+    execute 'alter publication supabase_realtime add table public.group_profiles';
   end if;
 end $$;
 

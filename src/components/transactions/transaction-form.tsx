@@ -481,8 +481,12 @@ export function TransactionForm({
                           style={{ background: s.account.color }}
                         />
                         {s.account.name}
-                        <span className="text-xs text-muted-foreground">
-                          · {s.ownerLabel.split("@")[0]}
+                        {/* `ownerLabel` è già l'etichetta da mostrare — nome
+                            utente se c'è, altrimenti l'email tagliata alla
+                            chiocciola. Il taglio lo fa `shared-data`, in un
+                            punto solo: qui lo si stampa e basta. */}
+                        <span className="max-w-[10rem] truncate text-xs text-muted-foreground">
+                          · {s.ownerLabel}
                         </span>
                       </span>
                     </SelectItem>

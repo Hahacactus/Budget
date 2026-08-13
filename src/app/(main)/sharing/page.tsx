@@ -10,6 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toaster";
 import { useT } from "@/lib/i18n/locale-context";
+import { Avatar } from "@/components/profile/avatar";
+import { UsernamePrompt } from "@/components/profile/username-prompt";
+import { loadMyProfile, depositPhotoInGroups } from "@/lib/profile/store";
 import {
   createGroup,
   joinGroup,
@@ -39,6 +42,21 @@ export default function SharingPage() {
   const [createName, setCreateName] = React.useState("");
   const [joinCode, setJoinCode] = React.useState("");
   const [busy, setBusy] = React.useState(false);
+  const [chiediNome, setChiediNome] = React.useState(false);
+
+  /** Dopo essere entrati in un gruppo: si deposita la propria foto per quel
+   *  gruppo (best effort — la copia personale esiste apposta per poterlo fare
+   *  in qualunque momento) e, se non c'e' ancora un nome utente, lo si chiede
+   *  UNA volta. Chi lo salta continua a mostrare l'email, come oggi. */
+  const dopoIngresso = React.useCallback(async () => {
+    try {
+      const p = await loadMyProfile();
+      if (p?.photo) await depositPhotoInGroups(p.photo);
+      if (!p?.username) setChiediNome(true);
+    } catch {
+      /* niente profilo, niente domanda: non e' un errore da mostrare */
+    }
+  }, []);
 
   const isOwner = !!group && myUid === group.created_by;
 
@@ -64,6 +82,7 @@ export default function SharingPage() {
     run(async () => {
       await createGroup(createName.trim());
       setCreateName("");
+      await dopoIngresso();
     }, t("sharing.created"));
 
   const handleJoin = async () => {
@@ -73,6 +92,7 @@ export default function SharingPage() {
       setJoinCode("");
       toast.success(t("sharing.joined"));
       await refreshMembership();
+      await dopoIngresso();
     } catch {
       toast.error(t("sharing.joinError"), t("sharing.joinErrorHint"));
     } finally {
@@ -102,6 +122,14 @@ export default function SharingPage() {
     <div>
       <PageHeader title={t("sharing.title")} description={t("sharing.description")} />
       <PageTip pageKey="sharing" titleKey="onboarding.tip.sharing.title" bodyKey="onboarding.tip.sharing.body" />
+
+      <UsernamePrompt
+        open={chiediNome}
+        onClose={(salvato) => {
+          setChiediNome(false);
+          if (salvato) void refreshMembership();
+        }}
+      />
 
       {loadingGroups ? (
         <Card>
@@ -204,11 +232,15 @@ export default function SharingPage() {
                 <ul className="mt-2 divide-y divide-border rounded-xl border border-border">
                   {members.map((m) => (
                     <li key={m.user_id} className="flex items-center gap-2 px-3 py-2.5">
-                      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-secondary text-xs font-semibold">
-                        {(m.email?.[0] ?? "?").toUpperCase()}
-                      </span>
+                      {/* Foto e nome se li ha scelti, altrimenti l'email —
+                          esattamente com'era prima per chi non fa niente. */}
+                      <Avatar
+                        photo={m.photo}
+                        label={m.username ?? m.email}
+                        size={32}
+                      />
                       <span className="min-w-0 flex-1 truncate text-sm">
-                        {m.email}
+                        {m.username ?? m.email}
                         {m.user_id === myUid ? ` (${t("sharing.you")})` : ""}
                       </span>
                       {m.role === "owner" ? (
@@ -220,7 +252,7 @@ export default function SharingPage() {
                             if (
                               window.confirm(
                                 t("sharing.confirmRemoveMember", {
-                                  email: m.email ?? "",
+                                  email: m.username ?? m.email ?? "",
                                 })
                               )
                             )

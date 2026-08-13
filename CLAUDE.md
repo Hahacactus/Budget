@@ -638,7 +638,7 @@ si decidono quando si arriva, non prima.
    dire che è una stima, e un tratteggio di 40 px non lo distingue nessuno.
    ⚠️ Il punto di **giunzione** fra linea piena e tratteggiata deve stare in
    entrambe le serie, sennò resta un buco largo un mese che sembra un errore.
-6. 🔨 **Revisione del menu Impostazioni — IN CORSO** (13 agosto).
+6. ✅ **Revisione del menu Impostazioni** (13 agosto) — resta solo un riquadro.
    ✅ **Struttura**: da una pagina di 579 righe a 8 sezioni.
    `src/components/settings/sections.tsx` tiene i contenuti **e il registro**,
    che è l'unica fonte di verità: da lì escono elenco, dettaglio e ricerca.
@@ -679,11 +679,31 @@ si decidono quando si arriva, non prima.
    («Anna1» rifiutato perché esiste «Annal»). La chiave la calcola un
    **trigger**, non il client: due client potrebbero calcolarla diversa e il
    vincolo non impedirebbe più niente.
-   ⏳ **Da fare**: applicare `supabase_profiles.sql` (scritto, **non ancora
-   applicato**), la UI del profilo (intestazione con foto e nome), la cifratura
-   della foto, la sostituzione dell'email col nome nel gruppo, e la richiesta
-   del nome quando si entra in un gruppo. Più il secondo riquadro segnalato
-   («budget vs confronto») — non identificato nel codice, serve uno screenshot.
+   ✅ **Profilo completo** (13 agosto): `supabase_profiles.sql` **applicato**,
+   `src/lib/profile/{username,photo,store}.ts`,
+   `src/components/profile/{avatar,profile-editor,username-prompt}.tsx`,
+   intestazione in cima alle Impostazioni.
+   🔴 **Il nome scelto sostituisce l'email in UN SOLO punto per lato**:
+   `labelOf` nel provider di scope e `ownerByUid` in `shared-data.ts`, che
+   restituisce ormai **l'etichetta già pronta** (nome, altrimenti l'email
+   tagliata alla chiocciola) invece del dato grezzo. Prima il taglio lo faceva
+   chi disegnava, e bastava scordarlo in un punto per mostrare l'email intera
+   di qualcuno in una schermata a caso.
+   ⚠️ **La foto sta in DUE copie cifrate**: `profiles.photo_self` con la chiave
+   personale e `group_profiles.photo` con quella del gruppo. La prima non è
+   ridondanza — senza, entrare in un gruppo nuovo da un dispositivo diverso da
+   quello dove la foto è stata scelta non avrebbe niente da incartare e la foto
+   sparirebbe per i membri nuovi. Stesso motivo di `wrapped_for_self`.
+   ⚠️ **Ridimensionata a 256px quadrati prima di tutto** (`photo.ts`): una foto
+   da telefono pesa 3-5 MB, cifrata e in base64 cresce di un terzo, sta in una
+   COLONNA e viene riletta da ogni membro a ogni caricamento. Tetto a 48 KB, si
+   scende di qualità finché non ci sta.
+   ⚠️ Deposito nei gruppi **best effort**: serve agli ALTRI, e un gruppo
+   irraggiungibile non deve impedire di salvare la propria foto.
+   ⏳ **Resta solo** il secondo riquadro segnalato («budget vs confronto») — non
+   identificato nel codice (`BudgetVsActualList`, scheda Confronto e controlli
+   del confronto annuale impilano o vanno a capo sul telefono): **serve uno
+   screenshot**.
    ⏳ **Profilo — deciso il 13 agosto, non rimetterlo in discussione:**
    nome **libero** (spazi, accenti, maiuscole) di **2–20 caratteri**, unico a
    livello globale, **in chiaro** (l'unicità pretende che il server legga) e
@@ -846,6 +866,8 @@ src/
 │   ├── ocr/                 parse (puro/testabile), layout (righe dai box),
 │   │                        suggest, preprocess, native-ocr, index
 │   ├── onboarding/          flags + steps (modello puro del tour)
+│   ├── profile/             username (puro), photo (ridimensiona), store
+│   ├── settings/            search (puro: la lente delle impostazioni)
 │   ├── storage/             index (sceglie il repository), local, supabase,
 │   │                        sync, driver, receipt-images, supabase-mappers
 │   ├── supabase/            client, server, route, admin, middleware
@@ -1147,8 +1169,7 @@ navigazione.
 
 ## Migrazioni SQL
 
-Tutte in radice, additive e idempotenti. Applicate live **tranne
-`supabase_profiles.sql`**, che aspetta il via libera dell'utente.
+Tutte in radice, additive e idempotenti, **tutte già applicate live**.
 
 | File | Cosa fa |
 |---|---|
@@ -1169,7 +1190,7 @@ Tutte in radice, additive e idempotenti. Applicate live **tranne
 | `supabase_e2ee_group_account_keys.sql` | `group_account_keys`: la chiave di ogni conto condiviso, incartata con quella di gruppo |
 | `supabase_rpc_execute_hardening.sql` | revoca `EXECUTE` a `anon`/`PUBLIC` su `fv_group_add_transaction` (regredita cambiando firma) + drop di `fv_group_update_transaction`. Con la query di verifica dei privilegi |
 | `supabase_group_members_scope_fix.sql` | `fv_group_members` restituiva i membri di **tutti** i gruppi (mancava `gm.group_id = p_group_id`) + versiona `fv_my_shared_label_ids`, che esisteva solo live. Con le tre query di verifica |
-| `supabase_profiles.sql` | `profiles` (nome utente in chiaro + foto cifrata con la chiave personale) + `group_profiles` (foto cifrata per il gruppo) + `fv_find_profile` / `fv_group_profiles`. ⚠️ **NON ancora applicata** |
+| `supabase_profiles.sql` | `profiles` (nome utente in chiaro + foto cifrata con la chiave personale) + `group_profiles` (foto cifrata per il gruppo) + `fv_find_profile` / `fv_group_profiles`. Vincolo volgarità e unicità **nel database**, non solo nel client |
 
 ⚠️ Applicare le `create function` **senza** test che sollevano eccezioni nella
 stessa transazione, o il rollback si porta via anche la funzione.

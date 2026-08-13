@@ -12,6 +12,7 @@ import {
   type GroupMember,
 } from "./client";
 import { fetchGroupSharedData, type GroupSharedData } from "./shared-data";
+import { loadGroupProfiles } from "@/lib/profile/store";
 import { GroupKeyPendingError } from "./group-crypto";
 import {
   listEditableAccountIds,
@@ -124,7 +125,31 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
       const g = gs[0] ?? null; // v1: un gruppo principale per utente
       groupIdRef.current = g?.id ?? null;
       setGroup(g);
-      setMembers(g ? await listMembers(g.id) : []);
+      if (!g) {
+        setMembers([]);
+        return;
+      }
+      const base = await listMembers(g.id);
+      // Nome e foto si uniscono QUI, una volta sola: da questo array passano
+      // `labelOf`, lo switcher delle persone, il modulo dei movimenti condivisi
+      // e le etichette dei conti altrui. Farlo in ogni punto significherebbe
+      // vedere il nome in una schermata e l'email in quella accanto.
+      // ⚠️ Best effort: i profili sono un di più, e se la chiamata fallisce si
+      // continua a mostrare l'email — che è esattamente com'è oggi.
+      let profili: Awaited<ReturnType<typeof loadGroupProfiles>> = [];
+      try {
+        profili = await loadGroupProfiles(g.id);
+      } catch {
+        profili = [];
+      }
+      const perUid = new Map(profili.map((p) => [p.userId, p]));
+      setMembers(
+        base.map((m) => ({
+          ...m,
+          username: perUid.get(m.user_id)?.username ?? null,
+          photo: perUid.get(m.user_id)?.photo ?? null,
+        }))
+      );
     } catch (e) {
       console.warn("[sharing] membership load failed:", e);
     } finally {
@@ -314,10 +339,13 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
     [refreshShared]
   );
 
+  // Il nome scelto batte l'email, ovunque. Chi non l'ha scelto continua a
+  // mostrare la parte davanti alla chiocciola, come prima.
   const labelOf = React.useCallback(
     (uid: string) => {
-      const email = members.find((m) => m.user_id === uid)?.email;
-      return email ? shortLabel(email) : uid.slice(0, 8);
+      const m = members.find((x) => x.user_id === uid);
+      if (m?.username) return m.username;
+      return m?.email ? shortLabel(m.email) : uid.slice(0, 8);
     },
     [members]
   );

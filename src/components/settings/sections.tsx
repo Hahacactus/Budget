@@ -35,6 +35,7 @@ import {
   ShieldCheck,
   Smartphone,
   Trash2,
+  UserRound,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -62,6 +63,7 @@ import { EncryptionSetting } from "@/components/native/encryption-setting";
 import { ChangePasswordSetting } from "@/components/native/change-password-setting";
 import { RecoveryCodeSetting } from "@/components/native/recovery-code-setting";
 import { TutorialSetting } from "@/components/onboarding/tutorial-setting";
+import { ProfileEditor } from "@/components/profile/profile-editor";
 import { LegalModal } from "@/components/legal/legal-modal";
 import type { LegalDoc } from "@/components/legal/legal-meta";
 import { purgeLocalData } from "@/lib/storage/sync";
@@ -632,6 +634,17 @@ export interface SettingsSectionDef {
 }
 
 export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
+  {
+    id: "profilo",
+    icon: UserRound,
+    titleKey: "profile.title",
+    descKey: "profile.sectionDesc",
+    Body: ProfileEditor,
+    items: [
+      { titleKey: "profile.name", keywords: ["nome utente", "username", "soprannome", "nickname", "come mi vedono", "nome nel gruppo"] },
+      { titleKey: "profile.photoItem", keywords: ["foto", "immagine", "avatar", "photo", "picture", "faccia", "profilo"] },
+    ],
+  },
   {
     id: "account",
     icon: Mail,

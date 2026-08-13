@@ -107,6 +107,27 @@ function PrivacyIt() {
         gestito dal sistema operativo secondo le regole di Apple.
       </p>
       <p>
+        <strong>Nome utente e foto profilo (facoltativi):</strong> puoi
+        scegliere un <strong>nome utente</strong> e una{" "}
+        <strong>foto profilo</strong> per farti riconoscere dagli altri membri
+        di un gruppo condiviso. Sono entrambi facoltativi: senza, agli altri
+        membri continua a essere mostrato il tuo indirizzo email, come avviene
+        oggi. Le due informazioni sono trattate in modo{" "}
+        <strong>diverso</strong>, ed è bene saperlo prima di sceglierle. Il{" "}
+        <strong>nome utente è conservato in chiaro</strong> sui server del
+        responsabile (Supabase) e il Titolare può quindi leggerlo: è l’unico
+        modo di verificare che nessun altro utente stia già usando lo stesso
+        nome, che è la garanzia di unicità richiesta dalla funzione. Può essere
+        letto anche da altri utenti autenticati che ne conoscano{" "}
+        <strong>esattamente</strong> il testo; non esiste invece alcuna funzione
+        che permetta di ottenere l’elenco dei nomi utente registrati. La{" "}
+        <strong>foto profilo è cifrata end-to-end sul tuo dispositivo</strong>{" "}
+        prima di essere trasmessa: possono aprirla soltanto i membri dei gruppi
+        di cui fai parte, e <strong>né il Titolare né il responsabile
+        dell’hosting sono in grado di visualizzarla</strong>. Puoi rimuovere in
+        qualunque momento nome e foto dalle impostazioni del profilo.
+      </p>
+      <p>
         <strong>Password e gestore password di sistema:</strong> nell’app
         nativa le credenziali di accesso possono essere salvate — previa
         conferma dell’utente — nel <strong>gestore password del sistema
@@ -433,6 +454,26 @@ function PrivacyEn() {
         unlocking the phone. The “add an expense” Siri shortcut does not record
         anything on its own: it opens the app with the form pre-filled. Speech
         recognition is handled by the operating system under Apple’s rules.
+      </p>
+      <p>
+        <strong>Username and profile photo (optional):</strong> you may pick a{" "}
+        <strong>username</strong> and a <strong>profile photo</strong> so that
+        other members of a shared group can recognise you. Both are optional:
+        without them, other members keep seeing your email address, exactly as
+        they do today. The two are handled <strong>differently</strong>, and it
+        is worth knowing before you choose them. The{" "}
+        <strong>username is stored in the clear</strong> on the processor’s
+        servers (Supabase) and the Controller can therefore read it: this is the
+        only way to verify that no other user has already taken the same name,
+        which is the uniqueness guarantee the feature requires. It can also be
+        read by other authenticated users who know its{" "}
+        <strong>exact</strong> text; there is however no function that returns a
+        list of registered usernames. The{" "}
+        <strong>profile photo is end-to-end encrypted on your device</strong>{" "}
+        before transmission: only members of the groups you belong to can open
+        it, and <strong>neither the Controller nor the hosting processor can
+        view it</strong>. You can remove both name and photo at any time from
+        the profile settings.
       </p>
       <p>
         <strong>Passwords and the system password manager:</strong> in the

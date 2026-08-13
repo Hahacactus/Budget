@@ -80,6 +80,12 @@ interface MemberRow {
   email: string;
 }
 
+/** Solo il nome: la foto qui non serve e sarebbe un blocco cifrato per riga. */
+interface ProfileRow {
+  user_id: string;
+  username: string | null;
+}
+
 async function rpcRows<T>(fn: string, groupId: string): Promise<T[]> {
   const { data, error } = await createClient().rpc(fn, { p_group_id: groupId });
   if (error) throw new Error(error.message);
@@ -115,9 +121,19 @@ async function rpcRowsPaginated<T>(
 }
 
 export async function fetchGroupSharedData(groupId: string): Promise<GroupSharedData> {
-  const [members, accRows, txRows, catRows, venRows, pfRows, itxRows, assetRows] =
-    await Promise.all([
+  const [
+    members,
+    profiles,
+    accRows,
+    txRows,
+    catRows,
+    venRows,
+    pfRows,
+    itxRows,
+    assetRows,
+  ] = await Promise.all([
       rpcRows<MemberRow>("fv_group_members", groupId),
+      rpcRows<ProfileRow>("fv_group_profiles", groupId),
       rpcRows<Owned<AccountRow>>("fv_group_accounts", groupId),
       rpcRowsPaginated<Owned<TxRow>>("fv_group_transactions", groupId, "date"),
       rpcRows<CategoryRow>("fv_group_categories", groupId),
@@ -131,8 +147,17 @@ export async function fetchGroupSharedData(groupId: string): Promise<GroupShared
       rpcRows<AssetRow>("fv_group_assets", groupId),
     ]);
 
+  // ⚠️ Qui esce l'etichetta GIA' PRONTA da mostrare, non il dato grezzo: il
+  // nome scelto se c'e', altrimenti la parte dell'email prima della chiocciola.
+  // Prima il taglio della chiocciola lo faceva chi disegnava, e bastava
+  // dimenticarlo in un punto per far comparire l'email intera di qualcuno in
+  // una schermata a caso.
+  const nomeByUid = new Map<string, string | null>();
+  for (const p of profiles) nomeByUid.set(p.user_id, p.username);
   const ownerByUid = new Map<string, string>();
-  for (const m of members) ownerByUid.set(m.user_id, m.email);
+  for (const m of members) {
+    ownerByUid.set(m.user_id, nomeByUid.get(m.user_id) || m.email.split("@")[0]!);
+  }
   const label = (uid: string) => ownerByUid.get(uid) ?? uid;
 
   // --- Decifratura ------------------------------------------------------------

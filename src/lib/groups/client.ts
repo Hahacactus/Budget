@@ -18,6 +18,12 @@ export interface GroupMember {
   role: "owner" | "member";
   joined_at: string;
   email: string;
+  /** Nome scelto dall'utente, se ne ha uno. Non arriva da `fv_group_members`:
+   *  lo aggiunge `SharedScopeProvider` unendo `fv_group_profiles`, così ogni
+   *  punto dell'app che mostra un membro passa da un dato solo. */
+  username?: string | null;
+  /** Foto già decifrata con la chiave del gruppo. Stessa provenienza. */
+  photo?: string | null;
 }
 
 function client() {

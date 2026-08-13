@@ -51,7 +51,8 @@ rischio non è azzerabile.
 
 | Categoria | Dettaglio |
 |---|---|
-| Identificativi | indirizzo email |
+| Identificativi | indirizzo email; **nome utente** scelto dall'utente (facoltativo) — conservato **in chiaro** perché l'unicità globale richiede che il server possa confrontarlo; leggibile da un altro utente autenticato solo cercandone il testo **esatto**, mai in elenco |
+| Immagini identificative | **foto profilo** (facoltativa) — **cifrata end-to-end sul dispositivo**: la aprono i soli membri dei gruppi dell'utente, né il Titolare né Supabase possono visualizzarla |
 | Credenziali | password, conservata solo come hash dal sistema di autenticazione — mai in chiaro, mai accessibile al Titolare |
 | **Dati finanziari** | conti, movimenti (importo, data, descrizione, note), categorie, fornitori, budget, portafogli e operazioni di investimento |
 | Immagini | fotografie di scontrini caricate dall'utente |
@@ -95,6 +96,7 @@ trasferiti dati personali.
 | Tutto il precedente, dopo cancellazione | eliminato in cascata (`ON DELETE CASCADE` sulle FK a `auth.users`) |
 | Backup automatici | breve periodo tecnico di ritenzione del fornitore |
 | Log tecnici | secondo la ritenzione dell'infrastruttura |
+| Nome utente e foto profilo | per tutta la durata dell'account; rimovibili in qualunque momento dalle impostazioni del profilo. La foto è conservata in due copie cifrate — una sotto la chiave personale, una per ciascun gruppo condiviso — entrambe eliminate in cascata con l'account |
 | Sintesi per i widget iOS | **solo sul dispositivo**, mai trasmessa: numeri già aggregati in un'area condivisa con l'estensione. Cancellata all'uscita dall'account o rimuovendo l'app |
 
 ## H. Misure di sicurezza (descrizione generale, art. 30.1.g)

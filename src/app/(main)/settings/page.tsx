@@ -21,6 +21,9 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { SETTINGS_SECTIONS } from "@/components/settings/sections";
+import { Avatar } from "@/components/profile/avatar";
+import { loadMyProfile, type MyProfile } from "@/lib/profile/store";
+import { isLocalOnly } from "@/lib/storage/mode";
 import { searchSettings, type SearchableEntry } from "@/lib/settings/search";
 import { useT } from "@/lib/i18n/locale-context";
 
@@ -84,6 +87,12 @@ function SettingsShell() {
         title={t("settings.title")}
         description={t("settings.description")}
       />
+
+      {/* Il profilo sta in cima, come la scheda con la propria faccia nelle
+          impostazioni di iOS: è l'unica voce che parla di CHI sei invece che di
+          come funziona l'app. Sparisce quando si sta cercando — in mezzo ai
+          risultati sarebbe solo rumore. */}
+      {!inRicerca ? <ProfileHeader /> : null}
 
       {/* La lente. Sta sopra tutto e su telefono prende tutta la larghezza:
           è la via più corta verso qualunque impostazione. */}
@@ -177,6 +186,51 @@ function SettingsShell() {
         </div>
       )}
     </div>
+  );
+}
+
+function ProfileHeader() {
+  const t = useT();
+  const [profile, setProfile] = React.useState<MyProfile | null>(null);
+  const [locale, setLocale] = React.useState(false);
+
+  React.useEffect(() => {
+    setLocale(isLocalOnly());
+    let vivo = true;
+    (async () => {
+      try {
+        const p = await loadMyProfile();
+        if (vivo) setProfile(p);
+      } catch {
+        // Senza rete resta il cerchio con le iniziali: la riga porta comunque
+        // alla schermata del profilo, che è tutto ciò che deve fare.
+      }
+    })();
+    return () => {
+      vivo = false;
+    };
+  }, []);
+
+  // Senza account non c'è nessun gruppo condiviso e quindi nessuno a cui
+  // farsi riconoscere.
+  if (locale) return null;
+
+  return (
+    <Link
+      href="/settings?s=profilo"
+      className="mb-4 flex items-center gap-4 rounded-2xl border border-border/60 bg-card px-4 py-4 shadow-soft transition-colors hover:bg-secondary/40"
+    >
+      <Avatar photo={profile?.photo} label={profile?.username} size={56} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-base font-semibold">
+          {profile?.username ?? t("profile.noName")}
+        </span>
+        <span className="block truncate text-xs text-muted-foreground">
+          {profile?.username ? t("profile.editHint") : t("profile.setupHint")}
+        </span>
+      </span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+    </Link>
   );
 }
 
