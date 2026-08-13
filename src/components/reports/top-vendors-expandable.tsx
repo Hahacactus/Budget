@@ -125,9 +125,15 @@ export function TopVendorsExpandable({
                           {formatDate(tx.date)}
                         </span>
                         {cat ? (
+                          // ⚠️ `shrink-0` senza un tetto di larghezza è ciò che
+                          // faceva uscire la riga dalla card sul telefono: la
+                          // targhetta non si stringe MAI, quindi un nome lungo
+                          // spinge fuori tutto quello che le sta a destra. Il
+                          // tetto + `truncate` sul testo la fanno accorciare con
+                          // i puntini invece di sfondare.
                           <Badge
                             variant="outline"
-                            className="text-[10px] gap-1 shrink-0"
+                            className="text-[10px] gap-1 shrink-0 max-w-[8rem]"
                             style={
                               cat.color
                                 ? {
@@ -142,7 +148,7 @@ export function TopVendorsExpandable({
                               className="h-1.5 w-1.5 rounded-full"
                               style={{ background: pickColor(cat.id, cat.color ?? undefined) }}
                             />
-                            {cat.name}
+                            <span className="truncate">{cat.name}</span>
                           </Badge>
                         ) : (
                           <span className="text-muted-foreground italic shrink-0">
@@ -151,14 +157,14 @@ export function TopVendorsExpandable({
                         )}
                         {acc ? (
                           <span
-                            className="inline-flex items-center gap-1 rounded-md bg-secondary/60 px-1.5 py-0.5 text-[10px] font-medium border-l-[3px] shrink-0"
+                            className="inline-flex items-center gap-1 rounded-md bg-secondary/60 px-1.5 py-0.5 text-[10px] font-medium border-l-[3px] shrink-0 max-w-[7rem]"
                             style={{
                               borderLeftColor: acc.color,
                               color: acc.color,
                             }}
                             title={t("txrow.accountTitle", { name: acc.name })}
                           >
-                            {acc.name}
+                            <span className="truncate">{acc.name}</span>
                           </span>
                         ) : null}
                         <span className="flex-1 truncate text-muted-foreground">

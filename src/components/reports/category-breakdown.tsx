@@ -353,17 +353,20 @@ function CategoryMovementsList({
             <span className="flex-1 min-w-0 truncate font-medium">
               {tx.vendor || t("txrow.noVendor")}
             </span>
-            {/* Conto: visibile come chip distinto, stile diverso dalla categoria */}
+            {/* Conto: visibile come chip distinto, stile diverso dalla categoria.
+                ⚠️ Il tetto di larghezza non è cosmetico: `shrink-0` senza un
+                `max-w` fa uscire la riga dalla card appena il conto ha un nome
+                lungo, ed è metà del difetto segnalato sul telefono. */}
             {acc ? (
               <span
-                className="inline-flex items-center gap-1 rounded-md bg-secondary/40 pl-1.5 pr-1.5 py-0.5 text-[10px] border-l-[3px] shrink-0"
+                className="inline-flex items-center gap-1 rounded-md bg-secondary/40 pl-1.5 pr-1.5 py-0.5 text-[10px] border-l-[3px] shrink-0 max-w-[7rem]"
                 style={{ borderLeftColor: acc.color, color: acc.color }}
                 title={t("txrow.accountTitle", { name: acc.name })}
               >
-                <span className="text-muted-foreground/80">
+                <span className="text-muted-foreground/80 shrink-0">
                   {t("txrow.accountLabel")}
                 </span>
-                <span className="font-semibold">{acc.name}</span>
+                <span className="font-semibold truncate">{acc.name}</span>
               </span>
             ) : null}
             <span
