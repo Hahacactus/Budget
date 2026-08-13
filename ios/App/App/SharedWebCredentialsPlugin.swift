@@ -30,6 +30,7 @@ public class SharedWebCredentialsPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "request", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "save", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "diagnose", returnType: CAPPluginReturnPromise),
     ]
 
     // Il controller e la call vanno tenuti VIVI per tutta la durata del foglio
@@ -63,11 +64,46 @@ public class SharedWebCredentialsPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         SecAddSharedWebCredential(domain as CFString, username as CFString, password as CFString) { error in
             if let error = error {
-                call.reject(CFErrorCopyDescription(error) as String? ?? "save failed")
+                // ⚠️ Il CODICE, non solo la descrizione: la descrizione è quasi
+                // sempre generica («An unknown error occurred»), mentre il
+                // codice distingue il profilo senza capability dal Portachiavi
+                // iCloud spento — e sono due rimedi completamente diversi.
+                let ns = error as NSError
+                let testo = CFErrorCopyDescription(error) as String? ?? "save failed"
+                call.reject("\(testo) [\(ns.domain) \(ns.code)]", "\(ns.code)")
             } else {
                 call.resolve()
             }
         }
+    }
+
+    /// Cosa vede DAVVERO l'app, invece di quello che c'è scritto nei file.
+    ///
+    /// Un entitlement esiste in tre posti diversi — il file `.entitlements`, il
+    /// profilo di provisioning, e l'app firmata — e basta che manchi
+    /// nell'ultimo perché tutto fallisca in silenzio. `.entitlements` corretto
+    /// e app senza capability è il caso più comune e il più difficile da vedere
+    /// dall'esterno: qui si legge dal PROCESSO IN ESECUZIONE, che è l'unica
+    /// fonte che conta.
+    @objc func diagnose(_ call: CAPPluginCall) {
+        var domini: [String] = []
+        var haEntitlement = false
+        if let task = SecTaskCreateFromSelf(nil) {
+            let valore = SecTaskCopyValueForEntitlement(
+                task, "com.apple.developer.associated-domains" as CFString, nil
+            )
+            if let array = valore as? [String] {
+                haEntitlement = true
+                domini = array
+            } else if valore != nil {
+                haEntitlement = true
+            }
+        }
+        call.resolve([
+            "hasEntitlement": haEntitlement,
+            "domains": domini,
+            "bundleId": Bundle.main.bundleIdentifier ?? "",
+        ])
     }
 
     @objc func remove(_ call: CAPPluginCall) {

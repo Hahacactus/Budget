@@ -778,10 +778,18 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
    sono tutte **fuori dal codice** — Portachiavi iCloud spento, AASA non ancora
    propagato dalla CDN Apple, profilo di firma senza la capability.
    ⚠️ Il difetto vero era che **fallivano in silenzio**: `saveSharedCredential`
-   scriveva un `console.warn` che sul telefono non legge nessuno, e da fuori si
-   vedeva solo «non salva mai». Ora torna un esito e c'è
-   `SystemPasswordSetting` (Impostazioni → Sicurezza): riprova e **dice il
-   motivo**. Da provare sull'iPad.
+   scriveva un `console.warn` che sul telefono non legge nessuno. Ora torna un
+   esito e c'è `SystemPasswordSetting` (Impostazioni → Sicurezza): riprova e
+   **dice il motivo**.
+   ⚠️ **Il primo tentativo NON è bastato** (riferito il 13 ago). Aggiunta la
+   diagnosi che serviva davvero: `diagnose()` legge gli entitlement dal
+   **processo in esecuzione** (`SecTaskCopyValueForEntitlement`), non dai file.
+   Un entitlement vive in tre posti — il `.entitlements`, il profilo di
+   provisioning e l'app FIRMATA — e basta che manchi nell'ultimo perché tutto
+   fallisca in silenzio col file apparentemente corretto. La card mostra
+   `✓ bundleId → dominio` oppure cosa manca, e l'errore di
+   `SecAddSharedWebCredential` ora porta il **codice**, non solo la descrizione
+   (che è quasi sempre «unknown error»).
 7. ✅ **I pallini non ricompaiono più** (13 ago). 🔴 La causa era condivisa con
    i suggerimenti di pagina: **tutti i flag di onboarding sono per-utente e la
    chiave si costruisce con l'uid**, che si leggeva dalla sessione VIVA. Ma
@@ -822,13 +830,20 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
     `text-accent-foreground`: fondo e testo vengono dalla stessa coppia.
 
 **Blocco 4 — Condivisione e tutorial**
-11. ⬜ **Chi entra in un gruppo deve partire da NIENTE condiviso** e scegliere.
-    ⚠️ **Solo per chi entra da adesso** (deciso il 13 ago): chi è già dentro
-    resta com'è, sennò domattina la vista condivisa si svuota da sola e sembra
-    un guasto.
-12. ⬜ **Il tutorial non si accorge che sei tornato nel menu**: i fumetti
-    restano dov'erano e indicano cose sbagliate. Deve riconoscerlo e rimandare
-    alla pagina giusta.
+11. ✅ **Chi entra sa cosa sta condividendo** (13 ago).
+    ⚠️ **La premessa era sbagliata e va detto**: entrando in un gruppo NON si
+    condivideva già tutto. Lo schema lo impedisce — `fv_account_shared` pretende
+    una riga in `group_shares`, e né `fv_join_group` né `fv_create_group` ne
+    scrivono. Il difetto vero era che **nessuno lo diceva**: si entrava senza
+    sapere cosa vedessero gli altri, e nel dubbio si presume il peggio.
+    Ora un avviso in cima alla pagina Condivisione dichiara che nessuno vede
+    niente, e **sparisce da solo** appena si condivide il primo conto. Nessuna
+    migrazione: chi è già dentro non cambia di una virgola.
+12. ✅ **Il tutorial si accorge del menu aperto** (13 ago). Il tour gestiva già
+    il cambio pagina, ma non il caso «sono sulla pagina giusta E ho aperto il
+    menu»: restava in fase pagina, l'anello puntava il bottone finito DIETRO al
+    menu e il fumetto diceva di toccarlo. Ora riconosce il menu aperto e dice
+    l'unica cosa utile — «sei già in X, chiudi il menu».
 
 **Blocco 5 — Funzioni**
 13. ⬜ **Dalla pagina Fornitori un'icona apre MOVIMENTI già filtrato** su quel

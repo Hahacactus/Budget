@@ -32,6 +32,11 @@ interface SharedWebCredentialsPlugin {
     password: string;
   }): Promise<void>;
   remove(opts: { domain: string; username: string }): Promise<void>;
+  diagnose(): Promise<{
+    hasEntitlement: boolean;
+    domains: string[];
+    bundleId: string;
+  }>;
 }
 
 // Plugin LOCALE (ios/App/App/SharedWebCredentialsPlugin.swift), registrato in
@@ -165,6 +170,25 @@ export async function saveSharedCredential(
       reason: "failed",
       detail: e instanceof Error ? e.message : String(e),
     };
+  }
+}
+
+/** Cosa vede DAVVERO l'app in esecuzione. Serve a distinguere i due mondi:
+ *  un problema di FIRMA (l'app non ha l'entitlement, e allora non c'è niente da
+ *  fare dal telefono) da un problema di DISPOSITIVO (Portachiavi iCloud spento).
+ *  Senza, si continua a tentare al buio. */
+export async function diagnoseCredentials(): Promise<{
+  hasEntitlement: boolean;
+  domains: string[];
+  bundleId: string;
+  expectedDomain: string;
+} | null> {
+  if (!isNative()) return null;
+  try {
+    const d = await SharedWebCredentials.diagnose();
+    return { ...d, expectedDomain: CREDENTIAL_DOMAIN };
+  } catch {
+    return null;
   }
 }
 

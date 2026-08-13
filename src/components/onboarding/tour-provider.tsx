@@ -256,6 +256,22 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
           footer: null,
         };
       }
+    } else if (isMobile && drawerOpen) {
+      // 🔴 SEI SULLA PAGINA GIUSTA MA HAI APERTO IL MENU.
+      // Prima il tour restava in «fase pagina»: l'anello continuava a puntare
+      // il bottone della pagina, che ora sta DIETRO al menu, e il fumetto
+      // diceva di toccarlo. Indicava una cosa coperta, ed è il difetto
+      // segnalato — «i riquadri rimangono dov'erano indicando cose sbagliate».
+      // Qui il tour si accorge del menu e dice l'unica cosa utile: sei già
+      // dove devi essere, chiudilo.
+      spot = {
+        key: `${step.id}-drawer-here`,
+        target: `[data-tour="drawer-nav-${step.route}"]`,
+        title: t("onboarding.tour.alreadyHere", { page }),
+        body: t("onboarding.tour.closeMenu"),
+        blocking: false,
+        footer: null,
+      };
     } else {
       // Fase pagina: evidenzia la CTA.
       const target = `[data-tour="${step.target}"]`;

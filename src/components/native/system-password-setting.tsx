@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
-import { saveSharedCredential } from "@/lib/native-credentials";
+import { saveSharedCredential, diagnoseCredentials } from "@/lib/native-credentials";
 import { isNative } from "@/lib/native";
 import { useT } from "@/lib/i18n/locale-context";
 
@@ -33,7 +33,25 @@ export function SystemPasswordSetting() {
     { ok: true } | { ok: false; testo: string } | null
   >(null);
 
-  React.useEffect(() => setNativo(isNative()), []);
+  const [diagnosi, setDiagnosi] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    setNativo(isNative());
+    void (async () => {
+      const d = await diagnoseCredentials();
+      if (!d) return;
+      // Il collegamento al dominio esiste nell'app FIRMATA? È la domanda che
+      // separa «devi accendere il Portachiavi iCloud» da «va rifatta la firma».
+      const collegato =
+        d.hasEntitlement &&
+        d.domains.some((x) => x.includes(d.expectedDomain));
+      setDiagnosi(
+        collegato
+          ? `✓ ${d.bundleId} → ${d.expectedDomain}`
+          : `✗ ${d.bundleId}: ${d.hasEntitlement ? d.domains.join(", ") || "nessun dominio" : "nessun collegamento al dominio nell'app firmata"}`
+      );
+    })();
+  }, []);
   if (!nativo) return null;
 
   const salva = async () => {
@@ -104,6 +122,11 @@ export function SystemPasswordSetting() {
         <p className="rounded-xl bg-secondary/60 px-3 py-2 text-xs text-muted-foreground leading-relaxed">
           {t("syspwd.hint")}
         </p>
+        {diagnosi ? (
+          <p className="font-mono text-[10px] text-muted-foreground break-all">
+            {diagnosi}
+          </p>
+        ) : null}
       </CardContent>
     </Card>
   );

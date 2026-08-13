@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Users, Copy, Link as LinkIcon, RefreshCw, LogOut, UserMinus, Crown, Loader2, Eye } from "lucide-react";
+import { Users, Copy, Link as LinkIcon, RefreshCw, LogOut, UserMinus, Crown, Loader2, Eye, EyeOff } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTip } from "@/components/onboarding/page-tip";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import { loadMyProfile, depositPhotoInGroups } from "@/lib/profile/store";
 import {
   createGroup,
   joinGroup,
+  listMyGroups,
   leaveGroup,
   removeMember,
   regenerateInvite,
@@ -24,6 +25,7 @@ import { useSharedScope } from "@/lib/groups/scope-context";
 import { useStore } from "@/lib/store";
 import { errorMessage } from "@/lib/utils";
 import { ShareConfig } from "@/components/sharing/share-config";
+import { listMyAccountShares } from "@/lib/groups/shares";
 
 // =============================================================================
 // CONDIVISIONE — solo GESTIONE: collegare gli account (invito/membri) e
@@ -43,6 +45,22 @@ export default function SharingPage() {
   const [joinCode, setJoinCode] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [chiediNome, setChiediNome] = React.useState(false);
+  // Quante mie condivisioni esistono in questo gruppo. `null` = non ancora
+  // saputo (non si mostra niente: un avviso che lampeggia mentre si carica
+  // è peggio di nessun avviso).
+  const [mieCondivisioni, setMieCondivisioni] = React.useState<number | null>(null);
+
+  const contaCondivisioni = React.useCallback(async (gid: string) => {
+    try {
+      setMieCondivisioni((await listMyAccountShares(gid)).length);
+    } catch {
+      setMieCondivisioni(null);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    if (group?.id) void contaCondivisioni(group.id);
+  }, [group?.id, contaCondivisioni]);
 
   /** Dopo essere entrati in un gruppo: si deposita la propria foto per quel
    *  gruppo (best effort — la copia personale esiste apposta per poterlo fare
@@ -53,10 +71,12 @@ export default function SharingPage() {
       const p = await loadMyProfile();
       if (p?.photo) await depositPhotoInGroups(p.photo);
       if (!p?.username) setChiediNome(true);
+      const gs = await listMyGroups();
+      if (gs[0]) await contaCondivisioni(gs[0].id);
     } catch {
       /* niente profilo, niente domanda: non e' un errore da mostrare */
     }
-  }, []);
+  }, [contaCondivisioni]);
 
   const isOwner = !!group && myUid === group.created_by;
 
@@ -193,6 +213,21 @@ export default function SharingPage() {
                 <Users className="h-5 w-5 text-primary" />
                 <h2 className="text-lg font-semibold">{group.name}</h2>
               </div>
+
+              {/* 🔴 Entrando in un gruppo NON si condivide niente — lo schema lo
+                  impone (`fv_account_shared` pretende una riga in
+                  `group_shares`). Il difetto segnalato il 13 agosto era che
+                  nessuno lo DICEVA: dal di fuori si entrava in un gruppo senza
+                  sapere cosa stessero vedendo gli altri, e nel dubbio si
+                  presume il peggio. Questo avviso resta finché non si è scelto
+                  qualcosa, e sparisce da solo appena si condivide il primo
+                  conto. */}
+              {mieCondivisioni === 0 ? (
+                <p className="mt-3 flex items-start gap-2 rounded-xl border border-primary/20 bg-accent px-3 py-2.5 text-sm text-accent-foreground">
+                  <EyeOff className="mt-0.5 h-4 w-4 shrink-0" />
+                  {t("sharing.nothingShared")}
+                </p>
+              ) : null}
 
               {/* Dove si vedono i dati: nelle pagine, col selettore persona. */}
               <p className="mt-3 flex items-start gap-2 rounded-xl bg-secondary/40 px-3 py-2.5 text-sm text-muted-foreground">
