@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { BalanceHistoryChart } from "@/components/charts/balance-history-chart";
 import { CashflowChart } from "@/components/charts/cashflow-chart";
 import { CategoryDonut } from "@/components/charts/category-donut";
 import { BudgetVsActualList } from "@/components/reports/budget-vs-actual-list";
@@ -47,6 +48,7 @@ import { useScopedStore } from "@/lib/groups/scope-context";
 import { PersonSwitcher } from "@/components/sharing/person-switcher";
 import { useAccount } from "@/lib/account-context";
 import {
+  getBalanceHistory,
   getBudgetVsActualTree,
   getCategoryBreakdown,
   getCategoryBreakdownByPeriod,
@@ -101,6 +103,7 @@ export default function ReportsPage() {
   const budgetKey = reportsUI.budgetKey;
   const budgetKind = reportsUI.budgetKind;
   const topVendorsKind = reportsUI.topVendorsKind;
+  const balanceMonths = reportsUI.balanceMonths;
 
   // --- Mobile report (Fase 3) -------------------------------------------------
   // Su telefono le card "dettaglio" sono collassate: si aprono toccando la
@@ -293,6 +296,38 @@ export default function ReportsPage() {
     topVendorsKind,
     selectedAccountId
   );
+
+  // ===== STORICO DEL SALDO =====
+  // Segue il conto scelto in alto come tutto il resto della pagina: il
+  // complessivo (`selectedAccountId === null`) somma i saldi iniziali di tutti.
+  const initialBalances = React.useMemo(() => {
+    const m = new Map<string, number>();
+    store.accounts.forEach((a) => m.set(a.id, a.initialBalance));
+    return m;
+  }, [store.accounts]);
+
+  const balanceHistory = React.useMemo(
+    () =>
+      getBalanceHistory(
+        store.transactions,
+        initialBalances,
+        selectedAccountId,
+        balanceMonths
+      ),
+    [store.transactions, initialBalances, selectedAccountId, balanceMonths]
+  );
+
+  const balanceStats = React.useMemo(() => {
+    if (balanceHistory.length < 2) return null;
+    const primo = balanceHistory[0];
+    const ultimo = balanceHistory[balanceHistory.length - 1];
+    const minimo = balanceHistory.reduce((a, b) => (b.balance < a.balance ? b : a));
+    return { delta: ultimo.balance - primo.balance, ultimo, minimo };
+  }, [balanceHistory]);
+
+  const accountColor = selectedAccountId
+    ? store.accounts.find((a) => a.id === selectedAccountId)?.color
+    : undefined;
 
   // ===== DATI ANNUALI =====
   const yearly = getYearMonthly(store.transactions, year, selectedAccountId);
@@ -665,6 +700,7 @@ export default function ReportsPage() {
           <TabsTrigger value="year">{t("reports.tabYear")}</TabsTrigger>
           <TabsTrigger value="compare">{t("reports.tabCompare")}</TabsTrigger>
           <TabsTrigger value="budget">{t("reports.tabBudget")}</TabsTrigger>
+          <TabsTrigger value="balance">{t("reports.tabBalance")}</TabsTrigger>
         </TabsList>
 
         {/* ============ MENSILE ============ */}
@@ -1804,6 +1840,93 @@ export default function ReportsPage() {
               </div>
             </div>
           )}
+        </TabsContent>
+
+        {/* ============ STORICO SALDO ============ */}
+        <TabsContent value="balance">
+          <div className="mb-4 flex items-center gap-2">
+            <span className="text-sm text-muted-foreground">
+              {t("reports.rangeLabel")}
+            </span>
+            <Select
+              value={String(balanceMonths)}
+              onValueChange={(v) => {
+                // Guardia obbligata sui Select Radix controllati: un value senza
+                // SelectItem corrispondente emette "" e azzererebbe la scelta.
+                if (!v) return;
+                setReportsUI((s) => ({ ...s, balanceMonths: Number(v) }));
+              }}
+            >
+              <SelectTrigger className="max-w-[200px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="12">{t("reports.range12")}</SelectItem>
+                <SelectItem value="24">{t("reports.range24")}</SelectItem>
+                <SelectItem value="60">{t("reports.range60")}</SelectItem>
+                <SelectItem value="0">{t("reports.rangeAll")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                {t("reports.balanceHistoryOf", { label: selectedLabel })}
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {balanceStats ? (
+                <>
+                  <BalanceHistoryChart
+                    data={balanceHistory}
+                    color={accountColor}
+                  />
+                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    <div className="rounded-xl bg-secondary/60 px-3 py-2">
+                      <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                        {t("reports.balanceToday")}
+                      </p>
+                      <p
+                        className={`mt-0.5 font-numeric text-lg font-semibold ${balanceStats.ultimo.balance >= 0 ? "text-income" : "text-expense"}`}
+                      >
+                        {formatMoney(balanceStats.ultimo.balance)}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-secondary/60 px-3 py-2">
+                      <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                        {t("reports.balanceChange")}
+                      </p>
+                      <p
+                        className={`mt-0.5 font-numeric text-lg font-semibold ${balanceStats.delta >= 0 ? "text-income" : "text-expense"}`}
+                      >
+                        {balanceStats.delta >= 0 ? "+" : ""}
+                        {formatMoney(balanceStats.delta)}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-secondary/60 px-3 py-2">
+                      <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                        {t("reports.balanceLowest")}
+                      </p>
+                      <p className="mt-0.5 font-numeric text-lg font-semibold">
+                        {formatMoney(balanceStats.minimo.balance)}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground">
+                        {balanceStats.minimo.label}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="mt-3 text-xs text-muted-foreground">
+                    {t("reports.balanceHint")}
+                  </p>
+                </>
+              ) : (
+                <p className="py-8 text-center text-sm text-muted-foreground">
+                  {t("reports.noBalanceHistory")}
+                </p>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
     </div>

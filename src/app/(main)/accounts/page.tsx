@@ -30,7 +30,8 @@ import { errorMessage, formatMoney } from "@/lib/utils";
 import { getCurrency } from "@/lib/i18n/runtime";
 import { useT } from "@/lib/i18n/locale-context";
 import type { Account } from "@/lib/types";
-import { getAccountBalance } from "@/lib/analytics";
+import { getAccountBalance, getBalanceHistory } from "@/lib/analytics";
+import { BalanceSparkline } from "@/components/charts/balance-history-chart";
 
 // Palette di colori suggeriti per i conti — coprono buona parte dello spettro
 // senza confondersi tra loro. L'utente può comunque scegliere un hex custom.
@@ -72,6 +73,22 @@ export default function AccountsPage() {
     store.accounts.forEach((a) => map.set(a.id, a.initialBalance));
     return map;
   }, [store.accounts]);
+
+  // Storico degli ultimi 12 mesi, uno per conto più il complessivo. Tutto in un
+  // memo solo: ogni serie scorre l'intero elenco dei movimenti, e su qualche
+  // migliaio di righe rifarlo a ogni render si sente.
+  const storici = React.useMemo(() => {
+    const map = new Map<string, ReturnType<typeof getBalanceHistory>>();
+    store.accounts.forEach((a) =>
+      map.set(a.id, getBalanceHistory(store.transactions, initialBalances, a.id, 12))
+    );
+    return map;
+  }, [store.accounts, store.transactions, initialBalances]);
+
+  const storicoComplessivo = React.useMemo(
+    () => getBalanceHistory(store.transactions, initialBalances, null, 12),
+    [store.transactions, initialBalances]
+  );
 
   const openNew = () => {
     setEditing(null);
@@ -213,6 +230,20 @@ export default function AccountsPage() {
                     </p>
                   </div>
                 </div>
+                {/* Un punto solo non disegna niente: succede sui conti senza
+                    movimenti, e lì è meglio non mostrare il riquadro. */}
+                {(storici.get(a.id)?.length ?? 0) >= 2 ? (
+                  <div className="mt-3">
+                    <BalanceSparkline
+                      data={storici.get(a.id) ?? []}
+                      color={a.color}
+                    />
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      {t("accounts.last12m")}
+                    </p>
+                  </div>
+                ) : null}
+
                 <div className="mt-3 text-xs text-muted-foreground">
                   {t("accounts.startingBalanceShort", {
                     x: formatMoney(a.initialBalance),
@@ -278,6 +309,14 @@ export default function AccountsPage() {
                 )}
               </p>
             </div>
+            {storicoComplessivo.length >= 2 ? (
+              <div className="mt-3">
+                <BalanceSparkline data={storicoComplessivo} />
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {t("accounts.last12m")}
+                </p>
+              </div>
+            ) : null}
             {selectedAccountId !== null ? (
               <div className="mt-4">
                 <Button

@@ -19,7 +19,7 @@ import type { BudgetPeriod, TransactionKind } from "./types";
 
 type KindFilter = "all" | TransactionKind;
 type StatusFilter = "all" | "checked" | "pending";
-type ReportsTab = "month" | "year" | "compare" | "budget";
+type ReportsTab = "month" | "year" | "compare" | "budget" | "balance";
 type ReportsCompareMetric = "income" | "expense" | "balance";
 
 export interface DashboardState {
@@ -58,6 +58,8 @@ export interface ReportsState {
   budgetKind: TransactionKind;
   /** Tipo mostrato nelle card "Top fornitori" (uscite o entrate). */
   topVendorsKind: TransactionKind;
+  /** Quanti mesi mostra lo storico del saldo. `0` = tutto. */
+  balanceMonths: number;
 }
 
 export interface BudgetPageState {
@@ -124,6 +126,7 @@ function makeReportsDefault(today: Date): ReportsState {
     budgetKey: monthKey(today),
     budgetKind: "expense",
     topVendorsKind: "expense",
+    balanceMonths: 12,
   };
 }
 

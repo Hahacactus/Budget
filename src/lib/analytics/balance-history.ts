@@ -1,0 +1,108 @@
+// =============================================================================
+// balance-history.ts — com'è cresciuto (o sceso) il saldo di un conto nel tempo.
+// =============================================================================
+// La pagina Conti dice quanto c'è ADESSO. Questo dice come ci si è arrivati:
+// un punto per ogni mese, col saldo a fine mese.
+//
+// Sembra banale sommare i movimenti e invece ci sono tre modi di sbagliarlo, e
+// nessuno dei tre dà errore — danno solo una linea plausibile e falsa. Sono
+// scritti sotto, uno accanto al pezzo di codice che li evita.
+
+import type { Transaction } from "../types";
+import { monthKey } from "../utils";
+import { inScope, prettyPeriodLabel } from "./periods";
+import { isRealized, todayISO } from "./pending";
+
+export interface BalancePoint {
+  /** `yyyy-mm` — anche la chiave con cui si naviga a `/reports/month`. */
+  monthKey: string;
+  /** «Agosto 2026», già nella lingua dell'app. */
+  label: string;
+  /** Saldo a FINE mese. */
+  balance: number;
+}
+
+/** Aritmetica sui mesi trattando `yyyy-mm` come stringa.
+ *
+ *  Niente `Date`: una data ISO passata a `new Date()` è mezzanotte UTC e a
+ *  ovest di UTC i getter locali tornano il mese precedente (regola 6 di
+ *  CLAUDE.md). Qui di calendario non serve niente — solo contare mesi. */
+function addMonths(key: string, n: number): string {
+  const [y, m] = key.split("-").map(Number);
+  const tot = y * 12 + (m - 1) + n;
+  return `${Math.floor(tot / 12)}-${String((tot % 12) + 1).padStart(2, "0")}`;
+}
+
+/** Storico del saldo, un punto per mese.
+ *
+ *  @param months quanti mesi mostrare, contando a ritroso da oggi. `0` = tutto. */
+export function getBalanceHistory(
+  transactions: Transaction[],
+  initialBalances: Map<string, number>,
+  accountId?: string | null,
+  months = 12,
+  today: string = todayISO()
+): BalancePoint[] {
+  // ⚠️ Esattamente lo stesso insieme di `getAccountBalance`, e non è pignoleria:
+  // l'ultimo punto del grafico deve valere quanto il saldo scritto sulla card
+  // accanto, sennò la stessa schermata mostra due numeri diversi per la stessa
+  // cosa e nessuno dei due sembra più affidabile. Ne segue che la cassa degli
+  // investimenti è INCLUSA (quei soldi dal conto escono davvero) e che si
+  // escludono i soli pianificati ancora nel futuro.
+  const txs = transactions.filter(
+    (t) => isRealized(t, today) && inScope(t, accountId)
+  );
+
+  let initial = 0;
+  if (accountId) {
+    initial = initialBalances.get(accountId) ?? 0;
+  } else {
+    initialBalances.forEach((v) => {
+      initial += v;
+    });
+  }
+
+  const delta = new Map<string, number>();
+  let primo: string | null = null;
+  let ultimo: string | null = null;
+  for (const t of txs) {
+    const k = monthKey(t.date);
+    delta.set(
+      k,
+      (delta.get(k) ?? 0) + (t.kind === "income" ? t.amount : -t.amount)
+    );
+    if (!primo || k < primo) primo = k;
+    if (!ultimo || k > ultimo) ultimo = k;
+  }
+
+  const mesecorrente = monthKey(today);
+  // ⚠️ La serie può finire OLTRE il mese corrente. Un movimento con data futura
+  // ma NON pianificato conta già nel saldo di oggi — è così che si comporta
+  // `getAccountBalance` — quindi deve comparire anche qui, o l'ultimo punto non
+  // torna con la card. Capita di rado (è una data digitata male) ed è
+  // esattamente il caso in cui vedere la gobba aiuta a capire perché il saldo
+  // non è quello che ci si aspettava.
+  const fine = ultimo && ultimo > mesecorrente ? ultimo : mesecorrente;
+  // Si parte dal mese PRIMA del primo movimento: quel punto vale il saldo
+  // iniziale, e senza di lui un conto nuovo produce un grafico da un punto solo
+  // — cioè niente da vedere.
+  const inizio = primo ? addMonths(primo, -1) : fine;
+
+  const out: BalancePoint[] = [];
+  let corrente = initial;
+  for (let k = inizio; k <= fine; k = addMonths(k, 1)) {
+    corrente += delta.get(k) ?? 0;
+    out.push({
+      monthKey: k,
+      label: prettyPeriodLabel("monthly", k),
+      balance: corrente,
+    });
+  }
+
+  // ⚠️ La finestra si taglia ALLA FINE, mai all'inizio. Il saldo di marzo
+  // dipende da tutto quello che è successo prima di marzo: filtrare i movimenti
+  // per data e poi far ripartire la somma dal saldo iniziale disegna una linea
+  // sbagliata di tutti i soldi movimentati prima della finestra, e in una app
+  // usata da anni sono quasi tutti.
+  return months > 0 ? out.slice(-months) : out;
+}

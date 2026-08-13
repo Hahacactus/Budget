@@ -591,7 +591,32 @@ si decidono quando si arriva, non prima.
    ⚠️ Memoizzato sulla causale ripulita — `suggestFromReceipt` scorre lo
    storico a ogni chiamata, e un estratto conto annuale ha centinaia di righe
    su poche decine di negozi.
-5. **Storico del saldo di un conto.**
+5. ✅ **Storico del saldo di un conto** (13 agosto).
+   `src/lib/analytics/balance-history.ts` (puro, 30 asserzioni in
+   `scripts/test-balance-history.sh`), un punto per mese col saldo a fine mese.
+   Sta in **due posti**, entrambi
+   agganciati al conto scelto in alto: sparkline nella card di ogni conto
+   (Conti) e linguetta «Saldo» in Report con finestra 12 / 24 / 60 mesi / tutto,
+   più saldo di oggi, variazione e minimo toccato.
+   🔴 **L'ultimo punto DEVE valere quanto il saldo scritto sulla card**, sennò
+   la stessa schermata mostra due numeri diversi per la stessa cosa. Ne segue
+   che si filtra esattamente come `getAccountBalance`: cassa degli investimenti
+   **inclusa** (dal conto esce davvero) e fuori i soli pianificati futuri. La
+   serie può quindi finire **oltre il mese corrente**, se esiste un movimento
+   con data futura non pianificato. Asserzione dedicata.
+   ⚠️ **La finestra si taglia alla FINE, mai all'inizio**: il saldo di marzo
+   dipende da tutto ciò che è successo prima di marzo. Filtrare i movimenti per
+   data e far ripartire la somma dal saldo iniziale disegna una linea bassa di
+   tutti i soldi movimentati prima della finestra — in una app usata da anni,
+   quasi tutti.
+   ⚠️ **Assi con `domain` esplicito.** Il default di recharts parte da zero: un
+   conto che oscilla fra 12.000 e 13.000 diventa una riga piatta in cima. Il
+   grafico grande usa `["auto","auto"]` (i numeri sull'asse ci sono, e lo zero
+   si disegna tratteggiato quando il saldo va sotto), la sparkline
+   `["dataMin","dataMax"]`.
+   ⚠️ Niente proiezione del futuro: **è uno storico**, deciso il 13 agosto.
+   I `linearGradient` prendono l'id da `useId()` — due grafici in pagina con lo
+   stesso id e tutti i conti si tingono del medesimo colore.
 6. **Revisione del menu Impostazioni** — e nello stesso giro due riquadri che
    **escono dallo schermo sul telefono**: «budget vs confronto» e il dettaglio
    di fornitori e categorie.
@@ -690,6 +715,7 @@ sh scripts/test-notification-plan.sh    # quando parte una notifica, e su cosa
 sh scripts/test-widget-snapshot.sh      # cosa finisce (e cosa NON finisce) nel widget
 sh scripts/test-bank-csv.sh             # riconoscere l'estratto conto di una banca
 sh scripts/test-bank-categorize.sh      # dalla causale della banca al negozio
+sh scripts/test-balance-history.sh      # storico del saldo, e che torni con la card
 sh scripts/render-widgets.sh            # disegna i widget su PNG, per guardarli
 node --experimental-strip-types scripts/test-onboarding-steps.ts
 sh scripts/test-auth-errors.sh        # la frase giusta davanti al problema giusto
@@ -734,7 +760,7 @@ src/
 │   └── sharing/ transactions/ ui/
 ├── lib/
 │   ├── analytics/           calcoli derivati (budget, categorie, fornitori,
-│   │                        confronti, periodi) + pending.ts
+│   │                        confronti, periodi, storico saldo) + pending.ts
 │   ├── groups/              condivisione: client, shares, shared-data,
 │   │                        shared-edit, scope-context (useScopedStore)
 │   ├── i18n/                lingua e valuta it/en + server-locale per (public)
