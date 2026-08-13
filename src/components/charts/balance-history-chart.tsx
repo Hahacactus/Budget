@@ -40,9 +40,25 @@ export function BalanceHistoryChart({ data, color }: Props) {
   const tinta = color || CHART_COLORS_THEMED.primary;
   const vaSottoZero = data.some((d) => d.balance < 0);
 
+  // Due serie sulla stessa griglia: quella piena si ferma a oggi, quella
+  // tratteggiata riparte da lì.
+  // ⚠️ Il punto di GIUNZIONE deve stare in tutte e due, sennò fra la fine del
+  // pieno e l'inizio del tratteggio resta un buco largo un mese e sembra un
+  // errore di caricamento.
+  const righe = React.useMemo(
+    () =>
+      data.map((d, i) => ({
+        monthKey: d.monthKey,
+        reale: d.forecast ? null : d.balance,
+        stima: d.forecast || data[i + 1]?.forecast ? d.balance : null,
+      })),
+    [data]
+  );
+  const conStima = data.some((d) => d.forecast);
+
   return (
     <ResponsiveContainer width="100%" height={260}>
-      <AreaChart data={data} margin={{ top: 10, right: 8, bottom: 0, left: 0 }}>
+      <AreaChart data={righe} margin={{ top: 10, right: 8, bottom: 0, left: 0 }}>
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={tinta} stopOpacity={0.35} />
@@ -98,16 +114,32 @@ export function BalanceHistoryChart({ data, color }: Props) {
           labelFormatter={(key: string) =>
             data.find((d) => d.monthKey === key)?.label ?? key
           }
-          formatter={(value: number) => [formatMoney(value), t("accounts.balance")]}
+          formatter={(value: number, name) => [formatMoney(value), name]}
         />
         <Area
           type="monotone"
-          dataKey="balance"
+          dataKey="reale"
           name={t("accounts.balance")}
           stroke={tinta}
           fill={`url(#${gid})`}
           strokeWidth={2.2}
+          connectNulls={false}
         />
+        {/* La stima: stesso colore ma tratteggiata e senza riempimento, così
+            si legge a colpo d'occhio che è un'altra cosa. */}
+        {conStima ? (
+          <Area
+            type="monotone"
+            dataKey="stima"
+            name={t("reports.forecastSeries")}
+            stroke={tinta}
+            strokeDasharray="5 4"
+            strokeWidth={2}
+            fill="none"
+            connectNulls={false}
+            dot={false}
+          />
+        ) : null}
       </AreaChart>
     </ResponsiveContainer>
   );

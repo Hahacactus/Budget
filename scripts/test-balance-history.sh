@@ -22,7 +22,8 @@ node_modules/.bin/tsc --module commonjs --target es2022 --moduleResolution node 
   src/lib/analytics/balance-history.ts src/lib/analytics/summaries.ts
 
 cat > "$OUT/run.cjs" <<'JS'
-const { getBalanceHistory } = require("./analytics/balance-history.js");
+const { getBalanceHistory, getBalanceForecast } =
+  require("./analytics/balance-history.js");
 const { getAccountBalance } = require("./analytics/summaries.js");
 
 let failures = 0;
@@ -193,6 +194,130 @@ const ultimo = (pts) => pts[pts.length - 1];
 {
   const p = getBalanceHistory([], saldi({ a1: 0 }), "a1", 12, "2026-08-13");
   ok("13 c'e' un'etichetta leggibile", /2026/.test(p[0].label) && p[0].label.length > 4);
+}
+
+// =============================================================================
+// PREVISIONE
+// =============================================================================
+// Il rischio qui non è un errore di calcolo, è una linea autorevole e falsa.
+
+/** n mesi consecutivi che finiscono nel mese PRIMA di `fino`, con un movimento
+ *  per mese dell'importo dato. */
+const mensili = (n, importi, fino = "2026-08") => {
+  const [fy, fm] = fino.split("-").map(Number);
+  const out = [];
+  for (let i = n; i >= 1; i--) {
+    const tot = fy * 12 + (fm - 1) - i;
+    const k = `${Math.floor(tot / 12)}-${String((tot % 12) + 1).padStart(2, "0")}`;
+    const v = Array.isArray(importi) ? importi[n - i] : importi;
+    out.push(tx(`${k}-15`, v >= 0 ? "income" : "expense", Math.abs(v)));
+  }
+  return out;
+};
+
+// -- 14. Sotto i sei mesi non si stima niente --------------------------------
+{
+  const t = mensili(4, 100);
+  const h = getBalanceHistory(t, saldi({ a1: 0 }), "a1", 0, OGGI);
+  eq("14 quattro mesi: nessuna stima",
+     getBalanceForecast(t, h, "a1", OGGI).points.length, 0);
+}
+
+// -- 15. Da sei mesi in su la stima parte ------------------------------------
+{
+  const t = mensili(6, 100);
+  const h = getBalanceHistory(t, saldi({ a1: 0 }), "a1", 0, OGGI);
+  const f = getBalanceForecast(t, h, "a1", OGGI);
+  eq("15 sei punti stimati", f.points.length, 6);
+  eq("15 flusso mensile riconosciuto", f.monthlyNet, 100);
+  eq("15 e dichiara su quanti mesi", f.basedOnMonths, 6);
+  ok("15 tutti flaggati", f.points.every((p) => p.forecast === true));
+}
+
+// -- 16. 🔴 IL SALDO INIZIALE MANCANTE NON GONFIA LA PENDENZA ----------------
+// La preoccupazione dell'utente: chi non compila il saldo iniziale parte da 0 e
+// arriva a 10.000 in un anno; una retta tirata sui SALDI direbbe 20.000 l'anno
+// dopo. Qui si estrapola il FLUSSO, quindi due utenti con gli stessi movimenti
+// e saldi iniziali diversi devono ottenere la STESSA pendenza — due rette
+// parallele, non due rette divergenti.
+{
+  const t = mensili(12, 800);
+  const senza = getBalanceForecast(
+    t, getBalanceHistory(t, saldi({ a1: 0 }), "a1", 0, OGGI), "a1", OGGI);
+  const con = getBalanceForecast(
+    t, getBalanceHistory(t, saldi({ a1: 40000 }), "a1", 0, OGGI), "a1", OGGI);
+  eq("16 stessa pendenza col saldo iniziale o senza",
+     senza.monthlyNet, con.monthlyNet);
+  eq("16 la distanza fra le due resta il saldo iniziale, sempre",
+     con.points.map((p, i) => p.balance - senza.points[i].balance),
+     [40000, 40000, 40000, 40000, 40000, 40000]);
+  eq("16 e non e' la pendenza dei saldi (0 -> 9600 in un anno)",
+     senza.monthlyNet, 800);
+}
+
+// -- 17. 🔴 Un movimento straordinario non entra nella stima -----------------
+// Un'auto comprata o una tredicesima, spalmate dalla MEDIA su ogni mese
+// futuro, sposterebbero la linea di centinaia di euro. La mediana le ignora.
+{
+  const t = mensili(12, [200, 200, 200, 200, 200, 12000, 200, 200, 200, 200, 200, 200]);
+  const h = getBalanceHistory(t, saldi({ a1: 0 }), "a1", 0, OGGI);
+  const f = getBalanceForecast(t, h, "a1", OGGI);
+  eq("17 la mediana ignora i 12.000 una tantum", f.monthlyNet, 200);
+  // La media sarebbe 1183: la differenza a sei mesi e' quasi 6.000 euro.
+  ok("17 e la stima resta vicina al vero",
+     Math.abs(f.points[5].balance - (h[h.length - 1].balance + 1200)) < 1);
+}
+
+// -- 18. Un conto che si sta svuotando lo dice -------------------------------
+{
+  const t = mensili(8, -300);
+  const h = getBalanceHistory(t, saldi({ a1: 3000 }), "a1", 0, OGGI);
+  const f = getBalanceForecast(t, h, "a1", OGGI);
+  eq("18 flusso negativo", f.monthlyNet, -300);
+  ok("18 la stima scende", f.points[5].balance < h[h.length - 1].balance);
+}
+
+// -- 19. La stima riparte dall'ultimo punto vero, senza salti né buchi -------
+{
+  const t = mensili(7, 150);
+  const h = getBalanceHistory(t, saldi({ a1: 500 }), "a1", 0, OGGI);
+  const f = getBalanceForecast(t, h, "a1", OGGI);
+  const ultimoVero = h[h.length - 1];
+  eq("19 lo storico finisce col mese in corso", ultimoVero.monthKey, "2026-08");
+  eq("19 la stima riprende dal mese dopo, senza buchi né sovrapposizioni",
+     f.points.map((p) => p.monthKey),
+     ["2026-09", "2026-10", "2026-11", "2026-12", "2027-01", "2027-02"]);
+  eq("19 e parte dal saldo vero + un mese di flusso",
+     f.points[0].balance, ultimoVero.balance + 150);
+}
+
+// -- 20. Il mese in corso non conta come mese tipico -------------------------
+// E' mezzo vuoto per definizione: contarlo tirerebbe giu' la mediana ogni volta
+// che si apre l'app il giorno 3.
+{
+  const t = [...mensili(6, 1000), tx("2026-08-02", "income", 10)];
+  const h = getBalanceHistory(t, saldi({ a1: 0 }), "a1", 0, OGGI);
+  const f = getBalanceForecast(t, h, "a1", OGGI);
+  eq("20 agosto (in corso) escluso dalla mediana", f.monthlyNet, 1000);
+  eq("20 e dai mesi contati", f.basedOnMonths, 6);
+}
+
+// -- 21. I mesi senza movimenti non contano come mesi a flusso zero ----------
+// Sono quasi sempre mesi non registrati, non mesi in pari: contarli come zero
+// farebbe sembrare piatto un conto che piatto non e'.
+{
+  const t = [...mensili(3, 500, "2026-03"), ...mensili(2, 500)];
+  const h = getBalanceHistory(t, saldi({ a1: 0 }), "a1", 0, OGGI);
+  eq("21 cinque mesi con movimenti su nove: niente stima",
+     getBalanceForecast(t, h, "a1", OGGI).points.length, 0);
+}
+
+// -- 22. Il conto sbagliato non entra neanche nella stima --------------------
+{
+  const t = [...mensili(6, 100), ...mensili(6, 9000).map((x) => ({ ...x, accountId: "a2" }))];
+  const h = getBalanceHistory(t, saldi({ a1: 0, a2: 0 }), "a1", 0, OGGI);
+  eq("22 solo i movimenti del conto chiesto",
+     getBalanceForecast(t, h, "a1", OGGI).monthlyNet, 100);
 }
 
 console.log(failures === 0 ? "\nTUTTO OK" : `\n${failures} FALLITI`);

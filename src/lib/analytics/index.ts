@@ -1,8 +1,8 @@
 export { getPeriodKey, txInPeriod, prettyPeriodLabel, getParentPeriodKeys } from "./periods";
 export { getMonthSummary, getYearMonthly, getYearSummary, getPeriodSummary, getAccountBalance } from "./summaries";
 export type { MonthSummary, YearSummary, PeriodSummary } from "./summaries";
-export { getBalanceHistory } from "./balance-history";
-export type { BalancePoint } from "./balance-history";
+export { getBalanceHistory, getBalanceForecast } from "./balance-history";
+export type { BalancePoint, BalanceForecast } from "./balance-history";
 export { getCategoryBreakdown, getCategoryBreakdownByPeriod, getCategoryHierarchyByPeriod } from "./categories";
 export type { CategoryBreakdown, CategoryHierarchyNode } from "./categories";
 export { getVendorBreakdownByPeriod } from "./vendors";

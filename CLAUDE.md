@@ -614,9 +614,30 @@ si decidono quando si arriva, non prima.
    grafico grande usa `["auto","auto"]` (i numeri sull'asse ci sono, e lo zero
    si disegna tratteggiato quando il saldo va sotto), la sparkline
    `["dataMin","dataMax"]`.
-   ⚠️ Niente proiezione del futuro: **è uno storico**, deciso il 13 agosto.
    I `linearGradient` prendono l'id da `useId()` — due grafici in pagina con lo
    stesso id e tutti i conti si tingono del medesimo colore.
+   🔴 **Previsione tratteggiata** (`getBalanceForecast`, aggiunta il 13 agosto
+   su richiesta): **non si estrapola la linea del saldo, si estrapola il FLUSSO
+   MENSILE.** È la decisione centrale e la ragione è un'obiezione del
+   committente: chi non compila il saldo iniziale parte da zero e in un anno
+   arriva a 10.000, ma quei soldi c'erano già — tirare avanti quella retta
+   direbbe 20.000 l'anno dopo. Il flusso mensile invece è osservato e **non
+   dipende in alcun modo dal saldo iniziale**: due utenti con gli stessi
+   movimenti e saldi iniziali diversi ottengono rette **parallele**, mai
+   divergenti (asserzione 16). Si parte dall'ultimo saldo vero e si somma.
+   🔴 **MEDIANA, non media**: un'auto o una tredicesima verrebbero spalmate
+   dalla media su *ogni* mese futuro — nel caso provato, 1.183 €/mese invece di
+   200, cioè quasi 6.000 € di scarto a sei mesi (asserzione 17).
+   ⚠️ **Abbastanza dati = 6 mesi CON MOVIMENTI fra gli ultimi 12 completi**,
+   sennò `points` torna vuoto e non si disegna niente. Un mese senza movimenti
+   **non** è un mese a flusso zero — quasi sempre è un mese non registrato, e
+   contarlo come zero appiattirebbe la stima. Il mese in corso è escluso: è
+   mezzo vuoto per definizione e abbasserebbe la mediana ogni volta che si apre
+   l'app il giorno 3. Si proiettano 6 mesi.
+   ⚠️ **Solo sul grafico grande, mai sulla sparkline**: lì non c'è spazio per
+   dire che è una stima, e un tratteggio di 40 px non lo distingue nessuno.
+   ⚠️ Il punto di **giunzione** fra linea piena e tratteggiata deve stare in
+   entrambe le serie, sennò resta un buco largo un mese che sembra un errore.
 6. **Revisione del menu Impostazioni** — e nello stesso giro due riquadri che
    **escono dallo schermo sul telefono**: «budget vs confronto» e il dettaglio
    di fornitori e categorie.

@@ -48,6 +48,7 @@ import { useScopedStore } from "@/lib/groups/scope-context";
 import { PersonSwitcher } from "@/components/sharing/person-switcher";
 import { useAccount } from "@/lib/account-context";
 import {
+  getBalanceForecast,
   getBalanceHistory,
   getBudgetVsActualTree,
   getCategoryBreakdown,
@@ -315,6 +316,14 @@ export default function ReportsPage() {
         balanceMonths
       ),
     [store.transactions, initialBalances, selectedAccountId, balanceMonths]
+  );
+
+  // La stima si aggiunge in coda allo storico. Torna vuota da sola quando i
+  // dati non bastano: non c'è nessun caso in cui si disegni un'ipotesi.
+  const balanceForecast = React.useMemo(
+    () =>
+      getBalanceForecast(store.transactions, balanceHistory, selectedAccountId),
+    [store.transactions, balanceHistory, selectedAccountId]
   );
 
   const balanceStats = React.useMemo(() => {
@@ -1879,7 +1888,7 @@ export default function ReportsPage() {
               {balanceStats ? (
                 <>
                   <BalanceHistoryChart
-                    data={balanceHistory}
+                    data={[...balanceHistory, ...balanceForecast.points]}
                     color={accountColor}
                   />
                   <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -1916,6 +1925,14 @@ export default function ReportsPage() {
                       </p>
                     </div>
                   </div>
+                  {balanceForecast.points.length ? (
+                    <p className="mt-3 rounded-xl bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
+                      {t("reports.forecastHint", {
+                        n: String(balanceForecast.basedOnMonths),
+                        x: formatMoney(balanceForecast.monthlyNet),
+                      })}
+                    </p>
+                  ) : null}
                   <p className="mt-3 text-xs text-muted-foreground">
                     {t("reports.balanceHint")}
                   </p>

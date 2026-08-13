@@ -20,6 +20,9 @@ export interface BalancePoint {
   label: string;
   /** Saldo a FINE mese. */
   balance: number;
+  /** `true` = punto STIMATO, non ancora accaduto. Lo mette solo
+   *  `getBalanceForecast`; nello storico vero non c'è mai. */
+  forecast?: boolean;
 }
 
 /** Aritmetica sui mesi trattando `yyyy-mm` come stringa.
@@ -105,4 +108,107 @@ export function getBalanceHistory(
   // sbagliata di tutti i soldi movimentati prima della finestra, e in una app
   // usata da anni sono quasi tutti.
   return months > 0 ? out.slice(-months) : out;
+}
+
+// =============================================================================
+// Previsione
+// =============================================================================
+// 🔴 NON si estrapola la LINEA DEL SALDO, e questa è la decisione centrale.
+//
+// Chi non compila il saldo iniziale parte da zero e in un anno arriva a 10.000:
+// tirare avanti quella retta direbbe «l'anno prossimo 20.000», che è falso —
+// quei 10.000 non sono soldi messi da parte, sono i soldi che c'erano già e
+// che il conto non sapeva. Lo stesso vale per chi importa un estratto conto:
+// la prima riga può essere un giroconto d'apertura da mezzo stipendio.
+//
+// Si estrapola invece il FLUSSO MENSILE — quanto entra meno quanto esce in un
+// mese — che è una quantità osservata direttamente e **non dipende in alcun
+// modo dal saldo iniziale**. Il livello di partenza resta quello vero (l'ultimo
+// punto dello storico); a quello si sommano i mesi futuri.
+//
+// E si usa la MEDIANA, non la media: un'auto comprata o una tredicesima
+// sposterebbero la media di centinaia di euro **su ogni mese futuro**, mentre
+// la mediana li ignora. È lo stesso motivo per cui non si guarda il primo anno
+// di un conto: là dentro c'è quasi sempre un movimento che non si ripeterà.
+
+/** Mesi completi guardati all'indietro per stimare il flusso tipico. */
+const FORECAST_WINDOW = 12;
+/** Quanti di quei mesi devono avere movimenti perché la stima abbia senso.
+ *  Sotto i sei la mediana è rumore: bastano due mesi storti su quattro e la
+ *  linea punta dove le pare. */
+const FORECAST_MIN_MONTHS = 6;
+/** Quanto lontano si proietta. Oltre il semestre la stima dice più di quanto
+ *  sappia: sei mesi bastano a rispondere «sto andando verso lo zero?». */
+const FORECAST_AHEAD = 6;
+
+export interface BalanceForecast {
+  /** I punti stimati, già flaggati `forecast`. Vuoto = dati insufficienti,
+   *  e in quel caso non si disegna niente invece di disegnare un'ipotesi. */
+  points: BalancePoint[];
+  /** Il flusso mensile usato (mediana). Serve a spiegarlo nella UI. */
+  monthlyNet: number;
+  /** Su quanti mesi con movimenti è stata calcolata. */
+  basedOnMonths: number;
+}
+
+export function getBalanceForecast(
+  transactions: Transaction[],
+  history: BalancePoint[],
+  accountId?: string | null,
+  today: string = todayISO()
+): BalanceForecast {
+  const niente: BalanceForecast = { points: [], monthlyNet: 0, basedOnMonths: 0 };
+  if (history.length < 2) return niente;
+
+  // ⚠️ Il mese in corso è mezzo vuoto per definizione: contarlo fra i mesi
+  // tipici tirerebbe la mediana verso il basso ogni volta che si apre l'app il
+  // giorno 3.
+  const mesecorrente = monthKey(today);
+  const completi = history.filter((p) => p.monthKey < mesecorrente);
+  if (completi.length < FORECAST_MIN_MONTHS) return niente;
+
+  const finestra = new Set(
+    completi.slice(-FORECAST_WINDOW).map((p) => p.monthKey)
+  );
+
+  // ⚠️ Solo i mesi che hanno DAVVERO dei movimenti. Un mese vuoto non è un mese
+  // a flusso zero: quasi sempre è un mese in cui l'utente non ha registrato
+  // niente, e contarlo come zero schiaccerebbe la mediana verso lo zero
+  // facendo sembrare piatto un conto che piatto non è.
+  const flusso = new Map<string, number>();
+  for (const t of transactions) {
+    if (!isRealized(t, today) || !inScope(t, accountId)) continue;
+    const k = monthKey(t.date);
+    if (!finestra.has(k)) continue;
+    flusso.set(
+      k,
+      (flusso.get(k) ?? 0) + (t.kind === "income" ? t.amount : -t.amount)
+    );
+  }
+  if (flusso.size < FORECAST_MIN_MONTHS) return niente;
+
+  const ordinati = [...flusso.values()].sort((a, b) => a - b);
+  const mezzo = Math.floor(ordinati.length / 2);
+  const mediana =
+    ordinati.length % 2 === 1
+      ? ordinati[mezzo]
+      : (ordinati[mezzo - 1] + ordinati[mezzo]) / 2;
+
+  // Si riparte dall'ULTIMO punto vero, non dall'ultimo mese completo: il saldo
+  // che interessa è quello di adesso.
+  const ultimo = history[history.length - 1];
+  const points: BalancePoint[] = [];
+  let saldo = ultimo.balance;
+  for (let i = 1; i <= FORECAST_AHEAD; i++) {
+    const k = addMonths(ultimo.monthKey, i);
+    saldo += mediana;
+    points.push({
+      monthKey: k,
+      label: prettyPeriodLabel("monthly", k),
+      balance: saldo,
+      forecast: true,
+    });
+  }
+
+  return { points, monthlyNet: mediana, basedOnMonths: flusso.size };
 }

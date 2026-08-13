@@ -1166,6 +1166,9 @@ const it: Dict = {
     "Ogni punto è il saldo a fine mese: saldo iniziale più entrate meno uscite, compresi i soldi usati per gli investimenti. I movimenti pianificati non ancora arrivati non contano.",
   "reports.noBalanceHistory":
     "Non ci sono ancora abbastanza movimenti per disegnare un andamento.",
+  "reports.forecastSeries": "Stima",
+  "reports.forecastHint":
+    "La parte tratteggiata è una stima: {x} al mese, cioè quanto ti resta in un mese tipico guardando gli ultimi {n} mesi con movimenti. Non tiene conto di spese straordinarie né di aumenti, e non è una promessa.",
   "reports.monthLabel": "Mese:",
   "reports.yearLabel": "Anno:",
   "reports.periodLabel": "Periodo:",
@@ -2612,6 +2615,9 @@ const en: Dict = {
     "Each point is the end-of-month balance: starting balance plus income minus expenses, including money moved into investments. Planned transactions that haven't come due yet are not counted.",
   "reports.noBalanceHistory":
     "There aren't enough transactions yet to draw a trend.",
+  "reports.forecastSeries": "Estimate",
+  "reports.forecastHint":
+    "The dashed part is an estimate: {x} a month, which is what's left in a typical month across the last {n} months with activity. It ignores one-off costs and pay rises, and it is not a promise.",
   "reports.monthLabel": "Month:",
   "reports.yearLabel": "Year:",
   "reports.periodLabel": "Period:",
