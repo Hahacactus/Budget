@@ -793,17 +793,33 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
    uid** (`fv.lastuid`), azzerato al logout insieme al marcatore.
 
 **Blocco 3 — Report e leggibilità**
-8. ⬜ **In Report «Budget vs Reale» e «Saldo» sono fuori schermo.** ⚠️ È questo
-   il «riquadro che esce dallo schermo» in sospeso dal 12 agosto: erano le
-   LINGUETTE, non un pannello. Deciso: **restano scorrevoli ma si deve VEDERE
-   che scorrono** — sfumatura sul bordo e linguetta attiva portata in vista.
-9. ⬜ **Toccare una fetta della torta non apre più il dettaglio**: mostra solo
-   importo e percentuale di quella fetta (deciso il 13 ago). Su telefono il
-   passaggio del dito non esiste, quindi il tocco deve dire almeno quello.
-10. ⬜ **Il gradiente del colore del conto rende le scritte illeggibili** in due
-    posti precisi (indicati il 13 ago): i **fumetti del tutorial** e le
-    **schede-suggerimento in cima alle pagine**. Non è il gradiente in sé da
-    attenuare ovunque.
+8. ✅ **Linguette dei Report** (13 ago). ⚠️ Era questo il «riquadro che esce
+   dallo schermo» in sospeso dal 12 agosto: erano le LINGUETTE. Scorrevano già;
+   non si VEDEVA. Ora `TabsList` mette una sfumatura al bordo, e **solo dal lato
+   in cui c'è davvero altro**, e porta in vista la linguetta attiva.
+   ⚠️ Lo scorrimento si calcola **a mano**: `scrollIntoView` su iOS sposta anche
+   gli antenati, quindi aprendo una scheda in fondo saltava tutta la pagina.
+9. ✅ **La torta non apre più il dettaglio** (13 ago): il tocco seleziona la
+   fetta e il centro mostra nome, importo e percentuale; ritoccandola
+   deseleziona. Tolti `onSliceClick`, `openDetailCard`, `focusCat` e la frase
+   «tocca una fetta per il dettaglio», che prometteva una cosa che non succede
+   più. Le schede di dettaglio restano apribili dalla loro intestazione.
+10. ✅ **Contrasto del colore del conto** (13 ago).
+    🔴 **`deriveAccountTheme` produceva UNA sola versione, buona solo per il
+    tema chiaro**, mentre `globals.css` ne definisce due con contrasti già
+    tarati. In tema scuro la scheda-suggerimento diventava un blocco quasi
+    bianco dentro una pagina scura; in chiaro il colore del conto **grezzo**
+    faceva da testo, e un ciano a `l 50%` su fondo `l 96%` dà 2,6:1.
+    🔴 **La luminosità HSL non dice quanto un colore è luminoso davvero**: il
+    giallo e il blu stanno entrambi a `l 50%`. `readableForegroundFor` decideva
+    bianco/nero con una soglia su `l` → bianco su verde 2,6:1, su giallo 1,5:1.
+    **Difetto preesistente**, trovato dalla fixture. Ora si misura la luminanza
+    WCAG e si sposta la luminosità finché il contrasto c'è: **la tinta del conto
+    non si tocca mai**, solo la luminosità.
+    ✅ 79 asserzioni in `scripts/test-account-theme.sh` su tutta la tavolozza,
+    in entrambi i temi, più i casi estremi (giallo puro, nero, bianco).
+    ⚠️ La scheda-suggerimento ora è **opaca** (`bg-accent`, non `/60`) e usa
+    `text-accent-foreground`: fondo e testo vengono dalla stessa coppia.
 
 **Blocco 4 — Condivisione e tutorial**
 11. ⬜ **Chi entra in un gruppo deve partire da NIENTE condiviso** e scegliere.
@@ -911,6 +927,7 @@ sh scripts/test-bank-categorize.sh      # dalla causale della banca al negozio
 sh scripts/test-balance-history.sh      # storico del saldo, e che torni con la card
 sh scripts/test-settings-search.sh      # la lente delle impostazioni, coi refusi
 sh scripts/test-username.sh             # nomi utente: unici, corti, non volgari
+sh scripts/test-account-theme.sh        # il colore del conto non rende illeggibile nulla
 sh scripts/render-widgets.sh            # disegna i widget su PNG, per guardarli
 node --experimental-strip-types scripts/test-onboarding-steps.ts
 sh scripts/test-auth-errors.sh        # la frase giusta davanti al problema giusto

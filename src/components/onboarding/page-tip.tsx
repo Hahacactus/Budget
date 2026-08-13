@@ -45,17 +45,21 @@ export function PageTip({
   };
 
   return (
-    <div className="mb-4 flex items-start gap-3 rounded-xl border border-primary/20 bg-accent/60 px-4 py-3">
-      <Info className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
+    // ⚠️ Sfondo OPACO e testo `accent-foreground`. Con `bg-accent/60` il riquadro
+    // lasciava trasparire la pagina sotto e il testo usava il colore generico:
+    // in tema scuro finiva chiaro su chiaro. Ora fondo e testo vengono dalla
+    // stessa coppia di variabili, che è tarata per stare insieme.
+    <div className="mb-4 flex items-start gap-3 rounded-xl border border-primary/20 bg-accent px-4 py-3 text-accent-foreground">
+      <Info className="h-4 w-4 mt-0.5 shrink-0" />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium">{t(titleKey)}</p>
-        <p className="mt-0.5 text-sm text-muted-foreground">{t(bodyKey)}</p>
+        <p className="mt-0.5 text-sm opacity-80">{t(bodyKey)}</p>
       </div>
       <button
         type="button"
         onClick={dismiss}
         aria-label={t("common.close")}
-        className="rounded-md p-1 text-muted-foreground hover:bg-secondary"
+        className="rounded-md p-1 opacity-70 hover:bg-black/5 hover:opacity-100 dark:hover:bg-white/10"
       >
         <X className="h-4 w-4" />
       </button>

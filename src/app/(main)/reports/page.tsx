@@ -108,24 +108,14 @@ export default function ReportsPage() {
   const balanceMonths = reportsUI.balanceMonths;
 
   // --- Mobile report (Fase 3) -------------------------------------------------
-  // Su telefono le card "dettaglio" sono collassate: si aprono toccando la
-  // relativa torta (o l'header). `focusCat` ricorda la categoria toccata così
-  // il dettaglio la espande direttamente. `compareMode` mostra una sola
-  // modalità di confronto (trimestri o annuale) alla volta.
+  // Su telefono le card "dettaglio" sono collassate e si aprono dalla loro
+  // intestazione. ⚠️ Prima si aprivano anche toccando una fetta della torta:
+  // tolto il 13 agosto su richiesta. `compareMode` mostra una sola modalità di
+  // confronto (trimestri o annuale) alla volta.
   const [openDetail, setOpenDetail] = React.useState<Set<string>>(new Set());
-  const [focusCat, setFocusCat] = React.useState<
-    Record<string, string | null>
-  >({});
   const [compareMode, setCompareMode] = React.useState<
     "month" | "quarter" | "year"
   >("month");
-  const openDetailCard = React.useCallback(
-    (key: string, catId?: string | null) => {
-      setOpenDetail((s) => new Set(s).add(key));
-      if (catId !== undefined) setFocusCat((f) => ({ ...f, [key]: catId }));
-    },
-    []
-  );
   const toggleDetailCard = React.useCallback((key: string) => {
     setOpenDetail((s) => {
       const n = new Set(s);
@@ -800,11 +790,7 @@ export default function ReportsPage() {
                   data={expenseBreakdown}
                   centerLabel={t("common.expenses")}
                   centerValue={monthSummary.expense}
-                  onSliceClick={(id) => openDetailCard("m-exp", id)}
                 />
-                <p className="mt-2 text-center text-[11px] text-muted-foreground md:hidden">
-                  {t("reports.tapSlice")}
-                </p>
               </CardContent>
             </Card>
 
@@ -817,11 +803,7 @@ export default function ReportsPage() {
                   data={incomeBreakdown}
                   centerLabel={t("common.incomes")}
                   centerValue={monthSummary.income}
-                  onSliceClick={(id) => openDetailCard("m-inc", id)}
                 />
-                <p className="mt-2 text-center text-[11px] text-muted-foreground md:hidden">
-                  {t("reports.tapSlice")}
-                </p>
               </CardContent>
             </Card>
           </div>
@@ -846,7 +828,6 @@ export default function ReportsPage() {
                 periodKey={month}
                 scopeAccountId={selectedAccountId}
                 kind="expense"
-                focusId={focusCat["m-exp"]}
               />
             </MobileCollapsibleCard>
             <MobileCollapsibleCard
@@ -867,7 +848,6 @@ export default function ReportsPage() {
                 periodKey={month}
                 scopeAccountId={selectedAccountId}
                 kind="income"
-                focusId={focusCat["m-inc"]}
               />
             </MobileCollapsibleCard>
           </div>
@@ -1003,11 +983,7 @@ export default function ReportsPage() {
                   data={yearExpenseDonut}
                   centerLabel={t("common.expenses")}
                   centerValue={yearTotals.expense}
-                  onSliceClick={(id) => openDetailCard("y-exp", id)}
                 />
-                <p className="mt-2 text-center text-[11px] text-muted-foreground md:hidden">
-                  {t("reports.tapSlice")}
-                </p>
               </CardContent>
             </Card>
             <Card>
@@ -1021,11 +997,7 @@ export default function ReportsPage() {
                   data={yearIncomeDonut}
                   centerLabel={t("common.incomes")}
                   centerValue={yearTotals.income}
-                  onSliceClick={(id) => openDetailCard("y-inc", id)}
                 />
-                <p className="mt-2 text-center text-[11px] text-muted-foreground md:hidden">
-                  {t("reports.tapSlice")}
-                </p>
               </CardContent>
             </Card>
           </div>
@@ -1050,7 +1022,6 @@ export default function ReportsPage() {
                 periodKey={yearKey}
                 scopeAccountId={selectedAccountId}
                 kind="expense"
-                focusId={focusCat["y-exp"]}
               />
             </MobileCollapsibleCard>
             <MobileCollapsibleCard
@@ -1071,7 +1042,6 @@ export default function ReportsPage() {
                 periodKey={yearKey}
                 scopeAccountId={selectedAccountId}
                 kind="income"
-                focusId={focusCat["y-inc"]}
               />
             </MobileCollapsibleCard>
           </div>

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useScopedStore } from "./groups/scope-context";
 import { deriveAccountTheme } from "./color-utils";
+import { useTheme } from "@/lib/theme-context";
 import { t } from "./i18n/dictionaries";
 import type { Account } from "./types";
 
@@ -83,6 +84,12 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
   // Theming dinamico: quando il conto selezionato cambia, applichiamo le CSS
   // vars al :root. Per il "Complessivo" rimuoviamo le sovrascritture inline,
   // così prevale il default definito in globals.css (indaco neutro).
+  // ⚠️ Dipende ANCHE dal tema: le variabili di `globals.css` sono definite due
+  // volte (chiaro e scuro) con contrasti diversi, quindi vanno ricalcolate
+  // quando si passa dall'uno all'altro. Senza, chi cambiava tema restava con
+  // le tinte dell'altro — sfondo quasi bianco su pagina scura.
+  const { resolved } = useTheme();
+
   React.useEffect(() => {
     if (typeof document === "undefined") return;
     const root = document.documentElement;
@@ -94,13 +101,13 @@ export function AccountProvider({ children }: { children: React.ReactNode }) {
       root.style.removeProperty("--accent-foreground");
       return;
     }
-    const theme = deriveAccountTheme(selectedAccount.color);
+    const theme = deriveAccountTheme(selectedAccount.color, resolved === "dark");
     root.style.setProperty("--primary", theme.primary);
     root.style.setProperty("--primary-foreground", theme.primaryForeground);
     root.style.setProperty("--ring", theme.ring);
     root.style.setProperty("--accent", theme.accent);
     root.style.setProperty("--accent-foreground", theme.accentForeground);
-  }, [selectedAccount]);
+  }, [selectedAccount, resolved]);
 
   const value: AccountContextValue = {
     selectedAccountId,

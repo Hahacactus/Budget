@@ -10,21 +10,22 @@ interface CategoryDonutProps {
   data: CategoryBreakdown[];
   centerLabel?: string;
   centerValue?: number;
-  /** Click su una fetta (categoryId). Usato dal report mobile per aprire il
-   *  dettaglio della categoria. Se assente, il donut è puramente informativo. */
-  onSliceClick?: (categoryId: string | null) => void;
 }
 
 export function CategoryDonut({
   data,
   centerLabel,
   centerValue,
-  onSliceClick,
 }: CategoryDonutProps) {
   const t = useT();
-  // Indice della fetta sotto il cursore/dito: al hover il centro mostra quella
-  // fetta (nome+importo) invece del totale → niente più tooltip flottante che
-  // copriva la scritta centrale rendendola illeggibile.
+  // Indice della fetta sotto il cursore/dito: il centro mostra quella fetta
+  // (nome, importo, percentuale) invece del totale → niente tooltip flottante
+  // che copre la scritta centrale.
+  //
+  // ⚠️ Il tocco NON apre più il dettaglio di uscite/entrate: chiesto
+  // esplicitamente il 13 agosto. Serve però a qualcosa, perché su un telefono
+  // il passaggio del dito non esiste e senza il tocco la fetta non si potrebbe
+  // interrogare affatto: seleziona, e ritoccandola deseleziona.
   const [active, setActive] = React.useState<number | null>(null);
 
   if (!data.length) {
@@ -60,12 +61,9 @@ export function CategoryDonut({
                 key={d.categoryId ?? "none"}
                 fill={d.color}
                 tabIndex={-1}
-                style={{
-                  outline: "none",
-                  cursor: onSliceClick ? "pointer" : "default",
-                }}
+                style={{ outline: "none", cursor: "pointer" }}
                 onMouseEnter={() => setActive(i)}
-                onClick={() => onSliceClick?.(d.categoryId ?? null)}
+                onClick={() => setActive((prev) => (prev === i ? null : i))}
               />
             ))}
           </Pie>
