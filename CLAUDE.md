@@ -660,7 +660,29 @@ si decidono quando si arriva, non prima.
    ✅ **Riquadro che usciva dallo schermo**: le targhette di categoria e conto
    nel dettaglio di fornitori/categorie erano `shrink-0` **senza `max-w`**,
    quindi un nome lungo spingeva fuori dalla card tutto ciò che aveva a destra.
-   ⏳ **Da fare**: profilo (foto + nome utente), e il secondo riquadro segnalato
+   ✅ **Regole del nome utente**: `src/lib/profile/username.ts` (puro, 47
+   asserzioni in `scripts/test-username.sh`) + `supabase_profiles.sql`, che le
+   ripete lato server — il controllo nel client lo salta chiunque sappia fare
+   una POST con la chiave anon, che è pubblica per definizione. ⚠️ **Le due
+   liste sono gemelle: se ne tocchi una tocca l'altra.**
+   🔴 **Le volgarità si confrontano come PAROLA INTERA, mai come
+   sottostringa**: una lista di sottostringhe bloccherebbe «Cazzaniga»,
+   «Figari», «Merdariu», «Scunthorpe» — cognomi e toponimi di gente vera — e il
+   danno lo prende sempre chi non c'entra. Le parole che sono insulti **E**
+   toponimi («Troia» in provincia di Foggia, «Bastardo» in Umbria) stanno in una
+   lista a parte e si bloccano **solo da sole**: «Troia FG» passa. Metà delle
+   asserzioni sorveglia i falsi positivi, non i veri.
+   ⚠️ Chiave di unicità: accenti, maiuscole e punteggiatura via, **lo spazio
+   resta** — «Lorenzo F» e «LorenzoF» si distinguono a occhio, fonderli
+   rifiuterebbe nomi buoni. Il leet (`str0nz0`) si scioglie **solo** per le
+   volgarità: usarlo anche per l'unicità darebbe collisioni incomprensibili
+   («Anna1» rifiutato perché esiste «Annal»). La chiave la calcola un
+   **trigger**, non il client: due client potrebbero calcolarla diversa e il
+   vincolo non impedirebbe più niente.
+   ⏳ **Da fare**: applicare `supabase_profiles.sql` (scritto, **non ancora
+   applicato**), la UI del profilo (intestazione con foto e nome), la cifratura
+   della foto, la sostituzione dell'email col nome nel gruppo, e la richiesta
+   del nome quando si entra in un gruppo. Più il secondo riquadro segnalato
    («budget vs confronto») — non identificato nel codice, serve uno screenshot.
    ⏳ **Profilo — deciso il 13 agosto, non rimetterlo in discussione:**
    nome **libero** (spazi, accenti, maiuscole) di **2–20 caratteri**, unico a
@@ -769,6 +791,7 @@ sh scripts/test-bank-csv.sh             # riconoscere l'estratto conto di una ba
 sh scripts/test-bank-categorize.sh      # dalla causale della banca al negozio
 sh scripts/test-balance-history.sh      # storico del saldo, e che torni con la card
 sh scripts/test-settings-search.sh      # la lente delle impostazioni, coi refusi
+sh scripts/test-username.sh             # nomi utente: unici, corti, non volgari
 sh scripts/render-widgets.sh            # disegna i widget su PNG, per guardarli
 node --experimental-strip-types scripts/test-onboarding-steps.ts
 sh scripts/test-auth-errors.sh        # la frase giusta davanti al problema giusto
@@ -1124,7 +1147,8 @@ navigazione.
 
 ## Migrazioni SQL
 
-Tutte in radice, additive e idempotenti, **tutte già applicate live**.
+Tutte in radice, additive e idempotenti. Applicate live **tranne
+`supabase_profiles.sql`**, che aspetta il via libera dell'utente.
 
 | File | Cosa fa |
 |---|---|
@@ -1145,6 +1169,7 @@ Tutte in radice, additive e idempotenti, **tutte già applicate live**.
 | `supabase_e2ee_group_account_keys.sql` | `group_account_keys`: la chiave di ogni conto condiviso, incartata con quella di gruppo |
 | `supabase_rpc_execute_hardening.sql` | revoca `EXECUTE` a `anon`/`PUBLIC` su `fv_group_add_transaction` (regredita cambiando firma) + drop di `fv_group_update_transaction`. Con la query di verifica dei privilegi |
 | `supabase_group_members_scope_fix.sql` | `fv_group_members` restituiva i membri di **tutti** i gruppi (mancava `gm.group_id = p_group_id`) + versiona `fv_my_shared_label_ids`, che esisteva solo live. Con le tre query di verifica |
+| `supabase_profiles.sql` | `profiles` (nome utente in chiaro + foto cifrata con la chiave personale) + `group_profiles` (foto cifrata per il gruppo) + `fv_find_profile` / `fv_group_profiles`. ⚠️ **NON ancora applicata** |
 
 ⚠️ Applicare le `create function` **senza** test che sollevano eccezioni nella
 stessa transazione, o il rollback si porta via anche la funzione.
