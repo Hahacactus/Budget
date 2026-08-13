@@ -758,35 +758,72 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
    un'icona che l'utente può SCEGLIERE per una categoria, non nostra.
 
 **Blocco 2 — Accesso e sessione**
-5. ⬜ **L'accesso si perde troppo spesso, deve durare MOLTO di più.** Richiesta
-   esplicita e ripetuta: «voglio duri un botto».
-6. ⬜ **iPad: la password non si salva mai nell'app Password** e non compare la
-   voce per aprirla dall'app. Riguarda Associated Domains / `webcredentials`.
-7. ⬜ **I pallini «pagina mai aperta» ricompaiono** dopo un accesso o un
-   aggiornamento: devono valere **una volta sola**, come il tutorial.
+5. ✅ **L'accesso non scade più** (13 ago). ⚠️ **Il blocco con Face ID resta
+   com'è**: chiesto esplicitamente di non accenderlo e di non proporlo.
+   🔴 **Non era una scadenza, era il rinnovo che non partiva.** Verificato sul
+   database: `auth.sessions.not_after` è **nullo su tutte** — nessuna scadenza
+   imposta — eppure nessuna sessione superava i **3 giorni**. supabase-js
+   rinnova con un `setInterval`, e su un telefono quel timer **non gira mentre
+   l'app è sospesa**: iOS congela il processo. Riaprendo dopo giorni il token
+   era scaduto e il rinnovo non era mai partito. Ora `AuthGate` chiama
+   `startAutoRefresh()` / `stopAutoRefresh()` sull'`appStateChange` — è il
+   metodo previsto da supabase-js per React Native e Capacitor, e
+   `startAutoRefresh` fa un giro **subito**, quindi il token si rinnova
+   nell'istante in cui l'app torna in primo piano.
+6. 🔨 **iPad: la password non si salva nell'app Password.** Verificati e
+   **corretti**: entitlement `webcredentials` + `applinks` (con
+   `?mode=developer`), AASA servito dal dominio (HTTP 200,
+   `application/json`, app ID giusto), plugin registrato in
+   `MainViewController`, attributi `autocomplete` del form. Le cause restanti
+   sono tutte **fuori dal codice** — Portachiavi iCloud spento, AASA non ancora
+   propagato dalla CDN Apple, profilo di firma senza la capability.
+   ⚠️ Il difetto vero era che **fallivano in silenzio**: `saveSharedCredential`
+   scriveva un `console.warn` che sul telefono non legge nessuno, e da fuori si
+   vedeva solo «non salva mai». Ora torna un esito e c'è
+   `SystemPasswordSetting` (Impostazioni → Sicurezza): riprova e **dice il
+   motivo**. Da provare sull'iPad.
+7. ✅ **I pallini non ricompaiono più** (13 ago). 🔴 La causa era condivisa con
+   i suggerimenti di pagina: **tutti i flag di onboarding sono per-utente e la
+   chiave si costruisce con l'uid**, che si leggeva dalla sessione VIVA. Ma
+   `AuthGate` fa entrare chi ha il marcatore d'accesso **prima** di verificare
+   la sessione (è voluto: senza rete quella verifica costava 30 secondi di
+   schermo vuoto), quindi nei primi istanti dopo il lancio e a ogni rinnovo del
+   token `getSession()` torna null → chiave assente → **flag inesistente**, e
+   con esso pallini e suggerimenti da capo. Ora `flags.ts` ricorda l'**ultimo
+   uid** (`fv.lastuid`), azzerato al logout insieme al marcatore.
 
 **Blocco 3 — Report e leggibilità**
-8. ⬜ **In Report «Budget vs Reale» e «Saldo» sono fuori schermo**: sul telefono
-   bisogna scorrere le linguette per trovarle. ⚠️ È questo il «riquadro che
-   esce dallo schermo» rimasto in sospeso dal 12 agosto: erano le LINGUETTE,
-   non un pannello.
-9. ⬜ **Toccare una fetta della torta non deve aprire** il dettaglio di
-   uscite/entrate.
-10. ⬜ **Il gradiente preso dal colore del conto (l'azzurrino su tutti) rende
-    le scritte troppo trasparenti**, soprattutto i fumetti del tutorial che
-    restano visibili nelle altre pagine.
+8. ⬜ **In Report «Budget vs Reale» e «Saldo» sono fuori schermo.** ⚠️ È questo
+   il «riquadro che esce dallo schermo» in sospeso dal 12 agosto: erano le
+   LINGUETTE, non un pannello. Deciso: **restano scorrevoli ma si deve VEDERE
+   che scorrono** — sfumatura sul bordo e linguetta attiva portata in vista.
+9. ⬜ **Toccare una fetta della torta non apre più il dettaglio**: mostra solo
+   importo e percentuale di quella fetta (deciso il 13 ago). Su telefono il
+   passaggio del dito non esiste, quindi il tocco deve dire almeno quello.
+10. ⬜ **Il gradiente del colore del conto rende le scritte illeggibili** in due
+    posti precisi (indicati il 13 ago): i **fumetti del tutorial** e le
+    **schede-suggerimento in cima alle pagine**. Non è il gradiente in sé da
+    attenuare ovunque.
 
 **Blocco 4 — Condivisione e tutorial**
-11. ⬜ **Unendosi a un gruppo si condivide tutto per impostazione predefinita.**
-    Prima di essere visti bisogna **scegliere cosa condividere**.
+11. ⬜ **Chi entra in un gruppo deve partire da NIENTE condiviso** e scegliere.
+    ⚠️ **Solo per chi entra da adesso** (deciso il 13 ago): chi è già dentro
+    resta com'è, sennò domattina la vista condivisa si svuota da sola e sembra
+    un guasto.
 12. ⬜ **Il tutorial non si accorge che sei tornato nel menu**: i fumetti
     restano dov'erano e indicano cose sbagliate. Deve riconoscerlo e rimandare
     alla pagina giusta.
 
 **Blocco 5 — Funzioni**
-13. ⬜ **Dalla pagina Fornitori, un'icona apre i movimenti di quel fornitore.**
-14. ⬜ **Il widget dei movimenti deve scorrere**, fino a vederli tutti.
-    ⚠️ Attenzione al lag: decidere bene quando e quanti caricarne.
+13. ⬜ **Dalla pagina Fornitori un'icona apre MOVIMENTI già filtrato** su quel
+    fornitore (deciso il 13 ago) — non un elenco a parte: lì ci sono già
+    ricerca, modifica ed eliminazione.
+14. ⬜ **Widget dei movimenti «scorrevole».** 🔴 **WidgetKit NON ha viste
+    scorrevoli**: un widget è un'immagine statica, e dalla 17 esistono solo
+    bottoni. Deciso il 13 ago: **frecce avanti/indietro a pagine** (iOS 17+;
+    sotto resta com'è). ⚠️ Ne segue che la fotografia in chiaro sul disco
+    cresce — tetto a 30-40 movimenti, e la schermata di blocco la legge a
+    telefono bloccato.
 15. ⬜ **Gli esempi nelle tabelle dell'import sono solo in italiano**: servono
     anche in inglese.
 

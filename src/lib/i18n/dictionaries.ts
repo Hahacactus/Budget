@@ -355,6 +355,14 @@ const it: Dict = {
 
   // --- impostazioni --------------------------------------------------------
   "settings.title": "Impostazioni",
+  "syspwd.title": "Password nell'app Password",
+  "syspwd.desc": "L'app prova a salvare la tua password nel gestore del sistema (app Password / Portachiavi iCloud) al primo accesso. Se non è mai comparsa lì, riprova da qui: ti diremo esattamente cosa è andato storto.",
+  "syspwd.password": "La tua password",
+  "syspwd.save": "Salva",
+  "syspwd.done": "Salvata. La trovi nell'app Password, alla voce del sito di BudgetBase.",
+  "syspwd.failed": "Non è stato possibile salvarla",
+  "syspwd.noSession": "Serve un accesso attivo.",
+  "syspwd.hint": "Se continua a non funzionare: controlla che il Portachiavi iCloud sia acceso (Impostazioni → il tuo nome → iCloud → Password). Su una versione di prova dell'app il collegamento al sito può richiedere qualche ora prima di funzionare.",
   "profile.title": "Profilo",
   "profile.sectionDesc": "Foto e nome con cui ti vedono nel gruppo",
   "profile.desc": "Foto e nome utente servono a farti riconoscere dagli altri membri di un gruppo condiviso. Sono facoltativi: senza, gli altri continuano a vedere la tua email, come succede adesso.",
@@ -1865,6 +1873,14 @@ const en: Dict = {
 
   // --- settings ------------------------------------------------------------
   "settings.title": "Settings",
+  "syspwd.title": "Password in the Passwords app",
+  "syspwd.desc": "The app tries to save your password to the system manager (Passwords app / iCloud Keychain) on first sign-in. If it never showed up there, try again from here: we will tell you exactly what went wrong.",
+  "syspwd.password": "Your password",
+  "syspwd.save": "Save",
+  "syspwd.done": "Saved. You will find it in the Passwords app, under the BudgetBase site entry.",
+  "syspwd.failed": "It could not be saved",
+  "syspwd.noSession": "You need to be signed in.",
+  "syspwd.hint": "If it still does not work: check that iCloud Keychain is on (Settings → your name → iCloud → Passwords). On a test build of the app, the link to the website can take a few hours to start working.",
   "profile.title": "Profile",
   "profile.sectionDesc": "Photo and name others see in your group",
   "profile.desc": "A photo and a username let the other members of a shared group recognise you. Both are optional: without them, others keep seeing your email, exactly as they do today.",

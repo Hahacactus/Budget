@@ -44,16 +44,55 @@ async function removeRaw(key: string): Promise<void> {
   }
 }
 
-/** uid dell'utente corrente, o null se non c'è sessione. */
+/** Ultimo uid conosciuto, tenuto insieme agli altri flag.
+ *
+ *  🔴 Serve perché TUTTI i flag qui dentro sono per-utente, e la chiave si
+ *  costruisce con l'uid. Se in quel momento la sessione non c'è, l'uid è nullo,
+ *  la chiave non si forma e il flag risulta ASSENTE: i pallini «mai aperta»
+ *  tornano tutti e i suggerimenti di pagina ricompaiono.
+ *
+ *  E la sessione manca più spesso di quanto sembri: `AuthGate` fa entrare chi
+ *  ha già il marcatore d'accesso PRIMA di verificarla — è voluto, senza rete
+ *  quella verifica costava trenta secondi di schermo vuoto — quindi nei primi
+ *  istanti dopo il lancio, e ogni volta che il token va rinnovato,
+ *  `getSession()` restituisce null mentre l'utente sta usando l'app.
+ *
+ *  Ricordare l'ultimo uid toglie di mezzo la finestra: i flag continuano a
+ *  leggersi e scriversi sotto la chiave giusta. Si azzera al logout, insieme
+ *  al marcatore d'accesso. */
+const LAST_UID_KEY = "fv.lastuid";
+
 async function currentUid(): Promise<string | null> {
   try {
     const {
       data: { session },
     } = await createClient().auth.getSession();
-    return session?.user?.id ?? null;
+    const live = session?.user?.id ?? null;
+    if (live) {
+      // Si riscrive solo quando cambia: è una scrittura su disco per ogni
+      // lettura di flag, e ce ne sono parecchie per pagina.
+      if (uidInMemoria !== live) {
+        uidInMemoria = live;
+        void writeRaw(LAST_UID_KEY, live);
+      }
+      return live;
+    }
   } catch {
-    return null;
+    /* si ripiega sull'ultimo conosciuto */
   }
+  if (uidInMemoria) return uidInMemoria;
+  const memorizzato = await readRaw(LAST_UID_KEY);
+  uidInMemoria = memorizzato;
+  return memorizzato;
+}
+
+let uidInMemoria: string | null = null;
+
+/** Da chiamare all'uscita: senza, i flag del prossimo utente su questo
+ *  dispositivo si leggerebbero sotto la chiave del precedente. */
+export async function forgetLastUid(): Promise<void> {
+  uidInMemoria = null;
+  await removeRaw(LAST_UID_KEY);
 }
 
 // --- Welcome (device-level: pre-auth, niente uid) ----------------------------

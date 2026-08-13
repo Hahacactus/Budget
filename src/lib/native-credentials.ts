@@ -131,14 +131,18 @@ function normalizeEmail(email: string): string {
  * `force` serve al cambio password, dove riproporre e' proprio cio' che si
  * vuole.
  */
+export type SaveCredentialResult =
+  | { ok: true }
+  | { ok: false; reason: "notNative" | "skipped" | "failed"; detail?: string };
+
 export async function saveSharedCredential(
   email: string,
   password: string,
   force = false
-): Promise<void> {
-  if (!isNative() || !email || !password) return;
+): Promise<SaveCredentialResult> {
+  if (!isNative() || !email || !password) return { ok: false, reason: "notNative" };
   const username = normalizeEmail(email);
-  if (!force && alreadyOffered(username)) return;
+  if (!force && alreadyOffered(username)) return { ok: false, reason: "skipped" };
   try {
     await SharedWebCredentials.save({
       domain: CREDENTIAL_DOMAIN,
@@ -146,11 +150,22 @@ export async function saveSharedCredential(
       password,
     });
     rememberOffered(username);
+    void cleanupLegacyKeychain();
+    return { ok: true };
   } catch (e) {
-    // Tipico: AASA non ancora propagato dalla CDN Apple, o rifiuto utente.
-    console.warn("[credentials] salvataggio nel gestore di sistema fallito:", e);
+    // ⚠️ Prima qui c'era solo un `console.warn`, e nessuno legge la console di
+    // un telefono: dal di fuori si vedeva solo che «la password non si salva
+    // mai», senza un motivo e senza un modo di provarci di nuovo. Le cause
+    // sono tutte fuori dal nostro codice — Portachiavi iCloud spento, AASA non
+    // ancora propagato, profilo di firma senza Associated Domains — quindi il
+    // messaggio dev'essere leggibile da chi può metterci mano.
+    void cleanupLegacyKeychain();
+    return {
+      ok: false,
+      reason: "failed",
+      detail: e instanceof Error ? e.message : String(e),
+    };
   }
-  void cleanupLegacyKeychain();
 }
 
 /** Elimina la credenziale dal gestore di sistema (account eliminato). */

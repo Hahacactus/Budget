@@ -9,6 +9,7 @@ import { clearKeyRing } from "@/lib/storage/key-ring";
 import { clearWidgetSnapshot } from "@/lib/widget/push";
 import { clearProfileCache } from "@/lib/profile/use-profile";
 import { isLocalOnly } from "@/lib/storage/mode";
+import { forgetLastUid } from "@/lib/onboarding/flags";
 import { unlockKeysFromDevice, resumePendingMigration } from "@/lib/storage/unlock";
 import {
   isNative,
@@ -131,13 +132,47 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         // Senza, il profilo di chi esce resterebbe in memoria e comparirebbe
         // in cima alle Impostazioni del prossimo che accede sul dispositivo.
         clearProfileCache();
+        // E l'ultimo uid ricordato: i flag di onboarding sono per-utente e
+        // senza questo il prossimo che accede leggerebbe quelli del precedente.
+        void forgetLastUid();
         router.replace("/login");
       }
     });
 
+    // 🔴 IL RINNOVO DEL TOKEN VA ACCESO E SPENTO A MANO NELL'APP NATIVA.
+    //
+    // supabase-js rinnova da solo con un `setInterval`. Su un telefono quel
+    // timer NON gira mentre l'app è sospesa: iOS congela il processo. Un'app
+    // riaperta dopo giorni si ritrova il token scaduto e il rinnovo non è mai
+    // partito — ed è il motivo per cui «l'accesso si perde troppo spesso»
+    // nonostante il progetto non imponga nessuna scadenza alle sessioni
+    // (verificato: `auth.sessions.not_after` è nullo su tutte, eppure nessuna
+    // sopravviveva più di tre giorni).
+    //
+    // `startAutoRefresh()` fa un giro SUBITO oltre a riavviare il timer:
+    // chiamarlo al ritorno in primo piano è ciò che rinnova il token appena
+    // l'app si riapre. `stopAutoRefresh()` in background evita che il timer
+    // parta a vuoto mentre non c'è rete né processo.
+    let removeAppState: (() => void) | null = null;
+    void (async () => {
+      const { App } = await import("@capacitor/app");
+      void supabase.auth.startAutoRefresh();
+      const handle = await App.addListener("appStateChange", ({ isActive }) => {
+        if (isActive) void supabase.auth.startAutoRefresh();
+        else void supabase.auth.stopAutoRefresh();
+      });
+      if (cancelled) {
+        void handle.remove();
+        return;
+      }
+      removeAppState = () => void handle.remove();
+    })();
+
     return () => {
       cancelled = true;
       subscription.unsubscribe();
+      removeAppState?.();
+      void supabase.auth.stopAutoRefresh();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

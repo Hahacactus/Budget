@@ -31,11 +31,17 @@ export function NavVisitedProvider({ children }: { children: React.ReactNode }) 
   const [visited, setVisited] = React.useState<Set<string>>(new Set());
 
   // Carica lo stato iniziale (per-utente).
+  // ⚠️ Si UNISCE, non si sostituisce: la lettura è asincrona e nel frattempo
+  // l'utente può già aver aperto una pagina. Sostituendo, quella visita
+  // sparirebbe dalla vista e il pallino tornerebbe a pulsare su una pagina
+  // appena aperta.
   React.useEffect(() => {
     let cancelled = false;
     void (async () => {
       const list = await getVisitedNav();
-      if (!cancelled) setVisited(new Set(list));
+      if (!cancelled && list.length) {
+        setVisited((prev) => new Set([...prev, ...list]));
+      }
     })();
     return () => {
       cancelled = true;
