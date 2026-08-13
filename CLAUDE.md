@@ -732,6 +732,68 @@ si decidono quando si arriva, non prima.
 
 ---
 
+## Bug e rifiniture — segnalati il 13 agosto 2026
+
+Elenco completo dettato dall'utente in una volta sola. **L'ordine e i blocchi
+li decido io**; qui si tiene solo cosa c'è e com'è andata. Si spunta man mano,
+non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
+
+**Blocco 1 — Impostazioni e profilo** (regressioni del lavoro del 13 agosto)
+1. ✅ **Pagine vere** (13 ago): una rotta per sezione sotto `/settings/…`, più
+   `/settings/legale/{privacy,cookie,termini}` che sostituiscono il riquadro a
+   schermo intero. **Niente due colonne su nessuno schermo**: se riemerge la
+   tentazione, la risposta è già stata data. «Conti» non ha una pagina propria —
+   è una riga che porta dritta a `/accounts` (`href` nel registro).
+2. ✅ **Foto immediata** (13 ago): `src/lib/profile/use-profile.ts`, una copia
+   sola in memoria con iscritti. Intestazione ed editor sono due PAGINE diverse:
+   con un caricamento per ciascuna, la foto nuova non si vedeva finché non si
+   riavviava. Svuotata al logout, sennò comparirebbe al prossimo che accede.
+3. ✅ **Foto nel selettore persona** (13 ago), 18px e **solo se esiste**: la
+   linguetta è stretta e un cerchio di iniziali per ogni persona senza foto
+   occuperebbe spazio senza dire niente.
+4. ✅ **Via le stelline** (13 ago). Non tolte e basta: sostituite con l'icona
+   di ciò che la cosa È — memoria delle correzioni negli scontrini, divisione
+   per il budget derivato pro-quota, cartella-più per «crea categoria al volo»,
+   spunta per «obiettivo raggiunto». ⚠️ Resta in `lib/icons.ts`: lì è
+   un'icona che l'utente può SCEGLIERE per una categoria, non nostra.
+
+**Blocco 2 — Accesso e sessione**
+5. ⬜ **L'accesso si perde troppo spesso, deve durare MOLTO di più.** Richiesta
+   esplicita e ripetuta: «voglio duri un botto».
+6. ⬜ **iPad: la password non si salva mai nell'app Password** e non compare la
+   voce per aprirla dall'app. Riguarda Associated Domains / `webcredentials`.
+7. ⬜ **I pallini «pagina mai aperta» ricompaiono** dopo un accesso o un
+   aggiornamento: devono valere **una volta sola**, come il tutorial.
+
+**Blocco 3 — Report e leggibilità**
+8. ⬜ **In Report «Budget vs Reale» e «Saldo» sono fuori schermo**: sul telefono
+   bisogna scorrere le linguette per trovarle. ⚠️ È questo il «riquadro che
+   esce dallo schermo» rimasto in sospeso dal 12 agosto: erano le LINGUETTE,
+   non un pannello.
+9. ⬜ **Toccare una fetta della torta non deve aprire** il dettaglio di
+   uscite/entrate.
+10. ⬜ **Il gradiente preso dal colore del conto (l'azzurrino su tutti) rende
+    le scritte troppo trasparenti**, soprattutto i fumetti del tutorial che
+    restano visibili nelle altre pagine.
+
+**Blocco 4 — Condivisione e tutorial**
+11. ⬜ **Unendosi a un gruppo si condivide tutto per impostazione predefinita.**
+    Prima di essere visti bisogna **scegliere cosa condividere**.
+12. ⬜ **Il tutorial non si accorge che sei tornato nel menu**: i fumetti
+    restano dov'erano e indicano cose sbagliate. Deve riconoscerlo e rimandare
+    alla pagina giusta.
+
+**Blocco 5 — Funzioni**
+13. ⬜ **Dalla pagina Fornitori, un'icona apre i movimenti di quel fornitore.**
+14. ⬜ **Il widget dei movimenti deve scorrere**, fino a vederli tutti.
+    ⚠️ Attenzione al lag: decidere bene quando e quanti caricarne.
+15. ⬜ **Gli esempi nelle tabelle dell'import sono solo in italiano**: servono
+    anche in inglese.
+
+**Rimandati, da riprendere quando si arriva**
+16. ⬜ **Revisione della pagina Budget.**
+17. ⬜ **Consigliare da qualche parte di generare la chiave di recupero.**
+
 ## Nel dubbio si chiede
 
 Se c'è un bivio o due letture possibili della richiesta, **fermati e chiedi**

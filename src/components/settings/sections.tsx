@@ -21,6 +21,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  ChevronRight,
   Cloud,
   CloudOff,
   Coins,
@@ -64,8 +65,6 @@ import { ChangePasswordSetting } from "@/components/native/change-password-setti
 import { RecoveryCodeSetting } from "@/components/native/recovery-code-setting";
 import { TutorialSetting } from "@/components/onboarding/tutorial-setting";
 import { ProfileEditor } from "@/components/profile/profile-editor";
-import { LegalModal } from "@/components/legal/legal-modal";
-import type { LegalDoc } from "@/components/legal/legal-meta";
 import { purgeLocalData } from "@/lib/storage/sync";
 import { isLocalOnly, setStorageMode } from "@/lib/storage/mode";
 import { resetRepository } from "@/lib/storage";
@@ -528,27 +527,6 @@ function DataSection() {
 // Conti · Guida · Info e legale
 // -----------------------------------------------------------------------------
 
-function AccountsSection() {
-  const t = useT();
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Wallet className="h-4 w-4" /> {t("settings.accounts")}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p className="text-sm text-muted-foreground mb-3">
-          {t("settings.accountsDesc")}
-        </p>
-        <Button variant="outline" asChild>
-          <Link href="/accounts">{t("settings.manageAccounts")}</Link>
-        </Button>
-      </CardContent>
-    </Card>
-  );
-}
-
 function GuideSection() {
   const t = useT();
   return (
@@ -578,37 +556,36 @@ function GuideSection() {
 
 function LegalSection() {
   const t = useT();
-  const { locale } = useLocale();
-  const [legalDoc, setLegalDoc] = React.useState<LegalDoc | null>(null);
+  // Tre righe che PORTANO VIA, non tre bottoni che aprono un riquadro sopra.
+  const voci: Array<{ href: string; label: string }> = [
+    { href: "/settings/legale/privacy", label: t("settings.privacy") },
+    { href: "/settings/legale/cookie", label: t("settings.cookie") },
+    { href: "/settings/legale/termini", label: t("settings.terms") },
+  ];
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          <ShieldCheck className="h-4 w-4" /> {t("settings.infoLegal")}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex flex-wrap gap-2">
-          <Button variant="ghost" size="sm" onClick={() => setLegalDoc("privacy")}>
-            <FileText className="h-3.5 w-3.5" /> {t("settings.privacy")}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => setLegalDoc("cookie")}>
-            <FileText className="h-3.5 w-3.5" /> {t("settings.cookie")}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => setLegalDoc("termini")}>
-            <FileText className="h-3.5 w-3.5" /> {t("settings.terms")}
-          </Button>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {t("settings.personalProject")}
-        </p>
-        <LegalModal
-          doc={legalDoc}
-          locale={locale === "en" ? "en" : "it"}
-          onClose={() => setLegalDoc(null)}
-        />
-      </CardContent>
-    </Card>
+    <>
+      <ul className="overflow-hidden rounded-2xl border border-border/60 bg-card shadow-soft divide-y divide-border/50">
+        {voci.map((v) => (
+          <li key={v.href}>
+            <Link
+              href={v.href}
+              className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-secondary/50"
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
+                <FileText className="h-4 w-4" />
+              </span>
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                {v.label}
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-muted-foreground">
+        {t("settings.personalProject")}
+      </p>
+    </>
   );
 }
 
@@ -628,7 +605,12 @@ export interface SettingsSectionDef {
   icon: LucideIcon;
   titleKey: string;
   descKey: string;
-  Body: React.ComponentType;
+  /** Il contenuto della sezione. Assente quando la riga porta ALTROVE. */
+  Body?: React.ComponentType;
+  /** Riga che non apre una sezione ma naviga a una pagina già esistente:
+   *  «Conti» va su `/accounts`, e una pagina intermedia con dentro un solo
+   *  bottone «vai ai conti» sarebbe un passaggio in più per niente. */
+  href?: string;
   /** Le singole impostazioni dentro la sezione: servono SOLO alla ricerca. */
   items: SettingsItem[];
 }
@@ -709,7 +691,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     icon: Wallet,
     titleKey: "settings.sec.accounts",
     descKey: "settings.sec.accountsDesc",
-    Body: AccountsSection,
+    href: "/accounts",
     items: [
       { titleKey: "settings.accounts", keywords: ["conti", "conto", "saldo iniziale", "carta", "banca", "accounts", "portafoglio"] },
     ],

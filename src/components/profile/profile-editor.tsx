@@ -19,12 +19,12 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toaster";
 import { Avatar } from "@/components/profile/avatar";
 import {
-  loadMyProfile,
   saveUsername,
   clearUsername,
   saveMyPhoto,
   type MyProfile,
 } from "@/lib/profile/store";
+import { useMyProfile, setProfileCache } from "@/lib/profile/use-profile";
 import { prepareProfilePhoto } from "@/lib/profile/photo";
 import { USERNAME_MAX, validateUsername } from "@/lib/profile/username";
 import { isLocalOnly } from "@/lib/storage/mode";
@@ -34,7 +34,11 @@ import { useT } from "@/lib/i18n/locale-context";
 export function ProfileEditor() {
   const t = useT();
   const toast = useToast();
-  const [profile, setProfile] = React.useState<MyProfile | null>(null);
+  // Dalla cache condivisa: cosi' l'intestazione sopra l'elenco delle
+  // Impostazioni cambia nello stesso istante in cui si salva qui.
+  const { profile } = useMyProfile();
+  const setProfile = (f: (p: MyProfile | null) => MyProfile | null) =>
+    setProfileCache(f(profile));
   const [nome, setNome] = React.useState("");
   const [salvando, setSalvando] = React.useState(false);
   const [caricandoFoto, setCaricandoFoto] = React.useState(false);
@@ -45,22 +49,15 @@ export function ProfileEditor() {
     setLocale(isLocalOnly());
   }, []);
 
+  // Il campo si riempie quando il profilo arriva, ma NON si sovrascrive dopo:
+  // altrimenti ogni aggiornamento della cache cancellerebbe quello che l'utente
+  // sta digitando.
+  const riempito = React.useRef(false);
   React.useEffect(() => {
-    let vivo = true;
-    (async () => {
-      try {
-        const p = await loadMyProfile();
-        if (!vivo || !p) return;
-        setProfile(p);
-        setNome(p.username ?? "");
-      } catch {
-        // Senza rete si mostra il profilo vuoto: non è un errore da urlare.
-      }
-    })();
-    return () => {
-      vivo = false;
-    };
-  }, []);
+    if (riempito.current || !profile) return;
+    riempito.current = true;
+    setNome(profile.username ?? "");
+  }, [profile]);
 
   // Il problema si mostra mentre si scrive, ma solo quando c'è qualcosa da
   // dire: segnalare «troppo corto» sulla prima lettera digitata è sgarbato.

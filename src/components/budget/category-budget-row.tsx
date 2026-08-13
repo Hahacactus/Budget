@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Sparkles, ChevronDown, ChevronRight } from "lucide-react";
+import { Divide, ChevronDown, ChevronRight } from "lucide-react";
 import { Wallet } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
@@ -115,7 +115,7 @@ export function CategoryBudgetRow(props: {
             </p>
             {(agg.derivedDirect || agg.derivedAnyChild) ? (
               <p className="text-[11px] text-primary flex items-center gap-1 mt-0.5">
-                <Sparkles className="h-3 w-3" />
+                <Divide className="h-3 w-3" />
                 {t("budget.derivedNote")}
               </p>
             ) : null}
@@ -247,7 +247,7 @@ export function CategoryBudgetRow(props: {
                     </p>
                     {cBudgetInfo?.derived ? (
                       <p className="text-[10px] text-primary flex items-center gap-1">
-                        <Sparkles className="h-2.5 w-2.5" />
+                        <Divide className="h-2.5 w-2.5" />
                         {t("budget.derivedSmall")}
                       </p>
                     ) : null}

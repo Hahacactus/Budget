@@ -9,7 +9,7 @@ import {
   Loader2,
   ScanLine,
   AlertCircle,
-  Sparkles,
+  BrainCircuit,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -565,7 +565,7 @@ function FormStage({
                 title={t("scan.learnedTitle")}
                 className="gap-1"
               >
-                <Sparkles className="h-3 w-3" />
+                <BrainCircuit className="h-3 w-3" />
                 {t("scan.learned")}
               </Badge>
             ) : null}

@@ -8,7 +8,8 @@ import {
   AlertTriangle,
   Download,
   Store as StoreIcon,
-  Sparkles,
+  CheckCircle2,
+  Divide,
   CalendarClock,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -1770,7 +1771,7 @@ export default function ReportsPage() {
                               />
                               {b.name}
                               {b.derived ? (
-                                <Sparkles
+                                <Divide
                                   className="h-3 w-3 text-primary"
                                   aria-label={t("budget.derivedSmall")}
                                 />
@@ -1792,7 +1793,7 @@ export default function ReportsPage() {
                     <CardHeader className="pb-2">
                       <CardTitle className="flex items-center gap-2 text-base">
                         {isIncomeBudget ? (
-                          <Sparkles className="h-4 w-4 text-income" />
+                          <CheckCircle2 className="h-4 w-4 text-income" />
                         ) : (
                           <AlertTriangle className="h-4 w-4 text-warn" />
                         )}
@@ -1820,7 +1821,7 @@ export default function ReportsPage() {
                               />
                               {b.name}
                               {b.derived ? (
-                                <Sparkles
+                                <Divide
                                   className="h-3 w-3 text-primary"
                                   aria-label={t("budget.derivedSmall")}
                                 />

@@ -7,6 +7,7 @@ import { purgeLocalData } from "@/lib/storage/sync";
 import { lock, forgetDeviceKey } from "@/lib/crypto-session";
 import { clearKeyRing } from "@/lib/storage/key-ring";
 import { clearWidgetSnapshot } from "@/lib/widget/push";
+import { clearProfileCache } from "@/lib/profile/use-profile";
 import { isLocalOnly } from "@/lib/storage/mode";
 import { unlockKeysFromDevice, resumePendingMigration } from "@/lib/storage/unlock";
 import {
@@ -127,6 +128,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         // per il prossimo che accede — l'unico dato che sopravviverebbe a un
         // logout.
         void clearWidgetSnapshot();
+        // Senza, il profilo di chi esce resterebbe in memoria e comparirebbe
+        // in cima alle Impostazioni del prossimo che accede sul dispositivo.
+        clearProfileCache();
         router.replace("/login");
       }
     });
