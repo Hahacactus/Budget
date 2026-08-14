@@ -1,10 +1,12 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   Plus,
   Trash2,
   Pencil,
+  ArrowRightLeft,
   Store as StoreIcon,
   Search,
   ShieldCheck,
@@ -541,6 +543,22 @@ export default function VendorsPage() {
                         <Eraser className="h-3.5 w-3.5" />
                       </Button>
                     ) : null}
+                    {/* Vai ai movimenti di QUESTO fornitore. Non un elenco a
+                        parte: si apre la pagina Movimenti col filtro già
+                        impostato, dove ricerca, modifica, eliminazione e
+                        selezione multipla esistono già e funzionano. */}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      asChild
+                      aria-label={t("vendors.seeTransactions")}
+                      title={t("vendors.seeTransactions")}
+                    >
+                      <Link href={`/transactions?vendor=${v.id}`}>
+                        <ArrowRightLeft className="h-3.5 w-3.5" />
+                      </Link>
+                    </Button>
                     <Button
                       variant="ghost"
                       size="icon"

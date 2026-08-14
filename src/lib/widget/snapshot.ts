@@ -38,11 +38,19 @@ import type { AppState } from "../types";
  *  vecchio in memoria finché iOS non lo ricarica. */
 export const WIDGET_SNAPSHOT_VERSION = 1;
 
-/** Quanti conti e quanti movimenti entrano nella fotografia. Non è una
- *  paginazione: è il tetto di ciò che un widget grande riesce a mostrare senza
- *  troncare. Tenerlo basso tiene piccolo anche il file in chiaro. */
+/** Quanti conti entrano nella fotografia: il tetto di ciò che un widget grande
+ *  riesce a mostrare senza troncare. */
 const MAX_ACCOUNTS = 5;
-const MAX_RECENT = 5;
+
+/** Quanti movimenti. ⚠️ Da qui in avanti **è** una paginazione: il widget
+ *  grande ne mostra 5 per volta e le frecce sfogliano le tre pagine.
+ *
+ *  🔴 **Non alzarlo a cuor leggero.** Questo file sta IN CHIARO nell'App Group
+ *  — è il prezzo di un widget che non sa decifrare — quindi ogni riga in più è
+ *  un movimento in più leggibile senza la password. Quindici è il compromesso
+ *  scelto: bastano a coprire qualche giorno di spese su tutte e tre le misure,
+ *  e restano un file da un paio di kilobyte. */
+const MAX_RECENT = 15;
 
 export interface WidgetAccountBalance {
   name: string;

@@ -481,7 +481,8 @@ si decidono quando si arriva, non prima.
    tempo di chiudere del tutto l'app.
 2. ✅ **Widget iOS + Siri** (12 agosto). Tre widget — budget del mese, saldo,
    ultimi movimenti — in tutte le misure, schermata di blocco compresa, più la
-   scorciatoia «aggiungi una spesa».
+   scorciatoia «aggiungi una spesa». Quello dei movimenti si **sfoglia a
+   pagine** da iOS 17 (bug 14).
    🔴 **Il widget non sa decifrare**, quindi non legge i dati: legge una
    FOTOGRAFIA già calcolata che l'app gli lascia nell'App Group a ogni
    caricamento (`src/lib/widget/snapshot.ts`, puro). Ne segue che **mostra la
@@ -770,7 +771,8 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
    metodo previsto da supabase-js per React Native e Capacitor, e
    `startAutoRefresh` fa un giro **subito**, quindi il token si rinnova
    nell'istante in cui l'app torna in primo piano.
-6. 🔨 **iPad: la password non si salva nell'app Password.** Verificati e
+6. ✅ **iPad: la password non si salva nell'app Password** — risolto
+   dall'utente il 14 ago (la causa stava fuori dal codice). Verificati e
    **corretti**: entitlement `webcredentials` + `applinks` (con
    `?mode=developer`), AASA servito dal dominio (HTTP 200,
    `application/json`, app ID giusto), plugin registrato in
@@ -782,14 +784,19 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
    esito e c'è `SystemPasswordSetting` (Impostazioni → Sicurezza): riprova e
    **dice il motivo**.
    ⚠️ **Il primo tentativo NON è bastato** (riferito il 13 ago). Aggiunta la
-   diagnosi che serviva davvero: `diagnose()` legge gli entitlement dal
-   **processo in esecuzione** (`SecTaskCopyValueForEntitlement`), non dai file.
-   Un entitlement vive in tre posti — il `.entitlements`, il profilo di
-   provisioning e l'app FIRMATA — e basta che manchi nell'ultimo perché tutto
-   fallisca in silenzio col file apparentemente corretto. La card mostra
-   `✓ bundleId → dominio` oppure cosa manca, e l'errore di
-   `SecAddSharedWebCredential` ora porta il **codice**, non solo la descrizione
-   (che è quasi sempre «unknown error»).
+   diagnosi che serviva davvero: un entitlement vive in tre posti — il
+   `.entitlements`, il profilo di provisioning e l'app FIRMATA — e basta che
+   manchi nell'ultimo perché tutto fallisca in silenzio coi file
+   apparentemente corretti. `diagnose()` cerca `webcredentials:<dominio>`
+   dentro `embedded.mobileprovision`; la card mostra `✓ bundleId → dominio`
+   oppure cosa manca, e l'errore di `SecAddSharedWebCredential` ora porta il
+   **codice**, non solo la descrizione (che è quasi sempre «unknown error»).
+   🔴 **Su iOS non esiste un'API pubblica per leggere i propri entitlement.**
+   `SecTaskCreateFromSelf` / `SecTaskCopyValueForEntitlement` sono **solo
+   macOS** e non compilano nemmeno; e `CFError` in Swift **non è convertibile a
+   `NSError`** (si legge con `CFErrorGetCode`/`CFErrorGetDomain`). Entrambe
+   costate una build fallita all'utente — vedi la regola in coda alle trappole
+   native.
 7. ✅ **I pallini non ricompaiono più** (13 ago). 🔴 La causa era condivisa con
    i suggerimenti di pagina: **tutti i flag di onboarding sono per-utente e la
    chiave si costruisce con l'uid**, che si leggeva dalla sessione VIVA. Ma
@@ -801,10 +808,18 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
    uid** (`fv.lastuid`), azzerato al logout insieme al marcatore.
 
 **Blocco 3 — Report e leggibilità**
-8. ✅ **Linguette dei Report** (13 ago). ⚠️ Era questo il «riquadro che esce
+8. ✅ **Linguette dei Report** (14 ago). ⚠️ Era questo il «riquadro che esce
    dallo schermo» in sospeso dal 12 agosto: erano le LINGUETTE. Scorrevano già;
-   non si VEDEVA. Ora `TabsList` mette una sfumatura al bordo, e **solo dal lato
-   in cui c'è davvero altro**, e porta in vista la linguetta attiva.
+   non si VEDEVA.
+   🔴 **Il primo tentativo — una sfumatura ai bordi — era invisibile per
+   costruzione**: `from-secondary` sopra una barra che è già `bg-secondary/70`.
+   Segnalato («non si nota neanche»), e la lezione vale oltre le linguette:
+   **un'affordance che si può scambiare per decorazione non è un'affordance.**
+   Ora ci sono **frecce** — bottoni veri, con bordo e sfondo, come le
+   `scrollButtons` di Material UI — e compaiono solo dal lato in cui c'è
+   davvero altro, con `pl-9`/`pr-9` sulla lista perché la linguetta al bordo
+   non ci finisca sotto. Fuori dalla lista Radix e `aria-hidden`: da tastiera
+   le linguette si scorrono già con le frecce.
    ⚠️ Lo scorrimento si calcola **a mano**: `scrollIntoView` su iOS sposta anche
    gli antenati, quindi aprendo una scheda in fondo saltava tutta la pagina.
 9. ✅ **La torta non apre più il dettaglio** (13 ago): il tocco seleziona la
@@ -846,17 +861,40 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
     l'unica cosa utile — «sei già in X, chiudi il menu».
 
 **Blocco 5 — Funzioni**
-13. ⬜ **Dalla pagina Fornitori un'icona apre MOVIMENTI già filtrato** su quel
-    fornitore (deciso il 13 ago) — non un elenco a parte: lì ci sono già
-    ricerca, modifica ed eliminazione.
-14. ⬜ **Widget dei movimenti «scorrevole».** 🔴 **WidgetKit NON ha viste
-    scorrevoli**: un widget è un'immagine statica, e dalla 17 esistono solo
-    bottoni. Deciso il 13 ago: **frecce avanti/indietro a pagine** (iOS 17+;
-    sotto resta com'è). ⚠️ Ne segue che la fotografia in chiaro sul disco
-    cresce — tetto a 30-40 movimenti, e la schermata di blocco la legge a
-    telefono bloccato.
-15. ⬜ **Gli esempi nelle tabelle dell'import sono solo in italiano**: servono
-    anche in inglese.
+13. ✅ **Dalla pagina Fornitori si va ai movimenti** (14 ago): un'icona per
+    riga apre `/transactions?vendor=<id>` già filtrato. Non un elenco a parte —
+    lì ci sono già ricerca, modifica ed eliminazione.
+14. ✅ **Widget dei movimenti sfogliabile** (14 ago). 🔴 **WidgetKit non ha
+    viste scorrevoli**, e non è una mancanza da aggirare: un widget riceve i
+    tocchi, non i gesti. Quindi PAGINE, con due frecce e «1/2» in testa —
+    bottoni interattivi, che esistono da **iOS 17**; sotto non compaiono e il
+    widget resta com'era.
+    ⚠️ Il numero di pagina non è decorazione: **è l'unica cosa che dice che
+    esiste altro da vedere**. Due frecce sole si leggono come ornamento — è
+    esattamente com'è andata con la sfumatura delle linguette dei Report.
+    ⚠️ **Quante pagine ci siano lo sa solo la vista**, perché dipende dalla
+    misura del widget e sulla stessa schermata possono essercene tre diverse:
+    per questo il conto viaggia DENTRO l'intent invece di essere dedotto da chi
+    scrive la pagina. E `+ pagine` prima del modulo, sennò «indietro» da pagina
+    0 non mostra l'ultima ma una pagina che non esiste.
+    ⚠️ `RecentPage` e `RecentPageIntent` stanno in `BudgetWidgetViews.swift` e
+    **non** nel bundle, che sarebbe il posto naturale: `render-widgets.sh`
+    compila solo quel file e il modello, e il bundle non può aggiungersi perché
+    ha il suo `@main`.
+    ⚠️ La freccia ricarica **solo** `BudgetBaseRecent`, non tutte le timeline:
+    ridisegnare budget e saldo a ogni tocco è la spesa che rendeva scattosa la
+    schermata dei widget.
+    🔴 `MAX_RECENT` 5 → **15**, e non di più: la fotografia sta **in chiaro**
+    nell'App Group, quindi ogni riga è un movimento leggibile senza la
+    password. Il widget grande passa da 5 a **8 righe** — con cinque restava
+    mezzo vuoto, visibile in `render-widgets.sh` e in nessun altro modo.
+    La pagina si azzera all'uscita dall'account come la fotografia.
+15. ✅ **Esempi dell'import anche in inglese** (14 ago). Le colonne e il
+    «Tipo» erano localizzati da sempre; a essere scritti in italiano nel codice
+    erano i **ripieghi** (`Principale`, `Spesa alimentare`, `Bollette`, `Casa`)
+    e l'importo d'esempio `24,50`, che è una cella di foglio di calcolo e in
+    inglese si scrive `24.50`. Corretti nei due posti che li usano: la tabella
+    «Formato richiesto» e `downloadTemplate`.
 
 **Rimandati, da riprendere quando si arriva**
 16. ⬜ **Revisione della pagina Budget.**
@@ -905,6 +943,14 @@ esiste più è peggio di nessun `.md`.
      il **numero di build incrementato**. I tester **interni** non passano dalla
      Beta App Review, quindi si può fare anche con la scheda ferma; gli esterni
      sì. Passo passo in `docs/come-fare-una-build.md`.
+     🔴 **Il numero di build va cambiato in DUE target**, App e BudgetWidget:
+     `CURRENT_PROJECT_VERSION` è scritto per target, e il campo «Build» di
+     Xcode aggiorna solo quello selezionato. Se divergono l'archivio si
+     costruisce senza un avviso e **l'upload viene respinto in validazione**
+     (`CFBundleVersion Mismatch`, ITMS-90473) — quando ormai si aspetta.
+     Successo il 14 agosto: app a 27, widget rimasto a 26. Verifica:
+     `grep CURRENT_PROJECT_VERSION ios/App/App.xcodeproj/project.pbxproj`,
+     i quattro valori dei target devono essere uguali.
    - **Android**: `npm run apk` copre tutto e lascia `.apk` + `.apk.zip` sul
      Desktop.
 

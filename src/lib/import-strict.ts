@@ -571,23 +571,27 @@ export async function downloadTemplate(opts: {
   categories: Category[];
   vendors: Vendor[];
 }): Promise<void> {
-  const sampleAcc = opts.accounts[0]?.name ?? "Principale";
+  // ⚠️ I RIPIEGHI vanno tradotti come tutto il resto: le colonne e il valore
+  // «Tipo» qui sotto sono localizzati da sempre, ma questi nomi d'esempio erano
+  // scritti in italiano nel codice, quindi il template di un utente inglese
+  // usciva metà e metà.
+  const sampleAcc = opts.accounts[0]?.name ?? t("import.sampleAccount");
   const categoryById = new Map(opts.categories.map((c) => [c.id, c]));
   // Esempio 1: categoria top-level
   const sampleTop =
     opts.categories.find((c) => c.kind === "expense" && !c.parentId)?.name ??
-    "Spesa alimentare";
+    t("import.sampleCategory");
   // Esempio 2: sotto-categoria (per mostrare l'uso della colonna padre)
   const sampleSub = opts.categories.find(
     (c) => c.kind === "expense" && c.parentId
   );
-  const sampleSubName = sampleSub?.name ?? "Bollette";
+  const sampleSubName = sampleSub?.name ?? t("import.sampleSubCategory");
   const sampleSubParent =
     sampleSub && sampleSub.parentId
       ? (categoryById.get(sampleSub.parentId)?.name ?? "")
-      : "Casa";
+      : t("import.sampleParentCategory");
   const sampleVen =
-    opts.vendors.find((v) => !v.isSystem)?.name ?? "Sconosciuto";
+    opts.vendors.find((v) => !v.isSystem)?.name ?? t("vendors.unknownName");
   const today = new Date().toISOString().slice(0, 10);
   // Header + valore "Tipo" localizzati: un utente EN scarica un template con
   // colonne inglesi (Date/Type/…) e valore "Expense". Il parser accetta

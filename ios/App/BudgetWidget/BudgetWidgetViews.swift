@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -474,22 +475,54 @@ struct BalanceWidgetView: View {
 
 struct RecentWidgetView: View {
     let snapshot: WidgetSnapshot
+    /// Cresce all'infinito a ogni freccia: il resto lo fa `pagina` qui sotto,
+    /// perché quante righe stiano in una pagina lo sa solo la misura.
+    var page: Int = 0
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
         switch family {
         case .accessoryRectangular: rectangular
-        case .systemLarge: list(limit: 5)
+        // Otto e non cinque: il grande è alto più del doppio del medio, che ne
+        // tiene tre pieni, e con cinque restava mezzo vuoto — visibile in
+        // `render-widgets.sh`, non a occhio nudo su una descrizione.
+        case .systemLarge: list(limit: 8)
         case .systemMedium: list(limit: 3)
         default: list(limit: 2)
         }
     }
 
+    /// Le righe di QUESTA pagina, e quante pagine ci sono in tutto.
+    ///
+    /// ⚠️ Il conto delle pagine si fa sulla fotografia che c'è ADESSO: fra il
+    /// tocco della freccia e il ridisegno l'app può averne scritta una nuova,
+    /// più corta. Senza il modulo, la pagina memorizzata punterebbe oltre la
+    /// fine e il widget resterebbe vuoto — con l'aria di essersi rotto.
+    private func slice(limit: Int) -> (righe: ArraySlice<WidgetRecent>, pagine: Int) {
+        let totale = snapshot.recent.count
+        guard totale > 0 else { return ([], 1) }
+        let pagine = (totale + limit - 1) / limit
+        let indice = pagine > 0 ? page % pagine : 0
+        let da = indice * limit
+        return (snapshot.recent[da..<min(da + limit, totale)], pagine)
+    }
+
     func list(limit: Int) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(snapshot.labels.recent)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+        let (righe, pagine) = slice(limit: limit)
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 4) {
+                Text(snapshot.labels.recent)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                // Le frecce solo dove c'è spazio E c'è davvero una seconda
+                // pagina. Fuori dal widget piccolo (due righe: le frecce
+                // occuperebbero quanto una riga) e fuori dalla schermata di
+                // blocco, che mostra una riga sola di proposito.
+                if pagine > 1, family == .systemMedium || family == .systemLarge {
+                    PagingArrows(page: page, pagine: pagine)
+                }
+            }
             if snapshot.recent.isEmpty {
                 Spacer()
                 Text(WidgetLabels.openApp)
@@ -497,7 +530,7 @@ struct RecentWidgetView: View {
                     .foregroundStyle(.secondary)
                 Spacer()
             } else {
-                ForEach(snapshot.recent.prefix(limit), id: \.self) { entry in
+                ForEach(righe, id: \.self) { entry in
                     row(entry, showCategory: family != .systemSmall)
                 }
             }
@@ -535,6 +568,9 @@ struct RecentWidgetView: View {
     /// Sulla schermata di blocco una riga sola, e senza categoria: è visibile a
     /// telefono bloccato, e più righe vorrebbe dire consegnare a chiunque
     /// guardi lo schermo il riassunto della giornata.
+    ///
+    /// ⚠️ Nessuna freccia qui, e non per spazio: sfogliare a telefono bloccato
+    /// significherebbe leggere tutta la lista senza sbloccare niente.
     var rectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(snapshot.labels.recent)
@@ -551,5 +587,117 @@ struct RecentWidgetView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessoryBackground()
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Sfogliare gli ultimi movimenti
+// -----------------------------------------------------------------------------
+// 🔴 **In WidgetKit non esiste nessuna vista che scorre.** Non è una mancanza da
+// aggirare con l'ingegno: un widget non riceve i gesti, riceve i TOCCHI e basta.
+// L'unico modo di mostrare più righe di quante ne stiano è cambiare pagina, e
+// l'unico modo di farlo senza aprire l'app sono i bottoni interattivi — che
+// esistono da **iOS 17**. Su iOS 16 le frecce non compaiono e il widget resta
+// esattamente com'era.
+//
+// ⚠️ Stanno QUI e non in `BudgetWidgetBundle.swift`, che sarebbe il posto
+// naturale: `render-widgets.sh` compila solo questo file e il modello, e
+// `BudgetWidgetBundle.swift` non può aggiungersi perché ha il suo `@main`.
+// Separandoli si perderebbe l'unico strumento con cui i widget si guardano.
+
+enum RecentPage {
+    static var current: Int {
+        WidgetShared.defaults()?.integer(forKey: WidgetShared.recentPageKey) ?? 0
+    }
+
+    /// ⚠️ **Quante pagine ci siano lo sa solo la VISTA**, perché dipende dalla
+    /// misura del widget — e sulla stessa schermata possono essercene tre di
+    /// misure diverse. Per questo il numero di pagine arriva da fuori invece di
+    /// essere dedotto qui: è l'unico punto in cui l'avvolgimento è calcolabile
+    /// giusto per il widget che è stato toccato davvero.
+    ///
+    /// `+ pagine` prima del modulo: quello di Swift resta negativo sui
+    /// negativi, e «indietro» da pagina 0 non mostrerebbe l'ultima pagina ma
+    /// una pagina che non esiste.
+    static func advance(by delta: Int, pagine: Int) {
+        guard let defaults = WidgetShared.defaults() else { return }
+        let quante = max(pagine, 1)
+        defaults.set((current + delta + quante) % quante, forKey: WidgetShared.recentPageKey)
+    }
+}
+
+@available(iOS 17.0, *)
+struct RecentPageIntent: AppIntent {
+    /// ⚠️ Letterale e non calcolata: `appintentsmetadataprocessor` estrae le
+    /// stringhe staticamente, senza mai eseguire il nostro codice (vedi
+    /// `AddExpenseIntent`). Non si legge da nessuna parte — un intent di
+    /// bottone non compare fra le scorciatoie — ma senza il target non compila.
+    static var title: LocalizedStringResource = "Show other transactions"
+    /// Il tocco deve girare pagina e finire lì: aprire l'app è ciò che fa già
+    /// il resto del widget.
+    static var openAppWhenRun: Bool = false
+
+    @Parameter(title: "Delta") var delta: Int
+    @Parameter(title: "Pages") var pages: Int
+
+    init() {
+        delta = 1
+        pages = 1
+    }
+
+    init(delta: Int, pages: Int) {
+        self.delta = delta
+        self.pages = pages
+    }
+
+    func perform() async throws -> some IntentResult {
+        RecentPage.advance(by: delta, pagine: pages)
+        // Solo il widget dei movimenti, non `reloadAllTimelines()`: ridisegnare
+        // anche budget e saldo a ogni freccia è esattamente la spesa che
+        // rendeva scattosa la schermata dei widget.
+        WidgetCenter.shared.reloadTimelines(ofKind: "BudgetBaseRecent")
+        return .result()
+    }
+}
+
+/// «‹ 1/3 ›» in testa all'elenco.
+///
+/// 🔴 **Il numero di pagina non è decorazione: è l'unica cosa che dice che
+/// esiste altro da vedere.** Due frecce sole si possono leggere come ornamento
+/// e restare non toccate — è successo con la sfumatura ai lati delle linguette
+/// dei Report, che c'era e nessuno vedeva. «1/3» non si può fraintendere.
+///
+/// I bottoni dentro un widget esistono da iOS 17. Su iOS 16 non compare nulla e
+/// il widget mostra la prima pagina, cioè esattamente com'era prima.
+struct PagingArrows: View {
+    let page: Int
+    let pagine: Int
+
+    var body: some View {
+        if #available(iOS 17.0, *) {
+            HStack(spacing: 2) {
+                freccia("chevron.left", delta: -1)
+                Text("\(page % max(pagine, 1) + 1)/\(pagine)")
+                    .font(.system(size: 9, design: .rounded))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                freccia("chevron.right", delta: 1)
+            }
+        }
+    }
+
+    @available(iOS 17.0, *)
+    private func freccia(_ nome: String, delta: Int) -> some View {
+        Button(intent: RecentPageIntent(delta: delta, pages: pagine)) {
+            Image(systemName: nome)
+                .font(.system(size: 9, weight: .semibold))
+                // L'area toccabile è più larga del disegno: una punta di
+                // freccia di nove punti è sotto ai 44 raccomandati, e su un
+                // widget un tocco mancato apre l'app invece di girare pagina.
+                .frame(width: 22, height: 22)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.secondary)
     }
 }

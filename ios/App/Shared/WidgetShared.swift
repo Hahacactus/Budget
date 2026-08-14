@@ -32,6 +32,14 @@ enum WidgetShared {
     static let pendingAmountKey = "pendingAmount"
     static let pendingVendorKey = "pendingVendor"
 
+    /// La pagina mostrata dal widget «ultimi movimenti».
+    ///
+    /// ⚠️ È l'unico valore che l'ESTENSIONE scrive e l'app legge, al contrario
+    /// di tutti gli altri: lo cambiano le frecce, che girano nel processo del
+    /// widget. L'app lo tocca solo per azzerarlo all'uscita dall'account —
+    /// senza, il prossimo che accede troverebbe il widget aperto a pagina 3.
+    static let recentPageKey = "recentPage"
+
     /// `nil` quando l'App Group non è disponibile (entitlement mancante dal
     /// profilo di firma). Chi chiama deve reggerlo senza cadere: un widget che
     /// non si aggiorna è un fastidio, un'app che si chiude è un disastro.

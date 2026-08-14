@@ -47,7 +47,7 @@ import {
   type StrictRow,
 } from "@/lib/import-strict";
 import { errorMessage, formatMoney, formatDate } from "@/lib/utils";
-import { useT } from "@/lib/i18n/locale-context";
+import { useT, useLocale } from "@/lib/i18n/locale-context";
 import {
   analyzeBatchForDuplicates,
   duplicateKeyOf,
@@ -84,6 +84,7 @@ export default function ImportPage() {
   const store = useStore();
   const toast = useToast();
   const t = useT();
+  const { locale } = useLocale();
 
   const fileRef = React.useRef<HTMLInputElement>(null);
   const [validatedRows, setValidatedRows] = React.useState<StrictRow[] | null>(
@@ -615,21 +616,32 @@ export default function ImportPage() {
               <tbody>
                 <tr className="border-t border-border/60">
                   <td className="px-3 py-2 font-mono text-xs">2026-04-26</td>
-                  <td className="px-3 py-2 font-mono text-xs">Uscita</td>
                   <td className="px-3 py-2 font-mono text-xs">
-                    {store.accounts[0]?.name ?? "Principale"}
+                    {t("common.typeExpense")}
+                  </td>
+                  <td className="px-3 py-2 font-mono text-xs">
+                    {store.accounts[0]?.name ?? t("import.sampleAccount")}
                   </td>
                   <td className="px-3 py-2 font-mono text-xs">
                     {store.categories.find((c) => c.kind === "expense")?.name ??
-                      "Spesa alimentare"}
+                      t("import.sampleCategory")}
                   </td>
                   <td className="px-3 py-2 font-mono text-xs">
                     {store.vendors.find((v) => !v.isSystem)?.name ??
                       t("vendors.unknownName")}
                   </td>
-                  <td className="px-3 py-2 font-mono text-xs">24,50</td>
+                  {/* L'importo è un ESEMPIO DI CELLA, non un prezzo: va scritto
+                      come lo scriverebbe il foglio di calcolo dell'utente —
+                      «24,50» in italiano, «24.50» in inglese. Era fisso con la
+                      virgola, e a un utente inglese diceva la cosa sbagliata. */}
                   <td className="px-3 py-2 font-mono text-xs">
-                    Spesa settimanale
+                    {(24.5).toLocaleString(locale, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+                  </td>
+                  <td className="px-3 py-2 font-mono text-xs">
+                    {t("import.sampleNote1")}
                   </td>
                 </tr>
               </tbody>

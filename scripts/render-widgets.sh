@@ -37,7 +37,17 @@ cat > "$WORK/snap.json" <<'JSON'
  {"date":"2026-08-11","vendor":"Bar Centrale","category":"Fuori casa","amount":4.5,"income":false},
  {"date":"2026-08-10","vendor":"Stipendio","category":null,"amount":2100,"income":true},
  {"date":"2026-08-09","vendor":"Farmacia","category":"Salute","amount":18.9,"income":false},
- {"date":"2026-08-08","vendor":"Benzinaio","category":"Auto","amount":62,"income":false}],
+ {"date":"2026-08-08","vendor":"Benzinaio","category":"Auto","amount":62,"income":false},
+ {"date":"2026-08-07","vendor":"Panetteria Rossi","category":"Spesa casa","amount":7.4,"income":false},
+ {"date":"2026-08-06","vendor":"Abbonamento treno","category":"Trasporti","amount":45,"income":false},
+ {"date":"2026-08-05","vendor":"Libreria","category":"Tempo libero","amount":24.9,"income":false},
+ {"date":"2026-08-04","vendor":"Ferramenta","category":"Casa","amount":13.5,"income":false},
+ {"date":"2026-08-03","vendor":"Rimborso spese","category":null,"amount":80,"income":true},
+ {"date":"2026-08-02","vendor":"Ristorante Da Gino","category":"Fuori casa","amount":68.3,"income":false},
+ {"date":"2026-08-01","vendor":"Affitto","category":"Casa","amount":750,"income":false},
+ {"date":"2026-07-31","vendor":"Palestra","category":"Salute","amount":39,"income":false},
+ {"date":"2026-07-30","vendor":"Edicola","category":"Tempo libero","amount":2.5,"income":false},
+ {"date":"2026-07-29","vendor":"Assicurazione auto","category":"Auto","amount":312.6,"income":false}],
 "labels":{"spent":"Speso questo mese","budget":"Budget","left":"rimasti","perDay":"al giorno",
  "balance":"Saldo","recent":"Ultimi movimenti","income":"Entrate","updated":"aggiornato",
  "noBudget":"Nessun budget impostato"}}
@@ -97,7 +107,11 @@ MainActor.assumeIsolated {
     shoot(balance.list(limit: 5), L, "2c-saldo-grande")
     shoot(recent.list(limit: 2), S, "3a-recenti-piccolo")
     shoot(recent.list(limit: 3), M, "3b-recenti-medio")
-    shoot(recent.list(limit: 5), L, "3c-recenti-grande")
+    shoot(recent.list(limit: 8), L, "3c-recenti-grande")
+    // L'ULTIMA pagina, che e' il caso che si sbaglia: il numero in alto deve
+    // dire 2/2, le righe devono essere le piu' vecchie e devono essere SETTE
+    // (15 non si divide per 8) invece di un elenco vuoto o troncato male.
+    shoot(RecentWidgetView(snapshot: snap, page: 1).list(limit: 8), L, "3d-recenti-ultima-pagina")
     // Schermata di blocco: fondo chiaro, cosi' si vede se qualcosa e' illeggibile.
     shoot(month.circular,    CIRC,   "4a-blocco-cerchio",    lock: true)
     shoot(month.rectangular, RECT,   "4b-blocco-rettangolo", lock: true)

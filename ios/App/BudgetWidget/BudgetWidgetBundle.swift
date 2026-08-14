@@ -20,6 +20,10 @@ struct SnapshotEntry: TimelineEntry {
     /// leggere. In tutti e tre i casi si mostra l'invito ad aprire l'app, mai
     /// numeri a caso.
     let snapshot: WidgetSnapshot?
+    /// La pagina degli «ultimi movimenti», letta qui e non nella vista: una
+    /// vista di widget si disegna anche fuori da un aggiornamento di timeline,
+    /// e leggere il disco da lì darebbe pagine diverse fra due ridisegni.
+    var page: Int = 0
 }
 
 struct SnapshotProvider: TimelineProvider {
@@ -32,11 +36,12 @@ struct SnapshotProvider: TimelineProvider {
         // ancora aperto l'app: una fila di widget vuoti non farebbe capire
         // quale scegliere, che è esattamente ciò che si sta facendo lì.
         let snapshot = context.isPreview ? WidgetSnapshot.placeholder : WidgetSnapshot.load()
-        completion(SnapshotEntry(date: Date(), snapshot: snapshot))
+        completion(SnapshotEntry(date: Date(), snapshot: snapshot, page: RecentPage.current))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SnapshotEntry>) -> Void) {
-        let entry = SnapshotEntry(date: Date(), snapshot: WidgetSnapshot.load())
+        let entry = SnapshotEntry(
+            date: Date(), snapshot: WidgetSnapshot.load(), page: RecentPage.current)
         completion(Timeline(entries: [entry], policy: .after(Self.nextMidnight)))
     }
 
@@ -123,7 +128,8 @@ struct RecentWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "BudgetBaseRecent", provider: SnapshotProvider()) { entry in
             if let snapshot = entry.snapshot {
-                RecentWidgetView(snapshot: snapshot).widgetURL(Destination.recent)
+                RecentWidgetView(snapshot: snapshot, page: entry.page)
+                    .widgetURL(Destination.recent)
             } else {
                 EmptyWidgetView()
             }

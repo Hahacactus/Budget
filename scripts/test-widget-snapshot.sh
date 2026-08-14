@@ -205,10 +205,13 @@ const state = (o) => ({
   eq("7 il saldo iniziale conta", s.balance.accounts[0].balance, 700);
 }
 
-// -- 8. I recenti: dal piu' recente, al massimo cinque -----------------------
+// -- 8. I recenti: dal piu' recente, al massimo quindici ---------------------
+// Quindici e non cinque perche' le frecce del widget li sfogliano: il grande ne
+// mostra 5 per volta, quindi tre pagine. Il tetto resta perche' il file sta in
+// chiaro nell'App Group — vedi MAX_RECENT.
 {
   const transactions = [];
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 20; i++) {
     transactions.push(tx({ id: `t${i}`, date: daysAgo(i), amount: 10 + i, vendor: `F${i}` }));
   }
   const s = buildWidgetSnapshot(state({
@@ -216,9 +219,15 @@ const state = (o) => ({
     categories: [cat("c1", "Casa", "expense")],
     transactions,
   }), NOW, OPTS);
-  eq("8 al massimo cinque", s.recent.length, 5);
-  eq("8 dal piu' recente", s.recent.map((r) => r.vendor), ["F0", "F1", "F2", "F3", "F4"]);
+  eq("8 al massimo quindici", s.recent.length, 15);
+  eq("8 dal piu' recente", s.recent.slice(0, 5).map((r) => r.vendor),
+     ["F0", "F1", "F2", "F3", "F4"]);
+  eq("8 e l'ultima pagina e' la piu' vecchia", s.recent[14].vendor, "F14");
   eq("8 importo sempre positivo", s.recent.every((r) => r.amount > 0), true);
+  // 🔴 Le pagine del widget si dividono per 5 (grande), 3 (medio) e 2
+  // (piccolo): un tetto che non e' multiplo di 5 lascerebbe l'ultima pagina
+  // del widget grande mezza vuota a ogni sfogliata.
+  eq("8 il tetto si divide in pagine intere sul widget grande", 15 % 5, 0);
 }
 
 // -- 9. Il segno di un'entrata non si perde ----------------------------------
@@ -279,6 +288,21 @@ const state = (o) => ({
   // manciata di numeri. Se un giorno qualcuno ci infila l'elenco dei
   // movimenti, questo scatta prima che arrivi sul telefono.
   ok(`11 fotografia piccola (${raw.length} byte)`, raw.length < 4096);
+
+  // ⚠️ La misura qui sopra e' su due righe di dati: non prova niente sul
+  // tetto. Il caso che conta e' la fotografia PIENA — 15 movimenti e 5 conti
+  // coi nomi lunghi che la gente usa davvero.
+  const pieno = buildWidgetSnapshot(state({
+    accounts: Array.from({ length: 6 }, (_, i) =>
+      acc(`a${i}`, `Conto corrente cointestato ${i}`, 1000 + i, "#3B82F6")),
+    categories: [cat("c1", "Spesa alimentare e casa", "expense")],
+    transactions: Array.from({ length: 30 }, (_, i) =>
+      tx({ id: `t${i}`, date: daysAgo(i), amount: 12.34 + i, categoryId: "c1",
+           vendor: `Supermercato del Centro ${i}` })),
+  }), NOW, OPTS);
+  const rawPieno = JSON.stringify(pieno);
+  eq("11 la fotografia piena si ferma al tetto", pieno.recent.length, 15);
+  ok(`11 e resta piccola (${rawPieno.length} byte)`, rawPieno.length < 4096);
 }
 
 // -- 11b. Le parole viaggiano coi numeri -------------------------------------

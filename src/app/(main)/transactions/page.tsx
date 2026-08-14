@@ -148,6 +148,19 @@ function TransactionsPageInner() {
   // Filtri/search persistiti via UIStateContext: andando in dashboard e
   // tornando in /transactions, la ricerca + i filtri sono mantenuti.
   const [txUI, setTxUI] = useTransactionsUIState();
+
+  // Arrivo dalla pagina Fornitori: `?vendor=<id>` apre l'elenco già filtrato su
+  // quel fornitore, invece di costruire una seconda schermata che rifarebbe
+  // ricerca, modifica ed eliminazione da capo.
+  // ⚠️ Si applica UNA volta per id, non a ogni render: sennò l'utente non
+  // potrebbe più cambiare il filtro finché resta su questa pagina.
+  const vendorParam = params.get("vendor");
+  const vendorApplicato = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!vendorParam || vendorApplicato.current === vendorParam) return;
+    vendorApplicato.current = vendorParam;
+    setTxUI((s) => ({ ...s, vendorFilter: vendorParam }));
+  }, [vendorParam, setTxUI]);
   const search = txUI.search;
   const setSearch = React.useCallback(
     (v: string) => setTxUI((s) => ({ ...s, search: v })),

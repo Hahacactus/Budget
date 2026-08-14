@@ -56,6 +56,7 @@ public class WidgetBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         defaults.removeObject(forKey: WidgetShared.snapshotKey)
         defaults.removeObject(forKey: WidgetShared.pendingAmountKey)
         defaults.removeObject(forKey: WidgetShared.pendingVendorKey)
+        defaults.removeObject(forKey: WidgetShared.recentPageKey)
         reloadWidgets()
         call.resolve()
     }
