@@ -920,6 +920,11 @@ node_modules/.bin/tsc --noEmit -p .
 npm run build:native # bundle statico in out/ (esclude middleware, /api, (public), /auth)
 npx cap sync ios     # copia out/ dentro ios/App/App/public  ← OBBLIGATORIO
 npx cap sync android
+
+# Compila il progetto iOS senza Xcode e senza firma — da fare SEMPRE dopo
+# aver toccato un file .swift, prima di consegnare.
+xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator \
+  -configuration Debug CODE_SIGNING_ALLOWED=NO build
 ```
 
 **Prima di ogni push**: `tsc --noEmit` + `npm run build`. Il lint è un gate di
@@ -1202,6 +1207,24 @@ navigazione.
 
 - **Sequenza di build**: `npm run build:native` → `npx cap sync ios|android` →
   build da Xcode / Gradle. Saltare il sync = si testa il JS vecchio.
+- 🔴 **Una modifica a un file Swift si COMPILA prima di consegnarla.** Il 14
+  agosto ho consegnato un plugin che non compilava e l'utente si è trovato la
+  build rossa. Non serve Xcode aperto né un dispositivo:
+  `xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator
+  -configuration Debug CODE_SIGNING_ALLOWED=NO build` — con `-scheme` (non
+  `-target`, che non risolve i pacchetti SPM e fallisce su `IONFilesystemLib`).
+  Compila anche l'estensione widget.
+- 🔴 **Su iOS non esiste un'API pubblica per leggere i propri entitlement.**
+  `SecTaskCreateFromSelf` e `SecTaskCopyValueForEntitlement` esistono nella
+  documentazione ma sono **solo macOS**: su iOS non compilano nemmeno («cannot
+  find in scope»). L'unica fonte leggibile dall'app è
+  `embedded.mobileprovision` nel bundle — contenitore firmato con dentro un
+  plist in chiaro, quindi basta cercarci la stringa senza decodificare niente.
+  ⚠️ Va letto come `isoLatin1`: è per lo più binario e con `utf8` la decodifica
+  fallisce restituendo nil, cioè un falso negativo. Non c'è sul simulatore né
+  nelle build da App Store: lì si risponde «non so», mai «manca».
+- ⚠️ **`CFError` non è bridged a `NSError`** in Swift: `error as NSError` non
+  compila. Codice e dominio si leggono con `CFErrorGetCode` / `CFErrorGetDomain`.
 - **I plugin locali non si auto-registrano.** `CAPBridgedPlugin` vale solo per i
   plugin-pacchetto npm. I nostri vanno registrati a mano: iOS in
   `MainViewController.capacitorDidLoad()` con `bridge?.registerPluginInstance(…)`

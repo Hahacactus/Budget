@@ -68,40 +68,58 @@ public class SharedWebCredentialsPlugin: CAPPlugin, CAPBridgedPlugin {
                 // sempre generica («An unknown error occurred»), mentre il
                 // codice distingue il profilo senza capability dal Portachiavi
                 // iCloud spento — e sono due rimedi completamente diversi.
-                let ns = error as NSError
+                //
+                // ⚠️ Si legge con le funzioni CF, non con `as NSError`: qui
+                // arriva un `CFError`, che in Swift NON è "bridged" a NSError
+                // e il compilatore rifiuta la conversione implicita.
+                let code = CFErrorGetCode(error)
+                let domain = (CFErrorGetDomain(error) as String?) ?? "?"
                 let testo = CFErrorCopyDescription(error) as String? ?? "save failed"
-                call.reject("\(testo) [\(ns.domain) \(ns.code)]", "\(ns.code)")
+                call.reject("\(testo) [\(domain) \(code)]", "\(code)")
             } else {
                 call.resolve()
             }
         }
     }
 
-    /// Cosa vede DAVVERO l'app, invece di quello che c'è scritto nei file.
+    /// Il collegamento al dominio è arrivato fino all'app INSTALLATA?
     ///
-    /// Un entitlement esiste in tre posti diversi — il file `.entitlements`, il
-    /// profilo di provisioning, e l'app firmata — e basta che manchi
-    /// nell'ultimo perché tutto fallisca in silenzio. `.entitlements` corretto
-    /// e app senza capability è il caso più comune e il più difficile da vedere
-    /// dall'esterno: qui si legge dal PROCESSO IN ESECUZIONE, che è l'unica
-    /// fonte che conta.
+    /// Un entitlement vive in tre posti — il file `.entitlements`, il profilo di
+    /// provisioning e l'app firmata — e basta che manchi nell'ultimo perché
+    /// tutto fallisca in silenzio con i file apparentemente giusti. È il caso
+    /// più difficile da vedere dall'esterno, ed è quello che qui si va a
+    /// guardare.
+    ///
+    /// ⚠️ **Su iOS non esiste un'API pubblica per leggere i propri
+    /// entitlement.** `SecTaskCreateFromSelf` e `SecTaskCopyValueForEntitlement`
+    /// sono solo macOS: usarli non compila nemmeno (provato — la build
+    /// fallisce con «cannot find in scope»). L'unica fonte leggibile è il
+    /// profilo di provisioning incorporato nel bundle, che è un contenitore
+    /// firmato con dentro un plist in chiaro: non serve decodificarlo, basta
+    /// cercarci la stringa del dominio.
+    ///
+    /// Il profilo NON c'è sul simulatore e nelle build da App Store: lì si
+    /// risponde «sconosciuto» invece di dare un falso negativo.
     @objc func diagnose(_ call: CAPPluginCall) {
-        var domini: [String] = []
-        var haEntitlement = false
-        if let task = SecTaskCreateFromSelf(nil) {
-            let valore = SecTaskCopyValueForEntitlement(
-                task, "com.apple.developer.associated-domains" as CFString, nil
-            )
-            if let array = valore as? [String] {
-                haEntitlement = true
-                domini = array
-            } else if valore != nil {
-                haEntitlement = true
+        let dominio = call.getString("domain") ?? ""
+        var profiloPresente = false
+        var dominioNelProfilo = false
+
+        if let path = Bundle.main.path(forResource: "embedded", ofType: "mobileprovision"),
+           let dati = FileManager.default.contents(atPath: path) {
+            profiloPresente = true
+            // `isoLatin1` e non `utf8`: il file è per lo più binario e con utf8
+            // la decodifica fallirebbe, restituendo nil e quindi un falso
+            // negativo. Qui interessa solo trovare una sottostringa ASCII.
+            if let testo = String(data: dati, encoding: .isoLatin1) {
+                dominioNelProfilo =
+                    !dominio.isEmpty && testo.contains("webcredentials:\(dominio)")
             }
         }
+
         call.resolve([
-            "hasEntitlement": haEntitlement,
-            "domains": domini,
+            "profilePresent": profiloPresente,
+            "domainInProfile": dominioNelProfilo,
             "bundleId": Bundle.main.bundleIdentifier ?? "",
         ])
     }

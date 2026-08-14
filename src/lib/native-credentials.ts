@@ -32,9 +32,9 @@ interface SharedWebCredentialsPlugin {
     password: string;
   }): Promise<void>;
   remove(opts: { domain: string; username: string }): Promise<void>;
-  diagnose(): Promise<{
-    hasEntitlement: boolean;
-    domains: string[];
+  diagnose(opts: { domain: string }): Promise<{
+    profilePresent: boolean;
+    domainInProfile: boolean;
     bundleId: string;
   }>;
 }
@@ -178,14 +178,14 @@ export async function saveSharedCredential(
  *  fare dal telefono) da un problema di DISPOSITIVO (Portachiavi iCloud spento).
  *  Senza, si continua a tentare al buio. */
 export async function diagnoseCredentials(): Promise<{
-  hasEntitlement: boolean;
-  domains: string[];
+  profilePresent: boolean;
+  domainInProfile: boolean;
   bundleId: string;
   expectedDomain: string;
 } | null> {
   if (!isNative()) return null;
   try {
-    const d = await SharedWebCredentials.diagnose();
+    const d = await SharedWebCredentials.diagnose({ domain: CREDENTIAL_DOMAIN });
     return { ...d, expectedDomain: CREDENTIAL_DOMAIN };
   } catch {
     return null;

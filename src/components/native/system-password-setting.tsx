@@ -40,15 +40,16 @@ export function SystemPasswordSetting() {
     void (async () => {
       const d = await diagnoseCredentials();
       if (!d) return;
-      // Il collegamento al dominio esiste nell'app FIRMATA? È la domanda che
-      // separa «devi accendere il Portachiavi iCloud» da «va rifatta la firma».
-      const collegato =
-        d.hasEntitlement &&
-        d.domains.some((x) => x.includes(d.expectedDomain));
+      // Il collegamento al dominio è arrivato fino all'app installata? È la
+      // domanda che separa «accendi il Portachiavi iCloud» da «va rifatta la
+      // firma». Senza profilo (simulatore, o build da App Store) non si può
+      // dire: meglio ammetterlo che dare un falso allarme.
       setDiagnosi(
-        collegato
-          ? `✓ ${d.bundleId} → ${d.expectedDomain}`
-          : `✗ ${d.bundleId}: ${d.hasEntitlement ? d.domains.join(", ") || "nessun dominio" : "nessun collegamento al dominio nell'app firmata"}`
+        !d.profilePresent
+          ? `? ${d.bundleId} → ${d.expectedDomain} (nessun profilo: simulatore o build App Store)`
+          : d.domainInProfile
+            ? `✓ ${d.bundleId} → ${d.expectedDomain}`
+            : `✗ ${d.bundleId}: il profilo di firma NON contiene webcredentials:${d.expectedDomain}`
       );
     })();
   }, []);
