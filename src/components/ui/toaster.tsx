@@ -75,7 +75,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 top-4 z-[100] flex flex-col items-center gap-2 px-4 sm:top-auto sm:bottom-4 sm:items-end">
+      {/* ⚠️ `top-4` da solo finiva SOTTO la status bar: il WebView è
+          `viewport-fit: cover` (vedi `app/layout.tsx`), quindi lo zero della
+          pagina è il bordo fisico dello schermo, notch compreso. Il margine si
+          somma alla safe area, come fa tutto il resto dell'app. Sul web
+          `env(...)` vale 0 e restano i 16px di prima. Lo stesso a fondo
+          schermo, dov'è la barra del gesto home. */}
+      <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+1rem)] z-[100] flex flex-col items-center gap-2 px-4 sm:top-auto sm:bottom-[calc(env(safe-area-inset-bottom)+1rem)] sm:items-end">
         {toasts.map((t) => {
           const Icon = ICONS[t.kind];
           return (

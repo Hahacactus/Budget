@@ -1097,6 +1097,15 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
     prova — l'unico modo di vedere una sovrapposizione senza avere l'iPad in
     mano, e ha corretto la larghezza che avevo stimato a occhio.
 
+25. ✅ **I messaggi in-app non finiscono più sotto la status bar** (16 ago).
+    «Movimento aggiunto» e compagnia comparivano a 16px dal bordo FISICO dello
+    schermo, cioè dentro il notch. Causa: il WebView è `viewport-fit: cover`
+    (`app/layout.tsx`), quindi lo zero della pagina non è l'inizio dell'area
+    utile — e il toaster era **l'unico** overlay fisso rimasto senza
+    `env(safe-area-inset-top)` (verificato: nel codice non ce ne sono altri).
+    Sommato anche in basso, dove sul desktop non cambia nulla ma su un telefono
+    in orizzontale c'è la barra del gesto home.
+
 **Rimandati, da riprendere quando si arriva**
 16. ⬜ **Revisione della pagina Budget.**
 17. ⬜ **Consigliare da qualche parte di generare la chiave di recupero.**
