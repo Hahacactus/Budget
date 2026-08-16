@@ -64,6 +64,10 @@ const it: Dict = {
   // codice servono la frase e il suo `…Hint`. Aggiungerne uno senza la coppia
   // fa comparire la chiave grezza a schermo.
   "sharing.switchGroup": "Cambia gruppo",
+  "sharing.renameGroup": "Rinomina il gruppo",
+  "sharing.groupPhotoChange": "Cambia la foto del gruppo",
+  "sharing.groupPhotoRemove": "Togli la foto",
+  "sharing.groupPhotoHint": "Tocca la foto per cambiarla: serve a riconoscere il gruppo quando ne hai pi\u00f9 di uno.",
   "sharing.createAnother": "Crea un altro gruppo",
   "sharing.joinAnother": "Entra in un altro gruppo",
   "sharing.err.expired": "Codice scaduto",
@@ -1629,6 +1633,10 @@ const en: Dict = {
   "sharing.joinError": "Couldn't join",
   "sharing.joinErrorHint": "Invalid or expired code.",
   "sharing.switchGroup": "Switch group",
+  "sharing.renameGroup": "Rename the group",
+  "sharing.groupPhotoChange": "Change the group photo",
+  "sharing.groupPhotoRemove": "Remove photo",
+  "sharing.groupPhotoHint": "Tap the photo to change it: it helps you tell groups apart when you have more than one.",
   "sharing.createAnother": "Create another group",
   "sharing.joinAnother": "Join another group",
   "sharing.err.expired": "Code expired",

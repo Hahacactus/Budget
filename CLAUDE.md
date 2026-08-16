@@ -715,7 +715,7 @@ si decidono quando si arriva, non prima.
    `wrapped_for_self` in `group_keys`). Il nome si **propone entrando in un
    gruppo**, saltabile: chi non lo mette continua a mostrare l'email, che è
    quello che succede oggi a tutti.
-7. 🔨 **Più gruppi condivisi** (oggi ne esiste uno solo). Lo schema regge già:
+7. ✅ **Più gruppi condivisi** (14 agosto) (oggi ne esiste uno solo). Lo schema regge già:
    `group_keys` e `group_account_keys` hanno `group_id` nella chiave primaria.
    **A cedere è solo la UI**, e in un punto preciso: `refreshMembership` fa
    `gs[0]` e butta via gli altri. Chi entra in due gruppi non vede il secondo —
@@ -769,9 +769,21 @@ si decidono quando si arriva, non prima.
    - ✅ Tolto il blocco: «crea» e «unisciti» stanno **sempre** in fondo alla
      pagina Condivisione. Prima erano in alternativa alla scheda del gruppo, e
      un secondo gruppo non si poteva proprio creare.
-   🔴 **Da fare**: la UI per METTERE la foto e rinominare il gruppo (le funzioni
-   SQL e le primitive di cifratura ci sono, manca la schermata), e la pagina
-   Condivisione in elenco compatto → scheda.
+   - ✅ **`/sharing` è l'ELENCO, `/sharing/gruppo` la scheda** — stesso schema
+     delle Impostazioni. ⚠️ **Nessun id nell'indirizzo, di proposito**: la
+     scheda è sempre quella del gruppo ATTIVO, e l'elenco lo rende attivo prima
+     di portare lì. Due ragioni: `build:native` è un export statico e una rotta
+     dinamica pretenderebbe `generateStaticParams`, che non può conoscere gli
+     id; e soprattutto così «quale guardo» e «quale è attivo» sono la STESSA
+     COSA — se divergessero si finirebbe a modificare le condivisioni di un
+     gruppo mentre il selettore in alto ne mostra un altro.
+   - ✅ **`group-identity.tsx`**: foto e nome del gruppo. Il nome ha il tetto in
+     `lib/groups/group-name.ts`, **gemello del vincolo in `fv_rename_group`** —
+     se cambia uno cambia l'altro, sennò il client accetta ciò che il server
+     rifiuta.
+   ⏳ **Resta**: `sharing.groupName` e la voce di menu parlano ancora di «un
+   gruppo» al singolare in qualche punto dei testi; da rileggere quando l'uso
+   con due gruppi veri avrà detto cosa suona male.
 8. **Grande revisione dell'import** — richiesta il 12 agosto dopo aver provato
    quello nuovo: «per ora fa schifio». Il motivo dichiarato è uno solo: i
    movimenti entrano **senza fornitore e senza categoria**, quindi restano da
@@ -1146,7 +1158,8 @@ src/
 │   ├── (main)/              rotte protette: dashboard, accounts, budget,
 │   │                        categories, import (+ /import/bank), investments,
 │   │                        reports, scan,
-│   │                        settings, sharing, transactions, vendors
+│   │                        settings, sharing (+ /sharing/gruppo),
+│   │                        transactions, vendors
 │   ├── (public)/            sito pubblico bilingue senza auth né Store:
 │   │                        /scarica, /privacy, /cookie, /termini, /delete-account
 │   ├── api/auth/{signin,signup}/   auth POST server-side (form nativo → 303)
@@ -1512,6 +1525,7 @@ Tutte in radice, additive e idempotenti, **tutte già applicate live**.
 | `supabase_group_members_scope_fix.sql` | `fv_group_members` restituiva i membri di **tutti** i gruppi (mancava `gm.group_id = p_group_id`) + versiona `fv_my_shared_label_ids`, che esisteva solo live. Con le tre query di verifica |
 | `supabase_profiles.sql` | `profiles` (nome utente in chiaro + foto cifrata con la chiave personale) + `group_profiles` (foto cifrata per il gruppo) + `fv_find_profile` / `fv_group_profiles`. Vincolo volgarità e unicità **nel database**, non solo nel client |
 | `supabase_group_invite_expiry.sql` | i codici di invito scadono dopo 7 giorni: default sulla COLONNA (un codice eterno non deve poter nascere), scadenza esplicita nella rigenerazione (l'update non eredita il default) e `fv_join_group` che distingue «scaduto» da «non valido» |
+| `supabase_group_identity.sql` | il gruppo ha una faccia e un nome che si cambia: `groups.photo` (cifrata con la chiave di GRUPPO, così la aprono tutti i membri e chi entra domani la vede da sé) + `fv_rename_group` (solo il creatore) e `fv_set_group_photo` (qualunque membro) |
 
 ⚠️ Applicare le `create function` **senza** test che sollevano eccezioni nella
 stessa transazione, o il rollback si porta via anche la funzione.
