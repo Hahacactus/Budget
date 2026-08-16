@@ -1,7 +1,7 @@
 import type { BudgetPeriod, Transaction } from "../types";
 import { monthName, monthKey } from "../utils";
 import { inScope, prettyPeriodLabel, txInPeriod } from "./periods";
-import { isRealized, isInvestmentCash } from "./pending";
+import { isRealized, isInvestmentCash, todayISO } from "./pending";
 
 // -----------------------------------------------------------------------------
 // Sommari mensili / annuali
@@ -114,12 +114,30 @@ export function getPeriodSummary(
   };
 }
 
+/** Il saldo di un conto: **i soldi che ci sono ADESSO**.
+ *
+ *  🔴 **Conta la DATA, non il flag «pianificato».** Prima si escludevano i soli
+ *  movimenti pianificati con data futura, e un movimento datato domani ma
+ *  inserito senza spuntare «pianificato» finiva dritto nel saldo di oggi: il
+ *  numero sulla card diceva soldi che non erano ancora usciti (o entrati).
+ *  Succede di continuo — la spunta «pianificato» si dimentica, la data si
+ *  digita in avanti apposta per non scordarsi una spesa — e il saldo è il
+ *  numero che si guarda per sapere se si può spendere.
+ *
+ *  ⚠️ `t.date <= today` **sostituisce** `isRealized` e non gli si aggiunge:
+ *  copre già tutti e quattro i casi. Un pianificato con data passata è
+ *  «successo» e conta; uno con data futura no; e ora lo stesso vale per i non
+ *  pianificati. Tenere anche `isRealized` non cambierebbe un risultato e
+ *  lascerebbe credere che le due regole facciano cose diverse. */
 export function getAccountBalance(
   transactions: Transaction[],
   initialBalances: Map<string, number>,
-  accountId?: string | null
+  accountId?: string | null,
+  today: string = todayISO()
 ): number {
-  const txs = transactions.filter((t) => isRealized(t) && inScope(t, accountId));
+  const txs = transactions.filter(
+    (t) => t.date <= today && inScope(t, accountId)
+  );
   const movement = txs.reduce(
     (s, t) => s + (t.kind === "income" ? t.amount : -t.amount),
     0

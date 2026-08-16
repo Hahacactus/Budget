@@ -11,7 +11,7 @@
 import type { Transaction } from "../types";
 import { monthKey } from "../utils";
 import { inScope, prettyPeriodLabel } from "./periods";
-import { isRealized, todayISO } from "./pending";
+import { todayISO } from "./pending";
 
 export interface BalancePoint {
   /** `yyyy-mm` — anche la chiave con cui si naviga a `/reports/month`. */
@@ -51,9 +51,9 @@ export function getBalanceHistory(
   // accanto, sennò la stessa schermata mostra due numeri diversi per la stessa
   // cosa e nessuno dei due sembra più affidabile. Ne segue che la cassa degli
   // investimenti è INCLUSA (quei soldi dal conto escono davvero) e che si
-  // escludono i soli pianificati ancora nel futuro.
+  // esclude **tutto ciò che ha una data futura**, pianificato o no.
   const txs = transactions.filter(
-    (t) => isRealized(t, today) && inScope(t, accountId)
+    (t) => t.date <= today && inScope(t, accountId)
   );
 
   let initial = 0;
@@ -78,14 +78,13 @@ export function getBalanceHistory(
     if (!ultimo || k > ultimo) ultimo = k;
   }
 
-  const mesecorrente = monthKey(today);
-  // ⚠️ La serie può finire OLTRE il mese corrente. Un movimento con data futura
-  // ma NON pianificato conta già nel saldo di oggi — è così che si comporta
-  // `getAccountBalance` — quindi deve comparire anche qui, o l'ultimo punto non
-  // torna con la card. Capita di rado (è una data digitata male) ed è
-  // esattamente il caso in cui vedere la gobba aiuta a capire perché il saldo
-  // non è quello che ci si aspettava.
-  const fine = ultimo && ultimo > mesecorrente ? ultimo : mesecorrente;
+  // ⚠️ La serie finisce SEMPRE al mese corrente. Prima poteva sporgere oltre,
+  // perché un movimento con data futura non pianificato contava nel saldo: ora
+  // non conta più (vedi `getAccountBalance`), quindi non c'è niente da
+  // disegnare là in fondo. Il futuro lo racconta la previsione tratteggiata,
+  // che è una stima e si presenta come tale — una linea piena che prosegue nel
+  // domani si legge invece come un fatto.
+  const fine = monthKey(today);
   // Si parte dal mese PRIMA del primo movimento: quel punto vale il saldo
   // iniziale, e senza di lui un conto nuovo produce un grafico da un punto solo
   // — cioè niente da vedere.
@@ -177,7 +176,9 @@ export function getBalanceForecast(
   // facendo sembrare piatto un conto che piatto non è.
   const flusso = new Map<string, number>();
   for (const t of transactions) {
-    if (!isRealized(t, today) || !inScope(t, accountId)) continue;
+    // Stesso insieme dello storico: cio' che ha una data futura non e'
+    // successo, e non puo' entrare nella mediana del flusso passato.
+    if (t.date > today || !inScope(t, accountId)) continue;
     const k = monthKey(t.date);
     if (!finestra.has(k)) continue;
     flusso.set(

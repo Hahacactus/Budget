@@ -602,9 +602,10 @@ si decidono quando si arriva, non prima.
    🔴 **L'ultimo punto DEVE valere quanto il saldo scritto sulla card**, sennò
    la stessa schermata mostra due numeri diversi per la stessa cosa. Ne segue
    che si filtra esattamente come `getAccountBalance`: cassa degli investimenti
-   **inclusa** (dal conto esce davvero) e fuori i soli pianificati futuri. La
-   serie può quindi finire **oltre il mese corrente**, se esiste un movimento
-   con data futura non pianificato. Asserzione dedicata.
+   **inclusa** (dal conto esce davvero) e fuori **tutto ciò che ha data futura**.
+   La serie finisce quindi **sempre al mese corrente**; il futuro lo racconta la
+   previsione tratteggiata, che si presenta come stima — una linea piena che
+   prosegue nel domani si legge invece come un fatto. Asserzioni 10, 10b, 10c.
    ⚠️ **La finestra si taglia alla FINE, mai all'inizio**: il saldo di marzo
    dipende da tutto ciò che è successo prima di marzo. Filtrare i movimenti per
    data e far ripartire la somma dal saldo iniziale disegna una linea bassa di
@@ -1236,6 +1237,16 @@ nome denormalizzato, riallineato in `updateVendor`.
 
 **Movimenti** — `kind`, `accountId`, `categoryId`, `vendorId`, `amount > 0`,
 `notes`, `checked`, `receiptImage`, `planned`, `seriesId`, `investmentTxId`.
+🔴 **Il SALDO conta la DATA, non il flag «pianificato»** (14 agosto): entra nel
+saldo tutto ciò che ha `date <= oggi`, e basta. Prima si escludevano i soli
+pianificati futuri, e un movimento datato domani ma inserito senza spuntare
+«pianificato» toglieva (o aggiungeva) soldi al saldo di oggi — e il saldo è il
+numero che si guarda per sapere se si può spendere. `t.date <= today`
+**sostituisce** `isRealized`, non gli si aggiunge: lo comprende. Vale per
+`getAccountBalance`, `getBalanceHistory` e la mediana della previsione, che
+devono restare lo stesso insieme. ⚠️ `isRealized` resta com'è per report,
+budget e categorie: lì un movimento futuro appartiene al suo mese e non va
+nascosto.
 
 **Budget** — periodi `monthly | quarterly | yearly`, `monthKey` = `2026-04` /
 `2026-Q2` / `2026`. `accountId: null` = budget complessivo. Un budget annuale

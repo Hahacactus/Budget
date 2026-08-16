@@ -65,7 +65,7 @@ const ultimo = (pts) => pts[pts.length - 1];
   const s = saldi({ a1: 300 });
   const p = getBalanceHistory(t, s, "a1", 12, OGGI);
   eq("2 ultimo punto = getAccountBalance",
-     ultimo(p).balance, getAccountBalance(t, s, "a1"));
+     ultimo(p).balance, getAccountBalance(t, s, "a1", OGGI));
   eq("2 e il numero e' quello atteso", ultimo(p).balance, 2950);
 }
 
@@ -130,7 +130,7 @@ const ultimo = (pts) => pts[pts.length - 1];
      ultimo(getBalanceHistory(t, s, null, 12, OGGI)).balance, 8099);
   eq("7 complessivo = getAccountBalance",
      ultimo(getBalanceHistory(t, s, null, 12, OGGI)).balance,
-     getAccountBalance(t, s, null));
+     getAccountBalance(t, s, null, OGGI));
 }
 
 // -- 8. Pianificati: quelli futuri no, quelli scaduti sì ---------------------
@@ -154,17 +154,41 @@ const ultimo = (pts) => pts[pts.length - 1];
      ultimo(getBalanceHistory(t, s, "a1", 12, OGGI)).balance, 2000);
   eq("9 come dice la card",
      ultimo(getBalanceHistory(t, s, "a1", 12, OGGI)).balance,
-     getAccountBalance(t, s, "a1"));
+     getAccountBalance(t, s, "a1", OGGI));
 }
 
-// -- 10. Data futura NON pianificata: la serie ci arriva ---------------------
-// Conta gia' nel saldo di oggi, quindi deve comparire o l'invariante salta.
+// -- 10. 🔴 DATA FUTURA: non conta, pianificata o no --------------------------
+// Il saldo deve dire i soldi che ci sono ADESSO. Chi data un movimento in avanti
+// per non scordarselo — senza spuntare «pianificato» — se lo vedeva gia' tolto
+// dal saldo di oggi, e il numero che si guarda per sapere se si puo' spendere
+// diceva soldi non ancora usciti. Segnalato il 14 agosto.
 {
   const t = [tx("2026-11-20", "income", 400)];
   const s = saldi({ a1: 100 });
   const p = getBalanceHistory(t, s, "a1", 0, OGGI);
-  eq("10 la serie arriva a novembre", ultimo(p).monthKey, "2026-11");
-  eq("10 e l'invariante regge", ultimo(p).balance, getAccountBalance(t, s, "a1"));
+  eq("10 l'entrata futura non gonfia il saldo", getAccountBalance(t, s, "a1", OGGI), 100);
+  eq("10 la serie si ferma al mese corrente", ultimo(p).monthKey, "2026-08");
+  eq("10 e l'invariante regge", ultimo(p).balance, getAccountBalance(t, s, "a1", OGGI));
+}
+
+// -- 10b. E vale anche per una USCITA futura ---------------------------------
+// Il caso che fa male: una spesa datata domani faceva sembrare di avere meno
+// soldi di quanti se ne hanno, e si rinunciava a spendere per niente.
+{
+  const t = [tx("2026-08-14", "expense", 300, "a1")];   // domani
+  const s = saldi({ a1: 1000 });
+  eq("10b la spesa di domani non toglie nulla oggi",
+     getAccountBalance(t, s, "a1", OGGI), 1000);
+  // E il giorno dopo conta, senza che nessuno tocchi niente.
+  eq("10b domani conta", getAccountBalance(t, s, "a1", "2026-08-14"), 700);
+}
+
+// -- 10c. Il confine e' OGGI COMPRESO ----------------------------------------
+// Un movimento datato oggi e' successo: escluderlo farebbe sparire dal saldo la
+// spesa appena registrata, che e' il caso piu' frequente di tutti.
+{
+  const t = [tx(OGGI, "expense", 50, "a1")];
+  eq("10c oggi conta", getAccountBalance(t, saldi({ a1: 200 }), "a1", OGGI), 150);
 }
 
 // -- 11. Saldo negativo: nessun clamp a zero ---------------------------------
