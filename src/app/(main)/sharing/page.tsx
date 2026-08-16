@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toaster";
-import { useT } from "@/lib/i18n/locale-context";
+import { useT, useLocale } from "@/lib/i18n/locale-context";
 import { Avatar } from "@/components/profile/avatar";
 import { UsernamePrompt } from "@/components/profile/username-prompt";
 import { loadMyProfile, depositPhotoInGroups } from "@/lib/profile/store";
@@ -23,9 +23,10 @@ import {
 } from "@/lib/groups/client";
 import { useSharedScope } from "@/lib/groups/scope-context";
 import { useStore } from "@/lib/store";
-import { errorMessage } from "@/lib/utils";
 import { ShareConfig } from "@/components/sharing/share-config";
+import { JoinSharePrompt } from "@/components/sharing/join-share-prompt";
 import { listMyAccountShares } from "@/lib/groups/shares";
+import { codeForGroupError, groupErrorKey } from "@/lib/groups/group-errors";
 
 // =============================================================================
 // CONDIVISIONE — solo GESTIONE: collegare gli account (invito/membri) e
@@ -37,6 +38,7 @@ import { listMyAccountShares } from "@/lib/groups/shares";
 
 export default function SharingPage() {
   const t = useT();
+  const { locale } = useLocale();
   const toast = useToast();
   const store = useStore();
   const { group, members, myUid, loadingGroups, refreshMembership } =
@@ -45,6 +47,7 @@ export default function SharingPage() {
   const [joinCode, setJoinCode] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [chiediNome, setChiediNome] = React.useState(false);
+  const [chiediCosaCondividere, setChiediCosaCondividere] = React.useState(false);
   // Quante mie condivisioni esistono in questo gruppo. `null` = non ancora
   // saputo (non si mostra niente: un avviso che lampeggia mentre si carica
   // è peggio di nessun avviso).
@@ -85,6 +88,23 @@ export default function SharingPage() {
     if (j) setJoinCode(j);
   }, []);
 
+  /** L'errore, detto come sta.
+   *
+   *  ⚠️ I gruppi sono l'UNICA parte dell'app che non funziona offline — non
+   *  entrano nel sync — quindi qui il messaggio grezzo del WebView («Load
+   *  failed») affiora più che altrove. `codeForGroupError` lo traduce, e
+   *  `navigator.onLine` entra solo come ultima ipotesi (nel WKWebView non è
+   *  affidabile, quindi non può decidere da solo). */
+  const mostraErrore = React.useCallback(
+    (e: unknown) => {
+      const offline =
+        typeof navigator !== "undefined" && navigator.onLine === false;
+      const code = codeForGroupError(e, offline);
+      toast.error(t(groupErrorKey(code)), t(`${groupErrorKey(code)}Hint`));
+    },
+    [toast, t]
+  );
+
   const run = async (fn: () => Promise<unknown>, okMsg?: string) => {
     setBusy(true);
     try {
@@ -92,7 +112,7 @@ export default function SharingPage() {
       if (okMsg) toast.success(okMsg);
       await refreshMembership();
     } catch (e) {
-      toast.error(t("common.saveFailed"), errorMessage(e));
+      mostraErrore(e);
     } finally {
       setBusy(false);
     }
@@ -103,6 +123,7 @@ export default function SharingPage() {
       await createGroup(createName.trim());
       setCreateName("");
       await dopoIngresso();
+      setChiediCosaCondividere(true);
     }, t("sharing.created"));
 
   const handleJoin = async () => {
@@ -113,8 +134,14 @@ export default function SharingPage() {
       toast.success(t("sharing.joined"));
       await refreshMembership();
       await dopoIngresso();
-    } catch {
-      toast.error(t("sharing.joinError"), t("sharing.joinErrorHint"));
+      // 🔴 La domanda va fatta ADESSO, non lasciata a un banner che si può non
+      // leggere: è l'unico istante in cui si ha in mente perché si è entrati.
+      setChiediCosaCondividere(true);
+    } catch (e) {
+      // Prima era un `catch` muto che diceva sempre «codice non valido»: un
+      // codice scaduto, un'assenza di rete e un errore del server davano la
+      // stessa frase, e due su tre mandavano a ricontrollare la digitazione.
+      mostraErrore(e);
     } finally {
       setBusy(false);
     }
@@ -137,6 +164,9 @@ export default function SharingPage() {
   const inviteLink = group
     ? `${window.location.origin}/sharing?join=${group.invite_code}`
     : "";
+  const scaduto =
+    !!group?.invite_expires_at &&
+    new Date(group.invite_expires_at).getTime() <= Date.now();
 
   return (
     <div>
@@ -148,6 +178,19 @@ export default function SharingPage() {
         onClose={(salvato) => {
           setChiediNome(false);
           if (salvato) void refreshMembership();
+        }}
+      />
+
+      {/* ⚠️ Dopo il nome, non insieme: due finestre sovrapposte al primo
+          ingresso si chiudono entrambe senza leggerle. */}
+      <JoinSharePrompt
+        open={chiediCosaCondividere && !chiediNome}
+        groupId={group?.id ?? null}
+        groupName={group?.name ?? ""}
+        accounts={store.accounts}
+        onClose={(condiviso) => {
+          setChiediCosaCondividere(false);
+          if (condiviso && group?.id) void contaCondivisioni(group.id);
         }}
       />
 
@@ -259,6 +302,26 @@ export default function SharingPage() {
                   ) : null}
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">{t("sharing.inviteHint")}</p>
+                {/* La scadenza va DETTA, sennò il codice sembra eterno e chi lo
+                    manda non sa che dopo una settimana l'altro trover  «codice
+                    scaduto» senza capire perché. Scaduto lo si dice anche a chi
+                    lo possiede: il rimedio (rigenerare) è a due centimetri. */}
+                {group.invite_expires_at ? (
+                  <p
+                    className={`mt-1 text-xs ${
+                      scaduto ? "text-expense font-medium" : "text-muted-foreground"
+                    }`}
+                  >
+                    {scaduto
+                      ? t("sharing.inviteExpired")
+                      : t("sharing.inviteExpires", {
+                          date: new Date(group.invite_expires_at).toLocaleDateString(
+                            locale,
+                            { day: "numeric", month: "long" }
+                          ),
+                        })}
+                  </p>
+                ) : null}
               </div>
 
               {/* Membri (aggiornati in tempo reale dal Provider) */}

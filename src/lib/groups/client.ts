@@ -10,6 +10,11 @@ export interface Group {
   name: string;
   created_by: string;
   invite_code: string;
+  /** Quando il codice smette di funzionare (7 giorni, vedi
+   *  `supabase_group_invite_expiry.sql`). `null` non dovrebbe più capitare —
+   *  il default è sulla colonna — ma resta ammesso: una riga senza scadenza
+   *  significa «non scade», ed è meglio di un invito che muore per un bug. */
+  invite_expires_at: string | null;
   created_at: string;
 }
 
@@ -34,7 +39,7 @@ function client() {
 export async function listMyGroups(): Promise<Group[]> {
   const { data, error } = await client()
     .from("groups")
-    .select("id,name,created_by,invite_code,created_at")
+    .select("id,name,created_by,invite_code,invite_expires_at,created_at")
     .order("created_at", { ascending: true });
   if (error) throw new Error(error.message);
   return (data ?? []) as Group[];

@@ -59,6 +59,40 @@ const it: Dict = {
   "sharing.joined": "Ti sei unito al gruppo",
   "sharing.joinError": "Impossibile unirsi",
   "sharing.joinErrorHint": "Codice non valido o scaduto.",
+  // --- Errori di gruppo: un rimedio diverso per ciascuno -------------------
+  // Le chiavi seguono `groupErrorKey()` in lib/groups/group-errors.ts: per ogni
+  // codice servono la frase e il suo `…Hint`. Aggiungerne uno senza la coppia
+  // fa comparire la chiave grezza a schermo.
+  "sharing.err.expired": "Codice scaduto",
+  "sharing.err.expiredHint":
+    "Questo invito non è più valido. Chiedi a chi te l'ha mandato di rigenerarlo dalla pagina Condivisione: i codici durano 7 giorni.",
+  "sharing.err.invalidcode": "Codice non valido",
+  "sharing.err.invalidcodeHint":
+    "Nessun gruppo con questo codice. Controlla di averlo copiato per intero.",
+  "sharing.err.offline": "Serve la connessione",
+  "sharing.err.offlineHint":
+    "I gruppi condivisi funzionano solo online. Riprova quando sei connesso: i tuoi dati restano al loro posto.",
+  "sharing.err.notowner": "Serve chi ha creato il gruppo",
+  "sharing.err.notownerHint": "Solo chi ha creato il gruppo può farlo.",
+  "sharing.err.notauth": "Sessione scaduta",
+  "sharing.err.notauthHint": "Esci e rientra nell'account, poi riprova.",
+  "sharing.err.generic": "Non è riuscito",
+  "sharing.err.genericHint": "Riprova fra un momento.",
+  // --- Scadenza dell'invito -------------------------------------------------
+  "sharing.inviteExpires": "Valido fino al {date}.",
+  "sharing.inviteExpired": "Scaduto: rigeneralo per invitare qualcuno.",
+  // --- Popup «cosa condividi» al primo ingresso -----------------------------
+  "sharing.joinShareTitle": "Cosa vuoi condividere?",
+  "sharing.joinShareDesc":
+    "Sei dentro «{group}». Per ora gli altri membri non vedono nulla di tuo: scegli quali conti condividere.",
+  "sharing.joinShareLater":
+    "Puoi cambiare idea quando vuoi da questa pagina, e scegliere anche quali categorie nascondere.",
+  "sharing.joinShareSkip": "Per ora niente",
+  "sharing.joinShareConfirm": "Condividi ({n})",
+  "sharing.joinShareDone": "Condivisione attivata",
+  "sharing.joinShareDoneDesc": "{n} conti condivisi col gruppo.",
+  "sharing.joinShareRetry":
+    "Nessun conto è stato condiviso. Puoi rifarlo da questa pagina.",
   "sharing.createError": "Creazione non riuscita",
   "sharing.loadError": "Caricamento gruppo non riuscito",
   "sharing.confirmLeave": "Uscire dal gruppo? Le tue condivisioni verranno rimosse.",
@@ -76,7 +110,7 @@ const it: Dict = {
   "sharing.linkCopied": "Link copiato",
   "sharing.regenerate": "Rigenera il codice",
   "sharing.codeRegenerated": "Nuovo codice generato",
-  "sharing.inviteHint": "Chi ha questo codice/link può unirsi al gruppo. Rigeneralo per invalidare i precedenti.",
+  "sharing.inviteHint": "Chi ha questo codice/link può unirsi al gruppo. Scade dopo 7 giorni; rigeneralo per invalidare i precedenti.",
   "sharing.shareTitle": "Cosa condivido",
   "sharing.shareDesc": "Scegli quali tuoi conti mostrare al gruppo. Il resto resta privato.",
   "sharing.share": "Condividi",
@@ -1590,6 +1624,34 @@ const en: Dict = {
   "sharing.joined": "You joined the group",
   "sharing.joinError": "Couldn't join",
   "sharing.joinErrorHint": "Invalid or expired code.",
+  "sharing.err.expired": "Code expired",
+  "sharing.err.expiredHint":
+    "This invite is no longer valid. Ask whoever sent it to regenerate it from the Sharing page: codes last 7 days.",
+  "sharing.err.invalidcode": "Invalid code",
+  "sharing.err.invalidcodeHint":
+    "No group with this code. Check you copied all of it.",
+  "sharing.err.offline": "You need a connection",
+  "sharing.err.offlineHint":
+    "Shared groups only work online. Try again once you're connected: your data stays where it is.",
+  "sharing.err.notowner": "Only the group's creator can do this",
+  "sharing.err.notownerHint": "Ask whoever created the group.",
+  "sharing.err.notauth": "Session expired",
+  "sharing.err.notauthHint": "Sign out and back in, then try again.",
+  "sharing.err.generic": "That didn't work",
+  "sharing.err.genericHint": "Try again in a moment.",
+  "sharing.inviteExpires": "Valid until {date}.",
+  "sharing.inviteExpired": "Expired: regenerate it to invite someone.",
+  "sharing.joinShareTitle": "What do you want to share?",
+  "sharing.joinShareDesc":
+    "You're in “{group}”. Right now the other members can't see anything of yours: choose which accounts to share.",
+  "sharing.joinShareLater":
+    "You can change your mind at any time from this page, and also pick which categories to hide.",
+  "sharing.joinShareSkip": "Nothing for now",
+  "sharing.joinShareConfirm": "Share ({n})",
+  "sharing.joinShareDone": "Sharing is on",
+  "sharing.joinShareDoneDesc": "{n} accounts shared with the group.",
+  "sharing.joinShareRetry":
+    "No account was shared. You can do it from this page.",
   "sharing.createError": "Creation failed",
   "sharing.loadError": "Failed to load group",
   "sharing.confirmLeave": "Leave the group? Your shares will be removed.",
@@ -1607,7 +1669,7 @@ const en: Dict = {
   "sharing.linkCopied": "Link copied",
   "sharing.regenerate": "Regenerate code",
   "sharing.codeRegenerated": "New code generated",
-  "sharing.inviteHint": "Anyone with this code/link can join the group. Regenerate to invalidate previous ones.",
+  "sharing.inviteHint": "Anyone with this code/link can join the group. It expires after 7 days; regenerate to invalidate previous ones.",
   "sharing.shareTitle": "What I share",
   "sharing.shareDesc": "Choose which of your accounts to show the group. Everything else stays private.",
   "sharing.share": "Share",

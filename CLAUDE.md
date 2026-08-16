@@ -896,6 +896,57 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
     inglese si scrive `24.50`. Corretti nei due posti che li usano: la tabella
     «Formato richiesto» e `downloadTemplate`.
 
+**Blocco 6 — segnalati il 14 agosto**
+18. ✅ **La torta si apre al primo tocco** (14 ago). 🔴 Un solo stato scritto sia
+    dal passaggio del mouse sia dal clic: su iOS il `mouseenter` è
+    **sintetizzato prima del `click` nello stesso gesto**, quindi il primo
+    selezionava la fetta e il secondo — trovandola già selezionata — la
+    deselezionava all'istante. Da fuori: «scatta e torna come prima, devi
+    toccare due volte». Ora sono due stati (`hover` mouse, `pinned` clic) e il
+    clic non legge più ciò che il passaggio ha appena scritto; il `mouseenter`
+    finto si ignora dopo il primo tocco.
+    ⚠️ Vale per qualunque grafico: **un handler di hover e uno di clic sullo
+    stesso stato non convivono su un touchscreen.**
+19. 🔨 **Uscire dal gruppo, fallito una volta** (con un messaggio d'errore).
+    **Il difetto NON è in SQL**: `fv_leave_group` provata sul database vero per
+    owner e member, in transazione con rollback — esce in entrambi i casi; le
+    funzioni live combaciano col repo, i privilegi sono giusti e non ci sono
+    righe orfane. Resta il trasporto: i gruppi sono l'unica parte dell'app che
+    **non funziona offline**, e l'errore grezzo del WebView («Load failed»)
+    finiva a schermo così com'era. Ora `codeForGroupError` lo traduce.
+    ⬜ Se ricapita serve il TESTO del messaggio: è l'unica cosa che distingue
+    una sessione scaduta da una rete assente.
+20. ⬜ **Creazione al volo di categoria/fornitore dal modulo movimento.**
+    Non riprodotto: `useQuickCreate` è collegato in tutti e tre i punti
+    (dialog rapido, pagina Movimenti, scansione), il `+` c'è, e la guardia sul
+    Radix Select vuoto è al suo posto. **Serve il dettaglio**: da quale
+    schermata, e se il `+` non compare / non si apre / non salva.
+21. ✅ **I codici di invito scadono dopo 7 giorni** (14 ago),
+    `supabase_group_invite_expiry.sql`. La colonna `invite_expires_at` esisteva
+    dal primo giorno e `fv_join_group` la controllava già: **nessuno la
+    valorizzava**, quindi era sempre NULL, cioè eterna.
+    ⚠️ Il default sta sulla **colonna**, non nella funzione: un codice eterno
+    non deve poter nascere da un percorso che un domani dimentica di impostarlo.
+    Ma `fv_regenerate_invite` fa una UPDATE, e lì il default non si applica —
+    senza la riga esplicita il codice nuovo nascerebbe **già scaduto**.
+    🔴 **«Scaduto» e «non valido» sono errori diversi**, con rimedi opposti:
+    farsene mandare uno nuovo contro ricontrollare la digitazione. Prima erano
+    la stessa frase. 22 asserzioni in `scripts/test-group-errors.sh`, e la
+    guardia che conta è che «scaduto» non ricada in «non valido»: contengono
+    entrambi la parola *invite* e basta invertire due righe.
+    ⚠️ `lower(trim())` sul codice: si generano minuscoli, e un incolla con uno
+    spazio dava «non valido» a chi non aveva sbagliato niente.
+22. ✅ **Entrando nel gruppo si sceglie subito cosa condividere** (14 ago):
+    `join-share-prompt.tsx`, conti con la spunta e permesso sola lettura /
+    modifica per ciascuno. Compare all'ingresso E alla creazione.
+    ⚠️ **Sola lettura di default** e «Per ora niente» alla pari dell'altro
+    bottone: un popup che si può solo attraversare condividendo è un consenso
+    estorto — ed è il modello che la 5.6.3 di Apple chiama manipolativo.
+    ⚠️ Dopo la richiesta del nome utente, non insieme: due finestre sovrapposte
+    al primo ingresso si chiudono entrambe senza leggerle.
+    ⚠️ Nessuna chiave da consegnare qui: quella di ogni conto la deposita
+    `buildGroupKeyRing` alla prima apertura della vista condivisa.
+
 **Rimandati, da riprendere quando si arriva**
 16. ⬜ **Revisione della pagina Budget.**
 17. ⬜ **Consigliare da qualche parte di generare la chiave di recupero.**
@@ -1007,6 +1058,7 @@ sh scripts/test-crypto-rows.sh          # quali campi si cifrano
 sh scripts/test-key-ring.sh             # quale chiave apre quale riga
 sh scripts/test-password-change.sh      # ordine dei passi + ripristino
 sh scripts/test-group-crypto.sh         # la catena delle chiavi condivise
+sh scripts/test-group-errors.sh         # codice scaduto, codice sbagliato o niente rete
 sh scripts/test-move-account.sh         # spostare una riga fra conti la ricifra
 sh scripts/test-migrate-e2ee.sh         # migrazione su 4482 righe
 bash scripts/test-date-helpers.sh      # helper date in 3 fusi orari
@@ -1391,6 +1443,7 @@ Tutte in radice, additive e idempotenti, **tutte già applicate live**.
 | `supabase_rpc_execute_hardening.sql` | revoca `EXECUTE` a `anon`/`PUBLIC` su `fv_group_add_transaction` (regredita cambiando firma) + drop di `fv_group_update_transaction`. Con la query di verifica dei privilegi |
 | `supabase_group_members_scope_fix.sql` | `fv_group_members` restituiva i membri di **tutti** i gruppi (mancava `gm.group_id = p_group_id`) + versiona `fv_my_shared_label_ids`, che esisteva solo live. Con le tre query di verifica |
 | `supabase_profiles.sql` | `profiles` (nome utente in chiaro + foto cifrata con la chiave personale) + `group_profiles` (foto cifrata per il gruppo) + `fv_find_profile` / `fv_group_profiles`. Vincolo volgarità e unicità **nel database**, non solo nel client |
+| `supabase_group_invite_expiry.sql` | i codici di invito scadono dopo 7 giorni: default sulla COLONNA (un codice eterno non deve poter nascere), scadenza esplicita nella rigenerazione (l'update non eredita il default) e `fv_join_group` che distingue «scaduto» da «non valido» |
 
 ⚠️ Applicare le `create function` **senza** test che sollevano eccezioni nella
 stessa transazione, o il rollback si porta via anche la funzione.

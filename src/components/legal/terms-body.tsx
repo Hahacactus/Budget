@@ -278,6 +278,14 @@ function TermsIt() {
         momento.
       </p>
       <p>
+        L’ingresso in un gruppo avviene tramite un <strong>codice di invito che
+        scade dopo 7 giorni</strong> e che chi ha creato il gruppo può rigenerare
+        in qualsiasi momento, invalidando i precedenti. Entrare in un gruppo{" "}
+        <strong>non condivide nulla di per sé</strong>: finché l’utente non
+        sceglie esplicitamente quali conti condividere, gli altri membri non
+        vedono alcun suo dato.
+      </p>
+      <p>
         Il Titolare non interviene nei rapporti tra i membri di un gruppo e non
         risponde dell’uso che questi facciano delle informazioni ricevute.
       </p>
@@ -623,6 +631,13 @@ function TermsEn() {
         invite to the group, and must respect their privacy. By granting edit
         permission, you agree that other members may add or delete transactions in
         the shared accounts. Sharing can be revoked at any time.
+      </p>
+      <p>
+        You join a group with an <strong>invite code that expires after 7
+        days</strong>, and whoever created the group can regenerate it at any
+        time, invalidating previous ones. Joining a group{" "}
+        <strong>does not share anything by itself</strong>: until you explicitly
+        choose which accounts to share, other members see none of your data.
       </p>
       <p>
         The Owner does not intervene in the relationships between group members
