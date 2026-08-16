@@ -41,7 +41,7 @@ export default function SharingPage() {
   const { locale } = useLocale();
   const toast = useToast();
   const store = useStore();
-  const { group, members, myUid, loadingGroups, refreshMembership } =
+  const { group, members, myUid, loadingGroups, refreshMembership, setActiveGroup } =
     useSharedScope();
   const [createName, setCreateName] = React.useState("");
   const [joinCode, setJoinCode] = React.useState("");
@@ -52,6 +52,14 @@ export default function SharingPage() {
   // saputo (non si mostra niente: un avviso che lampeggia mentre si carica
   // è peggio di nessun avviso).
   const [mieCondivisioni, setMieCondivisioni] = React.useState<number | null>(null);
+
+  // L'id del gruppo attivo leggibile dentro `dopoIngresso` senza entrare fra le
+  // sue dipendenze: quella funzione gira subito dopo `setActiveGroup`, quando
+  // il render con il valore nuovo non è ancora avvenuto.
+  const attivoRef = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    attivoRef.current = group?.id ?? null;
+  }, [group?.id]);
 
   const contaCondivisioni = React.useCallback(async (gid: string) => {
     try {
@@ -74,8 +82,12 @@ export default function SharingPage() {
       const p = await loadMyProfile();
       if (p?.photo) await depositPhotoInGroups(p.photo);
       if (!p?.username) setChiediNome(true);
+      // ⚠️ L'ATTIVO, non `gs[0]`: con piu' gruppi il primo della lista non e'
+      // quello in cui si e' appena entrati, ed e' di quello che si contano le
+      // condivisioni per decidere se mostrare l'avviso «non stai condividendo».
       const gs = await listMyGroups();
-      if (gs[0]) await contaCondivisioni(gs[0].id);
+      const attivo = gs.find((g) => g.id === attivoRef.current) ?? gs[0];
+      if (attivo) await contaCondivisioni(attivo.id);
     } catch {
       /* niente profilo, niente domanda: non e' un errore da mostrare */
     }
@@ -120,8 +132,11 @@ export default function SharingPage() {
 
   const handleCreate = () =>
     run(async () => {
-      await createGroup(createName.trim());
+      const nuovo = await createGroup(createName.trim());
       setCreateName("");
+      // Diventa subito l'attivo: e' quello a cui l'utente sta pensando, ed e'
+      // di lui che parla il popup «cosa condividi» un istante dopo.
+      setActiveGroup(nuovo.id);
       await dopoIngresso();
       setChiediCosaCondividere(true);
     }, t("sharing.created"));
@@ -129,9 +144,10 @@ export default function SharingPage() {
   const handleJoin = async () => {
     setBusy(true);
     try {
-      await joinGroup(joinCode.trim());
+      const entrato = await joinGroup(joinCode.trim());
       setJoinCode("");
       toast.success(t("sharing.joined"));
+      setActiveGroup(entrato.id);
       await refreshMembership();
       await dopoIngresso();
       // 🔴 La domanda va fatta ADESSO, non lasciata a un banner che si può non
@@ -200,56 +216,15 @@ export default function SharingPage() {
             <Loader2 className="h-5 w-5 animate-spin" />
           </CardContent>
         </Card>
-      ) : !group ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          {/* Crea gruppo */}
-          <Card>
-            <CardContent className="p-5 md:p-6">
-              <div className="flex items-center gap-2">
-                <Users className="h-5 w-5 text-primary" />
-                <h2 className="text-lg font-semibold">{t("sharing.createTitle")}</h2>
-              </div>
-              <p className="mt-1 text-sm text-muted-foreground">{t("sharing.createDesc")}</p>
-              <div className="mt-4 space-y-2">
-                <Label>{t("sharing.groupName")}</Label>
-                <Input
-                  value={createName}
-                  placeholder={t("sharing.groupNamePlaceholder")}
-                  onChange={(e) => setCreateName(e.target.value)}
-                />
-                <Button className="w-full" onClick={handleCreate} disabled={busy}>
-                  {t("sharing.createBtn")}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Unisciti */}
-          <Card>
-            <CardContent className="p-5 md:p-6">
-              <div className="flex items-center gap-2">
-                <LinkIcon className="h-5 w-5 text-primary" />
-                <h2 className="text-lg font-semibold">{t("sharing.joinTitle")}</h2>
-              </div>
-              <p className="mt-1 text-sm text-muted-foreground">{t("sharing.joinDesc")}</p>
-              <div className="mt-4 space-y-2">
-                <Label>{t("sharing.inviteCode")}</Label>
-                <Input
-                  value={joinCode}
-                  placeholder={t("sharing.inviteCodePlaceholder")}
-                  onChange={(e) => setJoinCode(e.target.value)}
-                  autoComplete="off"
-                />
-                <Button className="w-full" variant="outline" onClick={handleJoin} disabled={busy || !joinCode.trim()}>
-                  {t("sharing.joinBtn")}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
       ) : (
         <div className="space-y-4">
-          {/* Gruppo attuale */}
+          {/* ⚠️ Il gruppo ATTIVO. Prima questo ramo era in alternativa a
+              «crea/unisciti», e appena si era in un gruppo il modulo per
+              entrare in un altro spariva: un secondo gruppo non si poteva
+              proprio creare. Ora convivono — la scheda sopra, i due moduli in
+              fondo alla pagina. */}
+          {group ? (
+          <>
           <Card>
             <CardContent className="p-5 md:p-6">
               <div className="flex items-center gap-2">
@@ -380,6 +355,54 @@ export default function SharingPage() {
             categories={store.categories}
             portfolios={store.portfolios}
           />
+          </>
+          ) : null}
+        <div className="grid gap-4 md:grid-cols-2">
+          {/* Crea gruppo */}
+          <Card>
+            <CardContent className="p-5 md:p-6">
+              <div className="flex items-center gap-2">
+                <Users className="h-5 w-5 text-primary" />
+                <h2 className="text-lg font-semibold">{t(group ? "sharing.createAnother" : "sharing.createTitle")}</h2>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">{t("sharing.createDesc")}</p>
+              <div className="mt-4 space-y-2">
+                <Label>{t("sharing.groupName")}</Label>
+                <Input
+                  value={createName}
+                  placeholder={t("sharing.groupNamePlaceholder")}
+                  onChange={(e) => setCreateName(e.target.value)}
+                />
+                <Button className="w-full" onClick={handleCreate} disabled={busy}>
+                  {t("sharing.createBtn")}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Unisciti */}
+          <Card>
+            <CardContent className="p-5 md:p-6">
+              <div className="flex items-center gap-2">
+                <LinkIcon className="h-5 w-5 text-primary" />
+                <h2 className="text-lg font-semibold">{t(group ? "sharing.joinAnother" : "sharing.joinTitle")}</h2>
+              </div>
+              <p className="mt-1 text-sm text-muted-foreground">{t("sharing.joinDesc")}</p>
+              <div className="mt-4 space-y-2">
+                <Label>{t("sharing.inviteCode")}</Label>
+                <Input
+                  value={joinCode}
+                  placeholder={t("sharing.inviteCodePlaceholder")}
+                  onChange={(e) => setJoinCode(e.target.value)}
+                  autoComplete="off"
+                />
+                <Button className="w-full" variant="outline" onClick={handleJoin} disabled={busy || !joinCode.trim()}>
+                  {t("sharing.joinBtn")}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+          </div>
         </div>
       )}
     </div>

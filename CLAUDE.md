@@ -715,8 +715,63 @@ si decidono quando si arriva, non prima.
    `wrapped_for_self` in `group_keys`). Il nome si **propone entrando in un
    gruppo**, saltabile: chi non lo mette continua a mostrare l'email, che è
    quello che succede oggi a tutti.
-7. **Più gruppi condivisi** (oggi ne esiste uno solo). Lo schema regge già:
+7. 🔨 **Più gruppi condivisi** (oggi ne esiste uno solo). Lo schema regge già:
    `group_keys` e `group_account_keys` hanno `group_id` nella chiave primaria.
+   **A cedere è solo la UI**, e in un punto preciso: `refreshMembership` fa
+   `gs[0]` e butta via gli altri. Chi entra in due gruppi non vede il secondo —
+   ed è la spiegazione più probabile del «sono uscito e sono rimasto dentro»
+   (usciva dal primo e compariva il secondo).
+   **Decisioni prese il 14 agosto con l'utente. Non rimetterle in discussione:**
+   - **Un gruppo ATTIVO alla volta**, e il resto dell'app si comporta come oggi
+     dentro quel gruppo. 🔴 Non è pigrizia: un gruppo è un **confine di
+     riservatezza**, e tenerli separati per costruzione rende impossibile
+     mostrare i movimenti di casa dentro la vista dei colleghi. Sommandoli, quel
+     confine lo terrebbe solo il codice che filtra — e basta scordarne un punto.
+   - **Selettore**: un'icona a SINISTRA di «I miei» nella striscia delle
+     persone. **Compare solo da 2 gruppi in su**: con uno solo non c'è niente da
+     scegliere e la striscia resta com'è.
+   - Menu aperto: **solo foto e nome**. La foto **solo se c'è** — nessun
+     segnaposto, nessun punto interrogativo (stessa regola già presa per le
+     persone).
+   - **Il gruppo attivo si RICORDA fra i riavvii; lo scope persona NO**, torna
+     sempre a «I miei». Il gruppo decide quali chiavi si aprono: riaprire l'app
+     già dentro dati altrui è diverso dal ricordare una preferenza.
+   - **Un conto può stare in più gruppi** (la sua chiave si incarta una volta
+     per gruppo). **Nessun limite** al numero di gruppi.
+   - **Foto del GRUPPO — funzione nuova**: cifrata con la **chiave di gruppo**,
+     così ogni membro la apre e chi entra dopo la vede appena riceve la chiave
+     (nessuna copia `_self`: la chiave di gruppo non dipende da una password).
+     256px / ≤48 KB, stesso `photo.ts` delle personali.
+     ⚠️ Si decifra **all'apertura del selettore**, non al caricamento: serve la
+     chiave di gruppo, e aprirne N a ogni avvio si pagherebbe sempre per una
+     cosa che si guarda di rado.
+   - **Nome: solo chi ha creato il gruppo. Foto: qualunque membro.**
+   - **Ordine: quello di creazione/ingresso**, mai riordinato — la posizione
+     diventa memoria muscolare.
+   - **Entrando in un gruppo nuovo, quello diventa subito l'attivo**: è quello a
+     cui l'utente sta pensando, e il popup «cosa condividi» parla di lui.
+   - **Pagina Condivisione: elenco compatto (foto + nome) → scheda di
+     dettaglio**, come le Impostazioni.
+   **Fatto finora (14 agosto):**
+   - ✅ `supabase_group_identity.sql` — `groups.photo` + `fv_rename_group`
+     (solo il creatore) e `fv_set_group_photo` (qualunque membro). Provate sul
+     database vero in rollback: creatore rinomina, membro no; membro mette la
+     foto, estraneo no; foto sopra i 200 KB respinta.
+   - ✅ `scope-context` tiene **tutti** i gruppi, con `groups`, `group`
+     (l'attivo) e `setActiveGroup`. La preferenza sta in `localStorage`
+     (`familyvault.group.active`) e **non è legata all'utente di proposito**:
+     è un id, e si usa solo se compare fra i gruppi veri di chi ha appena
+     fatto l'accesso — la ricerca È già la guardia.
+   - ✅ Cambiando gruppo lo scope torna a «I miei» e la cache condivisa si
+     svuota: sennò per un istante si vedrebbero i numeri del gruppo precedente
+     sotto il nome di quello nuovo.
+   - ✅ `group-switcher.tsx` + `encryptGroupPhoto`/`decryptGroupPhotos`.
+   - ✅ Tolto il blocco: «crea» e «unisciti» stanno **sempre** in fondo alla
+     pagina Condivisione. Prima erano in alternativa alla scheda del gruppo, e
+     un secondo gruppo non si poteva proprio creare.
+   🔴 **Da fare**: la UI per METTERE la foto e rinominare il gruppo (le funzioni
+   SQL e le primitive di cifratura ci sono, manca la schermata), e la pagina
+   Condivisione in elenco compatto → scheda.
 8. **Grande revisione dell'import** — richiesta il 12 agosto dopo aver provato
    quello nuovo: «per ora fa schifio». Il motivo dichiarato è uno solo: i
    movimenti entrano **senza fornitore e senza categoria**, quindi restano da

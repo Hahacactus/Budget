@@ -63,6 +63,9 @@ const it: Dict = {
   // Le chiavi seguono `groupErrorKey()` in lib/groups/group-errors.ts: per ogni
   // codice servono la frase e il suo `…Hint`. Aggiungerne uno senza la coppia
   // fa comparire la chiave grezza a schermo.
+  "sharing.switchGroup": "Cambia gruppo",
+  "sharing.createAnother": "Crea un altro gruppo",
+  "sharing.joinAnother": "Entra in un altro gruppo",
   "sharing.err.expired": "Codice scaduto",
   "sharing.err.expiredHint":
     "Questo invito non è più valido. Chiedi a chi te l'ha mandato di rigenerarlo dalla pagina Condivisione: i codici durano 7 giorni.",
@@ -1625,6 +1628,9 @@ const en: Dict = {
   "sharing.joined": "You joined the group",
   "sharing.joinError": "Couldn't join",
   "sharing.joinErrorHint": "Invalid or expired code.",
+  "sharing.switchGroup": "Switch group",
+  "sharing.createAnother": "Create another group",
+  "sharing.joinAnother": "Join another group",
   "sharing.err.expired": "Code expired",
   "sharing.err.expiredHint":
     "This invite is no longer valid. Ask whoever sent it to regenerate it from the Sharing page: codes last 7 days.",

@@ -15,6 +15,12 @@ export interface Group {
    *  il default è sulla colonna — ma resta ammesso: una riga senza scadenza
    *  significa «non scade», ed è meglio di un invito che muore per un bug. */
   invite_expires_at: string | null;
+  /** Foto del gruppo, **ancora cifrata** con la chiave di gruppo. Si apre solo
+   *  quando serve (all'apertura del selettore), non a ogni caricamento: aprire
+   *  la chiave di N gruppi a ogni avvio si pagherebbe sempre, per una cosa che
+   *  si guarda di rado. `null` = nessuna foto, e non si mostra nessun
+   *  segnaposto. */
+  photo: string | null;
   created_at: string;
 }
 
@@ -35,14 +41,40 @@ function client() {
   return createClient();
 }
 
-/** Gruppi di cui sono membro (RLS: vedo solo i miei). */
+/** Gruppi di cui sono membro (RLS: vedo solo i miei).
+ *
+ *  ⚠️ L'ordine è quello di CREAZIONE e non si tocca: la posizione nel selettore
+ *  diventa memoria muscolare, e una lista che si riordina da sé (per ultimo
+ *  usato, o per nome) fa toccare il gruppo sbagliato. */
 export async function listMyGroups(): Promise<Group[]> {
   const { data, error } = await client()
     .from("groups")
-    .select("id,name,created_by,invite_code,invite_expires_at,created_at")
+    .select("id,name,created_by,invite_code,invite_expires_at,photo,created_at")
     .order("created_at", { ascending: true });
   if (error) throw new Error(error.message);
   return (data ?? []) as Group[];
+}
+
+/** (Creatore) Rinomino il gruppo. */
+export async function renameGroup(groupId: string, name: string): Promise<void> {
+  const { error } = await client().rpc("fv_rename_group", {
+    p_group_id: groupId,
+    p_name: name,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** (Qualunque membro) Imposto la foto del gruppo, **già cifrata** dal chiamante
+ *  con la chiave di gruppo. `null` la toglie. */
+export async function setGroupPhoto(
+  groupId: string,
+  photoEnc: string | null
+): Promise<void> {
+  const { error } = await client().rpc("fv_set_group_photo", {
+    p_group_id: groupId,
+    p_photo: photoEnc,
+  });
+  if (error) throw new Error(error.message);
 }
 
 /** Membri di un gruppo (con email), via funzione SECURITY DEFINER. */

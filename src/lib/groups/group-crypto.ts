@@ -504,3 +504,52 @@ export async function loadGroupLabels(
   }
   return out;
 }
+
+// -----------------------------------------------------------------------------
+// 4. La faccia del gruppo
+// -----------------------------------------------------------------------------
+// Serve al selettore, quando i gruppi sono più d'uno: il nome da solo non basta
+// a riconoscerli al volo. Sta a parte dal resto perché ha un ciclo di vita
+// diverso — si legge PIGRAMENTE, all'apertura del selettore, non a ogni
+// caricamento dei dati.
+
+/** Cifra una foto (data URL) con la chiave del gruppo, pronta per
+ *  `setGroupPhoto`. `null` per toglierla.
+ *
+ *  ⚠️ La chiave di GRUPPO e non la personale: così la aprono tutti i membri, e
+ *  chi entra domani la vede appena riceve la chiave — senza che nessuno debba
+ *  tornare online a re-incartarla. È la ragione per cui qui non serve la copia
+ *  `_self` che hanno `group_keys` e `profiles`: quelle dipendono da una
+ *  password, la chiave di gruppo no. */
+export async function encryptGroupPhoto(
+  groupId: string,
+  dataUrl: string | null
+): Promise<string | null> {
+  if (!dataUrl) return null;
+  const gk = await loadGroupKey(groupId);
+  if (!gk) throw new GroupKeyPendingError();
+  return encryptText(dataUrl, gk);
+}
+
+/** Le foto dei gruppi indicati, aperte. Solo quelle che si aprono davvero.
+ *
+ *  ⚠️ Best effort per gruppo: se la chiave di uno non c'è ancora, o l'involucro
+ *  è stato fatto con una chiave diversa, quel gruppo resta **senza foto** —
+ *  che è esattamente ciò che si mostra a chi non ne ha messa una. Un gruppo
+ *  senza faccia si sceglie lo stesso, per nome; un errore a schermo no. */
+export async function decryptGroupPhotos(
+  gruppi: { id: string; photo: string | null }[]
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  for (const g of gruppi) {
+    if (!g.photo) continue;
+    try {
+      const gk = await loadGroupKey(g.id);
+      if (!gk) continue;
+      out.set(g.id, await decryptText(g.photo, gk));
+    } catch {
+      /* niente foto per questo gruppo: si mostra il solo nome */
+    }
+  }
+  return out;
+}

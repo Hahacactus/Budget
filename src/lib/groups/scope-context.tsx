@@ -41,7 +41,17 @@ export interface SharedScopeValue {
   /** true quando siamo in modalità remota e c'è un gruppo con altri membri. */
   enabled: boolean;
   loadingGroups: boolean;
+  /** TUTTI i gruppi di cui sono membro, in ordine di creazione/ingresso.
+   *  Prima si prendeva `gs[0]` e si buttava via il resto: chi entrava in due
+   *  gruppi non vedeva il secondo, e uscendo dal primo «restava dentro» —
+   *  perché al suo posto compariva l'altro. */
+  groups: Group[];
+  /** Il gruppo ATTIVO: uno alla volta, perché un gruppo è un confine di
+   *  riservatezza e sommarli lo affiderebbe a un filtro che si può scordare. */
   group: Group | null;
+  /** Cambia gruppo attivo. La scelta si ricorda fra i riavvii; lo scope
+   *  persona no — quello torna sempre a «I miei». */
+  setActiveGroup: (id: string) => void;
   members: GroupMember[];
   /** Co-membri (≠ me): le voci dello switcher. */
   others: GroupMember[];
@@ -74,7 +84,9 @@ export interface SharedScopeValue {
 const DISABLED: SharedScopeValue = {
   enabled: false,
   loadingGroups: false,
+  groups: [],
   group: null,
+  setActiveGroup: () => {},
   members: [],
   others: [],
   myUid: null,
@@ -94,11 +106,46 @@ const DISABLED: SharedScopeValue = {
 
 const ScopeContext = React.createContext<SharedScopeValue>(DISABLED);
 
+// -----------------------------------------------------------------------------
+// Memoria del gruppo attivo
+// -----------------------------------------------------------------------------
+// ⚠️ **Non serve legarla all'utente**, e non è una svista: il valore salvato è
+// un id di gruppo, e si usa solo se compare nella lista dei gruppi VERI di chi
+// ha appena fatto l'accesso. Se sul telefono entra un altro account, i suoi
+// gruppi hanno altri id e il ricordo cade da sé sul primo della lista. La
+// ricerca è già la guardia — un `uid` in più sarebbe una seconda cosa da tenere
+// allineata per niente.
+//
+// Si ricorda il GRUPPO, mai lo scope persona: quello riparte da «I miei» a ogni
+// avvio, perché riaprire l'app dentro i dati di qualcun altro è un'altra cosa
+// rispetto al ricordare una preferenza.
+const GRUPPO_ATTIVO_KEY = "familyvault.group.active";
+
+function readRememberedGroup(): string | null {
+  try {
+    return localStorage.getItem(GRUPPO_ATTIVO_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function rememberGroup(id: string | null) {
+  try {
+    if (id) localStorage.setItem(GRUPPO_ATTIVO_KEY, id);
+    else localStorage.removeItem(GRUPPO_ATTIVO_KEY);
+  } catch {
+    /* Safari in navigazione privata: si perde solo la preferenza. */
+  }
+}
+
 export function SharedScopeProvider({ children }: { children: React.ReactNode }) {
   const store = useStore();
   const remote = store.isRemote;
   const [myUid, setMyUid] = React.useState<string | null>(null);
-  const [group, setGroup] = React.useState<Group | null>(null);
+  const [groups, setGroups] = React.useState<Group[]>([]);
+  // L'id scelto, non il gruppo: la lista si ricarica (realtime, refresh) e un
+  // oggetto tenuto nello stato diventerebbe una copia vecchia di sé stesso.
+  const [activeId, setActiveId] = React.useState<string | null>(null);
   const [members, setMembers] = React.useState<GroupMember[]>([]);
   const [loadingGroups, setLoadingGroups] = React.useState(remote);
   const [scope, setScopeRaw] = React.useState<SharedScope>("mine");
@@ -112,6 +159,10 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
     Map<string, Category[]>
   >(new Map());
   const groupIdRef = React.useRef<string | null>(null);
+  // Lo stesso valore di `activeId`, ma leggibile dentro `refreshMembership`
+  // senza metterlo fra le sue dipendenze: entrerebbe in ciclo con il refresh
+  // che quel valore lo aggiorna.
+  const activeIdRef = React.useRef<string | null>(null);
   // Le chiavi dei conti condivisi, aperte dall'ultimo `refreshShared`. In un
   // ref e non nello stato: servono dentro un callback al momento della
   // scrittura, non al render, e un render in più per una Map di chiavi
@@ -122,9 +173,21 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
     if (!remote) return;
     try {
       const gs = await listMyGroups();
-      const g = gs[0] ?? null; // v1: un gruppo principale per utente
-      groupIdRef.current = g?.id ?? null;
-      setGroup(g);
+      setGroups(gs);
+      // Quale è l'attivo, in ordine di preferenza: quello scelto in questa
+      // sessione → quello ricordato dall'ultima volta → il primo.
+      // ⚠️ Sempre riverificato contro la lista VERA: un gruppo da cui si è
+      // usciti (o da cui si è stati espulsi) resterebbe altrimenti «attivo» e
+      // l'app chiederebbe dati che non può più leggere.
+      const scelto =
+        gs.find((x) => x.id === activeIdRef.current) ??
+        gs.find((x) => x.id === readRememberedGroup()) ??
+        gs[0] ??
+        null;
+      activeIdRef.current = scelto?.id ?? null;
+      setActiveId(scelto?.id ?? null);
+      groupIdRef.current = scelto?.id ?? null;
+      const g = scelto;
       if (!g) {
         setMembers([]);
         return;
@@ -300,6 +363,39 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
     [members, myUid]
   );
 
+  const group = React.useMemo(
+    () => groups.find((g) => g.id === activeId) ?? null,
+    [groups, activeId]
+  );
+
+  /** Cambia gruppo attivo.
+   *
+   *  ⚠️ Lo scope persona torna a «I miei»: le persone del gruppo nuovo sono
+   *  altre, e restare puntati su un uid che lì non esiste mostrerebbe una
+   *  linguetta vuota. Il dataset condiviso si svuota subito invece di essere
+   *  lasciato scadere, sennò per un istante si vedrebbero i numeri del gruppo
+   *  precedente sotto il nome di quello nuovo. */
+  const setActiveGroup = React.useCallback((id: string) => {
+    activeIdRef.current = id;
+    groupIdRef.current = id;
+    setActiveId(id);
+    rememberGroup(id);
+    setScopeRaw("mine");
+    setShared(null);
+    setEditableAccountIds(new Set());
+    setCatsByAccount(new Map());
+    accountKeysRef.current = new Map();
+  }, []);
+
+  // I membri del gruppo attivo vanno ricaricati quando l'attivo cambia.
+  React.useEffect(() => {
+    if (!remote || !activeId) return;
+    void refreshMembership();
+    // `refreshMembership` è stabile (dipende dal solo `remote`); qui interessa
+    // solo il cambio di `activeId`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId, remote]);
+
   // Se il gruppo sparisce (uscita/rimozione) lo scope torna ai miei dati.
   const enabled = remote && !!group && others.length > 0;
   React.useEffect(() => {
@@ -353,7 +449,9 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
   const value: SharedScopeValue = {
     enabled,
     loadingGroups,
+    groups,
     group,
+    setActiveGroup,
     members,
     others,
     myUid,

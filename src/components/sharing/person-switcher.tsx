@@ -6,6 +6,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSharedScope } from "@/lib/groups/scope-context";
 import { useT } from "@/lib/i18n/locale-context";
 import { Avatar } from "@/components/profile/avatar";
+import { GroupSwitcher } from "@/components/sharing/group-switcher";
 
 /** Selettore persona [I miei | <nome> | Insieme] — stesso pattern dei bottoni
  *  Uscite/Entrate del Budget. Visibile solo con un collegamento attivo
@@ -13,10 +14,23 @@ import { Avatar } from "@/components/profile/avatar";
 export function PersonSwitcher({ className }: { className?: string }) {
   const t = useT();
   const ctx = useSharedScope();
-  if (!ctx.enabled) return null;
+  // 🔴 La striscia sparisce quando il gruppo attivo non ha ancora altri membri
+  // — ma il selettore dei GRUPPI no. Senza questa distinzione, chi passa a un
+  // gruppo dove è ancora solo si trova senza la via per tornare indietro:
+  // l'unico comando per cambiare gruppo sarebbe sparito insieme alle linguette.
+  if (!ctx.enabled) {
+    return ctx.groups.length > 1 ? (
+      <div className={`flex items-center ${className ?? "mb-4"}`}>
+        <GroupSwitcher />
+      </div>
+    ) : null;
+  }
 
   return (
     <div className={`flex items-center gap-2 ${className ?? "mb-4"}`}>
+      {/* A SINISTRA delle linguette: si sceglie prima in quale gruppo si è, poi
+          di chi si guardano i dati. Non compare con un gruppo solo. */}
+      <GroupSwitcher />
       <Tabs value={ctx.scope} onValueChange={(v) => ctx.setScope(v)}>
         <TabsList>
           <TabsTrigger value="mine">{t("sharing.scopeMine")}</TabsTrigger>
