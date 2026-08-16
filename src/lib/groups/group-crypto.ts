@@ -362,12 +362,21 @@ export async function buildGroupKeyRing(groupId: string): Promise<GroupKeyRing |
   // LEGGERE serve a me. Un problema in scrittura non deve chiudermi fuori dai
   // dati condivisi — successo il 9 agosto, quando un insert rifiutato faceva
   // comparire «serve la connessione» al posto di tutto il gruppo.
-  try {
-    await depositMyAccountKeys(groupId, groupKey);
-    await publishMyLabels(groupId, groupKey, labels);
-  } catch (e) {
-    console.error("[e2ee] deposito chiavi/etichette di gruppo fallito", e);
-  }
+  // 🔴 **Non si ASPETTA il deposito.** Sono due scritture che servono agli
+  // ALTRI — mettono a disposizione le mie chiavi e i miei nomi — e finché le si
+  // attendeva l'utente guardava una schermata vuota per il beneficio di
+  // qualcun altro. Sono la parte più lenta dell'apertura di un gruppo (una
+  // insert per conto, più il dizionario delle etichette) e non servono a
+  // NIENTE di ciò che si sta per disegnare. Partono e basta; se falliscono, il
+  // giro dopo riprova.
+  void (async () => {
+    try {
+      await depositMyAccountKeys(groupId, groupKey);
+      await publishMyLabels(groupId, groupKey, labels);
+    } catch (e) {
+      console.error("[e2ee] deposito chiavi/etichette di gruppo fallito", e);
+    }
+  })();
   return {
     groupKey,
     accountKeys: await loadSharedAccountKeys(groupId, groupKey),

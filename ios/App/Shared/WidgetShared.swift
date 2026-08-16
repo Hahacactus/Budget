@@ -40,6 +40,12 @@ enum WidgetShared {
     /// senza, il prossimo che accede troverebbe il widget aperto a pagina 3.
     static let recentPageKey = "recentPage"
 
+    /// La pagina mostrata dal widget «saldo», quando i conti non ci stanno
+    /// tutti. Chiave separata da quella dei movimenti: sono due widget diversi
+    /// che si sfogliano indipendentemente, e condividerne una sola farebbe
+    /// girare pagina all'altro a ogni tocco.
+    static let accountPageKey = "accountPage"
+
     /// `nil` quando l'App Group non è disponibile (entitlement mancante dal
     /// profilo di firma). Chi chiama deve reggerlo senza cadere: un widget che
     /// non si aggiorna è un fastidio, un'app che si chiude è un disastro.

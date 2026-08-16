@@ -31,7 +31,9 @@ cat > "$WORK/snap.json" <<'JSON'
 "balance":{"total":4210.75,"accounts":[
  {"name":"Principale","color":"#3B82F6","balance":3120.5},
  {"name":"Risparmi","color":"#22C55E","balance":1090.25},
- {"name":"Contanti","color":"#F59E0B","balance":80}]},
+ {"name":"Contanti","color":"#F59E0B","balance":80},
+ {"name":"Carta prepagata","color":"#EC4899","balance":220.4},
+ {"name":"Conto vacanze","color":"#8B5CF6","balance":640}]},
 "recent":[
  {"date":"2026-08-12","vendor":"Supermercato","category":"Spesa casa","amount":43.2,"income":false},
  {"date":"2026-08-11","vendor":"Bar Centrale","category":"Fuori casa","amount":4.5,"income":false},
@@ -104,7 +106,7 @@ MainActor.assumeIsolated {
     shoot(month.large,  L, "1c-mese-grande")
     shoot(balance.small,          S, "2a-saldo-piccolo")
     shoot(balance.list(limit: 3), M, "2b-saldo-medio")
-    shoot(balance.list(limit: 5), L, "2c-saldo-grande")
+    shoot(balance.list(limit: 6), L, "2c-saldo-grande")
     shoot(recent.list(limit: 2), S, "3a-recenti-piccolo")
     shoot(recent.list(limit: 3), M, "3b-recenti-medio")
     shoot(recent.list(limit: 8), L, "3c-recenti-grande")

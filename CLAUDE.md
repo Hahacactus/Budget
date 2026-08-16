@@ -804,6 +804,29 @@ si decidono quando si arriva, non prima.
      ⚠️ Verificato che ogni riga di `group_keys` ha `wrapped_key` e ogni utente
      la pubblica RSA: quando la chiave manca è `wrapped_for_self` assente **e**
      la coppia RSA non in sessione.
+   - ✅ **Le attese** (14 ago, segnalate come «durano troppo, deve essere tutto
+     immediato»). Tre cause distinte, tutte chiuse:
+     1. 🔴 **Ogni tocco su una linguetta persona rifaceva TUTTO** — catena delle
+        chiavi, dizionario, movimenti, conti modificabili e categorie di
+        ciascuno — per ottenere gli stessi dati di due secondi prima. Ora c'è
+        una finestra di freschezza (`SHARED_FRESH_MS`, 2 minuti) e con i dati
+        già in mano il giro nuovo parte **senza spinner**: si legge quello che
+        c'è mentre si aggiorna. `refreshShared(true)` per dopo una scrittura,
+        dove rileggere è il punto.
+     2. 🔴 **`buildGroupKeyRing` ASPETTAVA i depositi.** `depositMyAccountKeys`
+        e `publishMyLabels` servono agli ALTRI e non a ciò che si sta per
+        disegnare, ma erano `await`: l'utente guardava una schermata vuota per
+        il beneficio di qualcun altro. Ora partono e basta.
+     3. 🔴 **La foto del gruppo costava due giri di rete + una RSA a ogni
+        avvio.** Ora la copia decifrata sta anche **su disco**
+        (`familyvault.group.photos`), caricata al primo import del modulo:
+        c'è già al primo disegno. In chiaro sul dispositivo come la fotografia
+        del widget — la cifratura difende dal SERVER, non dal telefono di chi
+        lo possiede. Svuotata al logout.
+   - ✅ **L'errore del selettore si legge** (14 ago): stava accanto alle
+     linguette, in quel che restava della riga, e su un telefono usciva
+     incolonnato **una parola per riga**. Ora è un riquadro sotto, a tutta
+     larghezza.
    ⏳ **Resta**: qualche testo parla ancora di «un gruppo» al singolare; da
    rileggere quando l'uso con due gruppi veri avrà detto cosa suona male.
 8. **Grande revisione dell'import** — richiesta il 12 agosto dopo aver provato
@@ -970,9 +993,15 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
     **non** nel bundle, che sarebbe il posto naturale: `render-widgets.sh`
     compila solo quel file e il modello, e il bundle non può aggiungersi perché
     ha il suo `@main`.
-    ⚠️ La freccia ricarica **solo** `BudgetBaseRecent`, non tutte le timeline:
-    ridisegnare budget e saldo a ogni tocco è la spesa che rendeva scattosa la
-    schermata dei widget.
+    ⚠️ La freccia ricarica **solo** il widget toccato, non tutte le timeline:
+    ridisegnare gli altri a ogni tocco è la spesa che rendeva scattosa la
+    schermata dei widget. `PagedList` tiene insieme chiave di memoria e `kind`
+    da ricaricare — sbagliare il secondo non dà nessun errore: la freccia
+    funziona e il widget non si ridisegna.
+    ✅ **Anche il widget SALDO si sfoglia** (14 ago, segnalato): ne mostrava 3
+    sul medio e chi aveva più conti non vedeva gli altri **né aveva modo di
+    saperlo**. `MAX_ACCOUNTS` 5 → **12**, grande da 5 a 6 righe, e le stesse
+    frecce. Il TOTALE resta su tutti i conti, anche oltre il tetto.
     🔴 `MAX_RECENT` 5 → **15**, e non di più: la fotografia sta **in chiaro**
     nell'App Group, quindi ogni riga è un movimento leggibile senza la
     password. Il widget grande passa da 5 a **8 righe** — con cinque restava

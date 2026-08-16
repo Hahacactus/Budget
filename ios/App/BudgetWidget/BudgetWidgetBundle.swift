@@ -24,6 +24,8 @@ struct SnapshotEntry: TimelineEntry {
     /// vista di widget si disegna anche fuori da un aggiornamento di timeline,
     /// e leggere il disco da lì darebbe pagine diverse fra due ridisegni.
     var page: Int = 0
+    /// La pagina del widget «saldo», indipendente da quella dei movimenti.
+    var accountPage: Int = 0
 }
 
 struct SnapshotProvider: TimelineProvider {
@@ -36,12 +38,16 @@ struct SnapshotProvider: TimelineProvider {
         // ancora aperto l'app: una fila di widget vuoti non farebbe capire
         // quale scegliere, che è esattamente ciò che si sta facendo lì.
         let snapshot = context.isPreview ? WidgetSnapshot.placeholder : WidgetSnapshot.load()
-        completion(SnapshotEntry(date: Date(), snapshot: snapshot, page: RecentPage.current))
+        completion(SnapshotEntry(date: Date(), snapshot: snapshot,
+                                 page: RecentPage.current(.recent),
+                                 accountPage: RecentPage.current(.accounts)))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<SnapshotEntry>) -> Void) {
         let entry = SnapshotEntry(
-            date: Date(), snapshot: WidgetSnapshot.load(), page: RecentPage.current)
+            date: Date(), snapshot: WidgetSnapshot.load(),
+            page: RecentPage.current(.recent),
+            accountPage: RecentPage.current(.accounts))
         completion(Timeline(entries: [entry], policy: .after(Self.nextMidnight)))
     }
 
@@ -110,7 +116,8 @@ struct BalanceWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "BudgetBaseBalance", provider: SnapshotProvider()) { entry in
             if let snapshot = entry.snapshot {
-                BalanceWidgetView(snapshot: snapshot).widgetURL(Destination.balance)
+                BalanceWidgetView(snapshot: snapshot, page: entry.accountPage)
+                    .widgetURL(Destination.balance)
             } else {
                 EmptyWidgetView()
             }

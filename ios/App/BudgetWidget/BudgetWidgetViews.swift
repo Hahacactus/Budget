@@ -374,13 +374,16 @@ struct MonthWidgetView: View {
 
 struct BalanceWidgetView: View {
     let snapshot: WidgetSnapshot
+    /// Cresce a ogni freccia; il resto lo fa la vista, che sola sa quante righe
+    /// le stanno dentro.
+    var page: Int = 0
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
         switch family {
         case .accessoryRectangular: rectangular
         case .accessoryInline: inline
-        case .systemLarge: list(limit: 5)
+        case .systemLarge: list(limit: 6)
         case .systemMedium: list(limit: 3)
         default: small
         }
@@ -412,10 +415,26 @@ struct BalanceWidgetView: View {
     }
 
     func list(limit: Int) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            total
+        // 🔴 Chi ha più conti di quanti ne stiano NON deve restarci fregato: il
+        // widget mostrava i primi e basta, e gli altri non esistevano. Stesse
+        // frecce dei movimenti — un widget riceve i tocchi, non i gesti.
+        let totale = snapshot.balance.accounts.count
+        let pagine = totale > 0 ? (totale + limit - 1) / limit : 1
+        let indice = page % max(pagine, 1)
+        let da = indice * limit
+        let righe = totale > 0
+            ? Array(snapshot.balance.accounts[da..<min(da + limit, totale)])
+            : []
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 4) {
+                total
+                Spacer(minLength: 0)
+                if pagine > 1 {
+                    PagingArrows(page: page, pagine: pagine, list: .accounts)
+                }
+            }
             Divider()
-            ForEach(snapshot.balance.accounts.prefix(limit), id: \.self) { account in
+            ForEach(righe, id: \.self) { account in
                 HStack(spacing: 6) {
                     Circle()
                         .fill(Color(hex: account.color))
@@ -605,10 +624,35 @@ struct RecentWidgetView: View {
 // `BudgetWidgetBundle.swift` non può aggiungersi perché ha il suo `@main`.
 // Separandoli si perderebbe l'unico strumento con cui i widget si guardano.
 
-enum RecentPage {
-    static var current: Int {
-        WidgetShared.defaults()?.integer(forKey: WidgetShared.recentPageKey) ?? 0
+/// Quale elenco si sta sfogliando. Un solo intent per due widget: le stringhe
+/// scelgono la chiave dove si ricorda la pagina e il widget da ridisegnare.
+enum PagedList: String {
+    case recent
+    case accounts
+
+    var storageKey: String {
+        switch self {
+        case .recent: return WidgetShared.recentPageKey
+        case .accounts: return WidgetShared.accountPageKey
+        }
     }
+
+    /// ⚠️ Deve combaciare con il `kind:` della `StaticConfiguration`. Sbagliarlo
+    /// non da' nessun errore: la freccia funziona e il widget non si ridisegna.
+    var widgetKind: String {
+        switch self {
+        case .recent: return "BudgetBaseRecent"
+        case .accounts: return "BudgetBaseBalance"
+        }
+    }
+}
+
+enum RecentPage {
+    static func current(_ list: PagedList) -> Int {
+        WidgetShared.defaults()?.integer(forKey: list.storageKey) ?? 0
+    }
+
+    static var current: Int { current(.recent) }
 
     /// ⚠️ **Quante pagine ci siano lo sa solo la VISTA**, perché dipende dalla
     /// misura del widget — e sulla stessa schermata possono essercene tre di
@@ -619,10 +663,10 @@ enum RecentPage {
     /// `+ pagine` prima del modulo: quello di Swift resta negativo sui
     /// negativi, e «indietro» da pagina 0 non mostrerebbe l'ultima pagina ma
     /// una pagina che non esiste.
-    static func advance(by delta: Int, pagine: Int) {
+    static func advance(_ list: PagedList, by delta: Int, pagine: Int) {
         guard let defaults = WidgetShared.defaults() else { return }
         let quante = max(pagine, 1)
-        defaults.set((current + delta + quante) % quante, forKey: WidgetShared.recentPageKey)
+        defaults.set((current(list) + delta + quante) % quante, forKey: list.storageKey)
     }
 }
 
@@ -639,23 +683,30 @@ struct RecentPageIntent: AppIntent {
 
     @Parameter(title: "Delta") var delta: Int
     @Parameter(title: "Pages") var pages: Int
+    /// `PagedList.rawValue`. Stringa e non enum: un tipo custom in un
+    /// `@Parameter` vuole conformarsi ad `AppEnum`, che e' molta cerimonia per
+    /// scegliere fra due valori.
+    @Parameter(title: "List") var list: String
 
     init() {
         delta = 1
         pages = 1
+        list = PagedList.recent.rawValue
     }
 
-    init(delta: Int, pages: Int) {
+    init(list: PagedList, delta: Int, pages: Int) {
         self.delta = delta
         self.pages = pages
+        self.list = list.rawValue
     }
 
     func perform() async throws -> some IntentResult {
-        RecentPage.advance(by: delta, pagine: pages)
-        // Solo il widget dei movimenti, non `reloadAllTimelines()`: ridisegnare
-        // anche budget e saldo a ogni freccia è esattamente la spesa che
-        // rendeva scattosa la schermata dei widget.
-        WidgetCenter.shared.reloadTimelines(ofKind: "BudgetBaseRecent")
+        let quale = PagedList(rawValue: list) ?? .recent
+        RecentPage.advance(quale, by: delta, pagine: pages)
+        // Solo il widget toccato, non `reloadAllTimelines()`: ridisegnare anche
+        // gli altri a ogni freccia è esattamente la spesa che rendeva scattosa
+        // la schermata dei widget.
+        WidgetCenter.shared.reloadTimelines(ofKind: quale.widgetKind)
         return .result()
     }
 }
@@ -672,6 +723,7 @@ struct RecentPageIntent: AppIntent {
 struct PagingArrows: View {
     let page: Int
     let pagine: Int
+    var list: PagedList = .recent
 
     var body: some View {
         if #available(iOS 17.0, *) {
@@ -688,7 +740,7 @@ struct PagingArrows: View {
 
     @available(iOS 17.0, *)
     private func freccia(_ nome: String, delta: Int) -> some View {
-        Button(intent: RecentPageIntent(delta: delta, pages: pagine)) {
+        Button(intent: RecentPageIntent(list: list, delta: delta, pages: pagine)) {
             Image(systemName: nome)
                 .font(.system(size: 9, weight: .semibold))
                 // L'area toccabile è più larga del disegno: una punta di

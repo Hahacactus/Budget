@@ -29,6 +29,45 @@ function avvisa() {
   iscritti.forEach((f) => f());
 }
 
+// -----------------------------------------------------------------------------
+// La copia su disco
+// -----------------------------------------------------------------------------
+// 🔴 **Senza, a ogni avvio si aspettano DUE giri di rete più una RSA.** La foto
+// arriva solo dopo: elenco dei gruppi → riga di `group_keys` → apertura della
+// chiave → decifratura. Sono i «secondi prima di vedere la foto» segnalati il
+// 14 agosto, e si ripagavano identici a ogni singola apertura dell'app.
+//
+// ⚠️ **Sul disco locale ci va in chiaro, ed è coerente con tutto il resto**:
+// sul dispositivo ci sono già i movimenti in chiaro e le chiavi nel Keychain —
+// la cifratura difende dal SERVER, non dal telefono in mano al suo padrone. È
+// la stessa scelta già fatta per la fotografia del widget.
+// Si svuota all'uscita dall'account, insieme alla copia in memoria.
+const DISCO_KEY = "familyvault.group.photos";
+
+function leggiDaDisco(): Record<string, { enc: string; url: string }> {
+  try {
+    return JSON.parse(localStorage.getItem(DISCO_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+
+function scriviSuDisco() {
+  try {
+    localStorage.setItem(DISCO_KEY, JSON.stringify(Object.fromEntries(cache)));
+  } catch {
+    /* spazio finito o navigazione privata: si perde solo la scorciatoia */
+  }
+}
+
+// Al primo import, non al primo render: la cache è pronta prima che qualunque
+// schermata la chieda, quindi la foto c'è già al primo disegno.
+if (typeof window !== "undefined") {
+  for (const [id, v] of Object.entries(leggiDaDisco())) {
+    if (v?.enc && v?.url) cache.set(id, v);
+  }
+}
+
 /** Scrive nella cache una foto già aperta: la usa chi l'ha appena caricata, per
  *  vederla comparire ovunque **subito** invece di aspettare il giro di
  *  ricarica. `null` la toglie. */
@@ -39,6 +78,7 @@ export function setGroupPhotoCache(
 ) {
   if (enc && url) cache.set(groupId, { enc, url });
   else cache.delete(groupId);
+  scriviSuDisco();
   avvisa();
 }
 
@@ -46,6 +86,11 @@ export function setGroupPhotoCache(
  *  in memoria per il prossimo che accede. */
 export function clearGroupPhotoCache() {
   cache.clear();
+  try {
+    localStorage.removeItem(DISCO_KEY);
+  } catch {
+    /* niente da fare: la copia in memoria è comunque sparita */
+  }
   avvisa();
 }
 
@@ -77,7 +122,10 @@ export function useGroupPhotos(
     for (const g of gruppi) {
       if (!g.photo && cache.delete(g.id)) cambiato = true;
     }
-    if (cambiato) avvisa();
+    if (cambiato) {
+      scriviSuDisco();
+      avvisa();
+    }
     if (daFare.length === 0) return;
 
     let vivo = true;
@@ -88,6 +136,7 @@ export function useGroupPhotos(
           const url = m.get(g.id);
           if (url && g.photo) cache.set(g.id, { enc: g.photo, url });
         }
+        scriviSuDisco();
         avvisa();
       })
       .catch(() => undefined);

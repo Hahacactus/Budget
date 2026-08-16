@@ -38,9 +38,14 @@ import type { AppState } from "../types";
  *  vecchio in memoria finché iOS non lo ricarica. */
 export const WIDGET_SNAPSHOT_VERSION = 1;
 
-/** Quanti conti entrano nella fotografia: il tetto di ciò che un widget grande
- *  riesce a mostrare senza troncare. */
-const MAX_ACCOUNTS = 5;
+/** Quanti conti entrano nella fotografia.
+ *
+ *  ⚠️ Da 5 a 12: con cinque, chi ne aveva di più non vedeva gli altri **e non
+ *  aveva modo di saperlo** — il widget mostrava i più capienti e taceva.
+ *  Adesso il widget li sfoglia a pagine, ma può sfogliare solo ciò che è qui
+ *  dentro. Dodici copre chiunque senza gonfiare un file che sta **in chiaro**
+ *  nell'App Group: sono un nome e un numero per riga. */
+const MAX_ACCOUNTS = 12;
 
 /** Quanti movimenti. ⚠️ Da qui in avanti **è** una paginazione: il widget
  *  grande ne mostra 5 per volta e le frecce sfogliano le tre pagine.

@@ -194,15 +194,29 @@ const state = (o) => ({
 }
 
 // -- 7. Saldi: totale su TUTTI, elenco sui piu' capienti ---------------------
+// ⚠️ Il tetto e' 12 e non 5: sotto, chi aveva piu' conti non vedeva gli altri
+// nel widget E non aveva modo di saperlo. Ora si sfogliano, ma il widget puo'
+// sfogliare solo cio' che gli arriva qui dentro.
 {
   const accounts = [];
   for (let i = 1; i <= 7; i++) accounts.push(acc(`a${i}`, `Conto ${i}`, i * 100, "#222222"));
   const s = buildWidgetSnapshot(state({ accounts }), NOW, OPTS);
   eq("7 totale su tutti e sette", s.balance.total, 100 + 200 + 300 + 400 + 500 + 600 + 700);
-  eq("7 elenco tagliato a cinque", s.balance.accounts.length, 5);
-  eq("7 dal piu' capiente", s.balance.accounts.map((a) => a.name),
-     ["Conto 7", "Conto 6", "Conto 5", "Conto 4", "Conto 3"]);
+  eq("7 sette conti ci stanno tutti", s.balance.accounts.length, 7);
+  eq("7 dal piu' capiente", s.balance.accounts.slice(0, 3).map((a) => a.name),
+     ["Conto 7", "Conto 6", "Conto 5"]);
   eq("7 il saldo iniziale conta", s.balance.accounts[0].balance, 700);
+}
+
+// -- 7b. Oltre il tetto: si tagliano i piu' piccoli, non i primi trovati -----
+{
+  const accounts = [];
+  for (let i = 1; i <= 15; i++) accounts.push(acc(`a${i}`, `Conto ${i}`, i * 100, "#222222"));
+  const s = buildWidgetSnapshot(state({ accounts }), NOW, OPTS);
+  eq("7b tagliati a dodici", s.balance.accounts.length, 12);
+  eq("7b ma il TOTALE li conta tutti e quindici",
+     s.balance.total, Array.from({length:15}, (_,i)=>(i+1)*100).reduce((a,b)=>a+b,0));
+  eq("7b e restano i piu' capienti", s.balance.accounts[0].name, "Conto 15");
 }
 
 // -- 8. I recenti: dal piu' recente, al massimo quindici ---------------------

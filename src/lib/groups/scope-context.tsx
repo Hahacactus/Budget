@@ -66,7 +66,8 @@ export interface SharedScopeValue {
    *  senza le nascoste): alimentano il form movimento. */
   categoriesByEditableAccount: Map<string, Category[]>;
   refreshMembership: () => Promise<void>;
-  refreshShared: () => Promise<void>;
+  /** `force` salta la finestra di freschezza: si usa dopo una scrittura. */
+  refreshShared: (force?: boolean) => Promise<void>;
   /** Aggiunge un movimento su un conto condiviso (RPC) e aggiorna la cache. */
   addShared: (input: {
     accountId: string;
@@ -121,6 +122,15 @@ const ScopeContext = React.createContext<SharedScopeValue>(DISABLED);
 // rispetto al ricordare una preferenza.
 const GRUPPO_ATTIVO_KEY = "familyvault.group.active";
 
+/** Per quanto i dati condivisi si considerano ancora buoni.
+ *
+ *  Due minuti: abbastanza perché passare fra le linguette persona sia
+ *  istantaneo (è il gesto che si fa dieci volte di fila), abbastanza poco
+ *  perché un movimento aggiunto dall'altro membro compaia da sé senza dover
+ *  capire come forzare un aggiornamento. Le proprie scritture non aspettano:
+ *  passano da `refreshShared(true)`. */
+const SHARED_FRESH_MS = 2 * 60 * 1000;
+
 function readRememberedGroup(): string | null {
   try {
     return localStorage.getItem(GRUPPO_ATTIVO_KEY);
@@ -168,6 +178,15 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
   // scrittura, non al render, e un render in più per una Map di chiavi
   // crittografiche non serve a nessuno.
   const accountKeysRef = React.useRef<Map<string, CryptoKey>>(new Map());
+  // Ultima lettura riuscita dei dati condivisi, per gruppo: serve a NON
+  // rifarla a ogni tocco. In un ref perché la legge `refreshShared`, che deve
+  // restare stabile — metterla nello stato la farebbe ricreare a ogni giro e
+  // rimetterebbe in moto tutti gli effetti che dipendono da lei.
+  const sharedAtRef = React.useRef<{ gid: string | null; at: number }>({
+    gid: null,
+    at: 0,
+  });
+  const sharedRef = React.useRef<GroupSharedData | null>(null);
 
   const refreshMembership = React.useCallback(async () => {
     if (!remote) return;
@@ -220,7 +239,20 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
     }
   }, [remote]);
 
-  const refreshShared = React.useCallback(async () => {
+  /** Ricarica i dati condivisi.
+   *
+   *  🔴 **Non a ogni tocco.** Prima ogni passaggio su una linguetta persona —
+   *  e ogni ritorno dell'app in primo piano — rifaceva TUTTO: catena delle
+   *  chiavi di gruppo, dizionario delle etichette, movimenti, conti
+   *  modificabili e le categorie di ciascuno. Erano secondi di attesa per
+   *  ottenere gli stessi identici dati di due secondi prima, ed è il «ci mette
+   *  sempre troppo» segnalato il 14 agosto.
+   *
+   *  Ora si ricarica solo se i dati mancano o sono vecchi, e quando ci sono già
+   *  il giro nuovo parte **senza lo spinner**: si continua a leggere quelli che
+   *  si hanno mentre si aggiornano da soli. `force` per dopo una scrittura,
+   *  dove rileggere è il punto. */
+  const refreshShared = React.useCallback(async (force = false) => {
     const gid = groupIdRef.current;
     if (!remote || !gid) {
       setShared(null);
@@ -228,7 +260,15 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
       setCatsByAccount(new Map());
       return;
     }
-    setLoadingShared(true);
+    const fresco =
+      sharedAtRef.current.gid === gid &&
+      Date.now() - sharedAtRef.current.at < SHARED_FRESH_MS;
+    if (!force && fresco) return;
+    // Lo spinner solo quando NON c'è niente da mostrare: con i dati in mano,
+    // una rotellina sopra numeri validi li fa sembrare sbagliati.
+    if (!sharedRef.current || sharedAtRef.current.gid !== gid) {
+      setLoadingShared(true);
+    }
     setSharedError(null);
     try {
       const [data, ids] = await Promise.all([
@@ -252,6 +292,8 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
         })
       );
       setShared(data);
+      sharedRef.current = data;
+      sharedAtRef.current = { gid, at: Date.now() };
       setEditableAccountIds(new Set(ids));
       setCatsByAccount(cats);
     } catch (e) {
@@ -405,7 +447,9 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
   const setScope = React.useCallback(
     (s: SharedScope) => {
       setScopeRaw(s);
-      // Cambio scope = l'utente vuole dati freschi: refresh best-effort.
+      // Cambio scope: si mostrano SUBITO i dati che si hanno, e si aggiornano
+      // solo se vecchi. Forzare qui era la ragione per cui ogni passaggio di
+      // linguetta costava un caricamento intero.
       if (s !== "mine" && groupIdRef.current) void refreshShared();
     },
     [refreshShared]
@@ -420,7 +464,8 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
         input,
         accountKeysRef.current.get(input.accountId)
       );
-      await refreshShared();
+      // `true`: qui rileggere È il punto, la riga appena scritta deve comparire.
+      await refreshShared(true);
     },
     [refreshShared]
   );
