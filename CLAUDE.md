@@ -1078,6 +1078,25 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
     ⚠️ Nessuna chiave da consegnare qui: quella di ogni conto la deposita
     `buildGroupKeyRing` alla prima apertura della vista condivisa.
 
+**Blocco 7 — segnalati il 16 agosto (iPad)**
+23. ✅ **Il saldo non si stampa più sopra ai movimenti** (16 ago). Card dei conti
+    e dei portafogli: `grid-cols-2` dava mezza card a un conteggio di 4 cifre e
+    mezza a un importo che non ci stava, e l'importo **usciva dalla sua colonna**
+    finendo sull'altro numero. Ora `flex` — il conteggio prende quel che gli
+    serve (`shrink-0`), il saldo il resto, e se non basta va a capo invece di
+    sovrapporsi. Vedi la regola 11.
+24. ✅ **«Complessivo» si legge per intero** (16 ago). Con la targhetta «Attivo»
+    accanto restava «comples…», e sotto i 215px si spezzava pure la targhetta.
+    🔴 **A cedere la riga dev'essere la targhetta, non il nome**: il nome dice
+    *cosa* stai guardando, la targhetta ripete uno stato che il colore già
+    mostra. `flex-wrap` + `shrink-0` sulla targhetta; il nome di un conto si
+    taglia solo se da solo supera la card. Distanza `gap-x-1.5` e non `2`:
+    misurata card per card, tiene tutto su una riga sull'iPad più largo e cede
+    solo dove prima si tagliava.
+    ⚠️ Riprodotto a 340/237/215/195px compilando il CSS vero in una pagina di
+    prova — l'unico modo di vedere una sovrapposizione senza avere l'iPad in
+    mano, e ha corretto la larghezza che avevo stimato a occhio.
+
 **Rimandati, da riprendere quando si arriva**
 16. ⬜ **Revisione della pagina Budget.**
 17. ⬜ **Consigliare da qualche parte di generare la chiave di recupero.**
@@ -1558,6 +1577,14 @@ navigazione.
 9. **Niente uuid legacy** come fallback (vedi multi-utente).
 10. **File SQL di migrazione**: si aggiungono, non si riscrivono. Sono la storia
     dello schema per chi deploya da zero.
+11. **Un importo formattato è UNA parola sola**: né i separatori delle migliaia
+    né lo spazio prima del simbolo spezzano la riga. In una colonna stretta non
+    va a capo — **esce dalla colonna e si stampa sopra al vicino**. Accanto a un
+    numero corto usa `flex` con `shrink-0` sul corto e `min-w-0` sull'importo,
+    mai `grid-cols-2` (che dà metà card a un conteggio di 4 cifre), e
+    `break-words` come ultima rete. Il caso che lo fa emergere è **l'iPad a
+    1024pt**, dove scatta `lg:grid-cols-3` e la card scende a ~200px: sul Mac
+    non si vede mai.
 
 ---
 

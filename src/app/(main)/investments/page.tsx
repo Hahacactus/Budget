@@ -166,22 +166,26 @@ export default function InvestmentsPage() {
                     <p className="mt-1 text-xs text-muted-foreground">
                       {holdings.length} {t("investments.assets")}
                     </p>
-                    <div className="mt-4 grid grid-cols-2 gap-3">
-                      <div>
+                    {/* Come nelle card dei conti: due importi in mezza card di
+                        iPad si sovrappongono, perché un importo formattato non
+                        si spezza. Se non ci stanno affiancati, il secondo va a
+                        capo e si prende tutta la larghezza. */}
+                    <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
                         <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
                           {t("investments.totalValue")}
                         </p>
-                        <p className="mt-0.5 font-numeric text-lg font-semibold">
+                        <p className="mt-0.5 font-numeric text-lg font-semibold break-words">
                           {pt.hasApproxFx ? "≈ " : ""}
                           {formatMoney(pt.marketValueBase)}
                         </p>
                       </div>
-                      <div>
+                      <div className="min-w-0 text-right">
                         <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
                           {t("investments.unrealized")}
                         </p>
                         <p
-                          className={`mt-0.5 font-numeric text-lg font-semibold ${pt.unrealizedBase >= 0 ? "text-income" : "text-expense"}`}
+                          className={`mt-0.5 font-numeric text-lg font-semibold break-words ${pt.unrealizedBase >= 0 ? "text-income" : "text-expense"}`}
                         >
                           {pt.hasApproxFx ? "≈ " : ""}
                           {formatMoney(pt.unrealizedBase)}

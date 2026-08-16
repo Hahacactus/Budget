@@ -194,7 +194,10 @@ export default function AccountsPage() {
                 style={{ background: a.color }}
               />
               <CardContent className="p-5 pt-6">
-                <div className="flex items-start justify-between gap-2">
+                {/* `flex-wrap`: quando nome e targhetta non ci stanno in riga,
+                    la targhetta scende sotto invece di rubare spazio al nome —
+                        il nome si taglia solo se da solo supera la card. */}
+                <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
                   <div className="flex items-center gap-2 min-w-0">
                     <span
                       className="h-3 w-3 rounded-full shrink-0"
@@ -205,23 +208,29 @@ export default function AccountsPage() {
                     </h3>
                   </div>
                   {isActive ? (
-                    <Badge variant="primary" className="gap-1">
+                    <Badge variant="primary" className="gap-1 shrink-0">
                       <CheckCircle2 className="h-3 w-3" /> {t("accounts.active")}
                     </Badge>
                   ) : null}
                 </div>
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                  <div>
+                {/* ⚠️ Non è una griglia a due colonne uguali: un importo
+                    formattato è UNA parola sola (i separatori non spezzano),
+                    quindi in mezza card di iPad usciva dalla sua colonna e si
+                    stampava SOPRA il numero dei movimenti. Qui il conteggio
+                    prende solo lo spazio che gli serve, il saldo si tiene il
+                    resto, e se non bastasse il conteggio va a capo. */}
+                <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
                     <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
                       {t("accounts.balance")}
                     </p>
                     <p
-                      className={`mt-0.5 font-numeric text-lg font-semibold ${balance >= 0 ? "text-income" : "text-expense"}`}
+                      className={`mt-0.5 font-numeric text-lg font-semibold break-words ${balance >= 0 ? "text-income" : "text-expense"}`}
                     >
                       {formatMoney(balance)}
                     </p>
                   </div>
-                  <div>
+                  <div className="shrink-0 text-right">
                     <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
                       {t("accounts.transactions")}
                     </p>
@@ -286,15 +295,20 @@ export default function AccountsPage() {
         {/* card "Complessivo" visiva (non interattiva CRUD, solo info) */}
         <Card className="relative overflow-hidden border-dashed border-border/70 bg-secondary/40">
           <CardContent className="p-5 pt-6">
-            <div className="flex items-start justify-between">
+            {/* «Complessivo» è una parola NOSTRA e deve leggersi per intero:
+                con la targhetta accanto restava «comples…». Stessa regola della
+                card di un conto — a cedere la riga è la targhetta, non il nome.
+                Distanza 6px e non 8: misurata, è quella che tiene tutto su una
+                riga sull'iPad più largo e cede solo dove prima si tagliava. */}
+            <div className="flex flex-wrap items-start justify-between gap-x-1.5 gap-y-1">
               <div className="flex items-center gap-2 min-w-0">
-                <Layers className="h-4 w-4 text-muted-foreground" />
+                <Layers className="h-4 w-4 text-muted-foreground shrink-0" />
                 <h3 className="text-base font-semibold truncate">
                   {t("accounts.overall")}
                 </h3>
               </div>
               {selectedAccountId === null ? (
-                <Badge variant="primary" className="gap-1">
+                <Badge variant="primary" className="gap-1 shrink-0">
                   <CheckCircle2 className="h-3 w-3" /> {t("accounts.active")}
                 </Badge>
               ) : null}
@@ -303,7 +317,7 @@ export default function AccountsPage() {
               {t("accounts.overallDesc")}
             </p>
             <div className="mt-3">
-              <p className="font-numeric text-lg font-semibold">
+              <p className="font-numeric text-lg font-semibold break-words">
                 {formatMoney(
                   getAccountBalance(store.transactions, initialBalances, null)
                 )}
