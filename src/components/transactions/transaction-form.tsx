@@ -29,7 +29,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn, formatDate } from "@/lib/utils";
+import { cn, formatDate, isCoarsePointer } from "@/lib/utils";
+import { ChevronDown, Palette } from "lucide-react";
 import { CATEGORY_PALETTE } from "@/components/charts/colors";
 import { getSystemVendorId, localizedVendorName } from "@/lib/seed";
 import { getCurrency } from "@/lib/i18n/runtime";
@@ -915,6 +916,135 @@ export function TransactionForm({
 
 const QUICK_NO_PARENT = "__none__";
 
+/** Classi del pannello di creazione al volo, condivise dai due gemelli.
+ *
+ *  🔴 **`side="bottom"` e contenuto CORTO sono la stessa correzione.** Radix
+ *  ribalta il pannello quando non ci sta: da sopra copriva il campo su cui si
+ *  stava scrivendo, da sotto usciva dallo schermo e chiedeva uno scorrimento
+ *  interno che dentro il blocco dello scroll del dialog non funziona sempre.
+ *  Tutti e tre i sintomi segnalati («va sopra, va sotto, non scorre») nascono
+ *  dall'ALTEZZA: accorciato, il pannello ci sta e il problema non si pone.
+ *
+ *  ⚠️ NIENTE `Popover.Portal`: dentro un Dialog il contenuto portato fuori dal
+ *  DOM non è scorribile al tocco (`react-remove-scroll` blocca il `touchmove`
+ *  fuori dal nodo che tiene il lock). Inline resta dentro il lock. */
+const QC_CONTENT_CLASS = cn(
+  "z-50 w-[min(20rem,calc(100vw-1.5rem))] rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg",
+  "max-h-[min(28rem,var(--radix-popover-content-available-height))] overflow-y-auto overscroll-contain",
+  "data-[state=open]:animate-in data-[state=closed]:animate-out",
+  "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
+);
+
+/** Colore e icona, richiudibili.
+ *
+ *  🔴 **Sul telefono partono CHIUSI.** Otto pallini e una griglia di icone
+ *  spingevano «Crea e usa» sotto la piega: si arrivava a un pannello dove la
+ *  cosa da fare non si vedeva, e per trovarla bisognava scorrere dentro un
+ *  contenitore che a volte non scorreva. Sono due scelte facoltative — un
+ *  colore c'è già, scelto fra quelli liberi — e vanno dietro un tocco, non
+ *  davanti al bottone che serve a tutti.
+ *  Col mouse restano aperti: lì lo spazio c'è e il pannello non si ribalta. */
+function ColoreEIcona({
+  color,
+  onColor,
+  icon,
+  onIcon,
+  size = "normale",
+}: {
+  color: string;
+  onColor: (c: string) => void;
+  icon: string | null;
+  onIcon: (i: string | null) => void;
+  size?: "normale" | "compatto";
+}) {
+  const t = useT();
+  const [aperto, setAperto] = React.useState(() => !isCoarsePointer());
+  const pallino = size === "compatto" ? "h-5 w-5" : "h-6 w-6";
+
+  return (
+    <div className="space-y-1.5">
+      <button
+        type="button"
+        onClick={() => setAperto((a) => !a)}
+        aria-expanded={aperto}
+        className="flex w-full items-center gap-1.5 rounded-lg py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <Palette className="h-3.5 w-3.5" />
+        {t("txform.qcColorIcon")}
+        {/* L'anteprima accanto all'etichetta: a pannello chiuso è l'unica cosa
+            che dice quale colore verrà usato, e toglie la voglia di aprirlo. */}
+        <span
+          className="h-3 w-3 rounded-full border border-border"
+          style={{ background: color }}
+        />
+        <ChevronDown
+          className={cn(
+            "ml-auto h-3.5 w-3.5 transition-transform",
+            aperto && "rotate-180"
+          )}
+        />
+      </button>
+      {aperto ? (
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-1.5">
+            {CATEGORY_PALETTE.slice(0, 8).map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => onColor(c)}
+                className={cn(
+                  pallino,
+                  "rounded-full border-2 transition-transform",
+                  color.toLowerCase() === c.toLowerCase()
+                    ? "border-foreground scale-110"
+                    : "border-transparent hover:scale-105"
+                )}
+                style={{ background: c }}
+                aria-label={t("txform.colorAria", { c })}
+              />
+            ))}
+          </div>
+          <IconPicker value={icon} onChange={onIcon} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** I due bottoni in fondo al pannello.
+ *
+ *  ⚠️ Larghezza uguale e affiancati sul telefono: allineati a destra, «Crea e
+ *  usa» finiva in un angolo mentre il pollice sta al centro. */
+function QuickCreateAzioni({
+  onConferma,
+  disabled,
+  etichetta,
+}: {
+  onConferma: () => void;
+  disabled: boolean;
+  etichetta: string;
+}) {
+  const t = useT();
+  return (
+    <div className="flex gap-2 pt-1">
+      <Popover.Close asChild>
+        <Button type="button" size="sm" variant="outline" className="flex-1">
+          {t("common.cancel")}
+        </Button>
+      </Popover.Close>
+      <Button
+        type="button"
+        size="sm"
+        className="flex-1"
+        onClick={onConferma}
+        disabled={disabled}
+      >
+        {etichetta}
+      </Button>
+    </div>
+  );
+}
+
 export function QuickCreateCategoryButton({
   kind,
   categories,
@@ -1086,19 +1216,12 @@ export function QuickCreateCategoryButton({
           <Plus className="h-4 w-4 text-muted-foreground" />
         </button>
       </Popover.Trigger>
-      {/* NIENTE Popover.Portal: dentro un Dialog il contenuto portato fuori dal
-          DOM del dialog non è scrollabile al tocco (react-remove-scroll blocca il
-          touchmove fuori dal nodo lock). Inline resta dentro il lock → scrolla. */}
         <Popover.Content
+          side="bottom"
           align="end"
           sideOffset={8}
           collisionPadding={12}
-          className={cn(
-            "z-50 w-[min(20rem,calc(100vw-1.5rem))] rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg",
-            "max-h-[min(28rem,var(--radix-popover-content-available-height))] overflow-y-auto overscroll-contain",
-            "data-[state=open]:animate-in data-[state=closed]:animate-out",
-            "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
-          )}
+          className={QC_CONTENT_CLASS}
           onClick={(e) => e.stopPropagation()}
         >
           <div className="space-y-3">
@@ -1129,7 +1252,13 @@ export function QuickCreateCategoryButton({
                     ? t("txform.qcSubNamePlaceholder")
                     : t("txform.qcCatNamePlaceholder")
                 }
-                autoFocus
+                // 🔴 Niente autofocus al tocco. Apriva la tastiera nell'istante
+                // in cui il pannello si posizionava: l'altezza disponibile si
+                // dimezzava, Radix lo ribaltava sopra al bottone e finiva a
+                // coprire proprio il campo da compilare. È la stessa regola già
+                // applicata in category-form, vendor-form e new-portfolio —
+                // qui era l'unico posto rimasto senza.
+                autoFocus={!isCoarsePointer()}
                 // In modalità "nuovo padre" la sotto-categoria è OPZIONALE:
                 // si può creare la categoria (il padre) da sola.
                 required={!newParentMode}
@@ -1242,53 +1371,21 @@ export function QuickCreateCategoryButton({
                     }
                   }}
                 />
-                <div className="flex flex-wrap gap-1.5">
-                  {CATEGORY_PALETTE.slice(0, 8).map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => setNewParentColor(c)}
-                      className={cn(
-                        "h-5 w-5 rounded-full border-2 transition-transform",
-                        newParentColor.toLowerCase() === c.toLowerCase()
-                          ? "border-foreground scale-110"
-                          : "border-transparent hover:scale-105"
-                      )}
-                      style={{ background: c }}
-                      aria-label={t("txform.colorAria", { c })}
-                    />
-                  ))}
-                </div>
-                <IconPicker
-                  value={newParentIcon}
-                  onChange={setNewParentIcon}
+                <ColoreEIcona
+                  color={newParentColor}
+                  onColor={setNewParentColor}
+                  icon={newParentIcon}
+                  onIcon={setNewParentIcon}
+                  size="compatto"
                 />
               </div>
             ) : null}
-            <div className="space-y-1.5">
-              <Label className="text-xs">{t("common.color")}</Label>
-              <div className="flex flex-wrap gap-1.5">
-                {CATEGORY_PALETTE.slice(0, 8).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setColor(c)}
-                    className={cn(
-                      "h-6 w-6 rounded-full border-2 transition-transform",
-                      color.toLowerCase() === c.toLowerCase()
-                        ? "border-foreground scale-110"
-                        : "border-transparent hover:scale-105"
-                    )}
-                    style={{ background: c }}
-                    aria-label={t("txform.colorAria", { c })}
-                  />
-                ))}
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">{t("common.icon")}</Label>
-              <IconPicker value={icon} onChange={setIcon} />
-            </div>
+            <ColoreEIcona
+              color={color}
+              onColor={setColor}
+              icon={icon}
+              onIcon={setIcon}
+            />
             {confirmDup && confirmDup.length > 0 ? (
               <div className="rounded-lg border border-warn/40 bg-warn-soft/60 px-2 py-2 text-[11px] space-y-1.5">
                 <p className="flex items-center gap-1 font-medium">
@@ -1321,23 +1418,15 @@ export function QuickCreateCategoryButton({
                 </div>
               </div>
             ) : null}
-            <div className="flex justify-end gap-2 pt-1">
-              <Popover.Close asChild>
-                <Button type="button" size="sm" variant="ghost">
-                  {t("common.cancel")}
-                </Button>
-              </Popover.Close>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => void handleSubmit()}
-                disabled={
-                  submitting ||
-                  (newParentMode ? !newParentName.trim() : !name.trim()) ||
-                  !!confirmDup
-                }
-              >
-                {submitting
+            <QuickCreateAzioni
+              onConferma={() => void handleSubmit()}
+              disabled={
+                submitting ||
+                (newParentMode ? !newParentName.trim() : !name.trim()) ||
+                !!confirmDup
+              }
+              etichetta={
+                submitting
                   ? t("txform.creating")
                   : newParentMode
                     ? name.trim()
@@ -1345,9 +1434,9 @@ export function QuickCreateCategoryButton({
                       : t("txform.createAndUse")
                     : parentId
                       ? t("txform.createSubAndUse")
-                      : t("txform.createAndUse")}
-              </Button>
-            </div>
+                      : t("txform.createAndUse")
+              }
+            />
           </div>
         </Popover.Content>
     </Popover.Root>
@@ -1457,17 +1546,12 @@ export function QuickCreateVendorButton({
           <Plus className="h-4 w-4 text-muted-foreground" />
         </button>
       </Popover.Trigger>
-      {/* NIENTE Popover.Portal: dentro un Dialog il contenuto portato fuori dal
-          DOM del dialog non è scrollabile al tocco (react-remove-scroll blocca il
-          touchmove fuori dal nodo lock). Inline resta dentro il lock → scrolla. */}
         <Popover.Content
+          side="bottom"
           align="end"
           sideOffset={8}
           collisionPadding={12}
-          className={cn(
-            "z-50 w-[min(20rem,calc(100vw-1.5rem))] rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg",
-            "max-h-[min(28rem,var(--radix-popover-content-available-height))] overflow-y-auto overscroll-contain"
-          )}
+          className={QC_CONTENT_CLASS}
           onClick={(e) => e.stopPropagation()}
         >
           <div className="space-y-3">
@@ -1484,7 +1568,7 @@ export function QuickCreateVendorButton({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={t("txform.qcVendorNamePlaceholder")}
-                autoFocus
+                autoFocus={!isCoarsePointer()}
                 required
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
@@ -1498,30 +1582,12 @@ export function QuickCreateVendorButton({
                 <p className="text-[11px] text-expense">{error}</p>
               ) : null}
             </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">{t("common.color")}</Label>
-              <div className="flex flex-wrap gap-1.5">
-                {CATEGORY_PALETTE.slice(0, 8).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setColor(c)}
-                    className={cn(
-                      "h-6 w-6 rounded-full border-2 transition-transform",
-                      color.toLowerCase() === c.toLowerCase()
-                        ? "border-foreground scale-110"
-                        : "border-transparent hover:scale-105"
-                    )}
-                    style={{ background: c }}
-                    aria-label={t("txform.colorAria", { c })}
-                  />
-                ))}
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs">{t("common.icon")}</Label>
-              <IconPicker value={icon} onChange={setIcon} />
-            </div>
+            <ColoreEIcona
+              color={color}
+              onColor={setColor}
+              icon={icon}
+              onIcon={setIcon}
+            />
             {confirmDup && confirmDup.length > 0 ? (
               <div className="rounded-lg border border-warn/40 bg-warn-soft/60 px-2 py-2 text-[11px] space-y-1.5">
                 <p className="flex items-center gap-1 font-medium">
@@ -1553,23 +1619,13 @@ export function QuickCreateVendorButton({
                 </div>
               </div>
             ) : null}
-            <div className="flex justify-end gap-2 pt-1">
-              <Popover.Close asChild>
-                <Button type="button" size="sm" variant="ghost">
-                  {t("common.cancel")}
-                </Button>
-              </Popover.Close>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => void handleSubmit()}
-                disabled={
-                  submitting || !name.trim() || !!error || !!confirmDup
-                }
-              >
-                {submitting ? t("txform.creating") : t("txform.createAndUse")}
-              </Button>
-            </div>
+            <QuickCreateAzioni
+              onConferma={() => void handleSubmit()}
+              disabled={submitting || !name.trim() || !!error || !!confirmDup}
+              etichetta={
+                submitting ? t("txform.creating") : t("txform.createAndUse")
+              }
+            />
           </div>
         </Popover.Content>
     </Popover.Root>

@@ -907,20 +907,33 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
     finto si ignora dopo il primo tocco.
     ⚠️ Vale per qualunque grafico: **un handler di hover e uno di clic sullo
     stesso stato non convivono su un touchscreen.**
-19. 🔨 **Uscire dal gruppo, fallito una volta** (con un messaggio d'errore).
+19. ✅ **Uscire dal gruppo, fallito una volta** (con un messaggio d'errore).
     **Il difetto NON è in SQL**: `fv_leave_group` provata sul database vero per
     owner e member, in transazione con rollback — esce in entrambi i casi; le
     funzioni live combaciano col repo, i privilegi sono giusti e non ci sono
     righe orfane. Resta il trasporto: i gruppi sono l'unica parte dell'app che
     **non funziona offline**, e l'errore grezzo del WebView («Load failed»)
     finiva a schermo così com'era. Ora `codeForGroupError` lo traduce.
-    ⬜ Se ricapita serve il TESTO del messaggio: è l'unica cosa che distingue
-    una sessione scaduta da una rete assente.
-20. ⬜ **Creazione al volo di categoria/fornitore dal modulo movimento.**
-    Non riprodotto: `useQuickCreate` è collegato in tutti e tre i punti
-    (dialog rapido, pagina Movimenti, scansione), il `+` c'è, e la guardia sul
-    Radix Select vuoto è al suo posto. **Serve il dettaglio**: da quale
-    schermata, e se il `+` non compare / non si apre / non salva.
+    ⚠️ **Chiuso su richiesta il 14 agosto** senza altre indagini: se ricapita
+    serve il TESTO del messaggio, l'unica cosa che distingue una sessione
+    scaduta da una rete assente.
+20. ✅ **Creazione al volo di categoria/fornitore** (14 ago). Segnalato come
+    tre difetti — «va sopra, va sotto, non scorre» — ed erano **un difetto
+    solo: il pannello era TROPPO ALTO**. Radix lo ribalta quando non ci sta:
+    da sopra copriva il campo da compilare, da sotto usciva dallo schermo e
+    chiedeva uno scorrimento interno che dentro il blocco dello scroll del
+    dialog non è affidabile. Accorciato, il caso non si presenta più.
+    🔴 **`autoFocus` senza guardia era il moltiplicatore**: al tocco apriva la
+    tastiera nell'istante in cui il pannello si posizionava, dimezzando
+    l'altezza disponibile e provocando il ribaltamento. `category-form`,
+    `vendor-form` e `new-portfolio` avevano già `!isCoarsePointer()` — questi
+    due erano gli ultimi rimasti senza.
+    ⚠️ **Colore e icona partono CHIUSI al tocco** (`ColoreEIcona`, richiudibile,
+    con l'anteprima del colore accanto all'etichetta): spingevano «Crea e usa»
+    sotto la piega, cioè nascondevano la cosa da fare dietro due scelte
+    facoltative. Col mouse restano aperti, lì lo spazio c'è.
+    ⚠️ I due bottoni ora sono **affiancati e di uguale larghezza**: allineati a
+    destra, «Crea e usa» finiva in un angolo mentre il pollice sta al centro.
 21. ✅ **I codici di invito scadono dopo 7 giorni** (14 ago),
     `supabase_group_invite_expiry.sql`. La colonna `invite_expires_at` esisteva
     dal primo giorno e `fv_join_group` la controllava già: **nessuno la
