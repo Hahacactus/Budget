@@ -70,6 +70,9 @@ const it: Dict = {
   "sharing.groupPhotoHint": "Tocca la foto per cambiarla: serve a riconoscere il gruppo quando ne hai pi\u00f9 di uno.",
   "sharing.createAnother": "Crea un altro gruppo",
   "sharing.joinAnother": "Entra in un altro gruppo",
+  "sharing.err.keypending": "Chiave del gruppo non ancora arrivata",
+  "sharing.err.keypendingHint":
+    "Questo dispositivo non ha ancora la chiave del gruppo: la consegna un altro membro quando apre l\u2019app. Riprova pi\u00f9 tardi \u2014 i tuoi dati non sono in pericolo.",
   "sharing.err.expired": "Codice scaduto",
   "sharing.err.expiredHint":
     "Questo invito non è più valido. Chiedi a chi te l'ha mandato di rigenerarlo dalla pagina Condivisione: i codici durano 7 giorni.",
@@ -1639,6 +1642,9 @@ const en: Dict = {
   "sharing.groupPhotoHint": "Tap the photo to change it: it helps you tell groups apart when you have more than one.",
   "sharing.createAnother": "Create another group",
   "sharing.joinAnother": "Join another group",
+  "sharing.err.keypending": "Group key hasn\u2019t arrived yet",
+  "sharing.err.keypendingHint":
+    "This device doesn\u2019t have the group key yet: another member delivers it when they open the app. Try again later \u2014 your data is not at risk.",
   "sharing.err.expired": "Code expired",
   "sharing.err.expiredHint":
     "This invite is no longer valid. Ask whoever sent it to regenerate it from the Sharing page: codes last 7 days.",

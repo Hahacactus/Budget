@@ -781,9 +781,30 @@ si decidono quando si arriva, non prima.
      `lib/groups/group-name.ts`, **gemello del vincolo in `fv_rename_group`** —
      se cambia uno cambia l'altro, sennò il client accetta ciò che il server
      rifiuta.
-   ⏳ **Resta**: `sharing.groupName` e la voce di menu parlano ancora di «un
-   gruppo» al singolare in qualche punto dei testi; da rileggere quando l'uso
-   con due gruppi veri avrà detto cosa suona male.
+   - ✅ **`use-group-photos.ts`** (14 ago, segnalato): le foto si decifravano
+     in ogni schermata per conto suo, e il selettore lo faceva **solo
+     all'apertura del menu** — quindi il bottone mostrava l'icona generica
+     finché non lo si apriva, e una foto appena caricata «arrivava dopo un bel
+     po'». Ora la copia è UNA, con gli iscritti, e chi la carica la scrive
+     subito in cache: compare ovunque nello stesso istante. Svuotata al logout
+     come quella del profilo. ⚠️ La chiave della cache è il **cifrato**, non
+     l'id: se un altro membro cambia la foto l'involucro cambia e la voce
+     vecchia cade da sé.
+   - ✅ **«La chiave non è ancora arrivata» non è più «operazione non
+     riuscita»** (14 ago, segnalato come «chi non è leader non può cambiare
+     l'immagine»). 🔴 **Non era un problema di permessi**: `fv_set_group_photo`
+     accetta ogni membro — provato sul database vero per tutti e cinque i
+     membri di tutti i gruppi, in rollback. Falliva nel CLIENT, in
+     `encryptGroupPhoto`: senza la chiave di gruppo su quel dispositivo non c'è
+     niente da cifrare, e `GroupKeyPendingError` cadeva in «generic» → «non è
+     riuscito, riprova». Riprovare non poteva funzionare: la chiave la incarta
+     un ALTRO membro quando apre l'app. Ora il bottone della foto è **spento**
+     con il motivo scritto sotto, e il codice `keypending` ha la sua frase.
+     ⚠️ Verificato che ogni riga di `group_keys` ha `wrapped_key` e ogni utente
+     la pubblica RSA: quando la chiave manca è `wrapped_for_self` assente **e**
+     la coppia RSA non in sessione.
+   ⏳ **Resta**: qualche testo parla ancora di «un gruppo» al singolare; da
+   rileggere quando l'uso con due gruppi veri avrà detto cosa suona male.
 8. **Grande revisione dell'import** — richiesta il 12 agosto dopo aver provato
    quello nuovo: «per ora fa schifio». Il motivo dichiarato è uno solo: i
    movimenti entrano **senza fornitore e senza categoria**, quindi restano da

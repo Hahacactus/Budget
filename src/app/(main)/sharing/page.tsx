@@ -30,7 +30,7 @@ import { useT } from "@/lib/i18n/locale-context";
 import { UsernamePrompt } from "@/components/profile/username-prompt";
 import { loadMyProfile, depositPhotoInGroups } from "@/lib/profile/store";
 import { createGroup, joinGroup } from "@/lib/groups/client";
-import { decryptGroupPhotos } from "@/lib/groups/group-crypto";
+import { useGroupPhotos } from "@/lib/groups/use-group-photos";
 import { useSharedScope } from "@/lib/groups/scope-context";
 import { useStore } from "@/lib/store";
 import { JoinSharePrompt } from "@/components/sharing/join-share-prompt";
@@ -53,20 +53,11 @@ export default function SharingPage() {
   const [busy, setBusy] = React.useState(false);
   const [chiediNome, setChiediNome] = React.useState(false);
   const [chiediCosaCondividere, setChiediCosaCondividere] = React.useState(false);
-  const [foto, setFoto] = React.useState<Map<string, string>>(new Map());
-
-  // Le foto si aprono qui perché è l'elenco a doverle mostrare. Best effort:
-  // un gruppo senza foto (o con la chiave non ancora arrivata) si sceglie
-  // comunque per nome.
-  React.useEffect(() => {
-    let vivo = true;
-    void decryptGroupPhotos(groups)
-      .then((m) => vivo && setFoto(m))
-      .catch(() => undefined);
-    return () => {
-      vivo = false;
-    };
-  }, [groups]);
+  // Una copia sola per tutta l'app: la stessa che vede il selettore in cima
+  // alle pagine, così una foto appena caricata compare ovunque nello stesso
+  // istante. Best effort — un gruppo senza foto (o con la chiave non ancora
+  // arrivata) si sceglie comunque per nome.
+  const foto = useGroupPhotos(groups);
 
   React.useEffect(() => {
     const j = new URLSearchParams(window.location.search).get("join");

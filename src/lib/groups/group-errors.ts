@@ -16,6 +16,7 @@ import { looksLikeNetworkError } from "@/lib/auth-errors";
 
 export type GroupErrorCode =
   | "offline"
+  | "keypending"
   | "expired"
   | "invalidcode"
   | "notowner"
@@ -47,6 +48,13 @@ export function codeForGroupError(err: unknown, offline = false): GroupErrorCode
   // Il nome prima del testo: è l'unico segnale identico su iOS, Android e web.
   if (name === "AuthRetryableFetchError") return "offline";
   if (looksLikeNetworkError(msg)) return "offline";
+
+  // 🔴 **La chiave di gruppo che non è ancora arrivata NON è un guasto**, e
+  // dirlo «non è riuscito, riprova» manda a ripetere all'infinito un gesto che
+  // non può funzionare: la chiave la incarta un ALTRO membro, e arriva quando
+  // quello apre l'app. Prima cadeva in «generic» ed è cosí che una modifica
+  // alla foto del gruppo diventava un'«operazione non riuscita» senza motivo.
+  if (name === "GroupKeyPendingError") return "keypending";
 
   // I messaggi che sollevano le funzioni SQL (supabase_groups.sql e
   // supabase_group_invite_expiry.sql). Sono stringhe nostre, non testi di

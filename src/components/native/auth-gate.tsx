@@ -8,6 +8,7 @@ import { lock, forgetDeviceKey } from "@/lib/crypto-session";
 import { clearKeyRing } from "@/lib/storage/key-ring";
 import { clearWidgetSnapshot } from "@/lib/widget/push";
 import { clearProfileCache } from "@/lib/profile/use-profile";
+import { clearGroupPhotoCache } from "@/lib/groups/use-group-photos";
 import { isLocalOnly } from "@/lib/storage/mode";
 import { forgetLastUid } from "@/lib/onboarding/flags";
 import { unlockKeysFromDevice, resumePendingMigration } from "@/lib/storage/unlock";
@@ -132,6 +133,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         // Senza, il profilo di chi esce resterebbe in memoria e comparirebbe
         // in cima alle Impostazioni del prossimo che accede sul dispositivo.
         clearProfileCache();
+        // Anche le foto dei GRUPPI: restano in memoria come quelle
+        // personali, e non devono farsi vedere dal prossimo che accede.
+        clearGroupPhotoCache();
         // E l'ultimo uid ricordato: i flag di onboarding sono per-utente e
         // senza questo il prossimo che accede leggerebbe quelli del precedente.
         void forgetLastUid();

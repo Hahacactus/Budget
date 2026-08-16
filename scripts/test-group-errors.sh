@@ -57,6 +57,18 @@ eq("1 non autenticato", codeForGroupError(new Error("not authenticated")), "nota
 eq("2 scaduto non e' 'codice sbagliato'",
    codeForGroupError(new Error("invite code expired")) === "invalidcode", false);
 
+// --- 2b. 🔴 La chiave che non e' ancora arrivata NON e' un guasto ------------
+// Cadeva in "generic" -> «non e' riuscito, riprova»: e riprovare non puo'
+// funzionare, perche' la chiave la incarta un ALTRO membro quando apre l'app.
+{
+  const e = new Error("La chiave del gruppo non e' ancora arrivata su questo dispositivo");
+  e.name = "GroupKeyPendingError";
+  eq("2b chiave in attesa", codeForGroupError(e), "keypending");
+  eq("2b e non 'generic'", codeForGroupError(e) === "generic", false);
+  // Vale anche col telefono senza rete: il problema resta quello, non la linea.
+  eq("2b vince sulla rete assente", codeForGroupError(e, true), "keypending");
+}
+
 // --- 3. La rete assente, da ogni piattaforma --------------------------------
 for (const [nome, testo] of Object.entries({
   ios: "Load failed",

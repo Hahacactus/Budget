@@ -12,15 +12,14 @@
 // motivo — un cerchio vuoto per ogni gruppo senza foto occuperebbe spazio
 // senza dire niente.
 //
-// ⚠️ Le foto si decifrano **all'apertura**, non al caricamento della pagina:
-// serve la chiave di ogni gruppo, e aprirne N a ogni avvio si pagherebbe
-// sempre per una cosa che si guarda di rado.
+// ⚠️ Le foto arrivano da `useGroupPhotos`: una copia sola per tutta l'app,
+// decifrata una volta e condivisa con l'elenco e la scheda del gruppo.
 
 import * as React from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { Check, Loader2, Users } from "lucide-react";
+import { Check, Users } from "lucide-react";
 import { useSharedScope } from "@/lib/groups/scope-context";
-import { decryptGroupPhotos } from "@/lib/groups/group-crypto";
+import { useGroupPhotos } from "@/lib/groups/use-group-photos";
 import { useT } from "@/lib/i18n/locale-context";
 import { cn } from "@/lib/utils";
 
@@ -28,21 +27,13 @@ export function GroupSwitcher() {
   const t = useT();
   const { groups, group, setActiveGroup } = useSharedScope();
   const [open, setOpen] = React.useState(false);
-  const [foto, setFoto] = React.useState<Map<string, string>>(new Map());
-  const [caricando, setCaricando] = React.useState(false);
-
-  React.useEffect(() => {
-    if (!open) return;
-    let vivo = true;
-    setCaricando(true);
-    void decryptGroupPhotos(groups)
-      .then((m) => vivo && setFoto(m))
-      .catch(() => undefined)
-      .finally(() => vivo && setCaricando(false));
-    return () => {
-      vivo = false;
-    };
-  }, [open, groups]);
+  // 🔴 NON più solo all'apertura del menu. Le foto si aprivano quando si
+  // toccava il bottone, quindi il bottone stesso mostrava l'icona generica
+  // finché non lo si era aperto almeno una volta — e una foto appena caricata
+  // sembrava «arrivare dopo un bel po'». La cache condivisa le apre una volta
+  // per tutta l'app, e chi ne carica una la vede comparire qui nello stesso
+  // istante.
+  const foto = useGroupPhotos(groups);
 
   if (groups.length < 2) return null;
 
@@ -82,11 +73,6 @@ export function GroupSwitcher() {
             "max-h-[min(20rem,var(--radix-popover-content-available-height))] overflow-y-auto overscroll-contain"
           )}
         >
-          {caricando ? (
-            <div className="flex justify-center py-2">
-              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-            </div>
-          ) : null}
           <ul>
             {groups.map((g) => {
               const attivo = g.id === group?.id;

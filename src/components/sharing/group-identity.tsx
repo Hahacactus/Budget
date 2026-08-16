@@ -30,10 +30,11 @@ import { useToast } from "@/components/ui/toaster";
 import { useT } from "@/lib/i18n/locale-context";
 import { prepareProfilePhoto } from "@/lib/profile/photo";
 import { renameGroup, setGroupPhoto } from "@/lib/groups/client";
+import { encryptGroupPhoto, loadGroupKey } from "@/lib/groups/group-crypto";
 import {
-  encryptGroupPhoto,
-  decryptGroupPhotos,
-} from "@/lib/groups/group-crypto";
+  useGroupPhotos,
+  setGroupPhotoCache,
+} from "@/lib/groups/use-group-photos";
 import { codeForGroupError, groupErrorKey } from "@/lib/groups/group-errors";
 import { GROUP_NAME_MAX } from "@/lib/groups/group-name";
 import { cn } from "@/lib/utils";
@@ -55,26 +56,26 @@ export function GroupIdentity({
   const t = useT();
   const toast = useToast();
   const fileRef = React.useRef<HTMLInputElement>(null);
-  const [foto, setFoto] = React.useState<string | null>(null);
   const [inCorso, setInCorso] = React.useState(false);
   const [rinomina, setRinomina] = React.useState(false);
   const [bozzaNome, setBozzaNome] = React.useState(name);
-
-  // La foto si apre qui e non a monte: è l'unica schermata che la mostra
-  // grande, e altrove costerebbe una chiave aperta per niente.
+  // 🔴 La chiave del gruppo si puo' NON avere su questo dispositivo: la
+  // consegna un altro membro, e chi non l'ha ancora ricevuta non puo' cifrare
+  // niente. Prima si scopriva solo toccando il bottone e leggendo un «non e'
+  // riuscito» che non spiegava nulla; ora il bottone e' spento e il motivo e'
+  // scritto sotto.
+  const [chiaveOk, setChiaveOk] = React.useState<boolean | null>(null);
   React.useEffect(() => {
     let vivo = true;
-    if (!photoEnc) {
-      setFoto(null);
-      return;
-    }
-    void decryptGroupPhotos([{ id: groupId, photo: photoEnc }])
-      .then((m) => vivo && setFoto(m.get(groupId) ?? null))
-      .catch(() => undefined);
+    void loadGroupKey(groupId)
+      .then((k) => vivo && setChiaveOk(!!k))
+      .catch(() => vivo && setChiaveOk(false));
     return () => {
       vivo = false;
     };
-  }, [groupId, photoEnc]);
+  }, [groupId]);
+
+  const foto = useGroupPhotos([{ id: groupId, photo: photoEnc }]).get(groupId) ?? null;
 
   const errore = (e: unknown) => {
     const code = codeForGroupError(e);
@@ -92,8 +93,12 @@ export function GroupIdentity({
         toast.error(t("profile.err.image"));
         return;
       }
-      await setGroupPhoto(groupId, await encryptGroupPhoto(groupId, dataUrl));
-      setFoto(dataUrl);
+      const cifrata = await encryptGroupPhoto(groupId, dataUrl);
+      await setGroupPhoto(groupId, cifrata);
+      // Nella copia condivisa SUBITO: sennò la foto comparirebbe nel selettore
+      // e nell'elenco solo al giro di ricarica successivo, che e' esattamente
+      // il «dopo un bel po'» segnalato.
+      setGroupPhotoCache(groupId, cifrata, dataUrl);
       onChanged();
     } catch (e) {
       errore(e);
@@ -106,7 +111,7 @@ export function GroupIdentity({
     setInCorso(true);
     try {
       await setGroupPhoto(groupId, null);
-      setFoto(null);
+      setGroupPhotoCache(groupId, null, null);
       onChanged();
     } catch (e) {
       errore(e);
@@ -140,7 +145,7 @@ export function GroupIdentity({
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            disabled={inCorso}
+            disabled={inCorso || chiaveOk === false}
             aria-label={t("sharing.groupPhotoChange")}
             className={cn(
               "flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-border bg-secondary/60",
@@ -217,7 +222,9 @@ export function GroupIdentity({
           )}
           <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
             {inCorso ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
-            {t("sharing.groupPhotoHint")}
+            {chiaveOk === false
+              ? t("sharing.err.keypendingHint")
+              : t("sharing.groupPhotoHint")}
           </p>
           {foto ? (
             <Button
