@@ -597,8 +597,8 @@ const it: Dict = {
   "dashboard.scanReceipt": "Scansiona scontrino",
   "dashboard.newTransaction": "Nuovo movimento",
   "dashboard.balanceNow": "Saldo attuale — {label}",
-  "dashboard.balanceHintAccount": "Saldo iniziale {bal} + i movimenti fino a oggi",
-  "dashboard.balanceHintAll": "Somma dei saldi iniziali + i movimenti fino a oggi",
+  "dashboard.balanceHintAccount": "Saldo iniziale {a} · movimenti fino a oggi {b}",
+  "dashboard.balanceHintAll": "Saldi iniziali {a} · movimenti fino a oggi {b}",
   "dashboard.balanceFuture":
     "Esclusi {n} {w} con data futura ({x}): conteranno dal loro giorno.",
   "dashboard.incomeOf": "Entrate {p}",
@@ -2169,8 +2169,8 @@ const en: Dict = {
   "dashboard.scanReceipt": "Scan receipt",
   "dashboard.newTransaction": "New transaction",
   "dashboard.balanceNow": "Current balance — {label}",
-  "dashboard.balanceHintAccount": "Starting balance {bal} + transactions up to today",
-  "dashboard.balanceHintAll": "Sum of starting balances + transactions up to today",
+  "dashboard.balanceHintAccount": "Starting balance {a} · transactions up to today {b}",
+  "dashboard.balanceHintAll": "Starting balances {a} · transactions up to today {b}",
   "dashboard.balanceFuture":
     "Not counted: {n} {w} dated in the future ({x}). They'll count from their day.",
   "dashboard.incomeOf": "Income {p}",

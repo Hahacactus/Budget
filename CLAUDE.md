@@ -1113,6 +1113,12 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
     toccato — e ce n'erano tre (bandone della dashboard, dettaglio per conto,
     colonna «Saldo a oggi» dell'export). Tutte ricondotte a
     `getAccountBalance`; vedi la regola sotto «Movimenti».
+    ⚠️ **Seguito, 17 ago**: allineandola il numero è saltato di 11.000 e l'utente
+    l'ha (giustamente) segnalato. Non era un difetto nuovo: 1.000 erano i futuri
+    tolti, 10.000 i movimenti degli anni precedenti che la formula vecchia
+    scartava — cioè la differenza che c'era già fra dashboard e pagina Conti.
+    Aggiunti sotto al saldo i due addendi, così la prossima verifica la fa
+    l'utente senza chiedere.
 
 **Rimandati, da riprendere quando si arriva**
 16. ⬜ **Revisione della pagina Budget.**
@@ -1325,6 +1331,20 @@ quanto hai adesso, come nella pagina Conti e nel widget. Il netto dell'anno
 c'era già nella card «Saldo netto {anno}» accanto — il bandone lo duplicava
 sommandoci i saldi iniziali, e per chi usa la app da più di un anno quel numero
 non era mai stato il suo saldo.
+🔴 **Conseguenza da sapere prima di allarmarsi: allineando la dashboard il
+numero SALTA, anche di molto**, e il salto è tutto lì — sono i movimenti degli
+anni precedenti, che la vecchia formula buttava via. `getAccountBalance` non ha
+**mai** avuto un filtro sull'anno (`git log -L` su `summaries.ts` lo conferma),
+quindi Conti e dashboard mostravano due totali diversi da settimane: quello
+giusto era Conti. Se un domani il saldo «cambia da solo», la prima cosa da
+guardare è se qualcuno ha reintrodotto un filtro di periodo, non la cifratura.
+⚠️ **Sotto al saldo ci sono i due addendi** («saldi iniziali X · movimenti fino
+a oggi Y»). Servono a rendere verificabile un «il saldo è sbagliato»: un totale
+da solo non si può controllare, mentre con gli addendi si vede subito se a non
+tornare sono i saldi iniziali dei conti o i movimenti. Asserzioni 23-25 in
+`scripts/test-balance-history.sh` tengono ferme le due identità che la
+schermata mostra: totale = iniziali + movimenti, e la somma delle righe per
+conto = il totale.
 ⚠️ Quando ci sono movimenti con data futura la dashboard **lo dice** sotto al
 saldo. Toglierli e basta li fa sparire da quella schermata, e la domanda
 successiva è «dove è finito il movimento che ho appena inserito?».

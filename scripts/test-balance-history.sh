@@ -344,6 +344,60 @@ const mensili = (n, importi, fino = "2026-08") => {
      getBalanceForecast(t, h, "a1", OGGI).monthlyNet, 100);
 }
 
+// -- 23. 🔴 IL SALDO E' UN NUMERO SOLO, DECOMPONIBILE IN DUE ------------------
+// La dashboard scrive «saldi iniziali X · movimenti fino a oggi Y» e mostra
+// come totale il numero grande: se i tre non tornano, la schermata si
+// contraddice da sola sotto gli occhi di chi la guarda. Ed e' la stessa
+// identita' che rende verificabile un «il saldo e' sbagliato»: la causa sta
+// per forza in uno dei due addendi.
+{
+  const s = saldi({ a1: 1000, a2: 2000, a3: 0 });
+  const t = [
+    tx("2024-03-01", "income", 10000, "a1"),          // anni passati: CONTANO
+    tx("2025-11-20", "expense", 4000, "a2"),
+    tx("2026-08-01", "expense", 300, "a3"),
+    tx("2026-12-31", "expense", 1000, "a1"),          // futuro: fuori
+    tx("2026-09-15", "income", 500, "a2", { planned: true }), // futuro: fuori
+  ];
+  const totale = getAccountBalance(t, s, null, OGGI);
+  const iniziali = 1000 + 2000 + 0;
+  const movimenti = 10000 - 4000 - 300;
+  eq("23 il totale e' iniziali + movimenti fino a oggi", totale, iniziali + movimenti);
+  eq("23 e vale davvero", totale, 8700);
+}
+
+// -- 24. 🔴 LA SOMMA DEI CONTI FA IL COMPLESSIVO ------------------------------
+// La dashboard elenca il saldo di ogni conto sotto al totale: se le righe non
+// sommano al numero grande, uno dei due mente e non si sa quale. Rompere
+// l'identita' e' facilissimo — basta che un filtro valga per lo scope "tutti"
+// e non per il singolo conto.
+{
+  const s = saldi({ a1: 1000, a2: 2000, a3: 0 });
+  const t = [
+    tx("2024-03-01", "income", 10000, "a1"),
+    tx("2025-11-20", "expense", 4000, "a2"),
+    tx("2026-08-01", "expense", 300, "a3"),
+    tx("2026-12-31", "expense", 1000, "a1"),
+    tx("2026-08-13", "income", 77, "a3"),
+    tx("2026-07-01", "expense", 250, "a1", { investmentTxId: "i1" }),
+  ];
+  const perConto = ["a1", "a2", "a3"]
+    .map((id) => getAccountBalance(t, s, id, OGGI))
+    .reduce((x, y) => x + y, 0);
+  eq("24 le righe sommano al totale", perConto, getAccountBalance(t, s, null, OGGI));
+}
+
+// -- 25. 🔴 GLI ANNI PRECEDENTI CONTANO ---------------------------------------
+// Il saldo di oggi non e' «iniziale + flussi dell'anno»: quella era la formula
+// della dashboard, e per chi usa la app da piu' di un anno dava un numero che
+// non e' mai stato il suo saldo. Un movimento del 2024 sposta il saldo di oggi.
+{
+  const s = saldi({ a1: 0 });
+  const soloVecchi = [tx("2024-05-05", "income", 10000, "a1")];
+  eq("25 un movimento di due anni fa conta ancora",
+     getAccountBalance(soloVecchi, s, "a1", OGGI), 10000);
+}
+
 console.log(failures === 0 ? "\nTUTTO OK" : `\n${failures} FALLITI`);
 process.exit(failures === 0 ? 0 : 1);
 JS

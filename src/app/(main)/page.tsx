@@ -167,6 +167,20 @@ export default function DashboardPage() {
     [store.transactions, initialBalances, selectedAccountId]
   );
 
+  // I due addendi del saldo, scritti sotto al numero.
+  // 🔴 Non è un dettaglio decorativo: «il saldo è sbagliato» non si può
+  // verificare guardando un totale, e la causa sta sempre in uno dei due — o i
+  // saldi iniziali dei conti, o i movimenti. Mostrandoli, chi guarda vede da
+  // sé quale dei due non torna, senza doverlo chiedere a nessuno.
+  const parteIniziale = React.useMemo(() => {
+    if (selectedAccountId) return initialBalances.get(selectedAccountId) ?? 0;
+    let s = 0;
+    initialBalances.forEach((v) => {
+      s += v;
+    });
+    return s;
+  }, [initialBalances, selectedAccountId]);
+
   // Movimenti già inseriti ma con data futura: NON sono nel saldo qui sopra, e
   // vanno detti. Senza, chi registra oggi una spesa di dicembre non la vede da
   // nessuna parte in questa schermata e conclude che il saldo sbaglia — è
@@ -315,11 +329,15 @@ export default function DashboardPage() {
                 {formatMoney(currentBalance)}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {selectedAccount
-                  ? t("dashboard.balanceHintAccount", {
-                      bal: formatMoney(selectedAccount.initialBalance),
-                    })
-                  : t("dashboard.balanceHintAll")}
+                {t(
+                  selectedAccount
+                    ? "dashboard.balanceHintAccount"
+                    : "dashboard.balanceHintAll",
+                  {
+                    a: formatMoney(parteIniziale),
+                    b: formatMoney(currentBalance - parteIniziale),
+                  }
+                )}
               </p>
               {futuri.count > 0 ? (
                 <p className="mt-1 text-xs text-muted-foreground">
