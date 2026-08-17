@@ -9,6 +9,7 @@ import type {
   Vendor,
 } from "./types";
 import { monthName, monthKey } from "./utils";
+import { getAccountBalance } from "./analytics/summaries";
 
 export interface ExportData {
   accounts: Account[];
@@ -95,6 +96,13 @@ export async function exportWorkbook(
   );
 
   // ---- Conti -------------------------------------------------------------
+  // ⚠️ «Entrate/Uscite totali» sono di tutta la vita del conto, «Saldo a oggi»
+  // no: si ferma a oggi, come la app. Le tre colonne quindi NON tornano a mano
+  // se ci sono movimenti con data futura, ed è giusto così — lo dicono le
+  // intestazioni. Il saldo passa dalla funzione dell'app e non si ricalcola qui.
+  const saldiIniziali = new Map(
+    data.accounts.map((a) => [a.id, a.initialBalance])
+  );
   const conti = data.accounts.map((a) => {
     const txs = data.transactions.filter((tx) => tx.accountId === a.id);
     const income = txs
@@ -109,7 +117,11 @@ export async function exportWorkbook(
       [COL.startingBalance]: a.initialBalance,
       [COL.totalIncome]: income,
       [COL.totalExpense]: expense,
-      [COL.balanceToday]: a.initialBalance + income - expense,
+      [COL.balanceToday]: getAccountBalance(
+        data.transactions,
+        saldiIniziali,
+        a.id
+      ),
       [COL.txCount]: txs.length,
       [COL.createdOn]: a.createdAt.slice(0, 10),
       [COL.accountId]: a.id,

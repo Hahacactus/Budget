@@ -1106,6 +1106,14 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
     Sommato anche in basso, dove sul desktop non cambia nulla ma su un telefono
     in orizzontale c'è la barra del gesto home.
 
+26. ✅ **Il saldo della dashboard è quello di oggi** (17 ago). Segnalato come «il
+    saldo non è ancora veritiero»: un movimento datato dicembre si vedeva subito
+    nel saldo attuale. 🔴 **Non era una regressione della correzione del 14
+    agosto: era una COPIA del calcolo** che quella correzione non aveva mai
+    toccato — e ce n'erano tre (bandone della dashboard, dettaglio per conto,
+    colonna «Saldo a oggi» dell'export). Tutte ricondotte a
+    `getAccountBalance`; vedi la regola sotto «Movimenti».
+
 **Rimandati, da riprendere quando si arriva**
 16. ⬜ **Revisione della pagina Budget.**
 17. ⬜ **Consigliare da qualche parte di generare la chiave di recupero.**
@@ -1304,6 +1312,22 @@ numero che si guarda per sapere se si può spendere. `t.date <= today`
 devono restare lo stesso insieme. ⚠️ `isRealized` resta com'è per report,
 budget e categorie: lì un movimento futuro appartiene al suo mese e non va
 nascosto.
+🔴 **Il saldo si calcola in UN posto solo: `getAccountBalance`.** Il 17 agosto
+la regola qui sopra è stata segnalata di nuovo come non applicata, e non era
+una regressione: la **dashboard aveva una copia sua** del calcolo (più altre due
+— il dettaglio per conto e la colonna «Saldo a oggi» dell'export), quindi la
+correzione del 14 non l'aveva mai toccata. Ora tutte e quattro chiamano la
+stessa funzione. Prima di scrivere `initialBalance + entrate − uscite` da
+qualche parte: **esiste già**, e una seconda copia è un difetto che sopravvive
+alla propria correzione.
+⚠️ Il numero grande della dashboard **non dipende più dall'anno scelto**: è
+quanto hai adesso, come nella pagina Conti e nel widget. Il netto dell'anno
+c'era già nella card «Saldo netto {anno}» accanto — il bandone lo duplicava
+sommandoci i saldi iniziali, e per chi usa la app da più di un anno quel numero
+non era mai stato il suo saldo.
+⚠️ Quando ci sono movimenti con data futura la dashboard **lo dice** sotto al
+saldo. Toglierli e basta li fa sparire da quella schermata, e la domanda
+successiva è «dove è finito il movimento che ho appena inserito?».
 
 **Budget** — periodi `monthly | quarterly | yearly`, `monthKey` = `2026-04` /
 `2026-Q2` / `2026`. `accountId: null` = budget complessivo. Un budget annuale

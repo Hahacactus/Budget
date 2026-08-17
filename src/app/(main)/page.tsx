@@ -36,12 +36,13 @@ import { useScopedStore } from "@/lib/groups/scope-context";
 import { PersonSwitcher } from "@/components/sharing/person-switcher";
 import { useAccount } from "@/lib/account-context";
 import {
+  getAccountBalance,
+  todayISO,
   getMonthSummary,
   getYearMonthly,
   getYearSummary,
   getCategoryBreakdown,
   isPending,
-  isRealized,
 } from "@/lib/analytics";
 import { globalTotals } from "@/lib/investments/holdings";
 import { monthKey, monthName, formatMoney, yearKey } from "@/lib/utils";
@@ -144,33 +145,48 @@ export default function DashboardPage() {
     selectedAccountId
   ).slice(0, 8);
 
-  // Saldo del conto (o complessivo) limitato all'ANNO selezionato.
-  // Saldo iniziale del conto (o somma se complessivo) + (entrate - uscite)
-  // delle transazioni dell'anno scelto.
+  // 🔴 **Il bandone è i soldi che hai ADESSO, e non dipende dall'anno scelto.**
+  // Prima era «iniziale + flussi dell'anno selezionato», e sbagliava due volte:
+  // contava i movimenti con data futura (bastava scordare la spunta
+  // «pianificato»: un movimento datato dicembre spostava il saldo di oggi) e
+  // buttava via gli anni precedenti, quindi chi usa la app da più di un anno
+  // leggeva un numero che non è mai stato il suo saldo. Il netto dell'anno
+  // esiste già nella card «Saldo del {anno}» qui sotto: quello dipende dal
+  // selettore, questo no.
+  // ⚠️ Passa da `getAccountBalance` e NON ricalcola: è la stessa funzione della
+  // pagina Conti, del widget e dello storico. Averne una copia qui è ciò che ha
+  // fatto sopravvivere il difetto a una correzione già fatta altrove.
   const initialBalances = React.useMemo(() => {
     const map = new Map<string, number>();
     store.accounts.forEach((a) => map.set(a.id, a.initialBalance));
     return map;
   }, [store.accounts]);
-  const currentBalance = React.useMemo(() => {
-    let initial = 0;
-    if (selectedAccountId) {
-      initial = initialBalances.get(selectedAccountId) ?? 0;
-    } else {
-      initialBalances.forEach((v) => {
-        initial += v;
-      });
-    }
-    const movement = store.transactions
-      .filter((t) => isRealized(t))
-      .filter((t) => !selectedAccountId || t.accountId === selectedAccountId)
-      .filter((t) => Number(yearKey(t.date)) === selectedYear)
-      .reduce(
+  const currentBalance = React.useMemo(
+    () =>
+      getAccountBalance(store.transactions, initialBalances, selectedAccountId),
+    [store.transactions, initialBalances, selectedAccountId]
+  );
+
+  // Movimenti già inseriti ma con data futura: NON sono nel saldo qui sopra, e
+  // vanno detti. Senza, chi registra oggi una spesa di dicembre non la vede da
+  // nessuna parte in questa schermata e conclude che il saldo sbaglia — è
+  // esattamente il giro di segnalazioni che ha portato fin qui. La riga compare
+  // solo quando ce ne sono.
+  const futuri = React.useMemo(() => {
+    const oggi = todayISO();
+    const txs = store.transactions.filter(
+      (t) =>
+        t.date > oggi &&
+        (!selectedAccountId || t.accountId === selectedAccountId)
+    );
+    return {
+      count: txs.length,
+      net: txs.reduce(
         (s, t) => s + (t.kind === "income" ? t.amount : -t.amount),
         0
-      );
-    return initial + movement;
-  }, [store.transactions, initialBalances, selectedAccountId, selectedYear]);
+      ),
+    };
+  }, [store.transactions, selectedAccountId]);
 
   // Previsto: movimenti pianificati ancora in attesa (futuri) nel mese scelto,
   // nello scope conto. Mostrato come card "In arrivo" separata dal reale.
@@ -291,10 +307,7 @@ export default function DashboardPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                {t("dashboard.balanceYear", {
-                  year: selectedYear,
-                  label: selectedLabel,
-                })}
+                {t("dashboard.balanceNow", { label: selectedLabel })}
               </p>
               <p
                 className={`mt-2 font-numeric text-3xl md:text-4xl font-semibold tracking-tight ${currentBalance >= 0 ? "text-foreground" : "text-expense"}`}
@@ -305,10 +318,18 @@ export default function DashboardPage() {
                 {selectedAccount
                   ? t("dashboard.balanceHintAccount", {
                       bal: formatMoney(selectedAccount.initialBalance),
-                      year: selectedYear,
                     })
-                  : t("dashboard.balanceHintAll", { year: selectedYear })}
+                  : t("dashboard.balanceHintAll")}
               </p>
+              {futuri.count > 0 ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {t("dashboard.balanceFuture", {
+                    n: futuri.count,
+                    w: plural(futuri.count, "common.transaction"),
+                    x: formatMoney(futuri.net),
+                  })}
+                </p>
+              ) : null}
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <Select value={selectedMonth} onValueChange={setSelectedMonth}>
@@ -553,35 +574,27 @@ export default function DashboardPage() {
       </section>
 
       {/* In Complessivo: breakdown del saldo per ogni conto, così l'utente
-          vede subito chi pesa di più e dove si trovano i soldi. Anche qui
-          il saldo è limitato all'anno selezionato per coerenza con la card
-          principale (la somma di queste righe = saldo del bandone in alto). */}
+          vede subito chi pesa di più e dove si trovano i soldi.
+          ⚠️ Stessa funzione del bandone, per forza: la somma di queste righe
+          DEVE fare il numero grande in alto, sennò la stessa schermata mostra
+          due verità. */}
       {!selectedAccount && store.accounts.length > 0 ? (
         <section className="mt-6">
           <Card>
             <CardHeader className="pb-2">
               <CardTitle>{t("dashboard.balanceByAccount")}</CardTitle>
               <p className="text-sm text-muted-foreground mt-0.5">
-                {t("dashboard.forYear", { year: selectedYear })}
+                {t("dashboard.asOfToday")}
               </p>
             </CardHeader>
             <CardContent>
               <ul className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
                 {store.accounts.map((a) => {
-                  // Stesso calcolo del bandone: iniziale + flussi anno
-                  const initial = a.initialBalance;
-                  const movement = store.transactions
-                    .filter((t) => isRealized(t))
-                    .filter((t) => t.accountId === a.id)
-                    .filter(
-                      (t) => Number(yearKey(t.date)) === selectedYear
-                    )
-                    .reduce(
-                      (s, t) =>
-                        s + (t.kind === "income" ? t.amount : -t.amount),
-                      0
-                    );
-                  const bal = initial + movement;
+                  const bal = getAccountBalance(
+                    store.transactions,
+                    initialBalances,
+                    a.id
+                  );
                   const txCount = store.transactions.filter(
                     (t) => t.accountId === a.id
                   ).length;
