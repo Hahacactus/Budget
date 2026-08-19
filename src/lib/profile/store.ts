@@ -28,6 +28,12 @@ export interface MyProfile {
   username: string | null;
   /** Data URL già decifrato, pronto per un `<img src>`. */
   photo: string | null;
+  /** ⚠️ «C'è una foto ma NON si è potuta aprire»: l'involucro esiste e la
+   *  chiave personale non era ancora in sessione. Distinguerlo da "foto
+   *  assente" è necessario, sennò una corsa con il Keychain al lancio si
+   *  fissa come «non hai messo nessuna foto» per tutta la sessione — e chi
+   *  legge non ha modo di sapere che invece c'è. */
+  photoLocked?: boolean;
 }
 
 function client() {
@@ -60,17 +66,24 @@ export async function loadMyProfile(): Promise<MyProfile | null> {
   if (!data) return { username: null, photo: null };
 
   let photo: string | null = null;
+  let photoLocked = false;
   const key = getKeySession()?.personal;
-  if (data.photo_self && key) {
-    try {
-      photo = await decryptText(data.photo_self, key);
-    } catch {
-      // Chiave sbagliata o involucro rovinato: si mostrano le iniziali. Una
-      // foto illeggibile non è un motivo per non far vedere il profilo.
-      photo = null;
+  if (data.photo_self) {
+    if (!key) {
+      // Chiave non ancora arrivata dal Keychain: non è "nessuna foto", è
+      // "non ancora leggibile". Chi chiama riproverà.
+      photoLocked = true;
+    } else {
+      try {
+        photo = await decryptText(data.photo_self, key);
+      } catch {
+        // Chiave sbagliata o involucro rovinato: si mostrano le iniziali. Una
+        // foto illeggibile non è un motivo per non far vedere il profilo.
+        photo = null;
+      }
     }
   }
-  return { username: data.username ?? null, photo };
+  return { username: data.username ?? null, photo, photoLocked };
 }
 
 // -----------------------------------------------------------------------------

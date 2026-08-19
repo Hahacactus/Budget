@@ -37,7 +37,6 @@ import { PersonSwitcher } from "@/components/sharing/person-switcher";
 import { useAccount } from "@/lib/account-context";
 import {
   getAccountBalance,
-  todayISO,
   getMonthSummary,
   getYearMonthly,
   getYearSummary,
@@ -150,9 +149,8 @@ export default function DashboardPage() {
   // contava i movimenti con data futura (bastava scordare la spunta
   // «pianificato»: un movimento datato dicembre spostava il saldo di oggi) e
   // buttava via gli anni precedenti, quindi chi usa la app da più di un anno
-  // leggeva un numero che non è mai stato il suo saldo. Il netto dell'anno
-  // esiste già nella card «Saldo del {anno}» qui sotto: quello dipende dal
-  // selettore, questo no.
+  // leggeva un numero che non è mai stato il suo saldo. Il netto dell'anno sta
+  // accanto, nella stessa card: quello segue il selettore, questo no.
   // ⚠️ Passa da `getAccountBalance` e NON ricalcola: è la stessa funzione della
   // pagina Conti, del widget e dello storico. Averne una copia qui è ciò che ha
   // fatto sopravvivere il difetto a una correzione già fatta altrove.
@@ -180,27 +178,6 @@ export default function DashboardPage() {
     });
     return s;
   }, [initialBalances, selectedAccountId]);
-
-  // Movimenti già inseriti ma con data futura: NON sono nel saldo qui sopra, e
-  // vanno detti. Senza, chi registra oggi una spesa di dicembre non la vede da
-  // nessuna parte in questa schermata e conclude che il saldo sbaglia — è
-  // esattamente il giro di segnalazioni che ha portato fin qui. La riga compare
-  // solo quando ce ne sono.
-  const futuri = React.useMemo(() => {
-    const oggi = todayISO();
-    const txs = store.transactions.filter(
-      (t) =>
-        t.date > oggi &&
-        (!selectedAccountId || t.accountId === selectedAccountId)
-    );
-    return {
-      count: txs.length,
-      net: txs.reduce(
-        (s, t) => s + (t.kind === "income" ? t.amount : -t.amount),
-        0
-      ),
-    };
-  }, [store.transactions, selectedAccountId]);
 
   // Previsto: movimenti pianificati ancora in attesa (futuri) nel mese scelto,
   // nello scope conto. Mostrato come card "In arrivo" separata dal reale.
@@ -323,11 +300,38 @@ export default function DashboardPage() {
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 {t("dashboard.balanceNow", { label: selectedLabel })}
               </p>
-              <p
-                className={`mt-2 font-numeric text-3xl md:text-4xl font-semibold tracking-tight ${currentBalance >= 0 ? "text-foreground" : "text-expense"}`}
-              >
-                {formatMoney(currentBalance)}
-              </p>
+              {/* Il netto dell'anno sta QUI e non piu' in fondo alla pagina:
+                  sul telefono era sotto tre schermate di scorrimento, cioe'
+                  invisibile. `flex-wrap` perche' un importo non va a capo da
+                  solo — se i due numeri non ci stanno affiancati, il secondo
+                  scende invece di uscire dalla card (regola 11). */}
+              <div className="mt-2 flex flex-wrap items-end gap-x-6 gap-y-2">
+                <p
+                  className={`font-numeric text-3xl md:text-4xl font-semibold tracking-tight ${currentBalance >= 0 ? "text-foreground" : "text-expense"}`}
+                >
+                  {formatMoney(currentBalance)}
+                </p>
+                <div className="pb-0.5">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                    {t("dashboard.balanceOf", { p: selectedYear })}
+                  </p>
+                  <p
+                    className={`font-numeric text-lg font-semibold leading-tight ${yearSummary.balance >= 0 ? "text-income" : "text-expense"}`}
+                  >
+                    {formatMoney(yearSummary.balance)}
+                  </p>
+                  {yearSummary.income > 0 ? (
+                    <p className="text-[11px] text-muted-foreground">
+                      {t("dashboard.savings", {
+                        pct: (
+                          (yearSummary.balance / yearSummary.income) *
+                          100
+                        ).toFixed(1),
+                      })}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {t(
                   selectedAccount
@@ -339,15 +343,6 @@ export default function DashboardPage() {
                   }
                 )}
               </p>
-              {futuri.count > 0 ? (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {t("dashboard.balanceFuture", {
-                    n: futuri.count,
-                    w: plural(futuri.count, "common.transaction"),
-                    x: formatMoney(futuri.net),
-                  })}
-                </p>
-              ) : null}
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               <Select value={selectedMonth} onValueChange={setSelectedMonth}>
@@ -458,8 +453,9 @@ export default function DashboardPage() {
         </Card>
       ) : null}
 
-      {/* Riepilogo ANNO selezionato */}
-      <section className="grid gap-4 md:grid-cols-3 mt-4">
+      {/* Riepilogo ANNO selezionato — due card: il netto sta in cima, accanto
+          al saldo, perche' e' quello che si va a cercare. */}
+      <section className="grid gap-4 md:grid-cols-2 mt-4">
         <StatCard
           label={t("dashboard.incomeOf", { p: selectedYear })}
           value={yearSummary.income}
@@ -475,21 +471,6 @@ export default function DashboardPage() {
           icon={ArrowDownRight}
           hint={t("dashboard.yearTotal")}
           href="/reports?tab=year"
-        />
-        <StatCard
-          label={t("dashboard.balanceOf", { p: selectedYear })}
-          value={yearSummary.balance}
-          tone={yearSummary.balance >= 0 ? "income" : "expense"}
-          icon={Wallet}
-          hint={
-            yearSummary.income > 0
-              ? t("dashboard.savings", {
-                  pct: ((yearSummary.balance / yearSummary.income) * 100).toFixed(
-                    1
-                  ),
-                })
-              : "—"
-          }
         />
       </section>
 

@@ -599,8 +599,6 @@ const it: Dict = {
   "dashboard.balanceNow": "Saldo attuale — {label}",
   "dashboard.balanceHintAccount": "Saldo iniziale {a} · movimenti fino a oggi {b}",
   "dashboard.balanceHintAll": "Saldi iniziali {a} · movimenti fino a oggi {b}",
-  "dashboard.balanceFuture":
-    "Esclusi {n} {w} con data futura ({x}): conteranno dal loro giorno.",
   "dashboard.incomeOf": "Entrate {p}",
   "dashboard.expensesOf": "Uscite {p}",
   // «Saldo netto» e non «Saldo»: qui è entrate meno uscite dell'anno, mentre il
@@ -2171,8 +2169,6 @@ const en: Dict = {
   "dashboard.balanceNow": "Current balance — {label}",
   "dashboard.balanceHintAccount": "Starting balance {a} · transactions up to today {b}",
   "dashboard.balanceHintAll": "Starting balances {a} · transactions up to today {b}",
-  "dashboard.balanceFuture":
-    "Not counted: {n} {w} dated in the future ({x}). They'll count from their day.",
   "dashboard.incomeOf": "Income {p}",
   "dashboard.expensesOf": "Expenses {p}",
   "dashboard.balanceOf": "Net balance {p}",

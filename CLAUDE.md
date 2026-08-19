@@ -1133,6 +1133,35 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
     Aggiunti sotto al saldo i due addendi, così la prossima verifica la fa
     l'utente senza chiedere.
 
+**Blocco 8 — segnalati il 19 agosto**
+27. ✅ **Il profilo non è più vuoto all'avvio** (19 ago). `use-profile.ts` teneva
+    la copia **solo in memoria**: ogni avvio ripartiva da un giro di rete più la
+    decifratura della foto, e nel frattempo le Impostazioni dicevano «non hai
+    messo né nome né foto» — una schermata che afferma il falso, non una che
+    carica. Ora la copia sta anche su disco (`familyvault.profile`, letta al
+    primo import del modulo), come le foto dei gruppi e per lo stesso motivo.
+    🔴 **E c'era di peggio della lentezza**: se la chiave personale non era
+    ancora arrivata dal Keychain, la foto si decifrava a `null` **e quel
+    risultato restava in cache per tutta la sessione**. Da fuori: «a volte la
+    vedo, a volte no». Ora `loadMyProfile` distingue «non c'è» da «non ancora
+    apribile» (`photoLocked`), non sovrascrive con `null` una foto che stiamo
+    già mostrando, e lascia riprovare al montaggio successivo.
+28. ✅ **La pagina dei movimenti non scorre più di lato** (19 ago). In vista
+    condivisa il nome del conto diventa «Principale · <persona>», e la targhetta
+    non aveva né `max-w` né `truncate`. ⚠️ **Nell'app non esiste nessuna
+    barriera globale contro lo scorrimento orizzontale** (verificato: nessun
+    `overflow-x` nel layout), quindi un solo elemento troppo largo trascina la
+    pagina intera. Stessa cura anche alla targhetta della categoria.
+29. ✅ **Report → dettaglio: la riga sta su due livelli** (19 ago). Misurato:
+    data 64px + targhetta conto 112px + importo 80px + spazi e rientri = **324px
+    minimi** prima di dare un pixel al nome del negozio, dentro una card che su
+    un iPhone da 375pt ne offre **303**. Da lì i 21px di scorrimento laterale; a
+    360px il negozio si riduceva a una lettera e a 320px l'importo usciva.
+    Ora sopra negozio e importo, sotto data e conto, **nessuna larghezza fissa**.
+30. ✅ **Il netto dell'anno si vede subito** (19 ago), accanto al saldo nella
+    card in cima, con la percentuale di risparmio sotto. Tolta la terza card
+    dalla sezione dell'anno: era lo stesso numero due volte.
+
 **Rimandati, da riprendere quando si arriva**
 16. ⬜ **Revisione della pagina Budget.**
 17. ⬜ **Consigliare da qualche parte di generare la chiave di recupero.**
@@ -1358,9 +1387,15 @@ tornare sono i saldi iniziali dei conti o i movimenti. Asserzioni 23-25 in
 `scripts/test-balance-history.sh` tengono ferme le due identità che la
 schermata mostra: totale = iniziali + movimenti, e la somma delle righe per
 conto = il totale.
-⚠️ Quando ci sono movimenti con data futura la dashboard **lo dice** sotto al
-saldo. Toglierli e basta li fa sparire da quella schermata, e la domanda
-successiva è «dove è finito il movimento che ho appena inserito?».
+⚠️ **Sotto al saldo NON si scrive quanti movimenti futuri sono stati esclusi**
+— c'era, l'utente l'ha fatto togliere il 19 agosto. Non riproporlo: chi guarda
+il saldo vuole un numero, non una nota a piè di pagina. I movimenti con data
+futura restano visibili dove stanno, cioè nella pagina Movimenti e nel loro
+mese.
+⚠️ **Il netto dell'anno sta nella stessa card del saldo**, non più fra le card
+in fondo: sul telefono era sotto tre schermate di scorrimento. Nella sezione
+dell'anno restano entrate e uscite — se ricompare una terza card «Saldo netto»
+lì, è un doppione.
 
 **Budget** — periodi `monthly | quarterly | yearly`, `monthKey` = `2026-04` /
 `2026-Q2` / `2026`. `accountId: null` = budget complessivo. Un budget annuale
@@ -1651,6 +1686,18 @@ navigazione.
     `break-words` come ultima rete. Il caso che lo fa emergere è **l'iPad a
     1024pt**, dove scatta `lg:grid-cols-3` e la card scende a ~200px: sul Mac
     non si vede mai.
+12. **Ogni targhetta con dentro un nome vuole `min-w-0 max-w-full` + `truncate`
+    sul nome.** ⚠️ **Nel layout non c'è nessun `overflow-x` che faccia da
+    rete**: un solo elemento più largo del suo contenitore fa **scorrere di lato
+    la pagina intera**, e su un'app nativa quello scorrimento non deve esistere.
+    Non è un caso di laboratorio — i nomi si allungano da soli: in vista
+    condivisa il conto diventa «Principale · <persona>», e una categoria
+    figlia si stampa «Padre › Figlia».
+13. **In una lista stretta, niente colonne a larghezza fissa** (`w-16`, `w-20`).
+    Sommate fanno un minimo che il contenitore non conosce, e sotto quella
+    soglia il testo flessibile sparisce prima e il resto esce dopo. Due livelli
+    — sopra i dati che si leggono, sotto quelli di contorno — non hanno un
+    minimo.
 
 ---
 

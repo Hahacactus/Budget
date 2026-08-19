@@ -342,39 +342,48 @@ function CategoryMovementsList({
       {items.map((tx) => {
         const acc = accountById.get(tx.accountId);
         return (
+          /* 🔴 DUE LIVELLI, e non una riga di colonne fisse.
+             Misurato il 19 agosto: data 64px + targhetta conto 112px +
+             importo 80px + spazi e rientri = 324px MINIMI, prima ancora di
+             dare un pixel al nome del negozio. Dentro questa card, su un
+             iPhone da 375pt, ce ne sono 303: da lì i 21px che facevano
+             scorrere la pagina di lato, e sotto i 360px il negozio spariva
+             del tutto. Ora niente ha una larghezza fissa: sopra i due dati
+             che si leggono davvero (negozio e importo), sotto i due di
+             contorno. Nessuna colonna, nessuna fuoriuscita. */
           <li
             key={tx.id}
-            className="flex items-center gap-2 px-3 py-1.5 text-[11px]"
+            className="px-3 py-1.5 text-[11px]"
             style={{ paddingLeft: 12 + indent }}
           >
-            <span className="font-numeric text-muted-foreground w-16 shrink-0">
-              {formatDate(tx.date)}
-            </span>
-            <span className="flex-1 min-w-0 truncate font-medium">
-              {tx.vendor || t("txrow.noVendor")}
-            </span>
-            {/* Conto: visibile come chip distinto, stile diverso dalla categoria.
-                ⚠️ Il tetto di larghezza non è cosmetico: `shrink-0` senza un
-                `max-w` fa uscire la riga dalla card appena il conto ha un nome
-                lungo, ed è metà del difetto segnalato sul telefono. */}
-            {acc ? (
-              <span
-                className="inline-flex items-center gap-1 rounded-md bg-secondary/40 pl-1.5 pr-1.5 py-0.5 text-[10px] border-l-[3px] shrink-0 max-w-[7rem]"
-                style={{ borderLeftColor: acc.color, color: acc.color }}
-                title={t("txrow.accountTitle", { name: acc.name })}
-              >
-                <span className="text-muted-foreground/80 shrink-0">
-                  {t("txrow.accountLabel")}
-                </span>
-                <span className="font-semibold truncate">{acc.name}</span>
+            <div className="flex items-baseline gap-2">
+              <span className="min-w-0 flex-1 truncate font-medium">
+                {tx.vendor || t("txrow.noVendor")}
               </span>
-            ) : null}
-            <span
-              className={`font-numeric font-semibold w-20 text-right shrink-0 ${tone === "income" ? "text-income" : "text-expense"}`}
-            >
-              {tone === "income" ? "+" : "−"}
-              {formatMoney(tx.amount)}
-            </span>
+              <span
+                className={`font-numeric shrink-0 font-semibold ${tone === "income" ? "text-income" : "text-expense"}`}
+              >
+                {tone === "income" ? "+" : "−"}
+                {formatMoney(tx.amount)}
+              </span>
+            </div>
+            <div className="mt-0.5 flex items-center gap-2 text-[10px] text-muted-foreground">
+              <span className="font-numeric shrink-0">
+                {formatDate(tx.date)}
+              </span>
+              {acc ? (
+                <span
+                  className="inline-flex min-w-0 items-center gap-1 rounded-md bg-secondary/40 pl-1.5 pr-1.5 py-0.5 border-l-[3px]"
+                  style={{ borderLeftColor: acc.color, color: acc.color }}
+                  title={t("txrow.accountTitle", { name: acc.name })}
+                >
+                  <span className="text-muted-foreground/80 shrink-0">
+                    {t("txrow.accountLabel")}
+                  </span>
+                  <span className="truncate font-semibold">{acc.name}</span>
+                </span>
+              ) : null}
+            </div>
           </li>
         );
       })}

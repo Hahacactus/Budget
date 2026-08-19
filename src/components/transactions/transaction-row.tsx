@@ -177,19 +177,25 @@ function TransactionRowImpl({
             </span>
           )}
           {account ? (
+            /* ⚠️ `max-w-full` + `truncate` sul nome NON sono cosmetici. In
+               vista condivisa il nome del conto diventa «Principale · <chi>»,
+               e senza un tetto la targhetta si allarga oltre la riga: siccome
+               nell'app non esiste nessuna barriera globale contro lo
+               scorrimento orizzontale, a scorrere finisce la PAGINA INTERA.
+               Segnalato il 19 agosto. Vedi la regola 11 in CLAUDE.md. */
             <span
-              className="inline-flex items-center gap-1 rounded-md bg-secondary/40 pl-1.5 pr-2 py-0.5 text-[11px] font-medium border-l-[3px]"
+              className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-md bg-secondary/40 pl-1.5 pr-2 py-0.5 text-[11px] font-medium border-l-[3px]"
               style={{
                 borderLeftColor: account.color,
                 color: account.color,
               }}
               title={t("txrow.accountTitle", { name: account.name })}
             >
-              <Wallet className="h-3 w-3" strokeWidth={2.5} />
-              <span className="text-muted-foreground/80 mr-0.5">
+              <Wallet className="h-3 w-3 shrink-0" strokeWidth={2.5} />
+              <span className="text-muted-foreground/80 mr-0.5 shrink-0">
                 {t("txrow.accountLabel")}
               </span>
-              <span>{account.name}</span>
+              <span className="truncate">{account.name}</span>
             </span>
           ) : null}
           <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground ml-auto">
@@ -268,7 +274,7 @@ function CategoryChip({
   const parentColor = parentCategory?.color ?? childColor;
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-[11px] font-medium"
+      className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-[11px] font-medium"
       style={{
         borderColor: `${childColor}55`,
         color: childColor,
@@ -287,7 +293,7 @@ function CategoryChip({
       {parentCategory ? (
         <>
           <span
-            className="font-normal opacity-75"
+            className="truncate font-normal opacity-75"
             style={{ color: parentColor }}
           >
             {parentCategory.name}
@@ -296,10 +302,10 @@ function CategoryChip({
             className="h-3 w-3 opacity-50 shrink-0"
             strokeWidth={2}
           />
-          <span>{category.name}</span>
+          <span className="truncate">{category.name}</span>
         </>
       ) : (
-        <span>{category.name}</span>
+        <span className="truncate">{category.name}</span>
       )}
     </span>
   );
