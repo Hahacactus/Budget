@@ -20,22 +20,35 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
 
 ---
 
-## Stato (1 agosto 2026)
+## Stato (19 agosto 2026)
 
-- **iOS: build RIFIUTATA — Guideline 5.6, Developer Code of Conduct, stato
-  "Review Suspended".** La lettera non indica una schermata né un difetto
-  preciso e dichiara la app *non ricandidabile*: **rimandare una build ora non
-  viene nemmeno guardata** e conta come recidiva. L'unica strada aperta è
-  l'**appello all'App Review Board** — inviato il 1 agosto, risposta via email
-  all'indirizzo dell'Apple Account (Alessio), senza tempi garantiti. Si rimanda
-  solo dopo che Apple riabilita la scheda.
+- **iOS: APPELLO ACCOLTO (18 agosto).** L'App Review Board dichiara risolta la
+  contestazione **5.6.4** e chiede di **ricandidare una build nuova**; una
+  seconda email di App Review conferma che le risposte ai chiarimenti bastano e
+  che la revisione prosegue. La scheda non è più sospesa.
+  ⚠️ **La 5.6.4 è «App Quality»**, e il suo innesco letterale — troppe
+  segnalazioni dei clienti, recensioni negative, rimborsi — **non può essere
+  scattato qui**: l'app non è mai stata in vendita e non ha un solo utente.
+  Resta quindi un segnale legato all'**account sviluppatore**, non a questa app,
+  oppure il modo in cui il revisore ha vissuto una app in cui non riusciva a
+  entrare. Conservare la lettera del Board: è la prova che quel punto è chiuso.
+- **La submission è stata ritirata dall'utente** («Rifiutata dallo
+  sviluppatore»): la revisione era ripartita da sola sulla build vecchia e si è
+  preferito fermarla. **Non serve nessuna autorizzazione di Apple per
+  ripresentarla**: lo stato lo ha prodotto lo sviluppatore e lo sviluppatore lo
+  scioglie creando una submission nuova. Si aspetta solo la coda normale.
+  🔴 **E fermarla è stato giusto**: la build ferma su App Store Connect è quella
+  del 28 luglio, cioè **quella con la tempesta di refresh dei token** — il
+  difetto che saturava il rate limit auth di progetto e **impediva l'accesso a
+  chiunque**, revisore compreso. Ricandidare *quel* binario significava
+  riconsegnare al revisore la stessa app rotta.
 - Testi, screenshot e risposte dei moduli in `docs/app-store-listing.md`. Nome
   sullo store `BudgetBase · Personal Budget` / `BudgetBase · Budget personale`
   ("BudgetBase" da solo era già riservato da un altro sviluppatore).
-- **La build inviata NON contiene i fix di fine luglio** (schermata di accesso,
-  tempesta di refresh, grafici, conto doppio, linguette). Alla riapertura serve
-  `npm run build:native` → `npx cap sync ios` → archivio nuovo con **build
-  number incrementato**.
+- **Prima di ricandidare** serve `npm run build:native` → `npx cap sync ios` →
+  archivio nuovo con **build number incrementato nei DUE target**. Fra il 28
+  luglio e oggi sono entrati: cifratura E2EE, notifiche, widget, Siri, import
+  bancario, più gruppi condivisi, profili e tutte le correzioni di agosto.
 - **Gli 8 screenshot iPad vanno rifatti**: l'arco grigio in basso a destra è la
   cornice della finestra del Simulatore, non un bug della app — catturare senza
   chrome (`xcrun simctl io … screenshot`) o da device reale. Non ritoccarli a

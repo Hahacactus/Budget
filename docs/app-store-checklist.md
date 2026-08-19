@@ -2,20 +2,34 @@
 
 ## iOS — App Store
 
-**Build inviata il 28 luglio 2026, RIFIUTATA il 31 luglio — Guideline 5.6
-(Developer Code of Conduct), scheda in stato "Review Suspended".**
+**Appello ACCOLTO il 18 agosto 2026: la scheda non è più sospesa.**
 
-La lettera non cita una schermata né un difetto specifico e dichiara la app non
-ricandidabile: le nuove build **non vengono guardate** e vengono respinte da un
-messaggio automatico. Insistere è espressamente indicato come motivo di
-rimozione dal Developer Program. Unica strada aperta: **appello all'App Review
-Board** (inviato il 1 agosto 2026), risposta via email all'indirizzo dell'Apple
-Account. Si rimanda **solo** dopo che Apple riabilita la scheda.
+Cronologia: build inviata il 28 luglio → rifiutata il 31 luglio con Guideline
+5.6 (Developer Code of Conduct) e stato "Review Suspended" → appello all'App
+Review Board il 1 agosto → **18 agosto, il Board dichiara risolta la
+contestazione 5.6.4 e chiede di ricandidare una build nuova**. Una seconda
+email di App Review conferma che le risposte ai chiarimenti sono sufficienti.
 
-Alla riapertura, prima di ricandidare: `npm run build:native` → `npx cap sync
-ios` → archivio nuovo con **build number incrementato**. La build ferma su App
-Store Connect è precedente ai fix di fine luglio (schermata di accesso, tempesta
-di refresh dei token, grafici, conto doppio, linguette).
+**5.6.4 è «App Quality»**: il testo parla di segnalazioni dei clienti eccessive
+— recensioni negative, rimborsi. Su una app mai pubblicata, con zero utenti,
+quell'innesco non può essersi verificato: o il segnale è legato all'**account
+sviluppatore** (altre app, storico), o è il giudizio del revisore su una app in
+cui non riusciva a entrare. Vale la pena guardare cos'altro c'è sull'Apple
+Developer account. La lettera del Board va conservata: è la prova che il punto
+è chiuso.
+
+**La submission è stata ritirata dallo sviluppatore** («Rifiutata dallo
+sviluppatore»), perché la revisione era ripartita da sola sulla build vecchia.
+⚠️ **Non serve aspettare Apple per ripartire**: quello stato lo produce lo
+sviluppatore e si scioglie creando una submission nuova dalla pagina della
+versione. L'unica attesa è la coda di revisione normale.
+
+🔴 **Non ricandidare il binario del 28 luglio.** Contiene la tempesta di
+refresh dei token: satura il rate limit auth (che è **per progetto**) e blocca
+l'accesso a tutti, revisore compreso — l'ipotesi più concreta dietro il rifiuto.
+Serve `npm run build:native` → `npx cap sync ios` → archivio nuovo con **build
+number incrementato nei DUE target** (App e BudgetWidget: se divergono l'upload
+viene respinto con ITMS-90473).
 
 Testi della scheda, screenshot, credenziali dell'account demo e risposte a tutti
 i moduli (privacy, classificazione per età, conformità) stanno in

@@ -2,12 +2,11 @@
 
 > Tutto ciò che serve in **App Store Connect** il giorno della pubblicazione.
 > Copia/incolla. I limiti di caratteri Apple sono indicati accanto a ogni campo.
-> Aggiornato: 1 agosto 2026.
+> Aggiornato: 19 agosto 2026.
 >
-> ⚠️ **Scheda in stato "Review Suspended"** (rifiuto Guideline 5.6 del 31 luglio,
-> appello inviato il 1 agosto). Questi testi restano validi e vanno riusati così
-> come sono: si ricandida solo quando Apple riabilita la scheda. Stato e
-> procedura in `app-store-checklist.md`.
+> ✅ **Appello accolto il 18 agosto: la scheda è di nuovo candidabile.** Questi
+> testi restano validi e vanno riusati così come sono. Stato e procedura in
+> `app-store-checklist.md`.
 
 ---
 
