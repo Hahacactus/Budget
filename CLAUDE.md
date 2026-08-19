@@ -1299,6 +1299,7 @@ sh scripts/test-key-ring.sh             # quale chiave apre quale riga
 sh scripts/test-password-change.sh      # ordine dei passi + ripristino
 sh scripts/test-group-crypto.sh         # la catena delle chiavi condivise
 sh scripts/test-group-errors.sh         # codice scaduto, codice sbagliato o niente rete
+sh scripts/test-shared-names.sh         # nessun involucro cifrato arriva a schermo
 sh scripts/test-move-account.sh         # spostare una riga fra conti la ricifra
 sh scripts/test-migrate-e2ee.sh         # migrazione su 4482 righe
 bash scripts/test-date-helpers.sh      # helper date in 3 fusi orari
