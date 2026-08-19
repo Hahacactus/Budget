@@ -295,34 +295,62 @@ export default function DashboardPage() {
           style={{ background: accentColor }}
         />
         <CardContent className="p-5 md:p-6 pl-7 md:pl-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
+          {/* Una colonna sola: i riquadri prendono tutta la larghezza della
+              card e i selettori stanno sotto. Prima erano affiancati ai numeri
+              e li stringevano da destra — metà del motivo per cui la card
+              sembrava schiacciata non erano i due importi, erano queste due
+              caselle. */}
+          <div>
+              {/* 🔴 DUE RIQUADRI, non due numeri sulla stessa riga.
+                  Affiancati si schiacciavano a vicenda e nessuno dei due era
+                  il protagonista (segnalato il 19 agosto). Ognuno nel suo
+                  riquadro ha la sua etichetta e il suo spazio; su schermo
+                  largo si mettono in fila, sul telefono uno sotto l'altro.
+                  ⚠️ Il titolo della card è lo SCOPE e basta («Complessivo», o
+                  il nome del conto): dire «Saldo attuale» lassù e poi ripeterlo
+                  nel riquadro sotto è la stessa parola due volte, e su schermo
+                  largo farebbe da titolo anche al netto dell'anno, che è
+                  un'altra cosa. */}
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                {t("dashboard.balanceNow", { label: selectedLabel })}
+                {selectedLabel}
               </p>
-              {/* Il netto dell'anno sta QUI e non piu' in fondo alla pagina:
-                  sul telefono era sotto tre schermate di scorrimento, cioe'
-                  invisibile. `flex-wrap` perche' un importo non va a capo da
-                  solo — se i due numeri non ci stanno affiancati, il secondo
-                  scende invece di uscire dalla card (regola 11). */}
-              <div className="mt-2 flex flex-wrap items-end gap-x-6 gap-y-2">
-                <p
-                  className={`font-numeric text-3xl md:text-4xl font-semibold tracking-tight ${currentBalance >= 0 ? "text-foreground" : "text-expense"}`}
-                >
-                  {formatMoney(currentBalance)}
-                </p>
-                <div className="pb-0.5">
+              <div className="mt-3 grid gap-2 md:grid-cols-2">
+                <div className="rounded-xl bg-secondary/40 p-3">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                    {t("dashboard.balanceNow")}
+                  </p>
+                  <p
+                    className={`mt-1 font-numeric text-3xl md:text-4xl font-semibold tracking-tight ${currentBalance >= 0 ? "text-foreground" : "text-expense"}`}
+                  >
+                    {formatMoney(currentBalance)}
+                  </p>
+                  {/* ⚠️ Da tablet in su. Su telefono questa riga andava a capo
+                      e da sola valeva un pezzo dell'altezza della card, per un
+                      dato che si va a cercare solo quando un numero non torna. */}
+                  <p className="mt-1 hidden text-[11px] text-muted-foreground md:block">
+                    {t(
+                      selectedAccount
+                        ? "dashboard.balanceHintAccount"
+                        : "dashboard.balanceHintAll",
+                      {
+                        a: formatMoney(parteIniziale),
+                        b: formatMoney(currentBalance - parteIniziale),
+                      }
+                    )}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-secondary/40 p-3">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                     {t("dashboard.balanceOf", { p: selectedYear })}
                   </p>
                   <p
-                    className={`font-numeric text-lg font-semibold leading-tight ${yearSummary.balance >= 0 ? "text-income" : "text-expense"}`}
+                    className={`mt-1 font-numeric text-2xl md:text-3xl font-semibold tracking-tight ${yearSummary.balance >= 0 ? "text-income" : "text-expense"}`}
                   >
                     {formatMoney(yearSummary.balance)}
                   </p>
                   {yearSummary.income > 0 ? (
-                    <p className="text-[11px] text-muted-foreground">
-                      {t("dashboard.savings", {
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      {t("dashboard.savingsOfIncome", {
                         pct: (
                           (yearSummary.balance / yearSummary.income) *
                           100
@@ -332,19 +360,7 @@ export default function DashboardPage() {
                   ) : null}
                 </div>
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {t(
-                  selectedAccount
-                    ? "dashboard.balanceHintAccount"
-                    : "dashboard.balanceHintAll",
-                  {
-                    a: formatMoney(parteIniziale),
-                    b: formatMoney(currentBalance - parteIniziale),
-                  }
-                )}
-              </p>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
+            <div className="mt-4 flex items-center gap-2 flex-wrap">
               <Select value={selectedMonth} onValueChange={setSelectedMonth}>
                 <SelectTrigger className="min-w-[180px]">
                   <span className="flex items-center gap-2">

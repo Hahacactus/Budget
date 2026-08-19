@@ -1422,6 +1422,18 @@ mese.
 in fondo: sul telefono era sotto tre schermate di scorrimento. Nella sezione
 dell'anno restano entrate e uscite — se ricompare una terza card «Saldo netto»
 lì, è un doppione.
+⚠️ **Due RIQUADRI, non due numeri sulla stessa riga** (scelto dall'utente fra
+cinque proposte disegnate, 19 agosto): affiancati si schiacciavano e nessuno
+dei due era il protagonista. Ogni riquadro ha la sua etichetta; da `md:` si
+mettono in fila. Il titolo della card è lo **scope** e basta («Complessivo», o
+il nome del conto): ripetere lassù «Saldo attuale» lo direbbe due volte, e su
+schermo largo farebbe da titolo anche al netto dell'anno.
+⚠️ **I selettori di mese e anno stanno SOTTO ai riquadri.** Erano affiancati ai
+numeri e li stringevano da destra: era metà del motivo per cui la card sembrava
+schiacciata, e non si vedeva guardando i due importi.
+⚠️ **La riga di verifica («saldi iniziali · movimenti») compare da `md:` in
+su.** Su telefono andava a capo e valeva un pezzo dell'altezza della card, per
+un dato che si va a cercare solo quando un numero non torna.
 
 **Budget** — periodi `monthly | quarterly | yearly`, `monthKey` = `2026-04` /
 `2026-Q2` / `2026`. `accountId: null` = budget complessivo. Un budget annuale
