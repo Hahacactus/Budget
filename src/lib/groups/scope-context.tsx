@@ -13,7 +13,7 @@ import {
 } from "./client";
 import { fetchGroupSharedData, type GroupSharedData } from "./shared-data";
 import { loadGroupProfiles } from "@/lib/profile/store";
-import { GroupKeyPendingError } from "./group-crypto";
+import { GroupKeyPendingError, refreshMyGroupLabels } from "./group-crypto";
 import {
   listEditableAccountIds,
   listAccountCategories,
@@ -193,6 +193,18 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
     try {
       const gs = await listMyGroups();
       setGroups(gs);
+      // I MIEI nomi di categorie/fornitori/conti, cifrati con la chiave di
+      // gruppo, messi a disposizione dei co-membri. Solo il mio dispositivo può
+      // farlo (i nomi sono chiusi con la mia chiave personale), e prima l'unico
+      // innesco era aprire la vista condivisa: chi non la apriva mai lasciava
+      // gli altri davanti a un involucro al posto del nome. In sottofondo e
+      // best-effort — non deve rallentare né bloccare niente di ciò che si sta
+      // per disegnare.
+      for (const g of gs) {
+        void refreshMyGroupLabels(g.id).catch((e) =>
+          console.error("[e2ee] pubblicazione etichette fallita", e)
+        );
+      }
       // Quale è l'attivo, in ordine di preferenza: quello scelto in questa
       // sessione → quello ricordato dall'ultima volta → il primo.
       // ⚠️ Sempre riverificato contro la lista VERA: un gruppo da cui si è

@@ -16,6 +16,8 @@ import {
   type InvestmentTxRow,
 } from "@/lib/storage/supabase-mappers";
 import { decryptRow, looksEncrypted, type EncryptedTable } from "@/lib/storage/crypto-rows";
+import { sharedDisplayName } from "./shared-names";
+import { t } from "@/lib/i18n/dictionaries";
 import { buildGroupKeyRing, GroupKeyPendingError } from "./group-crypto";
 import type {
   Account,
@@ -120,6 +122,17 @@ async function rpcRowsPaginated<T>(
   return out;
 }
 
+/** Come si chiama una cosa di cui non conosciamo ancora il nome. Una voce per
+ *  tipo: dire «Categoria condivisa» invece di «Elemento» permette almeno di
+ *  capire cosa si sta guardando. */
+const SEGNAPOSTO = {
+  category: "shared.unnamedCategory",
+  vendor: "shared.unnamedVendor",
+  account: "shared.unnamedAccount",
+  portfolio: "shared.unnamedPortfolio",
+  asset: "shared.unnamedAsset",
+} as const;
+
 export async function fetchGroupSharedData(groupId: string): Promise<GroupSharedData> {
   const [
     members,
@@ -212,10 +225,24 @@ export async function fetchGroupSharedData(groupId: string): Promise<GroupShared
 
   /** Il nome dal dizionario di gruppo. Le entità altrui hanno il nome cifrato
    *  con la chiave PERSONALE del proprietario, che non ci verrà mai data: il
-   *  dizionario è l'unico modo di sapere come si chiama una categoria. */
-  const named = <T extends { id: string; name: string }>(kind: string, e: T): T => {
-    const l = labels.get(`${kind}:${e.id}`);
-    return l ? { ...e, name: l } : e;
+   *  dizionario è l'unico modo di sapere come si chiama una categoria.
+   *
+   *  🔴 **Se l'etichetta manca NON si consegna il nome grezzo**, perché il
+   *  nome grezzo è un involucro: `\u0001fvenc1:b3mMiOFBjOi…` stampato in mezzo
+   *  ai Report al posto di «Spesa alimentare» (successo il 19 agosto). Il
+   *  dizionario può essere indietro per un motivo legittimo — le etichette le
+   *  pubblica il dispositivo del PROPRIETARIO, e lui potrebbe non aprire l'app
+   *  da giorni — quindi questo caso va previsto, non considerato impossibile.
+   *  Si mostra cosa la riga È, e il nome arriva da sé quando l'altro pubblica.
+   *  ⚠️ La guardia sta QUI e non nelle schermate: i nomi condivisi passano
+   *  tutti da questa funzione, mentre i posti che li disegnano sono decine e
+   *  ne basta uno dimenticato. */
+  const named = <T extends { id: string; name: string }>(
+    kind: keyof typeof SEGNAPOSTO,
+    e: T
+  ): T => {
+    const nome = sharedDisplayName(e.name, labels.get(`${kind}:${e.id}`));
+    return nome === null ? { ...e, name: t(SEGNAPOSTO[kind]) } : { ...e, name: nome };
   };
 
   return {

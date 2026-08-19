@@ -1162,6 +1162,31 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
     card in cima, con la percentuale di risparmio sotto. Tolta la terza card
     dalla sezione dell'anno: era lo stesso numero due volte.
 
+31. ✅ **Nessun involucro cifrato arriva più a schermo** (19 ago, con
+    screenshot: nei Report, al posto del nome di una categoria condivisa, la
+    stringa `⊠fvenc1:b3mMiOFBjOi…`). Due difetti sovrapposti:
+    🔴 **`named()` in `shared-data.ts` restituiva il nome GREZZO quando
+    l'etichetta mancava** — e il nome grezzo di un'entità altrui è un
+    involucro. Ora la regola sta in `src/lib/groups/shared-names.ts`
+    (`sharedDisplayName`, pura, 9 asserzioni in
+    `scripts/test-shared-names.sh`): etichetta → nome vero; niente etichetta e
+    nome in chiaro → passa; niente etichetta e nome cifrato → **mai
+    l'involucro**, si mostra «Categoria condivisa» e simili.
+    ⚠️ La guardia sta lì e non nelle schermate: i nomi condivisi passano tutti
+    da quella funzione, mentre i posti che li disegnano sono decine e ne basta
+    uno dimenticato (il 10 agosto era successo nel modulo dei movimenti).
+    🔴 **E l'etichetta mancava per un motivo strutturale**: le pubblica solo il
+    dispositivo del PROPRIETARIO (i nomi sono chiusi con la sua chiave
+    personale) e l'unico innesco era `buildGroupKeyRing`, cioè **aprire la
+    vista condivisa**. Chi non la apriva mai non pubblicava mai, e i co-membri
+    restavano davanti a un involucro a tempo indeterminato. Ora
+    `refreshMyGroupLabels` gira in sottofondo all'avvio per ogni gruppo:
+    `publishMyLabels` confronta con ciò che c'è già e non scrive niente quando
+    nulla è cambiato, quindi il costo normale sono tre letture.
+    ⚠️ Effetto collaterale voluto: passando da `shareGroupKeyWithMembers`, anche
+    la **consegna delle chiavi di gruppo** smette di dipendere dal fatto che
+    qualcuno apra la scheda del gruppo.
+
 **Rimandati, da riprendere quando si arriva**
 16. ⬜ **Revisione della pagina Budget.**
 17. ⬜ **Consigliare da qualche parte di generare la chiave di recupero.**
@@ -1693,7 +1718,12 @@ navigazione.
     Non è un caso di laboratorio — i nomi si allungano da soli: in vista
     condivisa il conto diventa «Principale · <persona>», e una categoria
     figlia si stampa «Padre › Figlia».
-13. **In una lista stretta, niente colonne a larghezza fissa** (`w-16`, `w-20`).
+13. **Un nome che viene da un altro utente non si stampa mai grezzo.** Passa da
+    `sharedDisplayName`: se il dizionario di gruppo non ha ancora l'etichetta,
+    quel nome è un involucro `fvenc1:…`. Non è un caso raro né un errore — le
+    etichette le pubblica il dispositivo del proprietario, che può non aprire
+    l'app da giorni.
+14. **In una lista stretta, niente colonne a larghezza fissa** (`w-16`, `w-20`).
     Sommate fanno un minimo che il contenitore non conosce, e sotto quella
     soglia il testo flessibile sparisce prima e il resto esce dopo. Due livelli
     — sopra i dati che si leggono, sotto quelli di contorno — non hanno un

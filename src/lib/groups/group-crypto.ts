@@ -492,6 +492,25 @@ export async function publishMyLabels(
   return rows.length;
 }
 
+/** Pubblica le MIE etichette senza leggere niente d'altro.
+ *
+ *  🔴 **Serve perché il dizionario si aggiornava solo aprendo la vista
+ *  condivisa.** I nomi delle mie categorie li può pubblicare solo il MIO
+ *  dispositivo — sono cifrati con la mia chiave personale — e finché l'unico
+ *  innesco era `buildGroupKeyRing`, chi non apriva mai la scheda del gruppo non
+ *  li pubblicava mai. Dall'altra parte il co-membro vedeva un involucro al
+ *  posto del nome (segnalato il 19 agosto, con lo screenshot di una categoria
+ *  scritta `fvenc1:…` dentro i Report).
+ *
+ *  Si chiama all'avvio, in sottofondo, per ogni gruppo: `publishMyLabels`
+ *  confronta con ciò che c'è già e non scrive niente quando nulla è cambiato,
+ *  quindi il costo normale sono tre letture e nessuna scrittura. */
+export async function refreshMyGroupLabels(groupId: string): Promise<void> {
+  const groupKey = await shareGroupKeyWithMembers(groupId);
+  if (!groupKey) return;
+  await publishMyLabels(groupId, groupKey, await loadGroupLabels(groupId, groupKey));
+}
+
 /** Il dizionario del gruppo, decifrato: `kind:entity_id` → nome. */
 export async function loadGroupLabels(
   groupId: string,
