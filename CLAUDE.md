@@ -1186,6 +1186,25 @@ non si accumula: quando è chiuso, ✅ + una riga sul perché, e basta.
     ⚠️ Effetto collaterale voluto: passando da `shareGroupKeyWithMembers`, anche
     la **consegna delle chiavi di gruppo** smette di dipendere dal fatto che
     qualcuno apra la scheda del gruppo.
+    🔴 **Seguito, 19 ago: restava UNA categoria, sempre la stessa, ed era il
+    terzo difetto.** `fv_my_shared_label_ids` elencava le categorie prendendole
+    da `transactions.category_id`, cioè solo quelle **scritte su un movimento**.
+    Ma le righe di primo livello dei Report sono le categorie **PADRE**
+    (`categories.filter(c => !c.parentId)`), e un padre non sta mai su un
+    movimento: i movimenti puntano alla figlia. Quindi il nome di un padre non
+    si pubblicava mai, in nessun gruppo, da nessuno — e nessuna quantità di
+    accessi lo avrebbe risolto. Misurato prima della correzione: 19 categorie
+    condivise avevano un padre, **14 di quei padri erano senza etichetta**.
+    Chiuso in `supabase_group_labels_parents.sql` (applicata live). Dopo:
+    88 categorie elencate invece di 73, 0 fughe.
+    ⚠️ **Non allarga la condivisione**: si pubblica il padre di una categoria
+    che il gruppo **già vede**, e il padre è meno specifico della figlia. Un
+    salto solo, non una ricorsione: lo schema ha due livelli.
+    ⚠️ **Il nome lo pubblica comunque il dispositivo del proprietario.** La
+    correzione SQL rende il padre pubblicabile; a pubblicarlo è l'app di chi
+    possiede la categoria, alla prima apertura. Se dopo una correzione del
+    genere un nome resta segnaposto, la domanda giusta non è «il server ha la
+    riga?» ma «quell'account ha riaperto la app?».
 
 **Rimandati, da riprendere quando si arriva**
 16. ⬜ **Revisione della pagina Budget.**
@@ -1770,6 +1789,7 @@ Tutte in radice, additive e idempotenti, **tutte già applicate live**.
 | `supabase_profiles.sql` | `profiles` (nome utente in chiaro + foto cifrata con la chiave personale) + `group_profiles` (foto cifrata per il gruppo) + `fv_find_profile` / `fv_group_profiles`. Vincolo volgarità e unicità **nel database**, non solo nel client |
 | `supabase_group_invite_expiry.sql` | i codici di invito scadono dopo 7 giorni: default sulla COLONNA (un codice eterno non deve poter nascere), scadenza esplicita nella rigenerazione (l'update non eredita il default) e `fv_join_group` che distingue «scaduto» da «non valido» |
 | `supabase_group_identity.sql` | il gruppo ha una faccia e un nome che si cambia: `groups.photo` (cifrata con la chiave di GRUPPO, così la aprono tutti i membri e chi entra domani la vede da sé) + `fv_rename_group` (solo il creatore) e `fv_set_group_photo` (qualunque membro) |
+| `supabase_group_labels_parents.sql` | le categorie **padre** entrano nel dizionario condiviso: `fv_my_shared_label_ids` le prendeva da `transactions.category_id`, e un padre non sta mai su un movimento — quindi il suo nome non si pubblicava mai e nei Report compariva un involucro al posto della riga di primo livello |
 
 ⚠️ Applicare le `create function` **senza** test che sollevano eccezioni nella
 stessa transazione, o il rollback si porta via anche la funzione.
