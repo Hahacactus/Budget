@@ -855,6 +855,24 @@ si decidono quando si arriva, non prima.
    ⚠️ **Spostata in fondo il 12 agosto, su richiesta**: non è calata di
    importanza, è il contrario — l'utente la vuole fare bene e vuole tempo per
    pensarci. Quando si arriva qui, si parte chiedendo, non proponendo.
+10. ⛔ **Accesso con Apple e Google — chiesto e FERMATO il 20 agosto.** Non
+    ricominciare a proporlo: la decisione è informata, non un rinvio per
+    mancanza di tempo.
+    🔴 **Il motivo è la cifratura, e non si aggira.** Tutto l'impianto parte
+    dalla password (`provisionKeys(password)`, `unlockWithPassword`): con
+    Apple o Google una password non esiste, e derivare la chiave da qualcosa
+    che il provider conosce vorrebbe dire che la E2EE non è più end-to-end.
+    Le quattro strade possibili sono state messe sul tavolo — password di sola
+    cifratura, codice di recupero come unica rete, chiave solo nel Keychain
+    (niente secondo dispositivo), account social senza E2EE — e nessuna è
+    parsa un buon affare adesso.
+    ⚠️ Se un giorno si riprende: **Sign in with Apple diventa obbligatorio**
+    appena si aggiunge Google (4.8), e la scelta si fa **dopo l'approvazione
+    su App Store**, non prima — deciso il 20 agosto. Come trattare chi ha già
+    un account con password: rimandato.
+    ℹ️ L'unico vantaggio che resta sul tavolo: l'accesso social salterebbe il
+    tetto di **2 email/ora** dell'SMTP integrato, che oggi lascia fuori chi si
+    registra terzo nella stessa ora.
 
 ---
 
