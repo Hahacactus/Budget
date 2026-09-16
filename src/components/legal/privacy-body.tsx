@@ -99,7 +99,7 @@ function PrivacyIt() {
         Contiene soltanto importi e nomi visibili nel widget — nessun
         identificativo, nessuna nota, nessun documento — e{" "}
         <strong>non viene trasmessa a nessun server</strong>. Si aggiorna
-        all’apertura dell’app e viene <strong>cancellata all’uscita</strong>
+        all’apertura dell’app e viene <strong>cancellata all’uscita</strong>{" "}
         dall’account. Se scegli un widget della schermata di blocco, i dati che
         mostra sono per loro natura visibili senza sbloccare il telefono.
         La scorciatoia Siri «aggiungi una spesa» non registra nulla da sola:

@@ -59,3 +59,12 @@ next-env.d.ts
 # cartelle di lavoro delle fixture compilate (test-*.sh) e i PNG dei widget
 .tmp-*/
 /.widget-preview
+
+# Materiale del progetto che sta nella cartella ma non è codice: APK, PDF,
+# screenshot per gli store. Resta qui di proposito (niente cartelle a parte),
+# e non deve mai finire in un commit.
+/*.apk
+/*.apk.zip
+/*.pdf
+/Simulator Screenshot*
+/BudgetBase-Screenshots*/
