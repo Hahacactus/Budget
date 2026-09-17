@@ -34,9 +34,11 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   l'accesso a chiunque, revisore compreso (vedi Auth).
 - **Prima di ricandidare**, in quest'ordine:
   1. ✅ runtime del simulatore iOS 27 installato (17 settembre);
-  2. compilare il progetto con Xcode 27, prima di qualunque altra modifica;
-  3. **orizzontale** su telefono e iPad, bottoni sempre visibili (sotto), poi il
-     Duo quando esce Xcode 27.1 beta;
+  2. ✅ Xcode 27 (17 settembre): compila e, col ciclo di vita a scene, si apre —
+     prima si chiudeva all'avvio (vedi trappole native);
+  3. ✅ **orizzontale** e bottoni sempre visibili (17 settembre, provati sul
+     simulatore; da riprovare su iPhone 12 e Galaxy A56), poi il Duo quando esce
+     Xcode 27.1 beta;
   4. `npm run build:native` → `npx cap sync ios` → archivio con **build number
      sopra 35 in ENTRAMBI i target**. ⚠️ Un archivio per l'App Store si fa con
      un Xcode **definitivo**, mai con una beta;
@@ -57,6 +59,8 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
 - **Android**: compila e gira su un Galaxy A56 vero; lì restano da provare
   fotocamera dal vivo, biometrico e share sheet. Mai pubblicata. Il `java` di
   sistema è Java 8: le build vogliono `JAVA_HOME` sul JDK 21 di Android Studio.
+  ⚠️ Capacitor 8.5.2 (17 settembre) cambia anche i margini di sistema
+  (`SystemBars`): verticale e orizzontale da riprovare sul Galaxy.
   **Verifica degli sviluppatori Android** (Google: dal 30 settembre 2026 in
   Brasile, Indonesia, Singapore e Thailandia, **nel resto del mondo dal 2027**,
   Galaxy Store compreso). Deciso il 16 settembre: l'utente apre ora l'account
@@ -111,20 +115,40 @@ ciascuna metà.
   breakpoint legati a uno schermo preciso; da semi-piegato i controlli stanno
   lontani dalla piega (lo scorrimento invece può attraversarla).
 
-## Orizzontale e scorrimento (chiesti il 17 settembre 2026, in corso)
+## Orizzontale e scorrimento (fatto il 17 settembre 2026)
 
-- L'app deve funzionare **in orizzontale, su telefono e su iPad**.
-- 🔴 **Menu e pagina scorrono SEPARATI**: scorrere la pagina non muove il menu, e
-  scorrere il menu non muove la pagina. Detto dall'utente: «devono proprio essere
-  separati». Prima la barra laterale scorreva insieme alla pagina.
+- Un telefono in orizzontale supera `md:` (iPhone 12: 844×390 pt) e prende la
+  **barra laterale con i nomi**, scelta dall'utente, in ~390 pt d'altezza.
+- 🔴 **Menu e pagina scorrono SEPARATI** («devono proprio essere separati»): la
+  barra è `sticky`, alta `h-dvh`, con scroll suo e `overscroll-contain`. La
+  pagina resta sulla finestra di proposito: tocco sulla status bar, ripristino
+  dello scroll e osservatori della lista movimenti funzionano solo così.
+- In orizzontale la Dynamic Island sta di lato: `main`, header, barra, drawer,
+  dialog, toaster e torna-su sommano gli inset sinistro e destro. I dialog hanno
+  `max-h` meno gli inset e scorrono dentro; sotto i 500 pt d'altezza il
+  benvenuto va su due colonne (schermo `short:` in `tailwind.config.ts`).
+- ⚠️ **Un elemento `sticky` dentro la pagina, sul telefono, va SOTTO l'header**
+  (sticky, `z-30`, alto status bar + ~65 px):
+  `top-[calc(env(safe-area-inset-top)+4.5rem)] md:top-[calc(env(safe-area-inset-top)+0.5rem)]`,
+  con sfondo quasi opaco. La barra della selezione multipla stava a `top-2`,
+  cioè dietro l'header, e trasparente mescolava i bottoni alle righe.
+- **Ruotare il simulatore**: Xcode 27 non ha più Simulator.app né un comando.
+  `xcrun lldb -p <pid>`, poi `expr -l objc -- (void)[[[[[UIApplication
+  sharedApplication] connectedScenes] allObjects] firstObject]
+  requestGeometryUpdateWithPreferences:(id)[[NSClassFromString(@"UIWindowSceneGeometryPreferencesIOS")
+  alloc] initWithInterfaceOrientations:(NSUInteger)24] errorHandler:nil]` e
+  `detach`. `simctl io … screenshot` esce già orizzontale, mentre i tocchi del
+  simulatore restano in coordinate verticali.
 
-## Bottoni delle righe (deciso il 16 settembre 2026, da fare)
+## Bottoni delle righe (fatto il 17 settembre 2026)
 
 Modifica ed elimina **sempre visibili**. I tester li trovavano poco visibili
 perché comparivano solo al passaggio del mouse, che col dito non esiste: nei
 movimenti su ogni schermo, in Categorie e Fornitori da `md:` in su, cioè su
 iPad. A riposo **70%**; al tocco o al passaggio pieni e col tratto più spesso;
-**36 px**. Uguali in movimenti, Categorie e Fornitori.
+**36 px**. Uguali in movimenti, Categorie e Fornitori: `rowActionsClass` e
+`rowActionIconClass` in `ui/button.tsx`. ⚠️ La riga deve avere `group`, sennò
+restano al 70% anche al tocco.
 
 ---
 
@@ -429,7 +453,7 @@ gli accenti, accetta sinonimi IT+EN e perdona i refusi da 5 lettere in su.
 - Nel selettore persona la foto (18 px) compare **solo se esiste**: nessun
   segnaposto e nessuna iniziale.
 - Gli overlay fissi sommano `env(safe-area-inset-top)` (il WebView è
-  `viewport-fit: cover`); lo stesso vale per i lati, vedi iPhone Duo.
+  `viewport-fit: cover`); lo stesso vale per i lati, vedi Orizzontale.
 - 🔴 **`useSearchParams` vuole un confine `Suspense`** nelle pagine dell'export
   statico: senza, `npm run build:native` fallisce.
 
@@ -792,6 +816,21 @@ navigazione.
 
 - **Sequenza di build**: `npm run build:native` → `npx cap sync ios|android` →
   build da Xcode / Gradle. Saltare il sync = si testa il JS vecchio.
+- 🔴 **Dall'SDK di iOS 27 il ciclo di vita a scene è obbligatorio**: senza, l'app
+  compilata con Xcode 27 si chiude all'avvio (SIGTRAP, «UIScene life cycle is
+  required»), anche al revisore. Adottato con **Capacitor 8.5.2**:
+  `SceneDelegate.swift` crea la finestra con `MainViewController()` — non dallo
+  storyboard: è lui che registra i plugin locali — più
+  `UIApplicationSceneManifest` in `Info.plist` e `configurationForConnecting` in
+  `AppDelegate`. Provati sul simulatore: link ad app aperta e chiusa,
+  `appStateChange`, una sola web app caricata.
+  ⚠️ **I link arrivano nello SceneDelegate**: `application(_:open:)` e
+  `application(_:continue:)` non vengono più chiamati, e sono stati tolti.
+  ⚠️ **Niente `npx cap migrate`**: tocca anche Gradle e Kotlin su Android e
+  riscrive tutto `Info.plist`.
+  ⚠️ **Dopo un aggiornamento di Capacitor: Product → Clean Build Folder.** La
+  cache dei moduli di Xcode tiene il Capacitor vecchio e la build fallisce con
+  «cannot find 'SceneDelegateProxy' in scope».
 - 🔴 **Una modifica a un file Swift si COMPILA prima di consegnarla.** Il 14
   agosto ho consegnato un plugin che non compilava e l'utente si è trovato la
   build rossa. Non serve Xcode aperto né un dispositivo:
