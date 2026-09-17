@@ -86,6 +86,12 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   prima dell'archivio); la rotazione della `SUPABASE_SERVICE_ROLE_KEY`, incollata
   in chat una volta, che su Vercel Preview non c'è (le preview non eliminano
   account).
+  **Dominio: registrar OVHcloud, DNS su Cloudflare** (deciso il 17 settembre, per
+  la sicurezza). ⚠️ **Su OVH i `.it` non hanno DNSSEC** (guida OVH, marzo 2025),
+  né coi DNS OVH né coi record DS verso Cloudflare. ⚠️ **Prima si crea la zona su
+  Cloudflare, poi si cambiano i nameserver su OVH**: il Registro .it controlla che
+  i nuovi DNS rispondano già, sennò la modifica resta in `pendingUpdate`
+  (verifica su `dns-check.nic.it`).
 
 ---
 
@@ -539,6 +545,14 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator \
 
 **Prima di ogni push**: `tsc --noEmit` + `npm run build`. Il lint è un gate di
 build: se fallisce, Vercel non deploya.
+
+Sull'iPhone dell'utente senza aprire Xcode (collegato e abbinato; l'account
+Apple deve già stare in Xcode):
+`xcrun devicectl list devices` per l'UDID →
+`xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug
+-destination 'id=<UDID>' -allowProvisioningUpdates build` →
+`xcrun devicectl device install app --device <UDID> <DerivedData>/Build/Products/Debug-iphoneos/App.app`
+→ `xcrun devicectl device process launch --device <UDID> app.iVault`.
 
 > ⚠️ **`xcodebuild` NON copia il bundle web.** Senza `npx cap sync ios` prima
 > della build, l'app installata esegue il JavaScript vecchio e le modifiche
