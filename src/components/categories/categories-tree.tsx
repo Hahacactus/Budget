@@ -10,7 +10,11 @@ import {
   ChevronDown,
   ChevronRight,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import {
+  Button,
+  rowActionIconClass,
+  rowActionsClass,
+} from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { Category } from "@/lib/types";
@@ -280,7 +284,7 @@ function CategoryRow({
         </p>
       </div>
       <div
-        className="flex md:opacity-0 md:group-hover:opacity-100 transition-opacity"
+        className={rowActionsClass}
         // I bottoni d'azione non devono propagare il click sulla riga
         // (sennò aggiungere/modificare/cancellare aprirebbe/chiuderebbe l'accordion)
         onClick={(e) => e.stopPropagation()}
@@ -289,31 +293,31 @@ function CategoryRow({
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8"
+            className="h-9 w-9"
             onClick={onAddChild}
             aria-label={t("categories.addSubcat")}
             title={t("categories.addSubcat")}
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className={rowActionIconClass} />
           </Button>
         ) : null}
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8"
+          className="h-9 w-9"
           onClick={onEdit}
           aria-label={t("common.edit")}
         >
-          <Pencil className="h-3.5 w-3.5" />
+          <Pencil className={rowActionIconClass} />
         </Button>
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 text-expense"
+          className="h-9 w-9 text-expense"
           onClick={onDelete}
           aria-label={t("common.delete")}
         >
-          <Trash2 className="h-3.5 w-3.5" />
+          <Trash2 className={rowActionIconClass} />
         </Button>
       </div>
     </div>

@@ -14,7 +14,11 @@ import {
   Wallet,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Button } from "@/components/ui/button";
+import {
+  Button,
+  rowActionIconClass,
+  rowActionsClass,
+} from "@/components/ui/button";
 import { cn, formatDate, formatMoney } from "@/lib/utils";
 import { isPending } from "@/lib/analytics";
 import { localizedVendorName } from "@/lib/seed";
@@ -223,10 +227,10 @@ function TransactionRowImpl({
           </div>
         ) : null}
 
-        {/* Action buttons: appaiono in hover, in basso a destra del contenuto */}
+        {/* Modifica ed elimina: sempre visibili, in basso a destra del contenuto */}
         {!compact && (onEdit || onDelete) && !transaction.investmentTxId ? (
           <div
-            className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
+            className={cn("justify-end", rowActionsClass)}
             // Bottoni d'azione non devono propagare il click sulla riga
             // (sennò modifica/elimina togglerebbe la selezione in selectMode).
             onClick={(e) => e.stopPropagation()}
@@ -235,22 +239,22 @@ function TransactionRowImpl({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7"
+                className="h-9 w-9"
                 onClick={onEdit}
                 aria-label={t("common.edit")}
               >
-                <Pencil className="h-3.5 w-3.5" />
+                <Pencil className={rowActionIconClass} />
               </Button>
             ) : null}
             {onDelete ? (
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7 text-expense hover:bg-expense-soft"
+                className="h-9 w-9 text-expense hover:bg-expense-soft"
                 onClick={onDelete}
                 aria-label={t("common.delete")}
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className={rowActionIconClass} />
               </Button>
             ) : null}
           </div>

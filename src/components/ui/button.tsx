@@ -60,4 +60,14 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 );
 Button.displayName = "Button";
 
-export { Button, buttonVariants };
+// Azioni sulle righe delle liste (movimenti, categorie, fornitori): SEMPRE
+// visibili. Comparivano solo al passaggio del mouse, che col dito non esiste, e
+// i tester non le trovavano. A riposo al 70%; al tocco o al passaggio sulla riga
+// (che deve avere la classe `group`) piene e col tratto più spesso. Bottoni da
+// 36 px (`h-9 w-9`): più grandi sono più facili da vedere e da prendere.
+const rowActionsClass =
+  "flex items-center gap-1.5 opacity-70 transition-opacity group-hover:opacity-100 group-active:opacity-100 group-focus-within:opacity-100";
+const rowActionIconClass =
+  "h-4 w-4 group-hover:stroke-[2.5] group-active:stroke-[2.5]";
+
+export { Button, buttonVariants, rowActionsClass, rowActionIconClass };

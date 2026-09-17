@@ -21,7 +21,11 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTip } from "@/components/onboarding/page-tip";
-import { Button } from "@/components/ui/button";
+import {
+  Button,
+  rowActionIconClass,
+  rowActionsClass,
+} from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -490,12 +494,10 @@ export default function VendorsPage() {
                   </div>
                   <div
                     className={cn(
-                      "flex transition-opacity",
+                      rowActionsClass,
                       // Quando "Sconosciuto" ha orfani, l'azione di pulizia è
-                      // sempre visibile (no hover): è la prima cosa da fare.
-                      hasOrphans
-                        ? "opacity-100"
-                        : "md:opacity-0 md:group-hover:opacity-100"
+                      // piena anche a riposo: è la prima cosa da fare.
+                      hasOrphans && "opacity-100"
                     )}
                     // I bottoni d'azione non devono propagare il click sulla
                     // riga (sennò modifica/elimina togglerebbe la selezione).
@@ -509,7 +511,7 @@ export default function VendorsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-warn"
+                        className="h-9 w-9 text-warn"
                         title={t("vendors.deleteLinkedTitle", {
                           count,
                           name: v.name,
@@ -540,7 +542,7 @@ export default function VendorsPage() {
                         }}
                         aria-label={t("vendors.deleteLinkedAria")}
                       >
-                        <Eraser className="h-3.5 w-3.5" />
+                        <Eraser className={rowActionIconClass} />
                       </Button>
                     ) : null}
                     {/* Vai ai movimenti di QUESTO fornitore. Non un elenco a
@@ -550,19 +552,19 @@ export default function VendorsPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
+                      className="h-9 w-9"
                       asChild
                       aria-label={t("vendors.seeTransactions")}
                       title={t("vendors.seeTransactions")}
                     >
                       <Link href={`/transactions?vendor=${v.id}`}>
-                        <ArrowRightLeft className="h-3.5 w-3.5" />
+                        <ArrowRightLeft className={rowActionIconClass} />
                       </Link>
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
+                      className="h-9 w-9"
                       onClick={() => {
                         // Multiselezione attiva → la matita apre la modifica in blocco.
                         if (selected.size >= 2) {
@@ -574,13 +576,13 @@ export default function VendorsPage() {
                       }}
                       aria-label={t("common.edit")}
                     >
-                      <Pencil className="h-3.5 w-3.5" />
+                      <Pencil className={rowActionIconClass} />
                     </Button>
                     {!v.isSystem ? (
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-expense"
+                        className="h-9 w-9 text-expense"
                         onClick={async () => {
                           if (
                             window.confirm(
@@ -603,7 +605,7 @@ export default function VendorsPage() {
                         }}
                         aria-label={t("common.delete")}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className={rowActionIconClass} />
                       </Button>
                     ) : null}
                   </div>
