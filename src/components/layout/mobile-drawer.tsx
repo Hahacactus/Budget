@@ -80,7 +80,7 @@ export function MobileDrawer({
           }
         }}
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-[82%] max-w-[320px] flex-col bg-card border-r border-border/60 shadow-soft-lg transition-transform duration-300 ease-out",
+          "fixed inset-y-0 left-0 z-50 flex w-[82%] max-w-[320px] flex-col bg-card border-r border-border/60 shadow-soft-lg transition-transform duration-300 ease-out pl-[env(safe-area-inset-left)] pb-[env(safe-area-inset-bottom)]",
           open ? "translate-x-0" : "-translate-x-full"
         )}
       >
@@ -108,7 +108,7 @@ export function MobileDrawer({
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+        <nav className="flex-1 overflow-y-auto overscroll-contain px-3 py-4 space-y-1">
           <NavLinks pathname={pathname} variant="drawer" onNavigate={onClose} />
         </nav>
 

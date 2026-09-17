@@ -29,7 +29,7 @@ export function BackToTop({ threshold = 500 }: { threshold?: number }) {
       aria-label={t("common.backToTop")}
       title={t("common.backToTop")}
       className={cn(
-        "fixed right-4 z-40 flex h-11 w-11 items-center justify-center rounded-full",
+        "fixed right-[calc(1rem+env(safe-area-inset-right))] z-40 flex h-11 w-11 items-center justify-center rounded-full",
         "bottom-[calc(1.25rem+env(safe-area-inset-bottom))]",
         "border border-border bg-card text-foreground shadow-soft-lg",
         "hover:bg-secondary active:scale-95 transition",

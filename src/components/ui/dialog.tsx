@@ -62,7 +62,10 @@ const DialogContent = React.forwardRef<
         // overscroll-contain + -webkit-overflow-scrolling: il contenuto lungo
         // deve scorrere COL DITO anche nel WebView iOS (senza, il pan finiva
         // sulla pagina dietro e il dialog sembrava tagliato/non scrollabile).
-        "max-h-[92dvh] overflow-y-auto overflow-x-hidden overscroll-contain [-webkit-overflow-scrolling:touch]",
+        // L'altezza toglie le safe area: centrata sullo schermo intero, a 92dvh
+        // una finestra alta finiva sotto la tacca in verticale e sotto la
+        // barra del gesto in orizzontale, dove lo schermo è alto 390 punti.
+        "max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto overflow-x-hidden overscroll-contain [-webkit-overflow-scrolling:touch]",
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
         className
       )}

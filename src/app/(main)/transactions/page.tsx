@@ -1000,9 +1000,14 @@ function TransactionsPageInner() {
       ) : (
       <>
 
-      {/* BULK ACTION BAR — solo se selezione attiva con almeno 1 elemento */}
+      {/* BULK ACTION BAR — solo se selezione attiva con almeno 1 elemento.
+          Sul telefono si incolla SOTTO l'header (sticky, z-30, alto
+          status bar + ~65px): con `top-2` ci finiva dietro al primo
+          scorrimento. Da `md:` l'header non c'è, resta la status bar.
+          Sfondo quasi opaco come l'header: trasparente, le righe che ci
+          scorrono sotto si leggevano mescolate ai bottoni. */}
       {selectionMode && selectedIds.size > 0 ? (
-        <Card className="mb-3 border-primary/40 bg-accent/40 sticky top-2 z-20">
+        <Card className="mb-3 border-primary/40 bg-background/90 backdrop-blur sticky top-[calc(env(safe-area-inset-top)+4.5rem)] md:top-[calc(env(safe-area-inset-top)+0.5rem)] z-20">
           <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3">
             <div className="flex items-center gap-2 text-sm">
               <CheckSquare className="h-4 w-4 text-primary" />

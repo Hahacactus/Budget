@@ -72,7 +72,7 @@ export function Topbar() {
           in alto (sticky top-0) il suo sfondo copre l'area della status bar e
           il contenuto (menu/switcher conto) resta sotto l'orologio, non
           tagliato. Su web l'inset è 0 → identico a prima. */}
-      <header className="sticky top-0 z-30 -mx-4 -mt-[calc(env(safe-area-inset-top)+1.5rem)] mb-4 px-4 pt-[calc(env(safe-area-inset-top)+1rem)] pb-3 bg-background/85 backdrop-blur md:hidden border-b border-border/60">
+      <header className="sticky top-0 z-30 -ml-[calc(1rem+env(safe-area-inset-left))] -mr-[calc(1rem+env(safe-area-inset-right))] -mt-[calc(env(safe-area-inset-top)+1.5rem)] mb-4 pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-[calc(env(safe-area-inset-top)+1rem)] pb-3 bg-background/85 backdrop-blur md:hidden border-b border-border/60">
       <div className="flex items-center gap-2">
         <button
           type="button"

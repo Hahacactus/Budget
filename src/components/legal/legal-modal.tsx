@@ -77,7 +77,7 @@ export function LegalModal({
       {/* pt safe-area: l'overlay è fixed inset-0, quindi senza compensazione
           l'intestazione finisce SOTTO la status bar/notch — il titolo appariva
           tagliato e il tasto per uscire era irraggiungibile. */}
-      <div className="flex items-center gap-1 border-b border-border/60 px-3 py-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+      <div className="flex items-center gap-1 border-b border-border/60 pl-[calc(0.75rem+env(safe-area-inset-left))] pr-[calc(0.75rem+env(safe-area-inset-right))] py-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
         <button
           type="button"
           onClick={onClose}
@@ -92,7 +92,7 @@ export function LegalModal({
         </h2>
       </div>
 
-      <div className="flex gap-1 overflow-x-auto border-b border-border/60 px-3 py-2">
+      <div className="flex gap-1 overflow-x-auto border-b border-border/60 pl-[calc(0.75rem+env(safe-area-inset-left))] pr-[calc(0.75rem+env(safe-area-inset-right))] py-2">
         {ORDER.map((d) => (
           <button
             key={d}
@@ -111,7 +111,7 @@ export function LegalModal({
       </div>
 
       <div
-        className="flex-1 overflow-y-auto overscroll-contain px-5 py-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+        className="flex-1 overflow-y-auto overscroll-contain pl-[calc(1.25rem+env(safe-area-inset-left))] pr-[calc(1.25rem+env(safe-area-inset-right))] py-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
         style={{ WebkitOverflowScrolling: "touch" }}
       >
         <div className="mx-auto max-w-2xl">

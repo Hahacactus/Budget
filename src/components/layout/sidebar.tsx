@@ -8,12 +8,21 @@ import { IS_NATIVE_BUILD } from "@/lib/native";
 
 // Sidebar desktop: header con logo, lista voci e footer (email/sync/tema/esci).
 // Lista e footer sono condivisi col MobileDrawer — vedi nav-common.tsx.
+//
+// 🔴 Menu e pagina scorrono SEPARATI (chiesto il 17 settembre): la barra è
+// `sticky` e alta quanto lo schermo, e scorre al proprio interno. Prima
+// scorreva insieme alla pagina, e su un telefono in orizzontale — 390 punti di
+// altezza contro gli ~830 del menu — spariva al primo scorrimento.
+// `overscroll-contain`: arrivati in fondo al menu non si trascina la pagina.
+// Lo scorrimento della pagina resta sulla finestra di proposito: tocco sulla
+// status bar per tornare in cima, ripristino dello scroll e osservatori della
+// lista movimenti funzionano solo così.
 export function Sidebar() {
   const pathname = usePathname();
   const t = useT();
 
   return (
-    <aside className="hidden md:flex md:flex-col md:w-64 md:shrink-0 md:border-r md:border-border/60 md:bg-card/40 md:backdrop-blur-sm">
+    <aside className="hidden md:flex md:flex-col md:w-[calc(16rem+env(safe-area-inset-left))] md:shrink-0 md:pl-[env(safe-area-inset-left)] md:pb-[env(safe-area-inset-bottom)] md:sticky md:top-0 md:h-dvh md:self-start md:overflow-y-auto md:overscroll-contain md:border-r md:border-border/60 md:bg-card/40 md:backdrop-blur-sm">
       {/* Su iPad la sidebar arriva fino al bordo dello schermo e il nome
           dell'app finiva sotto l'orologio della status bar. Stile INLINE e non
           classe Tailwind: il valore arbitrario con `max(...)` contiene una

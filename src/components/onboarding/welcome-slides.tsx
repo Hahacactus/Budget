@@ -304,7 +304,7 @@ export function WelcomeSlides({
 
       {/* Logo + wordmark */}
       <header
-        className="relative z-10 flex items-center justify-center gap-2"
+        className="relative z-10 flex items-center justify-center gap-2 short:hidden"
         style={{ paddingTop: "max(env(safe-area-inset-top), 20px)" }}
       >
         {/* PNG da public/ (l'icon.svg di Next è una route: non esiste
@@ -326,7 +326,7 @@ export function WelcomeSlides({
         {SLIDES.map(({ titleKey, bodyKey, Art }, k) => (
           <section
             key={titleKey}
-            className="flex w-full shrink-0 grow-0 basis-full snap-center flex-col items-center justify-center px-8 text-center"
+            className="flex w-full shrink-0 grow-0 basis-full snap-center flex-col items-center justify-center px-8 text-center short:flex-row short:gap-10 short:text-left"
             aria-hidden={index !== k}
           >
             <div
@@ -335,8 +335,11 @@ export function WelcomeSlides({
             >
               <Art />
             </div>
+            {/* In orizzontale lo schermo è alto 390 punti: illustrazione e
+                testo stanno affiancati invece che uno sopra l'altro. */}
+            <div>
             <h1
-              className="mt-9 max-w-xs text-balance font-display text-[28px] font-semibold leading-tight tracking-tight animate-[fv-fade-up_.55s_ease-out_both]"
+              className="mt-9 short:mt-0 max-w-xs text-balance font-display text-[28px] font-semibold leading-tight tracking-tight animate-[fv-fade-up_.55s_ease-out_both]"
               style={{ animationDelay: "0.15s" }}
             >
               {t(titleKey)}
@@ -347,12 +350,13 @@ export function WelcomeSlides({
             >
               {t(bodyKey)}
             </p>
+            </div>
           </section>
         ))}
       </div>
 
       {/* Puntini cliccabili */}
-      <div className="relative z-10 mb-5 flex justify-center gap-2">
+      <div className="relative z-10 mb-5 flex justify-center gap-2 short:mb-2">
         {SLIDES.map((_, k) => (
           <button
             key={k}
@@ -371,14 +375,15 @@ export function WelcomeSlides({
 
       {/* CTA fissa + consenso implicito */}
       <div
-        className="relative z-10 space-y-2.5 px-6"
+        className="relative z-10 mx-auto w-full max-w-2xl space-y-2.5 pl-[calc(1.5rem+env(safe-area-inset-left))] pr-[calc(1.5rem+env(safe-area-inset-right))]"
         style={{ paddingBottom: "max(env(safe-area-inset-bottom), 24px)" }}
       >
+        <div className="space-y-2.5 short:flex short:gap-3 short:space-y-0">
         <button
           type="button"
           disabled={busy}
           onClick={() => void finish("signup")}
-          className="w-full rounded-2xl bg-gradient-to-r from-indigo-600 via-blue-600 to-teal-500 px-4 py-3.5 text-[15px] font-semibold text-white shadow-lg shadow-indigo-600/25 transition-transform active:scale-[0.98] disabled:opacity-60"
+          className="w-full short:flex-1 rounded-2xl bg-gradient-to-r from-indigo-600 via-blue-600 to-teal-500 px-4 py-3.5 text-[15px] font-semibold text-white shadow-lg shadow-indigo-600/25 transition-transform active:scale-[0.98] disabled:opacity-60"
         >
           {t("onboarding.welcome.createAccount")}
         </button>
@@ -386,10 +391,11 @@ export function WelcomeSlides({
           type="button"
           disabled={busy}
           onClick={() => void finish("signin")}
-          className="w-full rounded-2xl border border-border bg-white/70 py-3 text-sm font-medium text-foreground/80 backdrop-blur transition-transform active:scale-[0.98] disabled:opacity-60 dark:bg-white/5"
+          className="w-full short:flex-1 rounded-2xl border border-border bg-white/70 py-3 text-sm font-medium text-foreground/80 backdrop-blur transition-transform active:scale-[0.98] disabled:opacity-60 dark:bg-white/5"
         >
           {t("onboarding.welcome.haveAccount")}
         </button>
+        </div>
         <p className="pt-0.5 text-center text-[11px] leading-relaxed text-muted-foreground">
           {t("onboarding.welcome.consentPre")}{" "}
           <button

@@ -81,7 +81,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           somma alla safe area, come fa tutto il resto dell'app. Sul web
           `env(...)` vale 0 e restano i 16px di prima. Lo stesso a fondo
           schermo, dov'è la barra del gesto home. */}
-      <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+1rem)] z-[100] flex flex-col items-center gap-2 px-4 sm:top-auto sm:bottom-[calc(env(safe-area-inset-bottom)+1rem)] sm:items-end">
+      <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+1rem)] z-[100] flex flex-col items-center gap-2 pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] sm:top-auto sm:bottom-[calc(env(safe-area-inset-bottom)+1rem)] sm:items-end">
         {toasts.map((t) => {
           const Icon = ICONS[t.kind];
           return (

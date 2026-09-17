@@ -17,6 +17,11 @@ const config: Config = {
       },
     },
     extend: {
+      // `short:` = schermo basso, cioè un telefono in orizzontale (~390 punti).
+      // Non `landscape:`, che scatta anche su un iPad dove l'altezza abbonda.
+      screens: {
+        short: { raw: "(max-height: 500px)" },
+      },
       fontFamily: {
         sans: ["var(--font-jakarta)", "Inter", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
