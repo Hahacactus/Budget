@@ -2,12 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CAPACITOR_DEBUG</key>
+	<key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>BudgetBase</string>
+	<string>BudgetBase</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -18,30 +18,8 @@
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
-	<!-- Come si può chiamare l'app parlando a Siri. «BudgetBase» è una parola
-	     sola e inglese: detta in italiano viene fuori in troppi modi diversi
-	     perché il riconoscimento la becchi sempre. Questi sono nomi
-	     ALTERNATIVI, non sostituiscono quello vero — valgono tutti.
-	     ⚠️ Ogni frase di una scorciatoia DEVE contenere il nome dell'app: è il
-	     sistema a pretenderlo, ed è il motivo per cui «aggiungi un movimento»
-	     da solo non potrà mai funzionare. Questa lista serve ad avere più modi
-	     di dirlo, non a farne a meno. -->
-	<key>INAlternativeAppNames</key>
-	<array>
-		<dict>
-			<key>INAlternativeAppName</key>
-			<string>Budget Base</string>
-		</dict>
-		<dict>
-			<key>INAlternativeAppName</key>
-			<string>Budget</string>
-		</dict>
-	</array>
-	<!-- Schema privato usato SOLO dai widget per aprire l'app sulla schermata
-	     giusta (budgetbase://budget, ://accounts, ://transactions).
-	     ⚠️ Uno schema personalizzato lo può invocare CHIUNQUE, anche una pagina
-	     web: per questo `deep-link-handler.tsx` accetta un elenco chiuso di
-	     destinazioni, tutte di sola lettura. Non ci passa mai un'azione. -->
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -53,23 +31,27 @@
 			</array>
 		</dict>
 	</array>
-	<key>CFBundleShortVersionString</key>
-	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<!-- L'app usa solo HTTPS/TLS standard di sistema: rientra nell'esenzione
-	     per la conformita' all'esportazione. Dichiararlo qui evita che App
-	     Store Connect chieda a mano, a OGNI caricamento, se l'app usa
-	     crittografia. Se un giorno si aggiungesse cifratura propria (non quella
-	     del sistema operativo) questo valore andrebbe rivisto. -->
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Budget Base</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Budget</string>
+		</dict>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NSFaceIDUsageDescription</key>
-	<string>BudgetBase usa Face ID per sbloccare l'app e proteggere i tuoi dati finanziari.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>BudgetBase usa la fotocamera per scansionare gli scontrini da allegare ai movimenti.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>BudgetBase usa Face ID per sbloccare l'app e proteggere i tuoi dati finanziari.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>BudgetBase accede alle foto per importare gli scontrini da allegare ai movimenti.</string>
 	<key>UIApplicationSceneManifest</key>

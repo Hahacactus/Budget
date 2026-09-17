@@ -17,7 +17,6 @@
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		BADA110C4B4F000000000002 /* VisionOcrPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000001 /* VisionOcrPlugin.swift */; };
 		BADA110C4B4F000000000012 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000011 /* MainViewController.swift */; };
-		BADA110C4B4F000000000212 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000211 /* SceneDelegate.swift */; };
 		BADA110C4B4F000000000022 /* SharedWebCredentialsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000021 /* SharedWebCredentialsPlugin.swift */; };
 		BADA110C4B4F000000000042 /* FileExporterPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000041 /* FileExporterPlugin.swift */; };
 		BADA110C4B4F000000000052 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000051 /* PrivacyInfo.xcprivacy */; };
@@ -30,6 +29,7 @@
 		BADA110C4B4F000000000152 /* BudgetWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000151 /* BudgetWidgetBundle.swift */; };
 		BADA110C4B4F000000000182 /* BudgetWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000181 /* BudgetWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		BADA110C4B4F000000000202 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000201 /* Localizable.xcstrings */; };
+		BADA110C4B4F000000000212 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000211 /* SceneDelegate.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -69,7 +69,6 @@
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		BADA110C4B4F000000000001 /* VisionOcrPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionOcrPlugin.swift; sourceTree = "<group>"; };
 		BADA110C4B4F000000000011 /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
-		BADA110C4B4F000000000211 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		BADA110C4B4F000000000021 /* SharedWebCredentialsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedWebCredentialsPlugin.swift; sourceTree = "<group>"; };
 		BADA110C4B4F000000000031 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		BADA110C4B4F000000000041 /* FileExporterPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileExporterPlugin.swift; sourceTree = "<group>"; };
@@ -84,6 +83,7 @@
 		BADA110C4B4F000000000171 /* BudgetWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BudgetWidget.entitlements; sourceTree = "<group>"; };
 		BADA110C4B4F000000000181 /* BudgetWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BudgetWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		BADA110C4B4F000000000201 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		BADA110C4B4F000000000211 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */

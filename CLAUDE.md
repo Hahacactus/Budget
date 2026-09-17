@@ -326,6 +326,9 @@ per soglia**.
   `BudgetWidgetViews.swift` perché lo script di render li compili.
 - 🔴 **Siri riconosce solo le frasi elencate, alla lettera**, e il nome dell'app è
   obbligatorio in ognuna: nel dubbio si aggiunge un sinonimo, costa una riga.
+  «BudgetBase» detto in italiano esce in troppi modi: `INAlternativeAppNames` in
+  `Info.plist` accetta anche «Budget Base» e «Budget». ⚠️ Xcode 27 riscrive
+  `Info.plist` togliendo i commenti XML: le spiegazioni stanno qui, non lì.
 - 🔴 **Le stringhe di un App Intent devono essere LETTERALI**: una stringa
   calcolata fa fallire l'estrazione dei metadati e la scorciatoia sparisce. Unico
   `.xcstrings` del progetto: `App/Localizable.xcstrings`, con `it` fra i
