@@ -50,6 +50,7 @@ possono parlarsi è una cartella condivisa, e quella cartella va autorizzata.
 | *A build only device cannot be used to run this target* | Hai premuto **▶** con **Any iOS Device** selezionato. Quella destinazione non è un telefono vero: serve solo ad **Archive** | Per provare: scegli il tuo iPhone o un simulatore. Per distribuire: non premere ▶, usa **Product → Archive** |
 | **Archive** è grigio nel menu | La destinazione è un **simulatore** | Scegli **Any iOS Device (arm64)** |
 | *The bundle version must be higher than…* | Hai riusato un numero di build già caricato | Alza il **Build** e rifai Archive |
+| *Cannot find 'SceneDelegateProxy' in scope* | Xcode usa ancora la copia vecchia di Capacitor che tiene in cache (succede dopo un aggiornamento di Capacitor) | **Product → Clean Build Folder** (⇧⌘K), poi di nuovo ▶ o Archive |
 
 ---
 
