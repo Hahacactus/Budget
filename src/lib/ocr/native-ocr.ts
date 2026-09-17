@@ -26,6 +26,9 @@ interface VisionOcrPlugin {
      *  Apple Vision invece restituisce frammenti e va ricostruito lato JS. */
     lineGrouped?: boolean;
   }>;
+  /** Solo iOS: su Android il permesso non è dichiarato, quindi non si nega. */
+  cameraAccess(): Promise<{ status: "granted" | "denied" | "prompt" }>;
+  openSettings(): Promise<void>;
 }
 
 const VisionOcr = registerPlugin<VisionOcrPlugin>("VisionOcr");
@@ -72,4 +75,19 @@ export async function nativeRecognize(
   } catch {
     return null;
   }
+}
+
+/** true solo se il sistema ha NEGATO la fotocamera. Nel dubbio (web, Android,
+ *  errore) false: meglio aprire la fotocamera che bloccarla per sbaglio. */
+export async function cameraDenied(): Promise<boolean> {
+  if (!isNative()) return false;
+  try {
+    return (await VisionOcr.cameraAccess()).status === "denied";
+  } catch {
+    return false;
+  }
+}
+
+export function openAppSettings(): void {
+  VisionOcr.openSettings().catch(() => {});
 }

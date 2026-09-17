@@ -47,11 +47,23 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
      esiste più. Su iPad catturare con `xcrun simctl io … screenshot` o da
      dispositivo — la cornice del Simulatore lascia un arco grigio, e ritoccarlo
      a pixel rovina le card;
-  7. rivedere la risposta sull'**export compliance**:
-     `ITSAppUsesNonExemptEncryption = false` risale a prima della E2EE.
+  7. **stato di operatore DSA** dichiarato in App Store Connect: senza, Apple
+     toglie l'app da tutti i 27 store dell'UE, Italia compresa. Chi distribuisce
+     gratis e non per commercio può dichiararsi non operatore.
   Testi, credenziali demo e risposte ai moduli in `docs/app-store-listing.md`.
   Nome sullo store `BudgetBase · Personal Budget` / `BudgetBase · Budget
   personale`. L'account demo accede ed è interamente cifrato.
+- **Distribuzione in tutto il mondo**: si può (chiesto il 17 settembre), con tre
+  punti.
+  - **Cina continentale esclusa** dalla disponibilità: vuole un numero ICP, che
+    si ottiene solo con una società cinese.
+  - ⬜ **Valute: solo EUR, USD e GBP** (`lib/i18n/config.ts`): da allargare per
+    chi sta fuori da Europa e USA (lo yen non ha decimali).
+  - **Export compliance: `ITSAppUsesNonExemptEncryption = false` è giusto**
+    finché tutta la cifratura passa da WebCrypto, che è di iOS: per Apple
+    nessun documento. ⚠️ Una libreria crittografica nostra (es. Argon2id in
+    WASM) è un algoritmo standard *non* fornito dal sistema, e per restare sullo
+    store francese vuole la dichiarazione ANSSI.
 - **Il progetto sta sul disco esterno** `SamsungT9` (APFS) dal 17 settembre, per
   liberare il disco interno; sulla Scrivania restano solo collegamenti. Senza il
   disco collegato non c'è niente su cui lavorare. DerivedData e simulatori
@@ -916,6 +928,11 @@ navigazione.
   `<input type=file capture>` e `BridgeWebChromeClient` apre la fotocamera solo
   se il permesso **non** è dichiarato; dichiarandolo lo pretende a runtime e
   senza consenso la cattura fallisce.
+- **iOS: con la fotocamera negata `<input capture>` si apre tutta nera**, senza
+  messaggio. Scansiona legge prima il permesso (`VisionOcr.cameraAccess`,
+  all'apertura e al tocco) e avvisa, con «Apri Impostazioni». Mai un `await` fra
+  il tocco e `input.click()`: WebKit potrebbe non vederci più un gesto
+  dell'utente, e il selettore non si aprirebbe a nessuno.
 - **OCR**: iOS usa Apple Vision, Android ML Kit (bundled, offline), il web
   Tesseract. Il plugin JS si chiama `VisionOcr` su entrambe le piattaforme.
   La **risoluzione conta**: non ridimensionare la foto prima dell'OCR (a 1600px

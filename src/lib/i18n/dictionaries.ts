@@ -986,6 +986,10 @@ const it: Dict = {
     "Usa la fotocamera del telefono oppure carica un'immagine dalla galleria. Riconosceremo importo, data e fornitore in pochi secondi.",
   "scan.openCamera": "Apri fotocamera",
   "scan.fromGallery": "Da galleria",
+  "scan.cameraDeniedTitle": "Fotocamera non consentita",
+  "scan.cameraDeniedDesc":
+    "BudgetBase non ha il permesso di usare la fotocamera, quindi non può fotografare lo scontrino. Tocca «Apri Impostazioni» e attiva «Fotocamera». Intanto puoi scegliere una foto dalla galleria.",
+  "scan.openSettings": "Apri Impostazioni",
   "scan.onDevice": "L'elaborazione avviene direttamente sul tuo dispositivo.",
   "scan.recognizing": "Riconoscimento in corso",
   "scan.recognizingDesc": "Stiamo leggendo il tuo scontrino...",
@@ -2547,6 +2551,10 @@ const en: Dict = {
     "Use your phone camera or upload an image from the gallery. We'll recognize amount, date and vendor in a few seconds.",
   "scan.openCamera": "Open camera",
   "scan.fromGallery": "From gallery",
+  "scan.cameraDeniedTitle": "Camera access is off",
+  "scan.cameraDeniedDesc":
+    "BudgetBase isn't allowed to use the camera, so it can't take a photo of the receipt. Tap “Open Settings” and turn on “Camera”. Meanwhile, you can pick a photo from the gallery.",
+  "scan.openSettings": "Open Settings",
   "scan.onDevice": "Processing happens directly on your device.",
   "scan.recognizing": "Recognizing",
   "scan.recognizingDesc": "Reading your receipt...",

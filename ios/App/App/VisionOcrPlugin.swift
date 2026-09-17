@@ -2,6 +2,7 @@ import Foundation
 import Capacitor
 import Vision
 import UIKit
+import AVFoundation
 
 /// OCR nativo on-device tramite Apple Vision (VNRecognizeTextRequest): molto più
 /// preciso di Tesseract, offline e gratuito. Esposto al JS come plugin "VisionOcr"
@@ -11,8 +12,33 @@ public class VisionOcrPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "VisionOcrPlugin"
     public let jsName = "VisionOcr"
     public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "recognize", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "recognize", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "cameraAccess", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise)
     ]
+
+    /// Con la fotocamera negata `<input capture>` apre una fotocamera tutta nera,
+    /// senza spiegazioni: la pagina di scansione lo chiede prima e avvisa.
+    /// "prompt" = iOS non l'ha ancora chiesto e lo farà all'apertura.
+    @objc func cameraAccess(_ call: CAPPluginCall) {
+        let status: String
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized: status = "granted"
+        case .notDetermined: status = "prompt"
+        default: status = "denied" // negata, o bloccata da Tempo di utilizzo
+        }
+        call.resolve(["status": status])
+    }
+
+    /// Apre la pagina dell'app nelle Impostazioni di iOS.
+    @objc func openSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if let url = URL(string: UIApplication.openSettingsURLString) {
+                UIApplication.shared.open(url)
+            }
+            call.resolve()
+        }
+    }
 
     @objc func recognize(_ call: CAPPluginCall) {
         guard let raw = call.getString("image") else {

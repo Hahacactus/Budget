@@ -39,6 +39,7 @@ import {
   type ReceiptSuggestion,
 } from "@/lib/ocr";
 import { compressReceiptImage } from "@/lib/ocr/preprocess";
+import { cameraDenied, openAppSettings } from "@/lib/ocr/native-ocr";
 import { errorMessage, formatMoney } from "@/lib/utils";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 import { getSystemVendorId } from "@/lib/seed";
@@ -64,6 +65,19 @@ export default function ScanPage() {
 
   const cameraInputRef = React.useRef<HTMLInputElement>(null);
   const galleryInputRef = React.useRef<HTMLInputElement>(null);
+
+  // Fotocamera negata = `<input capture>` si apre tutta nera: si avvisa invece.
+  // Il permesso si legge PRIMA del click (all'apertura e al tocco del bottone),
+  // mai con un `await` dentro il click: WebKit può non considerarlo più un gesto
+  // dell'utente, e allora non si aprirebbe niente nemmeno a chi ha il permesso.
+  const cameraBlocked = React.useRef(false);
+  const [cameraDialog, setCameraDialog] = React.useState(false);
+  const refreshCamera = React.useCallback(() => {
+    void cameraDenied().then((denied) => {
+      cameraBlocked.current = denied;
+    });
+  }, []);
+  React.useEffect(refreshCamera, [refreshCamera]);
 
   const handleFile = async (file: File) => {
     setError(null);
@@ -221,7 +235,11 @@ export default function ScanPage() {
 
       {stage === "capture" ? (
         <CaptureStage
-          onCameraClick={() => cameraInputRef.current?.click()}
+          onCameraPress={refreshCamera}
+          onCameraClick={() => {
+            if (cameraBlocked.current) setCameraDialog(true);
+            else cameraInputRef.current?.click();
+          }}
           onGalleryClick={() => galleryInputRef.current?.click()}
         />
       ) : null}
@@ -338,6 +356,35 @@ export default function ScanPage() {
         }}
       />
 
+      <Dialog open={cameraDialog} onOpenChange={setCameraDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("scan.cameraDeniedTitle")}</DialogTitle>
+            <DialogDescription>{t("scan.cameraDeniedDesc")}</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setCameraDialog(false);
+                galleryInputRef.current?.click();
+              }}
+            >
+              <ImageIcon className="h-4 w-4" />
+              {t("scan.fromGallery")}
+            </Button>
+            <Button
+              onClick={() => {
+                setCameraDialog(false);
+                openAppSettings();
+              }}
+            >
+              {t("scan.openSettings")}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Conferma duplicato: lo scontrino combacia con un movimento esistente */}
       <Dialog
         open={!!pendingDup}
@@ -380,9 +427,11 @@ export default function ScanPage() {
 }
 
 function CaptureStage({
+  onCameraPress,
   onCameraClick,
   onGalleryClick,
 }: {
+  onCameraPress: () => void;
   onCameraClick: () => void;
   onGalleryClick: () => void;
 }) {
@@ -404,6 +453,7 @@ function CaptureStage({
             <Button
               size="xl"
               data-tour="page-scan-cta"
+              onPointerDown={onCameraPress}
               onClick={onCameraClick}
               className="min-w-[180px]"
             >
