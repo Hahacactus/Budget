@@ -606,6 +606,7 @@ sh scripts/test-move-account.sh         # spostare una riga fra conti la ricifra
 sh scripts/test-migrate-e2ee.sh         # migrazione su 4482 righe
 bash scripts/test-date-helpers.sh      # helper date in 3 fusi orari
 bash scripts/test-recurring-rules.sh   # motore ricorrenze sui moduli compilati
+sh scripts/test-recurring-materialize.sh # due generazioni insieme, una spesa sola
 ```
 
 `scripts/seed-demo-account.mjs` popola l'account demo per la review App Store
@@ -654,6 +655,7 @@ src/
 │   ├── bank-categorize.ts   dalla causale al fornitore/categoria (puro)
 │   ├── store.tsx            StoreProvider + useStore — unica fonte di verità
 │   ├── recurring-rules.ts   motore ricorrenze (puro, senza stato)
+│   ├── recurring-materialize.ts  scrive le occorrenze scadute
 │   └── types.ts             AppState, entità, Repository
 └── middleware.ts            updateSession (refresh token + gate auth)
 ```
@@ -699,10 +701,15 @@ nome denormalizzato, riallineato in `updateVendor`.
 senza mensili/trimestrali viene diviso pro-quota (`getDerivedBudget`).
 
 **Ricorrenti** — sono una **regola** (`recurring_rules`), non righe pre-scritte.
-Il movimento nasce quando la sua data arriva: `materializeDue` gira dopo ogni
-`repo.load()` e crea solo le occorrenze scadute, ricavando il da farsi dalle
-righe già esistenti (nessun `next_date` da tenere sincronizzato). L'indice unico
-`(series_id, date)` impedisce i doppioni fra dispositivi.
+Il movimento nasce quando la sua data arriva: `materializeDue`
+(`lib/recurring-materialize.ts`) gira all'avvio, a ogni `refresh()` e quando si
+crea o modifica una regola, e crea solo le occorrenze scadute, ricavando il da
+farsi dalle righe già esistenti (nessun `next_date` da tenere sincronizzato).
+🔴 **Un'occorrenza `(series_id, date)` esiste una volta sola, anche in locale.**
+Due generazioni partite dallo stesso stato la calcolano entrambe (in dev a ogni
+avvio, per lo StrictMode). Nel cloud le ferma l'indice unico, in locale
+`LocalRepository.bulkInsertTransactions`, che scarta le copie. Se il repository
+ne scarta, `materializeDue` ricarica: a schermo mai un id che non è su disco.
 
 **Memoria scansioni** (`scan_memory`) — una riga per IMPRONTA dell'esercente
 (`piva:…` / `name:…`), e un esercente ne lascia parecchie. 🔴 **In lettura vince

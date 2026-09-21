@@ -410,9 +410,21 @@ export class LocalRepository implements Repository {
     const stashedItems = await Promise.all(items.map(stashReceiptImage));
     const s = read();
     const seen = new Set(s.transactions.map((t) => t.id));
+    // Come l'indice unico (series_id, date) del database: un'occorrenza di un
+    // ricorrente esiste una volta sola. Due generazioni partite dallo stesso
+    // stato (StrictMode in dev, un refresh() o un ricorrente nuovo durante il
+    // caricamento) la calcolano entrambe con id diversi: la seconda si scarta.
+    const occurrence = (t: Transaction) => `${t.seriesId}|${t.date}`;
+    const occurrences = new Set(
+      s.transactions.filter((t) => t.seriesId).map(occurrence)
+    );
     const inserted: Transaction[] = [];
     for (const t of stashedItems) {
       if (seen.has(t.id)) continue;
+      if (t.seriesId) {
+        if (occurrences.has(occurrence(t))) continue;
+        occurrences.add(occurrence(t));
+      }
       s.transactions.push(t);
       seen.add(t.id);
       inserted.push(t);
