@@ -93,7 +93,7 @@ function makeDashboardDefault(today: Date): DashboardState {
   };
 }
 
-const transactionsDefault: TransactionsState = {
+export const transactionsDefault: TransactionsState = {
   search: "",
   kindFilter: "all",
   categoryParentFilter: "all",

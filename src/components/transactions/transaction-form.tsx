@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import * as Popover from "@radix-ui/react-popover";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -22,6 +21,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -909,31 +915,23 @@ export function TransactionForm({
 }
 
 // -----------------------------------------------------------------------------
-// QuickCreateCategoryButton: stesso popover di prima per creare categoria al
-// volo dal form. Eredita il kind dal movimento e supporta creazione di un
+// QuickCreateCategoryButton: la finestra per creare una categoria al volo dal
+// form. Eredita il kind dal movimento e supporta creazione di un
 // nuovo padre + figlia in un solo passo.
 // -----------------------------------------------------------------------------
 
 const QUICK_NO_PARENT = "__none__";
 
-/** Classi del pannello di creazione al volo, condivise dai due gemelli.
+/** La creazione al volo è una FINESTRA al centro, sopra quella del movimento,
+ *  non un pannello attaccato al «+». Condivisa dai due gemelli.
  *
- *  🔴 **`side="bottom"` e contenuto CORTO sono la stessa correzione.** Radix
- *  ribalta il pannello quando non ci sta: da sopra copriva il campo su cui si
- *  stava scrivendo, da sotto usciva dallo schermo e chiedeva uno scorrimento
- *  interno che dentro il blocco dello scroll del dialog non funziona sempre.
- *  Tutti e tre i sintomi segnalati («va sopra, va sotto, non scorre») nascono
- *  dall'ALTEZZA: accorciato, il pannello ci sta e il problema non si pone.
- *
- *  ⚠️ NIENTE `Popover.Portal`: dentro un Dialog il contenuto portato fuori dal
- *  DOM non è scorribile al tocco (`react-remove-scroll` blocca il `touchmove`
- *  fuori dal nodo che tiene il lock). Inline resta dentro il lock. */
-const QC_CONTENT_CLASS = cn(
-  "z-50 w-[min(20rem,calc(100vw-1.5rem))] rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg",
-  "max-h-[min(28rem,var(--radix-popover-content-available-height))] overflow-y-auto overscroll-contain",
-  "data-[state=open]:animate-in data-[state=closed]:animate-out",
-  "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
-);
+ *  🔴 Un pannello posizionato dentro il dialog del movimento non poteva
+ *  funzionare: il dialog è centrato con un `transform`, che per i discendenti
+ *  `position: fixed` diventa il riferimento, e il suo `overflow` li ritaglia.
+ *  Quando «Colore e icona» lo allungava, Radix lo ribaltava sopra al «+» e ne
+ *  restava fuori un pezzo, bottoni compresi. Una finestra propria sta sempre
+ *  tutta nello schermo e, se è più alta, scorre al suo interno. */
+const QC_DIALOG_CLASS = "w-[calc(100%-2rem)] max-w-sm gap-3 rounded-2xl p-4";
 
 /** Colore e icona, richiudibili.
  *
@@ -1027,11 +1025,11 @@ function QuickCreateAzioni({
   const t = useT();
   return (
     <div className="flex gap-2 pt-1">
-      <Popover.Close asChild>
+      <DialogClose asChild>
         <Button type="button" size="sm" variant="outline" className="flex-1">
           {t("common.cancel")}
         </Button>
-      </Popover.Close>
+      </DialogClose>
       <Button
         type="button"
         size="sm"
@@ -1172,11 +1170,10 @@ export function QuickCreateCategoryButton({
     }
   };
 
-  // NB: NON è un submit di <form>. Il popover è renderizzato INLINE (senza
-  // Popover.Portal, per lo scroll su iOS) dentro il <form> del movimento: un
-  // <form> annidato è HTML invalido e il submit interno faceva collassare il
-  // form esterno chiudendo il dialog SENZA creare nulla. Qui è un <div> e la
-  // creazione parte da onClick/Enter.
+  // NB: NON è un submit di <form>. La finestra sta, per React, DENTRO il
+  // <form> del movimento, e un submit interno risalirebbe fino a lui
+  // chiudendo il dialog SENZA creare nulla. Qui è un <div> e la creazione
+  // parte da onClick/Enter.
   const handleSubmit = async () => {
     const trimmed = name.trim();
     if (newParentMode) {
@@ -1195,14 +1192,14 @@ export function QuickCreateCategoryButton({
   };
 
   return (
-    <Popover.Root
+    <Dialog
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
         if (!o) reset();
       }}
     >
-      <Popover.Trigger asChild>
+      <DialogTrigger asChild>
         <button
           type="button"
           className={cn(
@@ -1215,17 +1212,14 @@ export function QuickCreateCategoryButton({
         >
           <Plus className="h-4 w-4 text-muted-foreground" />
         </button>
-      </Popover.Trigger>
-        <Popover.Content
-          side="bottom"
-          align="end"
-          sideOffset={8}
-          collisionPadding={12}
-          className={QC_CONTENT_CLASS}
+      </DialogTrigger>
+        <DialogContent
+          className={QC_DIALOG_CLASS}
+          aria-describedby={undefined}
           onClick={(e) => e.stopPropagation()}
         >
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-medium">
+            <DialogTitle className="flex items-center gap-2 pr-8 text-sm font-medium">
               <FolderPlus className="h-3.5 w-3.5 text-primary" />
               {t("txform.qcNewCategory")}
               <span className="ml-auto text-[11px] font-normal text-muted-foreground">
@@ -1233,7 +1227,7 @@ export function QuickCreateCategoryButton({
                   ? t("common.typeIncome")
                   : t("common.typeExpense")}
               </span>
-            </div>
+            </DialogTitle>
             <div className="space-y-1.5">
               <Label htmlFor="quick-cat-name" className="text-xs">
                 {newParentMode ? t("txform.qcSubName") : t("common.name")}{" "}
@@ -1438,13 +1432,13 @@ export function QuickCreateCategoryButton({
               }
             />
           </div>
-        </Popover.Content>
-    </Popover.Root>
+        </DialogContent>
+    </Dialog>
   );
 }
 
 // -----------------------------------------------------------------------------
-// QuickCreateVendorButton: popover gemello del category. Crea un nuovo Vendor
+// QuickCreateVendorButton: finestra gemella della categoria. Crea un nuovo Vendor
 // al volo e lo seleziona automaticamente nel form.
 // -----------------------------------------------------------------------------
 
@@ -1525,14 +1519,14 @@ export function QuickCreateVendorButton({
   };
 
   return (
-    <Popover.Root
+    <Dialog
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
         if (!o) reset();
       }}
     >
-      <Popover.Trigger asChild>
+      <DialogTrigger asChild>
         <button
           type="button"
           className={cn(
@@ -1545,20 +1539,17 @@ export function QuickCreateVendorButton({
         >
           <Plus className="h-4 w-4 text-muted-foreground" />
         </button>
-      </Popover.Trigger>
-        <Popover.Content
-          side="bottom"
-          align="end"
-          sideOffset={8}
-          collisionPadding={12}
-          className={QC_CONTENT_CLASS}
+      </DialogTrigger>
+        <DialogContent
+          className={QC_DIALOG_CLASS}
+          aria-describedby={undefined}
           onClick={(e) => e.stopPropagation()}
         >
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-medium">
+            <DialogTitle className="flex items-center gap-2 pr-8 text-sm font-medium">
               <StoreIcon className="h-3.5 w-3.5 text-primary" />
               {t("vendors.new")}
-            </div>
+            </DialogTitle>
             <div className="space-y-1.5">
               <Label htmlFor="quick-vendor-name" className="text-xs">
                 {t("common.name")}
@@ -1566,7 +1557,10 @@ export function QuickCreateVendorButton({
               <Input
                 id="quick-vendor-name"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setError(null);
+                }}
                 placeholder={t("txform.qcVendorNamePlaceholder")}
                 autoFocus={!isCoarsePointer()}
                 required
@@ -1627,8 +1621,8 @@ export function QuickCreateVendorButton({
               }
             />
           </div>
-        </Popover.Content>
-    </Popover.Root>
+        </DialogContent>
+    </Dialog>
   );
 }
 

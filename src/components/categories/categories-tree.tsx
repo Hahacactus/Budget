@@ -8,14 +8,10 @@ import {
   FolderKanban,
   CornerDownRight,
   ChevronDown,
-  ChevronRight,
+  ListFilter,
 } from "lucide-react";
-import {
-  Button,
-  rowActionIconClass,
-  rowActionsClass,
-} from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { RowMenu } from "@/components/ui/row-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { Category } from "@/lib/types";
 import { EntityIcon } from "@/components/ui/entity-icon";
@@ -126,7 +122,6 @@ export function CategoriesTree({
           >
             <CategoryRow
               category={parent}
-              isParent={hasChildren}
               childCount={children.length}
               expanded={isOpen}
               onToggle={hasChildren ? () => toggle(parent.id) : undefined}
@@ -184,7 +179,6 @@ export function CategoriesTree({
 
 function CategoryRow({
   category,
-  isParent,
   isChild,
   childCount,
   expanded,
@@ -197,7 +191,6 @@ function CategoryRow({
   onToggleSelect,
 }: {
   category: Category;
-  isParent?: boolean;
   isChild?: boolean;
   childCount?: number;
   expanded?: boolean;
@@ -215,7 +208,7 @@ function CategoryRow({
   // - In selectionMode: tutta la riga è "select-toggle" (più veloce per
   //   selezione rapida — l'utente non deve mirare al checkbox).
   // - Altrimenti, se la riga è padre con figli: la riga toggla l'accordion.
-  // - Altrimenti: niente click sulla riga (le azioni sono i bottoni a dx).
+  // - Altrimenti: niente click sulla riga (le azioni stanno nel «⋯»).
   const rowClickHandler = selectable && onToggleSelect
     ? onToggleSelect
     : (!selectable && onToggle ? onToggle : undefined);
@@ -237,24 +230,6 @@ function CategoryRow({
           onClick={(e) => e.stopPropagation()}
         />
       ) : null}
-      {/* Chevron solo per padri con figli */}
-      {onToggle ? (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggle();
-          }}
-          className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary shrink-0 -ml-1"
-          aria-label={expanded ? t("common.collapse") : t("common.expand")}
-        >
-          {expanded ? (
-            <ChevronDown className="h-4 w-4" />
-          ) : (
-            <ChevronRight className="h-4 w-4" />
-          )}
-        </button>
-      ) : null}
       {isChild ? (
         <CornerDownRight className="h-3.5 w-3.5 text-muted-foreground shrink-0 -ml-6" />
       ) : null}
@@ -267,59 +242,41 @@ function CategoryRow({
         size={isChild ? "md" : "lg"}
       />
       <div className="flex-1 min-w-0">
-        {/* Il nome del padre prende tutta la larghezza: il conteggio delle
-            sotto-categorie è nel sottotitolo, non più in un badge accanto (su
-            telefono rubava spazio e troncava il nome). */}
-        <p className="truncate text-sm font-medium">{c.name}</p>
-        <p className="text-[11px] text-muted-foreground">
-          {c.kind === "income" ? t("common.typeIncome") : t("common.typeExpense")}
-          {isParent
-            ? ` · ${t("categories.parent")}`
-            : isChild
-              ? ` · ${t("categories.subcategory")}`
+        {/* Il nome va a capo invece di troncarsi: accanto c'è solo il «⋯». La
+            freccia delle sottocategorie sta nel sottotitolo e non in un bottone
+            a sinistra, così le righe dei padri sono uguali alle altre. */}
+        <p className="line-clamp-2 break-words text-sm font-medium">{c.name}</p>
+        <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
+          <span className="min-w-0 truncate">
+            {c.kind === "income" ? t("common.typeIncome") : t("common.typeExpense")}
+            {isChild ? ` · ${t("categories.subcategory")}` : ""}
+            {childCount && childCount > 0
+              ? ` · ${t("budget.subcatsBadge", { n: childCount })}`
               : ""}
-          {childCount && childCount > 0
-            ? ` · ${t("budget.subcatsBadge", { n: childCount })}`
-            : ""}
+          </span>
+          {onToggle ? (
+            <ChevronDown
+              className={`h-3.5 w-3.5 shrink-0 transition-transform ${expanded ? "rotate-180" : ""}`}
+              aria-hidden
+            />
+          ) : null}
         </p>
       </div>
-      <div
-        className={rowActionsClass}
-        // I bottoni d'azione non devono propagare il click sulla riga
-        // (sennò aggiungere/modificare/cancellare aprirebbe/chiuderebbe l'accordion)
-        onClick={(e) => e.stopPropagation()}
-      >
-        {onAddChild ? (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-9 w-9"
-            onClick={onAddChild}
-            aria-label={t("categories.addSubcat")}
-            title={t("categories.addSubcat")}
-          >
-            <Plus className={rowActionIconClass} />
-          </Button>
-        ) : null}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-9 w-9"
-          onClick={onEdit}
-          aria-label={t("common.edit")}
-        >
-          <Pencil className={rowActionIconClass} />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-9 w-9 text-expense"
-          onClick={onDelete}
-          aria-label={t("common.delete")}
-        >
-          <Trash2 className={rowActionIconClass} />
-        </Button>
-      </div>
+      <RowMenu
+        label={t("common.actionsFor", { name: c.name })}
+        items={[
+          {
+            label: t("common.seeTransactions"),
+            icon: ListFilter,
+            href: `/transactions?category=${c.id}`,
+          },
+          { label: t("common.edit"), icon: Pencil, onSelect: onEdit },
+          onAddChild
+            ? { label: t("categories.addSubcat"), icon: Plus, onSelect: onAddChild }
+            : null,
+          { label: t("common.delete"), icon: Trash2, onSelect: onDelete, tone: "danger" },
+        ]}
+      />
     </div>
   );
 }

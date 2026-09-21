@@ -21,7 +21,13 @@ import {
   SearchPicker,
   type SearchPickerItemBase,
 } from "@/components/ui/search-picker";
-import * as Popover from "@radix-ui/react-popover";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { AlertTriangle } from "lucide-react";
 import { cn, isCoarsePointer } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
@@ -532,14 +538,14 @@ function QuickCreateParentButton({
   };
 
   return (
-    <Popover.Root
+    <Dialog
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
         if (!o) reset();
       }}
     >
-      <Popover.Trigger asChild>
+      <DialogTrigger asChild>
         <button
           type="button"
           className={cn(
@@ -552,18 +558,16 @@ function QuickCreateParentButton({
         >
           <Plus className="h-4 w-4 text-muted-foreground" />
         </button>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          align="end"
-          sideOffset={8}
-          className={cn(
-            "z-50 w-80 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-soft-lg"
-          )}
+      </DialogTrigger>
+        {/* Una finestra al centro, come la creazione al volo del movimento:
+            un pannello attaccato al «+» si ribaltava e usciva dallo schermo. */}
+        <DialogContent
+          className="w-[calc(100%-2rem)] max-w-sm gap-3 rounded-2xl p-4"
+          aria-describedby={undefined}
           onClick={(e) => e.stopPropagation()}
         >
           <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-medium">
+            <DialogTitle className="flex items-center gap-2 pr-8 text-sm font-medium">
               <Plus className="h-3.5 w-3.5 text-primary" />
               {t("catform.qcNewParent")}
               <span className="ml-auto text-[11px] font-normal text-muted-foreground">
@@ -571,7 +575,7 @@ function QuickCreateParentButton({
                   ? t("common.typeIncome")
                   : t("common.typeExpense")}
               </span>
-            </div>
+            </DialogTitle>
             <div className="space-y-1.5">
               <Label htmlFor="quick-parent-name" className="text-xs">
                 {t("common.name")}
@@ -584,7 +588,9 @@ function QuickCreateParentButton({
                   setConfirmDup(null);
                 }}
                 placeholder={t("catform.qcParentNamePlaceholder")}
-                autoFocus
+                // Al tocco niente tastiera d'ufficio: dimezza lo spazio proprio
+                // mentre la finestra si apre (stessa regola degli altri form).
+                autoFocus={!isCoarsePointer()}
                 required
                 onKeyDown={(e) => {
                   if (e.key === "Enter") e.stopPropagation();
@@ -660,11 +666,11 @@ function QuickCreateParentButton({
               </div>
             ) : null}
             <div className="flex justify-end gap-2 pt-1">
-              <Popover.Close asChild>
+              <DialogClose asChild>
                 <Button type="button" size="sm" variant="ghost">
                   {t("common.cancel")}
                 </Button>
-              </Popover.Close>
+              </DialogClose>
               <Button
                 type="submit"
                 size="sm"
@@ -674,8 +680,7 @@ function QuickCreateParentButton({
               </Button>
             </div>
           </form>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+        </DialogContent>
+    </Dialog>
   );
 }

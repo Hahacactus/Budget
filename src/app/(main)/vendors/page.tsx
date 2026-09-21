@@ -1,15 +1,13 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import {
   Plus,
   Trash2,
   Pencil,
-  ArrowRightLeft,
+  ListFilter,
   Store as StoreIcon,
   Search,
-  ShieldCheck,
   Upload,
   Download,
   FileDown,
@@ -21,11 +19,8 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { PageTip } from "@/components/onboarding/page-tip";
-import {
-  Button,
-  rowActionIconClass,
-  rowActionsClass,
-} from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { RowMenu } from "@/components/ui/row-menu";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,7 +33,6 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Badge } from "@/components/ui/badge";
 import { useStore } from "@/lib/store";
 import { useToast } from "@/components/ui/toaster";
 import type { Vendor } from "@/lib/types";
@@ -450,7 +444,9 @@ export default function VendorsPage() {
                       onClick={(e) => e.stopPropagation()}
                     />
                   ) : (
-                    <div className="w-4 shrink-0" />
+                    // Largo quanto la checkbox (w-5), sennò l'icona esce
+                    // dalla colonna delle altre.
+                    <div className="w-5 shrink-0" />
                   )}
                   <EntityIcon
                     id={v.id}
@@ -460,26 +456,23 @@ export default function VendorsPage() {
                     size="lg"
                   />
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="truncate text-sm font-medium">
-                        {localizedVendorName(v.name)}
-                      </p>
-                      {v.isSystem ? (
-                        <Badge variant="outline" className="gap-1 text-[10px]">
-                          <ShieldCheck className="h-3 w-3" />
-                          {t("vendors.system")}
-                        </Badge>
-                      ) : null}
-                      <Badge
-                        variant={hasOrphans ? "warn" : "outline"}
-                        className="text-[10px]"
-                      >
-                        {count} {plural(count, "common.transaction")}
-                      </Badge>
-                    </div>
+                    {/* Il nome va a capo invece di troncarsi: accanto c'è solo
+                        il «⋯». Il numero dei movimenti è testo, non un badge. */}
+                    <p className="line-clamp-2 break-words text-sm font-medium">
+                      {localizedVendorName(v.name)}
+                    </p>
+                    <p
+                      className={cn(
+                        "text-[11px]",
+                        hasOrphans ? "text-warn" : "text-muted-foreground"
+                      )}
+                    >
+                      {v.isSystem ? `${t("vendors.systemLabel")} · ` : ""}
+                      {count} {plural(count, "common.transaction")}
+                    </p>
                     {hasOrphans ? (
                       <p className="mt-0.5 text-[11px] text-warn flex items-center gap-1">
-                        <Eraser className="h-3 w-3" />
+                        <Eraser className="h-3 w-3 shrink-0" />
                         {t("vendors.orphanHint")}
                       </p>
                     ) : v.isSystem ? (
@@ -492,123 +485,94 @@ export default function VendorsPage() {
                       </p>
                     ) : null}
                   </div>
-                  <div
-                    className={cn(
-                      rowActionsClass,
-                      // Quando "Sconosciuto" ha orfani, l'azione di pulizia è
-                      // piena anche a riposo: è la prima cosa da fare.
-                      hasOrphans && "opacity-100"
-                    )}
-                    // I bottoni d'azione non devono propagare il click sulla
-                    // riga (sennò modifica/elimina togglerebbe la selezione).
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {/* Bulk-delete dei movimenti collegati: visibile per
-                        QUALSIASI fornitore con count>0. Indispensabile per
-                        ripulire "Sconosciuto" dai movimenti orfani senza
-                        eliminare il fornitore stesso (che è di sistema). */}
-                    {count > 0 ? (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-9 w-9 text-warn"
-                        title={t("vendors.deleteLinkedTitle", {
-                          count,
-                          name: v.name,
-                        })}
-                        onClick={async () => {
-                          if (
-                            !window.confirm(
-                              t("vendors.confirmDeleteTx", {
-                                count,
-                                name: v.name,
-                              })
-                            )
-                          )
+                  <RowMenu
+                    label={t("common.actionsFor", {
+                      name: localizedVendorName(v.name),
+                    })}
+                    items={[
+                      // Vai ai movimenti di QUESTO fornitore: la pagina
+                      // Movimenti col filtro già impostato, non un elenco a
+                      // parte che rifarebbe ricerca e modifica da capo.
+                      {
+                        label: t("common.seeTransactions"),
+                        icon: ListFilter,
+                        href: `/transactions?vendor=${v.id}`,
+                      },
+                      {
+                        label: t("common.edit"),
+                        icon: Pencil,
+                        onSelect: () => {
+                          // Multiselezione attiva → modifica in blocco.
+                          if (selected.size >= 2) {
+                            setBulkEditOpen(true);
                             return;
-                          try {
-                            const deleted =
-                              await store.deleteTransactionsByVendor(v.id);
-                            toast.success(
-                              t("vendors.txDeleted", { n: deleted }),
-                              t("vendors.txDeletedDesc", { name: v.name })
-                            );
-                          } catch (err) {
-                            toast.error(
-                              t("vendors.txDeleteFailed"),
-                              String((err as Error).message ?? err)
-                            );
                           }
-                        }}
-                        aria-label={t("vendors.deleteLinkedAria")}
-                      >
-                        <Eraser className={rowActionIconClass} />
-                      </Button>
-                    ) : null}
-                    {/* Vai ai movimenti di QUESTO fornitore. Non un elenco a
-                        parte: si apre la pagina Movimenti col filtro già
-                        impostato, dove ricerca, modifica, eliminazione e
-                        selezione multipla esistono già e funzionano. */}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-9 w-9"
-                      asChild
-                      aria-label={t("vendors.seeTransactions")}
-                      title={t("vendors.seeTransactions")}
-                    >
-                      <Link href={`/transactions?vendor=${v.id}`}>
-                        <ArrowRightLeft className={rowActionIconClass} />
-                      </Link>
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-9 w-9"
-                      onClick={() => {
-                        // Multiselezione attiva → la matita apre la modifica in blocco.
-                        if (selected.size >= 2) {
-                          setBulkEditOpen(true);
-                          return;
-                        }
-                        setEditing(v);
-                        setOpen(true);
-                      }}
-                      aria-label={t("common.edit")}
-                    >
-                      <Pencil className={rowActionIconClass} />
-                    </Button>
-                    {!v.isSystem ? (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-9 w-9 text-expense"
-                        onClick={async () => {
-                          if (
-                            window.confirm(
-                              t("vendors.confirmDelete", {
-                                name: v.name,
-                                count,
-                              })
-                            )
-                          ) {
-                            try {
-                              await store.deleteVendor(v.id);
-                              toast.success(t("vendors.deletedOne"));
-                            } catch (err) {
-                              toast.error(
-                                t("common.deleteFailed"),
-                                String((err as Error).message ?? err)
-                              );
-                            }
+                          setEditing(v);
+                          setOpen(true);
+                        },
+                      },
+                      // Svuotare un fornitore senza eliminarlo: è l'unico
+                      // modo di ripulire «Sconosciuto», che è di sistema.
+                      count > 0
+                        ? {
+                            label: t("vendors.deleteLinkedAria"),
+                            icon: Eraser,
+                            tone: "warn",
+                            onSelect: async () => {
+                              if (
+                                !window.confirm(
+                                  t("vendors.confirmDeleteTx", {
+                                    count,
+                                    name: v.name,
+                                  })
+                                )
+                              )
+                                return;
+                              try {
+                                const deleted =
+                                  await store.deleteTransactionsByVendor(v.id);
+                                toast.success(
+                                  t("vendors.txDeleted", { n: deleted }),
+                                  t("vendors.txDeletedDesc", { name: v.name })
+                                );
+                              } catch (err) {
+                                toast.error(
+                                  t("vendors.txDeleteFailed"),
+                                  errorMessage(err)
+                                );
+                              }
+                            },
                           }
-                        }}
-                        aria-label={t("common.delete")}
-                      >
-                        <Trash2 className={rowActionIconClass} />
-                      </Button>
-                    ) : null}
-                  </div>
+                        : null,
+                      !v.isSystem
+                        ? {
+                            label: t("common.delete"),
+                            icon: Trash2,
+                            tone: "danger",
+                            onSelect: async () => {
+                              if (
+                                !window.confirm(
+                                  t("vendors.confirmDelete", {
+                                    name: v.name,
+                                    count,
+                                  })
+                                )
+                              )
+                                return;
+                              try {
+                                await store.deleteVendor(v.id);
+                                toast.success(t("vendors.deletedOne"));
+                              } catch (err) {
+                                toast.error(
+                                  t("common.deleteFailed"),
+                                  errorMessage(err)
+                                );
+                              }
+                            },
+                          }
+                        : null,
+                    ]}
+                  />
                 </div>
               </Card>
             );

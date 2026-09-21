@@ -75,7 +75,10 @@ import {
   type FieldEntry,
 } from "@/lib/search";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import { useTransactionsUIState } from "@/lib/ui-state-context";
+import {
+  transactionsDefault,
+  useTransactionsUIState,
+} from "@/lib/ui-state-context";
 
 type KindFilter = "all" | TransactionKind;
 // Filtro categoria: "all" / "<id>" specifica / "parent:<id>" = padre + figlie
@@ -149,18 +152,22 @@ function TransactionsPageInner() {
   // tornando in /transactions, la ricerca + i filtri sono mantenuti.
   const [txUI, setTxUI] = useTransactionsUIState();
 
-  // Arrivo dalla pagina Fornitori: `?vendor=<id>` apre l'elenco già filtrato su
-  // quel fornitore, invece di costruire una seconda schermata che rifarebbe
-  // ricerca, modifica ed eliminazione da capo.
+  // Arrivo da Fornitori o Categorie («Vedi i movimenti»): `?vendor=<id>` o
+  // `?category=<id>` aprono l'elenco già filtrato, invece di una seconda
+  // schermata che rifarebbe ricerca, modifica ed eliminazione da capo.
   // ⚠️ Si applica UNA volta per id, non a ogni render: sennò l'utente non
   // potrebbe più cambiare il filtro finché resta su questa pagina.
+  // ⚠️ Gli ALTRI filtri si azzerano: restano in memoria fra una pagina e
+  // l'altra, e un mese o una ricerca di prima nasconderebbero una parte dei
+  // movimenti che si è chiesto di vedere.
   const vendorParam = params.get("vendor");
   const vendorApplicato = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (!vendorParam || vendorApplicato.current === vendorParam) return;
     vendorApplicato.current = vendorParam;
-    setTxUI((s) => ({ ...s, vendorFilter: vendorParam }));
+    setTxUI(() => ({ ...transactionsDefault, vendorFilter: vendorParam }));
   }, [vendorParam, setTxUI]);
+  const categoryParam = params.get("category");
   const search = txUI.search;
   const setSearch = React.useCallback(
     (v: string) => setTxUI((s) => ({ ...s, search: v })),
@@ -373,6 +380,19 @@ function TransactionsPageInner() {
     },
     [store.categories, categoryParentFilter, setCategoryParentFilter, setCategoryChildFilter]
   );
+
+  // `?category=<id>` (vedi sopra). Dichiarato DOPO l'effetto che azzera la
+  // sottocategoria al cambio di padre: su una sottocategoria quell'effetto
+  // deve girare prima, sennò cancellerebbe la scelta appena fatta. Aspetta
+  // che le categorie siano caricate: aperto a freddo, lo store arriva dopo.
+  const categoriaApplicata = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (!categoryParam || categoriaApplicata.current === categoryParam) return;
+    if (!store.categories.some((c) => c.id === categoryParam)) return;
+    categoriaApplicata.current = categoryParam;
+    setTxUI(() => ({ ...transactionsDefault }));
+    pickCategoryFilter(categoryParam);
+  }, [categoryParam, store.categories, setTxUI, pickCategoryFilter]);
 
   // Etichetta a combobox chiuso: percorso completo se c'è la sottocategoria.
   const categoryFilterLabel = React.useMemo(() => {

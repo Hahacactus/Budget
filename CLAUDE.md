@@ -36,9 +36,10 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   1. ✅ runtime del simulatore iOS 27 installato (17 settembre);
   2. ✅ Xcode 27 (17 settembre): compila e, col ciclo di vita a scene, si apre —
      prima si chiudeva all'avvio (vedi trappole native);
-  3. ✅ **orizzontale** e bottoni sempre visibili (17 settembre, provati sul
-     simulatore; da riprovare su iPhone 12 e Galaxy A56), poi il Duo quando esce
-     Xcode 27.1 beta;
+  3. ✅ **orizzontale** e bottoni delle righe (provati sul simulatore; da
+     riprovare su iPhone 12 e Galaxy A56), poi il Duo con **Xcode 27.1 beta**,
+     già uscita: la scarica l'utente, va su SamsungT9 come `Xcode-beta.app`
+     accanto al 27.0, e lo sviluppo parte quando lo dice l'utente;
   4. `npm run build:native` → `npx cap sync ios` → archivio con **build number
      sopra 35 in ENTRAMBI i target**. ⚠️ Un archivio per l'App Store si fa con
      un Xcode **definitivo**, mai con una beta;
@@ -118,8 +119,7 @@ ciascuna metà.
 
 - **Con l'SDK 27.0 l'app gira in una finestra di compatibilità**: il sistema si
   tiene la sua striscia laterale e ci lascia il resto. Da bordo a bordo solo con
-  l'**SDK 27.1**. Il simulatore del Duo arriva con **Xcode 27.1 beta**, non
-  ancora uscita il 17 settembre: fino ad allora niente si può vedere.
+  l'**SDK 27.1**. Il simulatore del Duo arriva con Xcode 27.1 beta (vedi Stato).
 - **Navigazione a DESTRA, solo sul Duo**: da chiuso ☰ e menu a destra, da aperto
   barra laterale a destra. iPhone normali, iPad e Mac restano come sono. Come
   riconoscere il Duo si decide col simulatore davanti: in compatibilità l'inset
@@ -158,15 +158,20 @@ ciascuna metà.
   `detach`. `simctl io … screenshot` esce già orizzontale, mentre i tocchi del
   simulatore restano in coordinate verticali.
 
-## Bottoni delle righe (fatto il 17 settembre 2026)
+## Bottoni delle righe (settembre 2026)
 
-Modifica ed elimina **sempre visibili**. I tester li trovavano poco visibili
-perché comparivano solo al passaggio del mouse, che col dito non esiste: nei
-movimenti su ogni schermo, in Categorie e Fornitori da `md:` in su, cioè su
-iPad. A riposo **70%**; al tocco o al passaggio pieni e col tratto più spesso;
-**36 px**. Uguali in movimenti, Categorie e Fornitori: `rowActionsClass` e
-`rowActionIconClass` in `ui/button.tsx`. ⚠️ La riga deve avere `group`, sennò
-restano al 70% anche al tocco.
+- **Movimenti: modifica ed elimina sempre visibili** — comparivano solo al
+  passaggio del mouse, che col dito non esiste. A riposo **70%**; al tocco o al
+  passaggio pieni e col tratto più spesso; **36 px**: `rowActionsClass` e
+  `rowActionIconClass` in `ui/button.tsx`. ⚠️ La riga deve avere `group`, sennò
+  restano al 70% anche al tocco.
+- **Categorie e Fornitori: un solo «⋯»** (`ui/row-menu.tsx`): i bottoni in fila
+  rubavano metà riga al nome. Il nome va su **due righe** invece di troncarsi;
+  il numero dei movimenti è testo grigio sotto, mai un badge; la freccia delle
+  sottocategorie sta nel sottotitolo.
+- 🔴 **Al tocco il «⋯» si apre al RILASCIO**: Radix apre all'appoggio, e un dito
+  partito da lì per scorrere la lista apriva il menu. `modal={false}`: un menu
+  modale lascia bloccati i tocchi quando una sua voce apre un dialog.
 
 ---
 
@@ -422,6 +427,8 @@ gli accenti, accetta sinonimi IT+EN e perdona i refusi da 5 lettere in su.
   vede spinner.
 - Codici di invito: scadono dopo 7 giorni (default sulla colonna, esplicito nella
   rigenerazione); «scaduto» e «non valido» sono errori diversi; `lower(trim())`.
+  Rigenera **solo il creatore**, e a codice scaduto con un bottone scritto, non
+  la sola icona ↻; gli altri membri leggono a chi chiederlo, per nome.
 - I gruppi **non funzionano offline**: `codeForGroupError` traduce gli errori
   grezzi del WebView.
 
@@ -453,24 +460,34 @@ gli accenti, accetta sinonimi IT+EN e perdona i refusi da 5 lettere in su.
   la seleziona e basta, non apre il dettaglio.
 - 🔴 **I flag dell'onboarding sono per utente, e la chiave usa l'uid.** `AuthGate`
   fa entrare prima di verificare la sessione, quindi nei primi istanti l'uid
-  «vivo» è null: si usa l'ultimo uid noto (`fv.lastuid`), azzerato al logout.
-  Senza, pallini e suggerimenti ricomparivano da capo.
+  «vivo» è null: si usa l'ultimo uid noto (`fv.lastuid`), azzerato al logout. In
+  modalità solo locale un uid non esiste e la chiave è fissa, `local`. Senza,
+  pallini e suggerimenti ricomparivano da capo a ogni avvio.
 - **Colore del conto** (`deriveAccountTheme`): due versioni, tema chiaro e
   scuro. Il contrasto si misura con la luminanza WCAG — la `l` di HSL non dice
   quanto è luminoso un colore — e si corregge spostando la luminosità, **mai la
   tinta**. La scheda-suggerimento è opaca (`bg-accent` + `text-accent-foreground`).
   79 asserzioni in `test-account-theme.sh`.
-- **Popover di creazione al volo** (categoria, fornitore): deve restare basso
-  abbastanza da non ribaltarsi — ribaltato copre il campo o esce dallo schermo.
-  `autoFocus` solo con `!isCoarsePointer()`: la tastiera dimezza lo spazio proprio
-  mentre il pannello si posiziona. Colore e icona chiusi al tocco; i due bottoni
-  affiancati e di uguale larghezza, dove arriva il pollice.
+- 🔴 **Creazione al volo (categoria, fornitore) = un dialog al centro**, figlio di
+  quello del movimento, mai un popover dentro di lui: il `transform` del
+  `DialogContent` fa da contenitore anche ai `position: fixed` interni e il suo
+  `overflow` li taglia — aprendo «Colore e icona» il pannello usciva tagliato o
+  si ribaltava sopra. Il dialog figlio sta in un portale e non ha il problema.
+  `autoFocus` solo con `!isCoarsePointer()`; colore e icona chiusi al tocco; i
+  due bottoni affiancati e di uguale larghezza, dove arriva il pollice.
+- 🔴 **Toccare un toast non chiude mai un dialog**: il toaster sta fuori
+  dall'albero del dialog, e per Radix quel tocco era «fuori» — chiudeva il
+  movimento appena creata una categoria. `onInteractOutside` in `ui/dialog.tsx`
+  lascia passare `[data-toaster]` e i popper di Radix; il velo scuro chiude come
+  sempre.
 - Il tutorial riconosce il menu aperto e dice di chiuderlo, invece di puntare un
   bottone finito dietro al menu.
 - Le icone dicono cosa la cosa È: niente stelline decorative. La stella resta solo
   fra le icone che l'utente può scegliere per una categoria (`lib/icons.ts`).
-- Dalla pagina Fornitori un'icona porta a `/transactions?vendor=<id>`, già
-  filtrato: nessun elenco a parte.
+- «Vedi i movimenti» (nel «⋯» di Fornitori e Categorie) porta a
+  `/transactions?vendor=<id>` / `?category=<id>`, già filtrato: nessun elenco a
+  parte. Il filtro **sostituisce** gli altri (`transactionsDefault`): un anno o
+  una ricerca rimasti dall'ultima visita nasconderebbero proprio quei movimenti.
 - Nel selettore persona la foto (18 px) compare **solo se esiste**: nessun
   segnaposto e nessuna iniziale.
 - Gli overlay fissi sommano `env(safe-area-inset-top)` (il WebView è
@@ -954,9 +971,11 @@ navigazione.
 - Il simulatore si cattura in modo affidabile con `xcrun simctl io … screenshot`.
 - 🔴 **Un entitlement vive in TRE posti**: il `.entitlements`, il profilo di
   provisioning e l'app firmata. Basta che manchi nell'ultimo perché tutto
-  fallisca in silenzio coi file in ordine. `SystemPasswordSetting` (Impostazioni
-  → Sicurezza) cerca `webcredentials:<dominio>` dentro `embedded.mobileprovision`
-  e dice cosa manca; gli errori di `SecAddSharedWebCredential` portano il codice.
+  fallisca in silenzio coi file in ordine. `diagnose` in
+  `SharedWebCredentialsPlugin.swift` cerca `webcredentials:<dominio>` dentro
+  `embedded.mobileprovision` e dice cosa manca (la scheda che lo mostrava nelle
+  impostazioni non c'è più); gli errori di `SecAddSharedWebCredential` portano
+  il codice.
 
 ---
 

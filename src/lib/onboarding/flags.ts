@@ -9,6 +9,7 @@
 import { Preferences } from "@capacitor/preferences";
 import { isNative } from "@/lib/native";
 import { createClient } from "@/lib/supabase/client";
+import { isLocalOnly } from "@/lib/storage/mode";
 
 async function readRaw(key: string): Promise<string | null> {
   try {
@@ -62,7 +63,13 @@ async function removeRaw(key: string): Promise<void> {
  *  al marcatore d'accesso. */
 const LAST_UID_KEY = "fv.lastuid";
 
+/** Chi usa l'app senza account non ha un uid, e senza uid nessun flag si
+ *  salvava: tour, pallini e suggerimenti ricominciavano a ogni avvio. Lì
+ *  l'utente è uno solo, il dispositivo: basta una chiave fissa. */
+const LOCAL_ONLY_UID = "local";
+
 async function currentUid(): Promise<string | null> {
+  if (isLocalOnly()) return LOCAL_ONLY_UID;
   try {
     const {
       data: { session },

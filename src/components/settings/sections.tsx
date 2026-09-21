@@ -63,7 +63,6 @@ import { NotificationSetting } from "@/components/native/notification-setting";
 import { EncryptionSetting } from "@/components/native/encryption-setting";
 import { ChangePasswordSetting } from "@/components/native/change-password-setting";
 import { RecoveryCodeSetting } from "@/components/native/recovery-code-setting";
-import { SystemPasswordSetting } from "@/components/native/system-password-setting";
 import { TutorialSetting } from "@/components/onboarding/tutorial-setting";
 import { ProfileEditor } from "@/components/profile/profile-editor";
 import { purgeLocalData } from "@/lib/storage/sync";
@@ -400,7 +399,6 @@ function SecuritySection() {
       <AppLockSetting />
       {!localOnly ? <EncryptionSetting /> : null}
       {!localOnly ? <ChangePasswordSetting /> : null}
-      {!localOnly ? <SystemPasswordSetting /> : null}
       {!localOnly ? <RecoveryCodeSetting /> : null}
     </>
   );
@@ -673,7 +671,6 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
       { titleKey: "settings.appLockTitle", keywords: ["face id", "touch id", "impronta", "biometrico", "blocco", "app lock", "pin"] },
       { titleKey: "settings.encryption", keywords: ["cifratura", "crittografia", "encryption", "e2ee", "chiavi", "privacy"] },
       { titleKey: "settings.changePassword", keywords: ["password", "cambia password", "change password", "nuova password"] },
-      { titleKey: "syspwd.title", keywords: ["app password", "portachiavi", "icloud keychain", "salva password", "gestore password", "autofill", "riempimento automatico"] },
       { titleKey: "settings.recoveryCode", keywords: ["codice di recupero", "recovery code", "password dimenticata", "emergenza", "backup chiave"] },
     ],
   },

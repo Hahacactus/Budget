@@ -117,6 +117,10 @@ export default function GroupDetailPage() {
   }
 
   const isOwner = myUid === group.created_by;
+  // Rigenerare il codice lo può solo chi ha creato il gruppo (lo impone anche
+  // `fv_regenerate_invite`): agli altri si dice a chi chiederlo.
+  const creatore = members.find((m) => m.user_id === group.created_by);
+  const nomeCreatore = creatore?.username ?? creatore?.email ?? null;
   const inviteLink = `${window.location.origin}/sharing?join=${group.invite_code}`;
   const scaduto =
     !!group.invite_expires_at &&
@@ -194,7 +198,7 @@ export default function GroupDetailPage() {
                 >
                   <LinkIcon className="h-4 w-4" />
                 </Button>
-                {isOwner ? (
+                {isOwner && !scaduto ? (
                   <Button
                     size="icon"
                     variant="outline"
@@ -212,7 +216,7 @@ export default function GroupDetailPage() {
                 ) : null}
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
-                {t("sharing.inviteHint")}
+                {isOwner ? t("sharing.inviteHint") : t("sharing.inviteHintMember")}
               </p>
               {/* La scadenza va DETTA, sennò il codice sembra eterno e chi lo
                   manda non sa che dopo una settimana l'altro trova «codice
@@ -224,7 +228,11 @@ export default function GroupDetailPage() {
                   }`}
                 >
                   {scaduto
-                    ? t("sharing.inviteExpired")
+                    ? isOwner
+                      ? t("sharing.inviteExpired")
+                      : nomeCreatore
+                        ? t("sharing.inviteExpiredAsk", { name: nomeCreatore })
+                        : t("sharing.inviteExpiredAskOwner")
                     : t("sharing.inviteExpires", {
                         date: new Date(
                           group.invite_expires_at
@@ -234,6 +242,24 @@ export default function GroupDetailPage() {
                         }),
                       })}
                 </p>
+              ) : null}
+              {/* Scaduto: un bottone con la scritta, non l'icona ↻ da sola —
+                  fra «copia codice» e «copia link» non la trovava nessuno. */}
+              {scaduto && isOwner ? (
+                <Button
+                  size="sm"
+                  className="mt-3"
+                  onClick={() =>
+                    run(
+                      () => regenerateInvite(group.id),
+                      t("sharing.codeRegenerated")
+                    )
+                  }
+                  disabled={busy}
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  {t("sharing.regenerate")}
+                </Button>
               ) : null}
             </div>
 
