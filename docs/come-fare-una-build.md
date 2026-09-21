@@ -77,10 +77,14 @@ proseguire.
 Apri il progetto:
 
 ```bash
-open /Users/lollo/Desktop/Budget_Famiglia/ios/App/App.xcodeproj
+open -a /Applications/Xcode.app /Users/lollo/Desktop/Budget_Famiglia/ios/App/App.xcodeproj
 ```
 
 > Non cercare un file `.xcworkspace`: questo progetto non ce l'ha.
+
+> ⚠️ `-a /Applications/Xcode.app` non è un dettaglio: sul Mac c'è anche
+> **Xcode-beta** (in SamsungT9 → Applicazioni), e un archivio fatto con una beta
+> l'App Store lo rifiuta. Archivia solo con l'Xcode delle Applicazioni del Mac.
 
 1. Nella colonna di sinistra, in cima, l'icona blu **App** → cliccala.
 2. Nella colonnina che compare ci sono due intestazioni: `PROJECT` e `TARGETS`.
@@ -91,10 +95,14 @@ open /Users/lollo/Desktop/Budget_Famiglia/ios/App/App.xcodeproj
 3. Linguetta **General** → riquadro **Identity**.
 4. **Version** resta `1.0` (cambia solo quando pubblichi una versione nuova
    sull'App Store). **Build**: mettici il numero successivo all'ultimo caricato.
+5. Sempre sotto TARGETS clicca **BudgetWidgetExtension** e metti **lo stesso
+   Build**. Xcode lo tiene separato per ogni target: se i due numeri non
+   coincidono l'archivio si fa lo stesso, ma il caricamento viene respinto
+   (`ITMS-90473`) quando ormai stai aspettando.
 
 **Il Build va alzato a ogni caricamento, sempre.** È l'unico modo che ha App
-Store Connect di distinguere due pacchetti. Storico: `1` = 28 luglio (rifiutata),
-`2` = 9 agosto, quindi la prossima è `3`.
+Store Connect di distinguere due pacchetti. Ora è `35` in entrambi i target,
+quindi la prossima è `36`.
 
 ---
 
