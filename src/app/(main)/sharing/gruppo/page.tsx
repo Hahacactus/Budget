@@ -45,6 +45,7 @@ import { ShareConfig } from "@/components/sharing/share-config";
 import { GroupIdentity } from "@/components/sharing/group-identity";
 import { listMyAccountShares } from "@/lib/groups/shares";
 import { codeForGroupError, groupErrorKey } from "@/lib/groups/group-errors";
+import { askConfirm } from "@/components/ui/confirm";
 
 export default function GroupDetailPage() {
   const t = useT();
@@ -126,8 +127,8 @@ export default function GroupDetailPage() {
     !!group.invite_expires_at &&
     new Date(group.invite_expires_at).getTime() <= Date.now();
 
-  const handleLeave = () => {
-    if (!window.confirm(t("sharing.confirmLeave"))) return;
+  const handleLeave = async () => {
+    if (!await askConfirm(t("sharing.confirmLeave"), t("sharing.leave"))) return;
     void run(async () => {
       await leaveGroup(group.id);
       // Uscito: qui non c'è più niente da mostrare.
@@ -291,12 +292,13 @@ export default function GroupDetailPage() {
                         size="icon"
                         variant="ghost"
                         title={t("sharing.removeMember")}
-                        onClick={() => {
+                        onClick={async () => {
                           if (
-                            window.confirm(
+                            await askConfirm(
                               t("sharing.confirmRemoveMember", {
                                 email: m.username ?? m.email ?? "",
-                              })
+                              }),
+                              t("sharing.removeMember")
                             )
                           )
                             run(() => removeMember(group.id, m.user_id));

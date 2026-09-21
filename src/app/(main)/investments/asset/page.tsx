@@ -30,6 +30,7 @@ import { getHistory } from "@/lib/market/client";
 import type { HistoryResult } from "@/lib/market/types";
 import type { InvestmentTransaction } from "@/lib/types";
 import { errorMessage } from "@/lib/utils";
+import { askConfirm, askText } from "@/components/ui/confirm";
 
 const RANGES: Array<{ key: string; label: string }> = [
   { key: "1mo", label: "1M" },
@@ -131,19 +132,20 @@ function AssetDetail() {
   }));
   const ccy = asset.currency;
 
-  const setManual = () => {
-    const raw = window.prompt(
+  const setManual = async () => {
+    const raw = await askText(
       t("investments.manualPrice"),
       currentPrice != null ? String(currentPrice) : ""
     );
     if (raw == null) return;
-    const v = Number(raw);
+    // «12,50» all'italiana: senza, Number() dà NaN e il prezzo si perde.
+    const v = Number(raw.trim().replace(",", "."));
     if (!Number.isFinite(v) || v <= 0) return;
     store.setManualPrice(asset.id, v);
   };
 
-  const editIsin = () => {
-    const raw = window.prompt(t("investments.isinPrompt"), asset.isin ?? "");
+  const editIsin = async () => {
+    const raw = await askText(t("investments.isinPrompt"), asset.isin ?? "");
     if (raw == null) return;
     const v = raw.trim().toUpperCase();
     if (v && !/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(v)) {
@@ -154,7 +156,7 @@ function AssetDetail() {
   };
 
   const deleteTrade = async (id: string) => {
-    if (!window.confirm(t("investments.confirmDeleteOp"))) return;
+    if (!await askConfirm(t("investments.confirmDeleteOp"))) return;
     try {
       await store.deleteInvestmentTransaction(id);
       toast.success(t("investments.deleteOp"));

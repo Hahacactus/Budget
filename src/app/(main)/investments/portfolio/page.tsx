@@ -27,6 +27,7 @@ import { useT } from "@/lib/i18n/locale-context";
 import { errorMessage, formatMoney } from "@/lib/utils";
 import { deriveHoldings, portfolioTotals } from "@/lib/investments/holdings";
 import { getQuotes } from "@/lib/market/client";
+import { askConfirm } from "@/components/ui/confirm";
 
 export default function PortfolioDetailPage() {
   return (
@@ -127,7 +128,7 @@ function PortfolioDetail() {
   }
 
   const handleDelete = async () => {
-    if (!window.confirm(t("investments.confirmDeletePortfolio"))) return;
+    if (!await askConfirm(t("investments.confirmDeletePortfolio"))) return;
     try {
       await store.deletePortfolio(portfolio.id);
       toast.success(t("investments.deletePortfolio"));

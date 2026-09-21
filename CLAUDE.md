@@ -21,7 +21,7 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
 
 ---
 
-## Stato (17 settembre 2026)
+## Stato (21 settembre 2026)
 
 - **iOS: da ricandidare con UNA sola versione, che supporti anche iPhone Duo**
   (deciso il 16 settembre). Il 18 agosto l'App Review Board ha chiuso la
@@ -37,9 +37,11 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   2. ✅ Xcode 27 (17 settembre): compila e, col ciclo di vita a scene, si apre —
      prima si chiudeva all'avvio (vedi trappole native);
   3. ✅ **orizzontale** e bottoni delle righe (provati sul simulatore; da
-     riprovare su iPhone 12 e Galaxy A56), poi il Duo con **Xcode 27.1 beta**,
-     già uscita: la scarica l'utente, va su SamsungT9 come `Xcode-beta.app`
-     accanto al 27.0, e lo sviluppo parte quando lo dice l'utente;
+     riprovare su iPhone 12 e Galaxy A56), poi il **Duo**, che parte quando lo
+     dice l'utente. ✅ Xcode 27.1 beta in `SamsungT9/Applicazioni/Xcode-beta.app`,
+     col runtime iOS 27.1 e il simulatore «iPhone Duo»; ⬜ il suo primo avvio
+     (vuole la password dell'utente). `xcode-select` resta sul 27.0: il beta si
+     usa con `DEVELOPER_DIR=…/Xcode-beta.app/Contents/Developer`;
   4. `npm run build:native` → `npx cap sync ios` → archivio con **build number
      sopra 35 in ENTRAMBI i target**. ⚠️ Un archivio per l'App Store si fa con
      un Xcode **definitivo**, mai con una beta;
@@ -58,6 +60,8 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   punti.
   - **Cina continentale esclusa** dalla disponibilità: vuole un numero ICP, che
     si ottiene solo con una società cinese.
+  - **iOS minimo 17** (widget 16), scelto il 21 settembre col consiglio di
+    Xcode 27: su iOS 15-16 l'app non è mai stata provata.
   - ⬜ **Valute: solo EUR, USD e GBP** (`lib/i18n/config.ts`): da allargare per
     chi sta fuori da Europa e USA (lo yen non ha decimali).
   - **Export compliance: `ITSAppUsesNonExemptEncryption = false` è giusto**
@@ -119,7 +123,7 @@ ciascuna metà.
 
 - **Con l'SDK 27.0 l'app gira in una finestra di compatibilità**: il sistema si
   tiene la sua striscia laterale e ci lascia il resto. Da bordo a bordo solo con
-  l'**SDK 27.1**. Il simulatore del Duo arriva con Xcode 27.1 beta (vedi Stato).
+  l'**SDK 27.1**. Il simulatore «iPhone Duo» vuole il runtime iOS 27.1 (vedi Stato).
 - **Navigazione a DESTRA, solo sul Duo**: da chiuso ☰ e menu a destra, da aperto
   barra laterale a destra. iPhone normali, iPad e Mac restano come sono. Come
   riconoscere il Duo si decide col simulatore davanti: in compatibilità l'inset
@@ -167,8 +171,9 @@ ciascuna metà.
   restano al 70% anche al tocco.
 - **Categorie e Fornitori: un solo «⋯»** (`ui/row-menu.tsx`): i bottoni in fila
   rubavano metà riga al nome. Il nome va su **due righe** invece di troncarsi;
-  il numero dei movimenti è testo grigio sotto, mai un badge; la freccia delle
-  sottocategorie sta nel sottotitolo.
+  il numero dei movimenti è testo grigio sotto, mai un badge. Un padre ha sotto
+  il sottotitolo un bottone scritto, «Mostra N sotto-categorie» / «Nascondi»:
+  la sola freccetta non diceva che, chiuse, si potevano riaprire.
 - 🔴 **Al tocco il «⋯» si apre al RILASCIO**: Radix apre all'appoggio, e un dito
   partito da lì per scorrere la lista apriva il menu. `modal={false}`: un menu
   modale lascia bloccati i tocchi quando una sua voce apre un dialog.
@@ -453,7 +458,11 @@ gli accenti, accetta sinonimi IT+EN e perdona i refusi da 5 lettere in su.
   un'affordance.** Le linguette dei Report scorrevano già, ma una sfumatura ai
   bordi non si vedeva: ora ci sono **frecce vere**, solo dal lato in cui c'è altro.
   Lo scorrimento è calcolato a mano: `scrollIntoView` su iOS sposta anche gli
-  antenati e fa saltare la pagina.
+  antenati e fa saltare la pagina. Vale per i chip dei filtri: grigi, con una ✕
+  da 12 px, sembravano etichette — ora sono bottoni colorati, e «Azzera» pure.
+- 🔴 **Mai `window.confirm` / `window.prompt`**: nel WebView li disegna
+  Capacitor, con «Ok» e «Cancel» scritti a mano in inglese su iOS e Android.
+  Si usa `askConfirm` / `askText` (`ui/confirm.tsx`, host nel root layout).
 - 🔴 **Hover e clic sullo stesso stato non convivono su un touchscreen**: iOS
   sintetizza il `mouseenter` prima del `click` nello stesso gesto, e la torta si
   selezionava e deselezionava da sola. Due stati separati. Il tocco su una fetta
@@ -549,10 +558,9 @@ esiste più è peggio di nessun `.md`.
      `CURRENT_PROJECT_VERSION` è scritto per target, e il campo «Build» di
      Xcode aggiorna solo quello selezionato. Se divergono l'archivio si
      costruisce senza un avviso e **l'upload viene respinto in validazione**
-     (`CFBundleVersion Mismatch`, ITMS-90473) — quando ormai si aspetta.
-     Successo il 14 agosto: app a 27, widget rimasto a 26. Verifica:
-     `grep CURRENT_PROJECT_VERSION ios/App/App.xcodeproj/project.pbxproj`,
-     i quattro valori dei target devono essere uguali.
+     (`CFBundleVersion Mismatch`, ITMS-90473). Verifica: `grep
+     CURRENT_PROJECT_VERSION ios/App/App.xcodeproj/project.pbxproj`, i quattro
+     valori dei target devono essere uguali.
    - **Android**: `npm run apk` copre tutto e lascia `.apk` + `.apk.zip` sul
      Desktop.
 
@@ -884,9 +892,8 @@ navigazione.
   ⚠️ **Dopo un aggiornamento di Capacitor: Product → Clean Build Folder.** La
   cache dei moduli di Xcode tiene il Capacitor vecchio e la build fallisce con
   «cannot find 'SceneDelegateProxy' in scope».
-- 🔴 **Una modifica a un file Swift si COMPILA prima di consegnarla.** Il 14
-  agosto ho consegnato un plugin che non compilava e l'utente si è trovato la
-  build rossa. Non serve Xcode aperto né un dispositivo:
+- 🔴 **Una modifica a un file Swift si COMPILA prima di consegnarla**, e non
+  serve Xcode aperto né un dispositivo:
   `xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator
   -configuration Debug CODE_SIGNING_ALLOWED=NO build` — con `-scheme` (non
   `-target`, che non risolve i pacchetti SPM e fallisce su `IONFilesystemLib`).
@@ -915,39 +922,29 @@ navigazione.
   dipendenze di test: l'esclusione va in `allprojects` del `build.gradle` di
   **root** (nel solo `:app` non basta). Se un cambio di `sdk.dir` non ha effetto,
   è il daemon Gradle che cachea il bootclasspath: `./gradlew --stop`.
-- 🔴 **Android: MAI forzare una versione di `kotlin-stdlib`.** Costata tre
-  giorni (10 agosto): un `force '…:1.8.22'` nel `build.gradle` di root faceva
-  **chiudere la app subito dopo l'accesso**, su hardware reale. I plugin
-  Capacitor sono compilati con **Kotlin 2.2**, e il codice che il compilatore
-  genera per ogni `suspend` chiama `kotlin.coroutines.jvm.internal.SpillingKt`,
-  classe che **esiste solo da 2.2**: l'APK si costruisce senza un avviso e
-  muore sul telefono con `NoClassDefFoundError` alla prima coroutine che parte
-  davvero (la prima è `FilesystemPlugin`). I duplicati li tolgono le due
-  `exclude`; **la versione la sceglie Gradle**, che prende la più alta e resta
-  giusta da sé quando un plugin si aggiorna. Verifica:
-  `./gradlew :app:dependencies --configuration debugRuntimeClasspath | grep
-  kotlin-stdlib` deve convergere sulla più alta, e la classe dev'essere
-  **definita** nel dex (`dexdump -f | grep "Class descriptor.*SpillingKt"` — la
-  sola stringa non basta, un riferimento la contiene comunque).
-- **Diagnosi di un'app che si chiude e basta** — due strumenti, entrambi
-  nativi: `CrashCatcher.java` (gestore delle eccezioni non catturate,
-  installato per primo in `onCreate`, scrive con **`commit()`** perché il
-  differito non arriva mai) dice **quale** eccezione; `CrashReport.java`
-  (`getHistoricalProcessExitReasons`, Android 11+) dice **perché** il processo
-  è uscito. Il rapporto è un **dialog nativo** con «Copia»: se a morire è il
-  WebView, una schermata HTML non comparirebbe mai.
-  ⚠️ **Vanno letti PIÙ verbali, non solo l'ultimo**: la app occupa due processi
-  e quando uno cade l'altro lo segue con «isolated not needed», che è solo
-  Android che ripulisce un processo rimasto senza clienti. Il più recente è
-  quasi sempre l'effetto — due diagnosi sbagliate sono nate da lì.
-  ⚠️ **Una traccia lato JS non serve**: stava in `localStorage`, che il WebView
-  scrive su disco in differita, quindi spariva proprio nel caso da coprire; e
-  mostrava all'utente una schermata tecnica. Rimossa l'11 agosto — se
-  riservisse, si rifà nativa.
+- 🔴 **Android: MAI forzare una versione di `kotlin-stdlib`.** Un `force
+  '…:1.8.22'` nel `build.gradle` di root faceva **chiudere la app subito dopo
+  l'accesso**: i plugin Capacitor sono compilati con **Kotlin 2.2**, e ogni
+  `suspend` chiama `kotlin.coroutines.jvm.internal.SpillingKt`, che esiste solo
+  da 2.2 — l'APK si costruisce senza avvisi e muore con `NoClassDefFoundError`
+  alla prima coroutine. I duplicati li tolgono le due `exclude`; **la versione
+  la sceglie Gradle**. Verifica: `./gradlew :app:dependencies --configuration
+  debugRuntimeClasspath | grep kotlin-stdlib` converge sulla più alta, e la
+  classe è **definita** nel dex (`dexdump -f | grep "Class descriptor.*SpillingKt"`:
+  la sola stringa non basta, la contiene anche un riferimento).
+- **Diagnosi di un'app che si chiude e basta** — due strumenti nativi:
+  `CrashCatcher.java` (eccezioni non catturate, installato per primo in
+  `onCreate`, scrive con **`commit()`**: il differito non arriva mai) dice
+  **quale** eccezione; `CrashReport.java` (`getHistoricalProcessExitReasons`,
+  Android 11+) dice **perché** il processo è uscito. Il rapporto è un **dialog
+  nativo** con «Copia»: se muore il WebView, una schermata HTML non comparirebbe.
+  ⚠️ **Vanno letti PIÙ verbali**: la app occupa due processi, e quando uno cade
+  l'altro lo segue con «isolated not needed» — il più recente è quasi sempre
+  l'effetto. ⚠️ **Mai una traccia lato JS**: il WebView scrive `localStorage`
+  in differita, e la traccia spariva proprio nel caso da coprire.
 - **`onRenderProcessGone` va gestito** (`RendererGuard.java`): chi non dichiara
   di averlo gestito si vede **terminare il processo dal sistema**, e Capacitor
-  lascia il default, che significa "non gestito". Non era la causa del crash
-  del 10 agosto, ma la regola vale per qualunque app Capacitor.
+  lascia il default, cioè "non gestito".
 - **Android: non dichiarare `permission.CAMERA`**, di proposito. La scansione usa
   `<input type=file capture>` e `BridgeWebChromeClient` apre la fotocamera solo
   se il permesso **non** è dichiarato; dichiarandolo lo pretende a runtime e
@@ -969,6 +966,9 @@ navigazione.
   (`SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES`). Un'app iOS dev-signed **non**
   si lancia col doppio clic: il Run passa solo da Xcode.
 - Il simulatore si cattura in modo affidabile con `xcrun simctl io … screenshot`.
+- ⚠️ **Da quando c'è Xcode 27.1 lo strumento con cui Claude tocca il simulatore
+  non si aggancia più** (usa le librerie del 27.0); `simctl` sì. Le prove
+  d'interfaccia passano dal browser integrato (`dev-local`, porta 3100).
 - 🔴 **Un entitlement vive in TRE posti**: il `.entitlements`, il profilo di
   provisioning e l'app firmata. Basta che manchi nell'ultimo perché tutto
   fallisca in silenzio coi file in ordine. `diagnose` in
@@ -993,8 +993,9 @@ navigazione.
 2. **Sito pubblico** — è art-directed con colori espliciti: ogni classe va
    accompagnata dal suo `dark:`.
 3. **Mai un `<form>` dentro un `<form>`**: HTML invalido, il submit interno
-   collassa il dialog senza fare nulla. I popover quick-create usano `<div>` +
-   onClick/Enter.
+   collassa il dialog senza fare nulla — e da un dialog figlio (portale) il
+   submit risale comunque, per React, al form di fuori. La creazione al volo
+   usa `<div>` + onClick/Enter, o un form che ferma la propagazione.
 4. **Radix Select controllato** che riceve un value il cui `SelectItem` non
    esiste ancora emette `onValueChange("")`: serve la guardia `if (!val) return`,
    altrimenti la categoria appena creata si deseleziona da sola.

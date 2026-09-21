@@ -242,25 +242,41 @@ function CategoryRow({
         size={isChild ? "md" : "lg"}
       />
       <div className="flex-1 min-w-0">
-        {/* Il nome va a capo invece di troncarsi: accanto c'è solo il «⋯». La
-            freccia delle sottocategorie sta nel sottotitolo e non in un bottone
-            a sinistra, così le righe dei padri sono uguali alle altre. */}
+        {/* Il nome va a capo invece di troncarsi: accanto c'è solo il «⋯». */}
         <p className="line-clamp-2 break-words text-sm font-medium">{c.name}</p>
-        <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-          <span className="min-w-0 truncate">
-            {c.kind === "income" ? t("common.typeIncome") : t("common.typeExpense")}
-            {isChild ? ` · ${t("categories.subcategory")}` : ""}
-            {childCount && childCount > 0
-              ? ` · ${t("budget.subcatsBadge", { n: childCount })}`
-              : ""}
-          </span>
-          {onToggle ? (
+        <p className="truncate text-[11px] text-muted-foreground">
+          {c.kind === "income" ? t("common.typeIncome") : t("common.typeExpense")}
+          {isChild ? ` · ${t("categories.subcategory")}` : ""}
+        </p>
+        {/* Un bottone che dice cosa fa: la sola freccetta nel sottotitolo non
+            bastava, e chi chiudeva il padre non capiva come riaprirlo. Il tocco
+            sulla riga intera resta. */}
+        {onToggle && childCount ? (
+          <button
+            type="button"
+            aria-expanded={expanded}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggle();
+            }}
+            className="mt-1.5 inline-flex max-w-full items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
+          >
             <ChevronDown
               className={`h-3.5 w-3.5 shrink-0 transition-transform ${expanded ? "rotate-180" : ""}`}
               aria-hidden
             />
-          ) : null}
-        </p>
+            <span className="truncate">
+              {expanded
+                ? t("categories.hideSubcats")
+                : t(
+                    childCount === 1
+                      ? "categories.showSubcats_one"
+                      : "categories.showSubcats_other",
+                    { n: childCount }
+                  )}
+            </span>
+          </button>
+        ) : null}
       </div>
       <RowMenu
         label={t("common.actionsFor", { name: c.name })}

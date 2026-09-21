@@ -32,6 +32,7 @@ import { useT } from "@/lib/i18n/locale-context";
 import type { Account } from "@/lib/types";
 import { getAccountBalance, getBalanceHistory } from "@/lib/analytics";
 import { BalanceSparkline } from "@/components/charts/balance-history-chart";
+import { askConfirm } from "@/components/ui/confirm";
 
 // Palette di colori suggeriti per i conti — coprono buona parte dello spettro
 // senza confondersi tra loro. L'utente può comunque scegliere un hex custom.
@@ -148,7 +149,7 @@ export default function AccountsPage() {
       toast.error(t("accounts.minOne"));
       return;
     }
-    if (!window.confirm(t("accounts.confirmDelete", { name: a.name }))) return;
+    if (!await askConfirm(t("accounts.confirmDelete", { name: a.name }))) return;
     try {
       await store.deleteAccount(a.id);
       // Se stavamo guardando il conto eliminato, torna a complessivo

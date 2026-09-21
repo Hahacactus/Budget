@@ -13,6 +13,7 @@ import {
   Trash2,
   Pencil,
   SlidersHorizontal,
+  FilterX,
   AlertTriangle,
   CalendarClock,
   FileDown,
@@ -79,6 +80,7 @@ import {
   transactionsDefault,
   useTransactionsUIState,
 } from "@/lib/ui-state-context";
+import { askConfirm } from "@/components/ui/confirm";
 
 type KindFilter = "all" | TransactionKind;
 // Filtro categoria: "all" / "<id>" specifica / "parent:<id>" = padre + figlie
@@ -819,7 +821,7 @@ function TransactionsPageInner() {
     );
     const ids = Array.from(selectedIds).filter((id) => !linkedIds.has(id));
     if (ids.length === 0) return;
-    if (!window.confirm(t("tx.confirmBulkDelete", { n: ids.length }))) return;
+    if (!await askConfirm(t("tx.confirmBulkDelete", { n: ids.length }))) return;
     try {
       // Una sola query (chunked a 500 internamente) invece di N round-trip.
       // Su 1000+ movimenti la differenza è ~30s vs ~1s.
@@ -1117,23 +1119,30 @@ function TransactionsPageInner() {
               </button>
             </div>
             {activeChips.length > 0 ? (
+              // Chip e «Azzera» sono bottoni veri: grigi e con una ✕ da 12 px
+              // sembravano etichette, e col filtro attivo non si capiva come
+              // toglierlo.
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {activeChips.map((chip) => (
                   <button
                     key={chip.key}
                     type="button"
                     onClick={chip.clear}
-                    className="inline-flex items-center gap-1 rounded-full border border-border bg-secondary/60 px-2.5 py-1 text-xs font-medium hover:bg-secondary transition-colors"
+                    aria-label={t("tx.removeChip", { name: chip.label })}
+                    className="inline-flex min-h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 pl-3 pr-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
                   >
-                    {chip.label}
-                    <X className="h-3 w-3 text-muted-foreground" />
+                    <span className="truncate">{chip.label}</span>
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/15">
+                      <X className="h-3 w-3" strokeWidth={2.5} />
+                    </span>
                   </button>
                 ))}
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs font-medium text-foreground transition-colors hover:bg-secondary"
                 >
+                  <FilterX className="h-3.5 w-3.5" />
                   {t("tx.clearChips")}
                 </button>
               </div>
@@ -1483,7 +1492,7 @@ function TransactionsPageInner() {
                             return;
                           }
                           if (
-                            window.confirm(
+                            await askConfirm(
                               t("tx.confirmDeleteRow", {
                                 vendor: tx.vendor || t("tx.noVendorInline"),
                               })

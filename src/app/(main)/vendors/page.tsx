@@ -52,6 +52,7 @@ import {
 import { exportVendors } from "@/lib/export";
 import { useT } from "@/lib/i18n/locale-context";
 import { cn, errorMessage } from "@/lib/utils";
+import { askConfirm } from "@/components/ui/confirm";
 
 export default function VendorsPage() {
   const store = useStore();
@@ -195,7 +196,7 @@ export default function VendorsPage() {
     const ids = Array.from(selected);
     if (ids.length === 0) return;
     if (
-      !window.confirm(t("vendors.confirmBulkDelete", { n: ids.length }))
+      !await askConfirm(t("vendors.confirmBulkDelete", { n: ids.length }))
     ) {
       return;
     }
@@ -520,7 +521,7 @@ export default function VendorsPage() {
                             tone: "warn",
                             onSelect: async () => {
                               if (
-                                !window.confirm(
+                                !await askConfirm(
                                   t("vendors.confirmDeleteTx", {
                                     count,
                                     name: v.name,
@@ -551,7 +552,7 @@ export default function VendorsPage() {
                             tone: "danger",
                             onSelect: async () => {
                               if (
-                                !window.confirm(
+                                !await askConfirm(
                                   t("vendors.confirmDelete", {
                                     name: v.name,
                                     count,

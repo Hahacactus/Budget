@@ -37,6 +37,7 @@ import {
 import type { RecurringRule, Transaction } from "@/lib/types";
 import { cn, errorMessage, formatDate, formatMoney } from "@/lib/utils";
 import { EditRuleDialog } from "./edit-series-dialog";
+import { askConfirm } from "@/components/ui/confirm";
 
 // =============================================================================
 // Vista "Ricorrenti" — una scheda per REGOLA, apribile sui movimenti generati.
@@ -311,7 +312,7 @@ export function RecurringSeriesList({
                                     // Stessa conferma della lista principale:
                                     // qui il cestino è a un pixel dalla matita.
                                     if (
-                                      !window.confirm(
+                                      !await askConfirm(
                                         t("tx.confirmDeleteRow", {
                                           vendor:
                                             tx.vendor || t("tx.noVendorInline"),

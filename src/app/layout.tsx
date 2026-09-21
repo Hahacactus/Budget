@@ -6,6 +6,7 @@ import "./globals.css";
 // La pagina /login NON deve montarli, sennò farebbe chiamate al DB prima che
 // l'utente sia loggato.
 import { ToastProvider } from "@/components/ui/toaster";
+import { ConfirmHost } from "@/components/ui/confirm";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/lib/theme-context";
 import { RecoveryRedirect } from "@/components/auth/recovery-redirect";
 import { DeepLinkHandler } from "@/components/native/deep-link-handler";
@@ -125,6 +126,7 @@ export default function RootLayout({
         <ThemeProvider>
           <ToastProvider>
               {children}
+              <ConfirmHost />
             </ToastProvider>
         </ThemeProvider>
         <script

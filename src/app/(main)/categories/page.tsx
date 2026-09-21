@@ -49,6 +49,7 @@ import {
   EntityBulkEditDialog,
   type BulkEntityChanges,
 } from "@/components/categories/entity-bulk-edit-dialog";
+import { askConfirm } from "@/components/ui/confirm";
 
 export default function CategoriesPage() {
   const store = useStore();
@@ -94,7 +95,7 @@ export default function CategoriesPage() {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
     if (
-      !window.confirm(t("categories.confirmBulkDelete", { n: ids.length }))
+      !await askConfirm(t("categories.confirmBulkDelete", { n: ids.length }))
     )
       return;
     let okCount = 0;
@@ -435,7 +436,7 @@ export default function CategoriesPage() {
             onAddChild={(parent) => openNew(parent)}
             onDelete={async (c) => {
               if (
-                window.confirm(t("categories.confirmDelete", { name: c.name }))
+                await askConfirm(t("categories.confirmDelete", { name: c.name }))
               ) {
                 await store.deleteCategory(c.id);
                 toast.success(t("categories.deletedOne"));
@@ -452,7 +453,7 @@ export default function CategoriesPage() {
             onEdit={openEditCategory}
             onAddChild={(parent) => openNew(parent)}
             onDelete={async (c) => {
-              if (window.confirm(t("categories.confirmDeleteShort", { name: c.name }))) {
+              if (await askConfirm(t("categories.confirmDeleteShort", { name: c.name }))) {
                 await store.deleteCategory(c.id);
                 toast.success(t("categories.deletedOne"));
               }
@@ -468,7 +469,7 @@ export default function CategoriesPage() {
             onEdit={openEditCategory}
             onAddChild={(parent) => openNew(parent)}
             onDelete={async (c) => {
-              if (window.confirm(t("categories.confirmDeleteShort", { name: c.name }))) {
+              if (await askConfirm(t("categories.confirmDeleteShort", { name: c.name }))) {
                 await store.deleteCategory(c.id);
                 toast.success(t("categories.deletedOne"));
               }

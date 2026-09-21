@@ -1206,6 +1206,7 @@ const it: Dict = {
   "tx.searchMobilePlaceholder": "Cerca movimenti…",
   "tx.filters": "Filtri",
   "tx.clearChips": "Azzera",
+  "tx.removeChip": "Togli il filtro {name}",
   "tx.searchDesktopPlaceholder":
     "Cerca: più parole insieme (anche con virgole). Es. “ale, esselunga aprile”",
   "tx.allKinds": "Tutti i tipi",
@@ -1486,6 +1487,9 @@ const it: Dict = {
   "categories.inheritColorTitle": "Eredita colore dal padre",
   "categories.parent": "padre",
   "categories.subcategory": "sotto-categoria",
+  "categories.showSubcats_one": "Mostra 1 sotto-categoria",
+  "categories.showSubcats_other": "Mostra {n} sotto-categorie",
+  "categories.hideSubcats": "Nascondi sotto-categorie",
   "budget.directBudgetTitle":
     "Budget diretto sul padre (extra rispetto alle sotto-categorie)",
   "budget.categoryBudgetTitle": "Budget per questa categoria",
@@ -2770,6 +2774,7 @@ const en: Dict = {
   "tx.searchMobilePlaceholder": "Search transactions…",
   "tx.filters": "Filters",
   "tx.clearChips": "Clear",
+  "tx.removeChip": "Remove filter {name}",
   "tx.searchDesktopPlaceholder":
     "Search: multiple words together (even with commas). E.g. “alice, walmart april”",
   "tx.allKinds": "All types",
@@ -3040,6 +3045,9 @@ const en: Dict = {
   "categories.inheritColorTitle": "Inherits color from the parent",
   "categories.parent": "parent",
   "categories.subcategory": "sub-category",
+  "categories.showSubcats_one": "Show 1 sub-category",
+  "categories.showSubcats_other": "Show {n} sub-categories",
+  "categories.hideSubcats": "Hide sub-categories",
   "budget.directBudgetTitle":
     "Direct budget on the parent (extra on top of sub-categories)",
   "budget.categoryBudgetTitle": "Budget for this category",
