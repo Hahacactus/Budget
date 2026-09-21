@@ -23,7 +23,7 @@ assente di proposito).
 |---|---|---|
 | Android **7.0 o più recente** sul telefono | da verificare sul tuo | Impostazioni → Informazioni sul telefono → Versione di Android |
 | ~200 MB liberi sul telefono | da verificare | l'APK pesa 51 MB, installata occupa di più |
-| Android Studio sul Mac | ✅ installato | `/Applications/Android Studio.app` |
+| Android Studio sul Mac | ✅ installato | `/Volumes/SamsungT9/Applicazioni/Android Studio.app` |
 | JDK 21 | ✅ c'è dentro Android Studio | non serve installarlo a parte |
 | Android SDK + `adb` | ✅ `~/Library/Android/sdk` | — |
 | **Cavo USB dati** | da verificare | vedi sotto |
@@ -59,7 +59,7 @@ progetto Android. Senza, Gradle ricompila l'involucro nativo attorno al codice
 È il modo più veloce per perdere un pomeriggio.
 
 ```bash
-cd /Users/lollo/Desktop/Budget_Famiglia/android && JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew assembleDebug
+cd /Users/lollo/Desktop/Budget_Famiglia/android && JAVA_HOME="/Volumes/SamsungT9/Applicazioni/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew assembleDebug
 ```
 
 ⚠️ **`JAVA_HOME` davanti al comando non è decorazione.** Il `java` di sistema su
@@ -180,7 +180,7 @@ simulato. Sono quindi le prime da guardare:
 Sempre tutti e tre, sempre in quest'ordine:
 
 ```bash
-cd /Users/lollo/Desktop/Budget_Famiglia && npm run build:native && npx cap sync android && cd android && JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew assembleDebug && ~/Library/Android/sdk/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
+cd /Users/lollo/Desktop/Budget_Famiglia && npm run build:native && npx cap sync android && cd android && JAVA_HOME="/Volumes/SamsungT9/Applicazioni/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew assembleDebug && ~/Library/Android/sdk/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Per vedere gli errori dell'app mentre gira:

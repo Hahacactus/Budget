@@ -73,7 +73,7 @@ npm run build:native && npx cap sync android
 ```
 
 ```bash
-cd android && JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew bundleRelease
+cd android && JAVA_HOME="/Volumes/SamsungT9/Applicazioni/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew bundleRelease
 ```
 
 Esce `android/app/build/outputs/bundle/release/app-release.aab` — è il file da

@@ -27,7 +27,13 @@ const DESKTOP = join(homedir(), "Desktop");
 // ⚠️ Il `java` di sistema su questo Mac è la VERSIONE 8, e i plugin di
 // Capacitor 8 pretendono la 21. Senza questo, Gradle fallisce con errori che
 // parlano di versioni di classe e non dicono qual è il vero problema.
-const JBR = "/Applications/Android Studio.app/Contents/jbr/Contents/Home";
+// Si prende il primo che esiste: dal 17 settembre Android Studio sta sul disco
+// esterno, con le altre app pesanti.
+const JBR_CANDIDATES = [
+  "/Applications/Android Studio.app/Contents/jbr/Contents/Home",
+  "/Volumes/SamsungT9/Applicazioni/Android Studio.app/Contents/jbr/Contents/Home",
+];
+const JBR = JBR_CANDIDATES.find((p) => existsSync(p)) ?? JBR_CANDIDATES[0];
 
 function step(label, fn) {
   process.stdout.write(`\n▸ ${label}\n`);
@@ -40,9 +46,9 @@ function run(cmd, args, opts = {}) {
 
 if (!existsSync(JBR)) {
   console.error(
-    `\n✗ JDK 21 non trovato in:\n  ${JBR}\n\n` +
+    `\n✗ JDK 21 non trovato in:\n  ${JBR_CANDIDATES.join("\n  ")}\n\n` +
       `  Serve Android Studio installato: il JDK ci viaggia dentro.\n` +
-      `  Se sta altrove, correggi la costante JBR in scripts/build-apk.mjs.\n`
+      `  Se sta altrove, aggiungilo a JBR_CANDIDATES in scripts/build-apk.mjs.\n`
   );
   process.exit(1);
 }
