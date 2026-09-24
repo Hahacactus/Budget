@@ -448,14 +448,31 @@ gli accenti, accetta sinonimi IT+EN e perdona i refusi da 5 lettere in su.
   niente» alla pari.
 - `GroupKeyPendingError`: la chiave la incarta un altro membro quando apre l'app,
   quindi il bottone si spegne col motivo invece di dire «riprova».
-- Dati condivisi freschi per `SHARED_FRESH_MS` (2 minuti): chi ce li ha già non
-  vede spinner.
 - Codici di invito: scadono dopo 7 giorni (default sulla colonna, esplicito nella
   rigenerazione); «scaduto» e «non valido» sono errori diversi; `lower(trim())`.
   Rigenera **solo il creatore**, e a codice scaduto con un bottone scritto, non
   la sola icona ↻; gli altri membri leggono a chi chiederlo, per nome.
 - I gruppi **non funzionano offline**: `codeForGroupError` traduce gli errori
   grezzi del WebView.
+- 🔴 **Col permesso di modifica, sul conto altrui si fa tutto come sul proprio**
+  («uguale al mio», 22 settembre): fornitori e «+», verificato, pianificato e
+  ricorrente, modifica, spunta, «Seleziona», Scansiona. Un solo permesso per
+  conto; si nasconde per categoria o per fornitore, e sparisce il movimento.
+- 🔴 **Le scritture sul conto altrui passano da `scope-context`**:
+  `useNewTransaction` (nuovo, pianificato, ricorrente) e `useScopedStore`
+  (modifica, spunta, in blocco) chiamano le RPC `fv_group_*`.
+  `store.addTransaction` con un conto altrui scriveva fra i MIEI dati.
+- Categoria o fornitore creati lì nascono col **nome vuoto** nei suoi dati e il
+  nome nel dizionario; il suo telefono li **adotta** (`adoptPendingNames`, con
+  `.eq("name","")`: un nome scelto nel frattempo vince).
+- I ricorrenti altrui li genera **chiunque abbia la modifica**
+  (`materializeSharedDue`): `(series_id, date)` è unico. In sola lettura no.
+- 🔴 **Nel codice di gruppo l'uid non si tiene in memoria** (`currentUserId()`):
+  cambiando account l'app non si riavvia, e un uid vecchio firmava le etichette
+  col nome del precedente (403: 14 categorie di Team Greco senza nome).
+- 🔴 **Ciò che scrive nel MIO repo riceve lo store NON filtrato** (`useStore`),
+  mai quello dello scope (guardando un altro membro contiene i SUOI dati). Nella
+  vista Insieme i suoi id sono rimappati sui miei: si modifica la riga ORIGINALE.
 
 ### Coda di lavoro aperta
 - ⬜ Revisione della pagina Budget.
@@ -497,13 +514,14 @@ gli accenti, accetta sinonimi IT+EN e perdona i refusi da 5 lettere in su.
   quanto è luminoso un colore — e si corregge spostando la luminosità, **mai la
   tinta**. La scheda-suggerimento è opaca (`bg-accent` + `text-accent-foreground`).
   79 asserzioni in `test-account-theme.sh`.
-- 🔴 **Creazione al volo (categoria, fornitore) = un dialog al centro**, figlio di
-  quello del movimento, mai un popover dentro di lui: il `transform` del
-  `DialogContent` fa da contenitore anche ai `position: fixed` interni e il suo
-  `overflow` li taglia — aprendo «Colore e icona» il pannello usciva tagliato o
-  si ribaltava sopra. Il dialog figlio sta in un portale e non ha il problema.
-  `autoFocus` solo con `!isCoarsePointer()`; colore e icona chiusi al tocco; i
-  due bottoni affiancati e di uguale larghezza, dove arriva il pollice.
+- 🔴 **Creazione al volo («+») e lente = una FINESTRA figlia** di quella del
+  movimento, mai un popover dentro di lui: il `transform` del `DialogContent` fa
+  da contenitore ai `position: fixed` interni e il suo `overflow` li taglia, e il
+  dialog blocca lo scorrimento di ciò che non è suo (l'elenco della lente non
+  scorreva col dito). Al tocco la lente sta in ALTO e non supera
+  `visualViewport.height`: la tastiera copre la metà di sotto, e sul WebView iOS
+  `100dvh` non lo sa. `autoFocus` solo con `!isCoarsePointer()`; voci da 44 px;
+  colore e icona chiusi al tocco; i due bottoni affiancati, dove arriva il pollice.
 - 🔴 **Toccare un toast non chiude mai un dialog**: il toaster sta fuori
   dall'albero del dialog, e per Radix quel tocco era «fuori» — chiudeva il
   movimento appena creata una categoria. `onInteractOutside` in `ui/dialog.tsx`
@@ -647,6 +665,7 @@ sh scripts/test-password-change.sh      # ordine dei passi + ripristino
 sh scripts/test-group-crypto.sh         # la catena delle chiavi condivise
 sh scripts/test-group-errors.sh         # codice scaduto, codice sbagliato o niente rete
 sh scripts/test-shared-names.sh         # nessun involucro cifrato arriva a schermo
+sh scripts/test-label-publish.sh        # i miei nomi arrivano al gruppo, e l'adozione
 sh scripts/test-move-account.sh         # spostare una riga fra conti la ricifra
 sh scripts/test-migrate-e2ee.sh         # migrazione su 4482 righe
 bash scripts/test-date-helpers.sh      # helper date in 3 fusi orari
@@ -1084,6 +1103,8 @@ Tutte in radice, additive e idempotenti, **tutte già applicate live**.
 | `supabase_group_invite_expiry.sql` | i codici di invito scadono dopo 7 giorni: default sulla COLONNA (un codice eterno non deve poter nascere), scadenza esplicita nella rigenerazione (l'update non eredita il default) e `fv_join_group` che distingue «scaduto» da «non valido» |
 | `supabase_group_identity.sql` | il gruppo ha una faccia e un nome che si cambia: `groups.photo` (cifrata con la chiave di GRUPPO, così la aprono tutti i membri e chi entra domani la vede da sé) + `fv_rename_group` (solo il creatore) e `fv_set_group_photo` (qualunque membro) |
 | `supabase_group_labels_parents.sql` | le categorie **padre** entrano nel dizionario condiviso: `fv_my_shared_label_ids` le prendeva da `transactions.category_id`, e un padre non sta mai su un movimento — quindi il suo nome non si pubblicava mai e nei Report compariva un involucro al posto della riga di primo livello |
+| `supabase_group_labels_editable.sql` | nel dizionario anche le categorie che un co-membro può SCEGLIERE su un conto modificabile, non solo quelle già usate (erano 9 su 23: il modulo mostrava involucri), e niente categorie nascoste dalla condivisione, fornitori compresi. Con le due query di verifica |
+| `supabase_group_edit_parity.sql` | parità col permesso di modifica: esclusioni per fornitore, fornitori selezionabili, aggiunta/modifica completa, creazione di categorie e fornitori nei dati altrui (nome vuoto + dizionario), ricorrenti altrui e le loro occorrenze |
 
 ⚠️ Applicare le `create function` **senza** test che sollevano eccezioni nella
 stessa transazione, o il rollback si porta via anche la funzione.

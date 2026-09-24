@@ -21,7 +21,7 @@ import { useToast } from "@/components/ui/toaster";
 import { errorMessage } from "@/lib/utils";
 import { pickColor } from "@/components/charts/colors";
 import { useT } from "@/lib/i18n/locale-context";
-import type { Account, Category, Portfolio } from "@/lib/types";
+import type { Account, Category, Portfolio, Vendor } from "@/lib/types";
 import {
   listMyAccountShares,
   shareAccount,
@@ -38,19 +38,25 @@ interface Props {
   groupId: string;
   accounts: Account[];
   categories: Category[];
+  vendors: Vendor[];
   portfolios: Portfolio[];
 }
 
 /** "Cosa condivido": scelgo quali miei conti condividere col gruppo, con quale
- *  permesso (view/edit) e quali categorie nascondere. */
-export function ShareConfig({ groupId, accounts, categories, portfolios }: Props) {
+ *  permesso (view/edit) e quali categorie e fornitori nascondere. Il permesso
+ *  è uno solo per conto: chi può modificare, su ciò che vede, fa quello che
+ *  faccio io. */
+export function ShareConfig({ groupId, accounts, categories, vendors, portfolios }: Props) {
   const t = useT();
   const toast = useToast();
   const [shares, setShares] = React.useState<AccountShare[]>([]);
   const [pShares, setPShares] = React.useState<PortfolioShare[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [busy, setBusy] = React.useState<string | null>(null);
-  const [exclFor, setExclFor] = React.useState<AccountShare | null>(null);
+  const [exclFor, setExclFor] = React.useState<{
+    share: AccountShare;
+    what: "category" | "vendor";
+  } | null>(null);
 
   const refresh = React.useCallback(async () => {
     try {
@@ -140,6 +146,16 @@ export function ShareConfig({ groupId, accounts, categories, portfolios }: Props
     () => categories.filter((c) => c.kind === "expense"),
     [categories]
   );
+  // «Sconosciuto» no: è dove finisce tutto ciò che non ha un fornitore, e
+  // nasconderlo toglierebbe al gruppo una parte di movimenti senza nome.
+  const hideableVendors = React.useMemo(
+    () =>
+      vendors
+        .filter((v) => !v.isSystem)
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [vendors]
+  );
 
   return (
     <Card>
@@ -201,12 +217,23 @@ export function ShareConfig({ groupId, accounts, categories, portfolios }: Props
                         size="sm"
                         variant="ghost"
                         className="h-8 text-xs"
-                        onClick={() => setExclFor(share)}
+                        onClick={() => setExclFor({ share, what: "category" })}
                       >
                         <EyeOff className="h-3.5 w-3.5" />
                         {share.excludedCategoryIds.length
                           ? t("sharing.hiddenCatsN", { n: share.excludedCategoryIds.length })
                           : t("sharing.hideCats")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 text-xs"
+                        onClick={() => setExclFor({ share, what: "vendor" })}
+                      >
+                        <EyeOff className="h-3.5 w-3.5" />
+                        {share.excludedVendorIds.length
+                          ? t("sharing.hiddenVensN", { n: share.excludedVendorIds.length })
+                          : t("sharing.hideVens")}
                       </Button>
                     </div>
                   ) : null}
@@ -277,8 +304,9 @@ export function ShareConfig({ groupId, accounts, categories, portfolios }: Props
       </CardContent>
 
       <ExclusionsDialog
-        share={exclFor}
-        categories={expenseCats}
+        share={exclFor?.share ?? null}
+        what={exclFor?.what ?? "category"}
+        items={exclFor?.what === "vendor" ? hideableVendors : expenseCats}
         onClose={() => setExclFor(null)}
         onSaved={refresh}
       />
@@ -286,14 +314,18 @@ export function ShareConfig({ groupId, accounts, categories, portfolios }: Props
   );
 }
 
+/** Categorie o fornitori da nascondere a una condivisione: stessa finestra,
+ *  stesso effetto — spariscono anche i loro movimenti. */
 function ExclusionsDialog({
   share,
-  categories,
+  what,
+  items,
   onClose,
   onSaved,
 }: {
   share: AccountShare | null;
-  categories: Category[];
+  what: "category" | "vendor";
+  items: Array<Category | Vendor>;
   onClose: () => void;
   onSaved: () => void | Promise<void>;
 }) {
@@ -303,8 +335,12 @@ function ExclusionsDialog({
   const [busy, setBusy] = React.useState(false);
 
   React.useEffect(() => {
-    setSel(new Set(share?.excludedCategoryIds ?? []));
-  }, [share]);
+    setSel(
+      new Set(
+        (what === "vendor" ? share?.excludedVendorIds : share?.excludedCategoryIds) ?? []
+      )
+    );
+  }, [share, what]);
 
   const toggle = (id: string) =>
     setSel((prev) => {
@@ -318,7 +354,7 @@ function ExclusionsDialog({
     if (!share) return;
     setBusy(true);
     try {
-      await setShareExclusions(share.id, Array.from(sel));
+      await setShareExclusions(share.id, Array.from(sel), what);
       toast.success(t("common.save"));
       await onSaved();
       onClose();
@@ -333,11 +369,15 @@ function ExclusionsDialog({
     <Dialog open={!!share} onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("sharing.hideCatsTitle")}</DialogTitle>
+          <DialogTitle>
+            {t(what === "vendor" ? "sharing.hideVensTitle" : "sharing.hideCatsTitle")}
+          </DialogTitle>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">{t("sharing.hideCatsDesc")}</p>
+        <p className="text-sm text-muted-foreground">
+          {t(what === "vendor" ? "sharing.hideVensDesc" : "sharing.hideCatsDesc")}
+        </p>
         <ul className="mt-2 max-h-72 space-y-1 overflow-y-auto">
-          {categories.map((c) => (
+          {items.map((c) => (
             <li key={c.id}>
               <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-secondary/50">
                 <input
@@ -349,7 +389,7 @@ function ExclusionsDialog({
                   className="h-2 w-2 rounded-full"
                   style={{ background: pickColor(c.id, c.color ?? undefined) }}
                 />
-                <span className="text-sm">{c.name}</span>
+                <span className="min-w-0 truncate text-sm">{c.name}</span>
               </label>
             </li>
           ))}

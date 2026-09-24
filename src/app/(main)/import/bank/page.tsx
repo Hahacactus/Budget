@@ -36,7 +36,11 @@ const PREVIEW_MAX = 60;
 
 export default function BankImportPage() {
   const store = useStore();
-  const { accounts, selectedAccountId } = useAccount();
+  // Si importa nei MIEI conti: il selettore in alto, guardando un altro
+  // membro, può puntare un conto suo, e quelle righe finirebbero nei miei dati
+  // con l'id di un conto non mio.
+  const accounts = store.accounts;
+  const { selectedAccountId } = useAccount();
   const t = useT();
   const toast = useToast();
 
@@ -49,7 +53,10 @@ export default function BankImportPage() {
   // Il conto non arriva dal file — un estratto conto sa di essere di UN conto e
   // non lo scrive da nessuna parte. Si parte da quello selezionato in alto.
   React.useEffect(() => {
-    if (!accountId) setAccountId(selectedAccountId ?? accounts[0]?.id ?? "");
+    if (!accountId)
+      setAccountId(
+        accounts.find((a) => a.id === selectedAccountId)?.id ?? accounts[0]?.id ?? ""
+      );
   }, [selectedAccountId, accounts, accountId]);
 
   const onFile = async (file: File) => {

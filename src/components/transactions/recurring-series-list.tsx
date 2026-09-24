@@ -25,7 +25,8 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { useToast } from "@/components/ui/toaster";
 import { TransactionRow } from "@/components/transactions/transaction-row";
-import { useScopedStore } from "@/lib/groups/scope-context";
+import { useStore } from "@/lib/store";
+import { useScopedStore, useSharedScope } from "@/lib/groups/scope-context";
 import { useT } from "@/lib/i18n/locale-context";
 import type { RecurrenceFrequency } from "@/lib/recurrence";
 import {
@@ -44,6 +45,10 @@ import { askConfirm } from "@/components/ui/confirm";
 // =============================================================================
 // I movimenti futuri non esistono: nascono quando la loro data arriva. Quindi
 // qui non si "cancellano le occorrenze future" — si spegne la regola.
+//
+// Segue la persona scelta, come il resto della pagina: guardando un altro
+// membro si vedono i SUOI ricorrenti sui conti condivisi, e col permesso di
+// modifica si modificano, fermano ed eliminano come i miei.
 // =============================================================================
 
 const FREQ_LABEL: Record<RecurrenceFrequency, string> = {
@@ -77,12 +82,21 @@ export function RecurringSeriesList({
   onEditOccurrence: (tx: Transaction) => void;
 }) {
   const t = useT();
+  // Le MIE regole dallo store non filtrato; nomi, conti e movimenti generati
+  // da quello della persona scelta, che li ha tutti (anche quelli altrui).
+  const mine = useStore();
   const store = useScopedStore();
+  const share = useSharedScope();
   const toast = useToast();
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
   const [editing, setEditing] = React.useState<RecurringRule | null>(null);
   const [confirmDelete, setConfirmDelete] =
     React.useState<RecurringRule | null>(null);
+
+  const isTheirs = React.useCallback(
+    (rule: RecurringRule) => !mine.recurringRules.some((r) => r.id === rule.id),
+    [mine.recurringRules]
+  );
 
   const rules = React.useMemo(() => {
     // Prima gli attivi, per prossima occorrenza più vicina: è quello che
@@ -91,6 +105,8 @@ export function RecurringSeriesList({
       rule: r,
       status: ruleStatus(r),
       next: nextOccurrence(r),
+      // Mia, o su un conto altrui col permesso di modifica.
+      editable: !isTheirs(r) || share.editableAccountIds.has(r.accountId),
     }));
     return withMeta.sort((a, b) => {
       const aActive = a.status === "active";
@@ -99,7 +115,7 @@ export function RecurringSeriesList({
       if (aActive) return (a.next ?? "").localeCompare(b.next ?? "");
       return b.rule.startDate.localeCompare(a.rule.startDate);
     });
-  }, [store.recurringRules]);
+  }, [store.recurringRules, isTheirs, share.editableAccountIds]);
 
   const categoryById = React.useMemo(
     () => new Map(store.categories.map((c) => [c.id, c])),
@@ -120,7 +136,8 @@ export function RecurringSeriesList({
 
   const setActive = async (rule: RecurringRule, active: boolean) => {
     try {
-      await store.updateRecurringRule({ ...rule, active });
+      if (isTheirs(rule)) await share.updateSharedRule({ ...rule, active });
+      else await mine.updateRecurringRule({ ...rule, active });
       toast.success(t(active ? "rec.resumed" : "rec.stopped_toast"));
     } catch (e) {
       toast.error(t("common.saveFailed"), errorMessage(e));
@@ -132,7 +149,8 @@ export function RecurringSeriesList({
     setConfirmDelete(null);
     if (!rule) return;
     try {
-      await store.deleteRecurringRule(rule.id);
+      if (isTheirs(rule)) await share.deleteSharedRule(rule.id);
+      else await mine.deleteRecurringRule(rule.id);
       toast.success(t("rec.deletedRule"));
     } catch (e) {
       toast.error(t("common.saveFailed"), errorMessage(e));
@@ -152,7 +170,7 @@ export function RecurringSeriesList({
   return (
     <>
       <div className="space-y-3">
-        {rules.map(({ rule, status, next }) => {
+        {rules.map(({ rule, status, next, editable }) => {
           const open = expanded.has(rule.id);
           const generated = generatedFor(rule, store.transactions);
           const isIncome = rule.kind === "income";
@@ -230,6 +248,7 @@ export function RecurringSeriesList({
                     </div>
                   </button>
 
+                  {editable ? (
                   <div className="flex shrink-0 items-center gap-1">
                     <Button
                       variant="ghost"
@@ -279,6 +298,7 @@ export function RecurringSeriesList({
                       <Trash2 className="h-4 w-4" />
                     </Button>
                   </div>
+                  ) : null}
                 </div>
 
                 {open ? (
@@ -302,36 +322,32 @@ export function RecurringSeriesList({
                             }
                             account={accountById.get(tx.accountId)}
                             onEdit={
-                              store.isMineTx(tx)
+                              store.canEditTx(tx)
                                 ? () => onEditOccurrence(tx)
                                 : undefined
                             }
-                            onDelete={
-                              store.canEditTx(tx)
-                                ? async () => {
-                                    // Stessa conferma della lista principale:
-                                    // qui il cestino è a un pixel dalla matita.
-                                    if (
-                                      !await askConfirm(
-                                        t("tx.confirmDeleteRow", {
-                                          vendor:
-                                            tx.vendor || t("tx.noVendorInline"),
-                                        })
-                                      )
-                                    )
-                                      return;
-                                    try {
-                                      await store.deleteTransaction(tx.id);
-                                      toast.success(t("tx.deleted"));
-                                    } catch (e) {
-                                      toast.error(
-                                        t("common.saveFailed"),
-                                        errorMessage(e)
-                                      );
-                                    }
-                                  }
-                                : undefined
-                            }
+                            onDelete={!store.canEditTx(tx) ? undefined : async () => {
+                              // Stessa conferma della lista principale:
+                              // qui il cestino è a un pixel dalla matita.
+                              if (
+                                !await askConfirm(
+                                  t("tx.confirmDeleteRow", {
+                                    vendor:
+                                      tx.vendor || t("tx.noVendorInline"),
+                                  })
+                                )
+                              )
+                                return;
+                              try {
+                                await store.deleteTransaction(tx.id);
+                                toast.success(t("tx.deleted"));
+                              } catch (e) {
+                                toast.error(
+                                  t("common.saveFailed"),
+                                  errorMessage(e)
+                                );
+                              }
+                            }}
                           />
                         );
                       })

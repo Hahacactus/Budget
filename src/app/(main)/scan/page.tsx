@@ -30,6 +30,7 @@ import {
 } from "@/components/transactions/transaction-form";
 import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
+import { useNewTransaction, useSharedScope } from "@/lib/groups/scope-context";
 import { useToast } from "@/components/ui/toaster";
 import {
   runOcr,
@@ -57,7 +58,27 @@ type Stage = "capture" | "preview" | "form";
 
 export default function ScanPage() {
   const store = useStore();
-  const { selectedAccountId, accounts } = useAccount();
+  const { selectedAccountId } = useAccount();
+  const newTx = useNewTransaction();
+  const share = useSharedScope();
+
+  // Guardando un altro membro lo scontrino va sul SUO conto, come «Nuovo
+  // movimento» da lì — e allora anche i suggerimenti si cercano fra le SUE
+  // categorie, i SUOI fornitori e i SUOI movimenti: i miei, su quel conto, non
+  // esistono. La memoria degli esercenti invece resta mia e non si usa.
+  const baseAccountId = newTx.defaultAccountFor(selectedAccountId);
+  const sharedTarget = newTx.isShared(baseAccountId) ? baseAccountId : null;
+  const targetLists = React.useMemo(() => {
+    if (!sharedTarget) return null;
+    const p = share.pickablesByEditableAccount.get(sharedTarget);
+    return {
+      vendors: p?.vendors ?? [],
+      categories: p?.categories ?? [],
+      transactions: (share.shared?.transactions ?? [])
+        .filter((s) => s.tx.accountId === sharedTarget)
+        .map((s) => s.tx),
+    };
+  }, [sharedTarget, share.pickablesByEditableAccount, share.shared]);
   const toast = useToast();
   const t = useT();
 
@@ -158,16 +179,25 @@ export default function ScanPage() {
           piva: ocr?.piva ?? null,
           ai: ocr?.ai ?? null,
         },
-        {
-          vendors: store.vendors,
-          categories: store.categories,
-          accounts: store.accounts,
-          transactions: store.transactions,
-          scanMemory: store.scanMemory,
-        }
+        targetLists
+          ? {
+              vendors: targetLists.vendors,
+              categories: targetLists.categories,
+              accounts: [],
+              transactions: targetLists.transactions,
+              scanMemory: [],
+            }
+          : {
+              vendors: store.vendors,
+              categories: store.categories,
+              accounts: store.accounts,
+              transactions: store.transactions,
+              scanMemory: store.scanMemory,
+            }
       ),
     [
       ocr,
+      targetLists,
       store.vendors,
       store.categories,
       store.accounts,
@@ -180,20 +210,26 @@ export default function ScanPage() {
   // duplicato (come nella pagina Movimenti).
   const persist = async (values: TransactionFormValues) => {
     try {
+      // Sul conto di un ALTRO membro il movimento nasce sul suo conto (via
+      // `useNewTransaction`), e due cose restano fuori: la foto, che vive su
+      // questo dispositivo accanto ai MIEI movimenti, e l'apprendimento, che
+      // insegnerebbe alla mia memoria una categoria sua.
+      const onSharedAccount = newTx.isShared(values.accountId);
       // L'immagine viene COMPRESSA prima di entrare nello stato: la foto grezza
       // (3-7 MB base64) manderebbe in overflow il localStorage del WebView.
       // L'OCR gira già sull'immagine a piena qualità (imageData), qui tocchiamo
       // solo la copia archiviata.
-      const stored = imageData ? await compressReceiptImage(imageData) : null;
+      const stored =
+        imageData && !onSharedAccount ? await compressReceiptImage(imageData) : null;
       // values contiene già accountId (dal form). Aggiungiamo solo l'immagine.
-      await store.addTransaction({
+      await newTx.add({
         ...values,
         receiptImage: stored,
       });
       // APPRENDIMENTO (best-effort, non blocca il flusso): memorizza le scelte
       // FINALI dell'utente per questo esercente — conferme e correzioni
       // insegnano allo stesso modo, il prossimo scontrino si precompila.
-      if (values.kind === "expense") {
+      if (values.kind === "expense" && !onSharedAccount) {
         const sysId = getSystemVendorId(store.vendors);
         const chosenVendorId =
           values.vendorId && values.vendorId !== sysId ? values.vendorId : null;
@@ -218,7 +254,7 @@ export default function ScanPage() {
             .catch((e) => console.warn("[scan] apprendimento non salvato:", e));
         }
       }
-      toast.success(t("scan.saved"));
+      toast.success(t(onSharedAccount ? "sharing.movementAdded" : "scan.saved"));
       // Si torna DIRETTAMENTE alla schermata di scansione: il toast basta come
       // conferma, una schermata intermedia costringerebbe a un tap in più.
       setImageData(null);
@@ -242,7 +278,10 @@ export default function ScanPage() {
         vendorId: values.vendorId,
         kind: values.kind,
       },
-      store.transactions
+      // Fra i movimenti di chi possiede il conto scelto.
+      newTx.isShared(values.accountId)
+        ? (share.shared?.transactions ?? []).map((s) => s.tx)
+        : store.transactions
     );
     if (matches.length > 0) {
       setPendingDup({ values, matches });
@@ -289,15 +328,14 @@ export default function ScanPage() {
           onRetake={onRetake}
           onSave={onSave}
           categories={store.categories}
-          accounts={accounts}
+          accounts={store.accounts}
           vendors={store.vendors}
+          suggestedFrom={targetLists ?? undefined}
           defaultAccountId={
-            // Il conto APPRESO/ABITUALE per questo esercente ha priorità sul
-            // conto selezionato in giro per l'app.
-            suggestion.accountId ??
-            selectedAccountId ??
-            accounts[0]?.id ??
-            store.defaultAccountId()
+            // Sul conto di un altro membro si resta lì. Altrimenti il conto
+            // APPRESO/ABITUALE per questo esercente ha priorità sul conto
+            // selezionato in giro per l'app.
+            sharedTarget ?? suggestion.accountId ?? baseAccountId
           }
           onCreateCategory={async (input) => {
             try {
@@ -581,6 +619,7 @@ function FormStage({
   categories,
   accounts,
   vendors,
+  suggestedFrom,
   defaultAccountId,
   onCreateCategory,
   onCreateVendor,
@@ -594,6 +633,12 @@ function FormStage({
   categories: ReturnType<typeof useStore>["categories"];
   accounts: ReturnType<typeof useStore>["accounts"];
   vendors: ReturnType<typeof useStore>["vendors"];
+  /** Gli elenchi fra cui è stato cercato il suggerimento, quando non sono i
+   *  miei (scontrino per il conto di un altro membro). */
+  suggestedFrom?: {
+    categories: ReturnType<typeof useStore>["categories"];
+    vendors: ReturnType<typeof useStore>["vendors"];
+  };
   defaultAccountId: string;
   onCreateCategory: React.ComponentProps<
     typeof TransactionForm
@@ -604,13 +649,14 @@ function FormStage({
   // Se il fornitore non è stato riconosciuto resta il default "Sconosciuto"
   // dell'utente corrente (multi-tenant: ognuno ha il suo) e l'utente può
   // cliccare "+" per creare il fornitore col nome estratto dall'OCR.
+  const pickFrom = suggestedFrom ?? { categories, vendors };
   const systemVendorId = React.useMemo(
-    () => getSystemVendorId(vendors),
-    [vendors]
+    () => getSystemVendorId(pickFrom.vendors),
+    [pickFrom.vendors]
   );
   const ocrVendorId = suggestion.vendorId ?? systemVendorId;
   const suggestedCategory =
-    categories.find((c) => c.id === suggestion.categoryId) ?? null;
+    pickFrom.categories.find((c) => c.id === suggestion.categoryId) ?? null;
   const suggestedAccount =
     accounts.find((a) => a.id === suggestion.accountId) ?? null;
 

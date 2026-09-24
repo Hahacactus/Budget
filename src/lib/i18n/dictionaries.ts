@@ -136,6 +136,10 @@ const it: Dict = {
   "sharing.hiddenCatsN": "Categorie nascoste: {n}",
   "sharing.hideCatsTitle": "Categorie da nascondere",
   "sharing.hideCatsDesc": "I movimenti in queste categorie non saranno visibili al gruppo (nemmeno il nome).",
+  "sharing.hideVens": "Nascondi fornitori",
+  "sharing.hiddenVensN": "Fornitori nascosti: {n}",
+  "sharing.hideVensTitle": "Fornitori da nascondere",
+  "sharing.hideVensDesc": "I movimenti di questi fornitori non saranno visibili al gruppo (nemmeno il nome).",
   "sharing.noAccounts": "Non hai conti da condividere.",
   "sharing.portfolios": "Portafogli",
   "sharing.movementAdded": "Movimento aggiunto",
@@ -153,7 +157,9 @@ const it: Dict = {
   "sharing.keyPending": "In attesa che l'altro membro apra l'app: è da lì che arriva la chiave per leggere i dati condivisi.",
   "sharing.readOnlyScope": "Stai guardando dati condivisi da un altro membro: sola lettura (elimini solo sui conti con permesso di modifica).",
   "sharing.sharedAccountGroup": "Conti condivisi con me",
-  "sharing.sharedAddNote": "Movimento sul conto di un altro membro: categoria dalle sue, senza fornitore/ricorrenza.",
+  "sharing.sharedAddNote": "Movimento sul conto di {name}: categorie e fornitori sono i suoi.",
+  "sharing.namesPending_one": "Il nome di una categoria o di un fornitore di {name} non è ancora arrivato: comparirà quando {name} aprirà l'app.",
+  "sharing.namesPending_other": "{n} nomi di categorie o fornitori di {name} non sono ancora arrivati: compariranno quando {name} aprirà l'app.",
   "nav.settings": "Impostazioni",
 
   // --- investimenti --------------------------------------------------------
@@ -1738,6 +1744,10 @@ const en: Dict = {
   "sharing.hiddenCatsN": "Hidden categories: {n}",
   "sharing.hideCatsTitle": "Categories to hide",
   "sharing.hideCatsDesc": "Movements in these categories won't be visible to the group (not even the name).",
+  "sharing.hideVens": "Hide vendors",
+  "sharing.hiddenVensN": "Hidden vendors: {n}",
+  "sharing.hideVensTitle": "Vendors to hide",
+  "sharing.hideVensDesc": "Movements from these vendors won't be visible to the group (not even the name).",
   "sharing.noAccounts": "You have no accounts to share.",
   "sharing.portfolios": "Portfolios",
   "sharing.movementAdded": "Movement added",
@@ -1753,7 +1763,9 @@ const en: Dict = {
   "sharing.keyPending": "Waiting for the other member to open the app — that's where the key to read shared data comes from.",
   "sharing.readOnlyScope": "You are viewing data shared by another member: read-only (you can delete only on accounts with edit permission).",
   "sharing.sharedAccountGroup": "Accounts shared with me",
-  "sharing.sharedAddNote": "Movement on another member's account: category from theirs, no vendor/recurrence.",
+  "sharing.sharedAddNote": "Movement on {name}'s account: categories and vendors are theirs.",
+  "sharing.namesPending_one": "The name of one of {name}'s categories or vendors hasn't arrived yet: it will appear when {name} opens the app.",
+  "sharing.namesPending_other": "{n} names of {name}'s categories or vendors haven't arrived yet: they will appear when {name} opens the app.",
   "nav.settings": "Settings",
 
   // --- investments ---------------------------------------------------------

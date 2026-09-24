@@ -10,6 +10,9 @@ export interface AccountShare {
   accountId: string;
   permission: "view" | "edit";
   excludedCategoryIds: string[];
+  /** Fornitori nascosti: come per le categorie, spariscono anche i loro
+   *  movimenti. */
+  excludedVendorIds: string[];
 }
 export interface PortfolioShare {
   id: string;
@@ -27,6 +30,7 @@ interface AccountShareRow {
   account_id: string;
   permission: "view" | "edit";
   group_share_category_exclusions?: { category_id: string }[] | null;
+  group_share_vendor_exclusions?: { vendor_id: string }[] | null;
 }
 
 /** Riga di group_shares (scope portfolio). */
@@ -40,7 +44,9 @@ interface PortfolioShareRow {
 export async function listMyAccountShares(groupId: string): Promise<AccountShare[]> {
   const { data, error } = await sb()
     .from("group_shares")
-    .select("id, account_id, permission, group_share_category_exclusions(category_id)")
+    .select(
+      "id, account_id, permission, group_share_category_exclusions(category_id), group_share_vendor_exclusions(vendor_id)"
+    )
     .eq("group_id", groupId)
     .eq("scope", "account");
   if (error) throw new Error(error.message);
@@ -51,6 +57,7 @@ export async function listMyAccountShares(groupId: string): Promise<AccountShare
     excludedCategoryIds: (r.group_share_category_exclusions ?? []).map(
       (e) => e.category_id
     ),
+    excludedVendorIds: (r.group_share_vendor_exclusions ?? []).map((e) => e.vendor_id),
   }));
 }
 
@@ -91,21 +98,23 @@ export async function setSharePermission(
   if (error) throw new Error(error.message);
 }
 
-/** Imposto le categorie ESCLUSE di una condivisione (sostituisce le esistenti). */
+/** Imposto le categorie o i fornitori ESCLUSI di una condivisione
+ *  (sostituisce gli esistenti). */
 export async function setShareExclusions(
   shareId: string,
-  categoryIds: string[]
+  ids: string[],
+  what: "category" | "vendor" = "category"
 ): Promise<void> {
   const client = sb();
-  const { error: delErr } = await client
-    .from("group_share_category_exclusions")
-    .delete()
-    .eq("share_id", shareId);
+  const table =
+    what === "vendor" ? "group_share_vendor_exclusions" : "group_share_category_exclusions";
+  const column = what === "vendor" ? "vendor_id" : "category_id";
+  const { error: delErr } = await client.from(table).delete().eq("share_id", shareId);
   if (delErr) throw new Error(delErr.message);
-  if (categoryIds.length) {
+  if (ids.length) {
     const { error } = await client
-      .from("group_share_category_exclusions")
-      .insert(categoryIds.map((cid) => ({ share_id: shareId, category_id: cid })));
+      .from(table)
+      .insert(ids.map((id) => ({ share_id: shareId, [column]: id })));
     if (error) throw new Error(error.message);
   }
 }

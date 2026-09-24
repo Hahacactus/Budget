@@ -45,10 +45,11 @@ const DialogContent = React.forwardRef<
       }}
       onInteractOutside={(e) => {
         // Non chiudere il dialog quando l'interazione (tap/focus) parte da un
-        // popover/Select portato FUORI dal DOM del dialog — SearchPicker
-        // (lente), Radix Select: il loro contenuto vive in
-        // [data-radix-popper-content-wrapper]. Senza questa guardia un tap su un
-        // risultato chiude l'intero form ("a volte si chiude").
+        // popover/Select portato FUORI dal DOM del dialog — Radix Select, il
+        // «⋯»: il loro contenuto vive in [data-radix-popper-content-wrapper].
+        // Senza questa guardia un tap su una voce chiude l'intero form ("a
+        // volte si chiude"). La lente invece è una finestra figlia, e non ne
+        // ha bisogno.
         // 🔴 Né da un messaggio del toaster: «Categoria creata» compare sopra
         // il form, e toccarlo (o la sua ✕) chiudeva il movimento a metà.
         const target =

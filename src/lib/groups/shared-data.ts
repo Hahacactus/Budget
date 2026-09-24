@@ -70,6 +70,10 @@ export interface GroupSharedData {
   /** Il dizionario dei nomi condivisi (`categoria:<id>` → nome). Serve anche
    *  ai form: le categorie del proprietario arrivano col nome cifrato. */
   labels: Map<string, string>;
+  /** La chiave di gruppo: chiude i nomi delle categorie e dei fornitori che
+   *  creo nei dati di un altro membro (`fv_group_create_*`), che fino alla sua
+   *  prossima apertura dell'app esistono solo nel dizionario. */
+  groupKey: CryptoKey | null;
 }
 
 /** Riga restituita dalle fv_group_* per le tabelle dati: la shape della
@@ -271,5 +275,6 @@ export async function fetchGroupSharedData(groupId: string): Promise<GroupShared
     memberLabelByUid: ownerByUid,
     accountKeys: ring?.accountKeys ?? new Map<string, CryptoKey>(),
     labels,
+    groupKey: ring?.groupKey ?? null,
   };
 }

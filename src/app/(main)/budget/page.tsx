@@ -76,12 +76,19 @@ export default function BudgetPage() {
     }));
   };
 
-  const [editAccountId, setEditAccountId] = React.useState<string | null>(
-    selectedAccountId
+  // Solo un conto MIO: guardando un altro membro il selettore in alto può
+  // puntare un conto suo, e un budget con quell'id finirebbe nei miei dati.
+  const myAccountOrNull = (id: string | null) =>
+    id && store.accounts.some((a) => a.id === id) ? id : null;
+  const [editAccountId, setEditAccountId] = React.useState<string | null>(() =>
+    myAccountOrNull(selectedAccountId)
   );
 
   React.useEffect(() => {
-    setEditAccountId(selectedAccountId);
+    setEditAccountId(myAccountOrNull(selectedAccountId));
+    // `myAccountOrNull` legge `store.accounts`, che cambia a ogni refresh: qui
+    // interessa solo il cambio di selezione.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedAccountId]);
 
   const editAccount = editAccountId

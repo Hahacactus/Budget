@@ -32,7 +32,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useScopedStore } from "@/lib/groups/scope-context";
+import { useNewTransaction, useScopedStore } from "@/lib/groups/scope-context";
 import { PersonSwitcher } from "@/components/sharing/person-switcher";
 import { useAccount } from "@/lib/account-context";
 import {
@@ -53,6 +53,7 @@ export default function DashboardPage() {
   // Store SCOPED: con lo switcher [I miei | <nome> | Insieme] gli array
   // (transactions/accounts/…) cambiano da soli e la pagina si ricalcola.
   const store = useScopedStore();
+  const { canAdd } = useNewTransaction();
   const t = useT();
   const { selectedAccountId, selectedAccount, selectedLabel } = useAccount();
   const today = React.useMemo(() => new Date(), []);
@@ -264,25 +265,28 @@ export default function DashboardPage() {
         description={t("dashboard.overviewFor", { label: selectedLabel })}
         accountSwitcher={<AccountSwitcher />}
         actions={
-          // Le azioni rapide creano dati MIEI: nascoste negli scope condivisi
-          // (sul conto dell'altro si aggiunge dal form, scope "I miei").
-          store.scope === "mine" ? (
-            <>
-              <Link href="/scan">
-                <Button variant="outline" size="default">
-                  <ScanLine className="h-4 w-4" />
-                  {t("dashboard.scanReceipt")}
+          // «Scansiona scontrino» e «Nuovo movimento» ci sono dovunque si possa
+          // scrivere: anche guardando un altro membro, se un suo conto mi è
+          // condiviso con permesso di modifica (il salvataggio lo manda sul
+          // SUO conto, con le sue categorie e i suoi fornitori). La dashboard
+          // di Team Greco è uguale alla mia.
+          canAdd ? (
+          <>
+            <Link href="/scan">
+              <Button variant="outline" size="default">
+                <ScanLine className="h-4 w-4" />
+                {t("dashboard.scanReceipt")}
+              </Button>
+            </Link>
+            <AddTransactionDialog
+              trigger={
+                <Button size="default">
+                  <Plus className="h-4 w-4" />
+                  {t("dashboard.newTransaction")}
                 </Button>
-              </Link>
-              <AddTransactionDialog
-                trigger={
-                  <Button size="default">
-                    <Plus className="h-4 w-4" />
-                    {t("dashboard.newTransaction")}
-                  </Button>
-                }
-              />
-            </>
+              }
+            />
+          </>
           ) : null
         }
       />

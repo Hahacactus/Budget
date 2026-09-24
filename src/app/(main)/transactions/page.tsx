@@ -54,7 +54,13 @@ import {
 import type { TransactionFormValues } from "@/components/transactions/transaction-form";
 import { takePrefilledExpense } from "@/components/native/siri-inbox-handler";
 import { v4 as uuid } from "uuid";
-import { useScopedStore, useSharedScope } from "@/lib/groups/scope-context";
+import {
+  useBulkEditLists,
+  useNewTransaction,
+  useScopedStore,
+  useSharedScope,
+} from "@/lib/groups/scope-context";
+import { useStore } from "@/lib/store";
 import { PersonSwitcher } from "@/components/sharing/person-switcher";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
@@ -99,6 +105,12 @@ function TransactionsPageInner() {
   // scope; negli scope condivisi le azioni di scrittura sono gated sotto.
   const store = useScopedStore();
   const mineScope = store.scope === "mine";
+  // Il modulo lavora sempre sui dati MIEI (più i conti condivisi modificabili,
+  // che aggiunge da sé): con quelli dello scope, guardando un altro membro, si
+  // potevano scegliere i suoi conti in sola lettura e le sue categorie per un
+  // movimento mio.
+  const mine = useStore();
+  const newTx = useNewTransaction();
   const shareCtx = useSharedScope();
   const { selectedAccountId, selectedLabel, accounts } = useAccount();
   const toast = useToast();
@@ -130,7 +142,7 @@ function TransactionsPageInner() {
       // riconosce NON si butta via — finisce nelle note, dove l'utente lo vede
       // e decide. Perderlo in silenzio sarebbe il peggiore dei tre esiti.
       const match = dictated.vendor
-        ? store.vendors.find(
+        ? mine.vendors.find(
             (v) => v.name.toLowerCase() === dictated.vendor.toLowerCase()
           )
         : undefined;
@@ -258,6 +270,14 @@ function TransactionsPageInner() {
   const [selectionMode, setSelectionMode] = React.useState(false);
   const [selectedIds, setSelectedIds] = React.useState<Set<string>>(new Set());
   const [bulkEditOpen, setBulkEditOpen] = React.useState(false);
+  // Si seleziona ciò che si può modificare: tutto fra i miei, le righe dei conti
+  // con permesso di modifica guardando un altro membro. Senza nessuna riga
+  // modificabile il bottone non serve, come «Nuovo movimento».
+  const canSelect = mineScope || store.transactions.some((tx) => store.canEditTx(tx));
+  // Gli elenchi della modifica in blocco dipendono da DI CHI sono le righe.
+  const bulkLists = useBulkEditLists(
+    store.transactions.filter((tx) => selectedIds.has(tx.id)).map((tx) => tx.accountId)
+  );
 
   const toggleSelect = (id: string) =>
     setSelectedIds((prev) => {
@@ -271,6 +291,14 @@ function TransactionsPageInner() {
     setSelectedIds(new Set());
     setSelectionMode(false);
   };
+
+  // Cambiando persona la selezione si svuota: le righe scelte appartengono a
+  // un altro elenco, e un «Elimina selezionati» agirebbe su righe che non si
+  // vedono più.
+  React.useEffect(() => {
+    setSelectedIds(new Set());
+    setSelectionMode(false);
+  }, [store.scope]);
 
   // ESC esce dalla selezione. Attivo solo quando c'è una selezione e non c'è un
   // dialog aperto (in tal caso ESC deve chiudere quello, non svuotare la lista).
@@ -701,26 +729,15 @@ function TransactionsPageInner() {
 
   // Salvataggio effettivo — separato da handleSubmit così possiamo riusarlo
   // sia per il path "nessun duplicato" sia per "utente conferma duplicato".
-  // Un conto CONDIVISO (permesso modifica) instrada sulla RPC di gruppo: il
-  // movimento nasce sul conto del proprietario, non nel mio repo.
+  // Un conto CONDIVISO (permesso modifica) lo instrada `useNewTransaction`.
   const doSaveTransaction = async (values: TransactionFormValues) => {
     try {
       if (editing) {
         await store.updateTransaction({ ...editing, ...values });
         toast.success(t("tx.updated"));
-      } else if (shareCtx.editableAccountIds.has(values.accountId)) {
-        await shareCtx.addShared({
-          accountId: values.accountId,
-          kind: values.kind,
-          amount: values.amount,
-          date: values.date,
-          categoryId: values.categoryId,
-          notes: values.notes.trim() || null,
-        });
-        toast.success(t("sharing.movementAdded"));
       } else {
-        await store.addTransaction(values);
-        toast.success(t("tx.added"));
+        const where = await newTx.add(values);
+        toast.success(t(where === "shared" ? "sharing.movementAdded" : "tx.added"));
       }
       setOpen(false);
       setEditing(null);
@@ -744,7 +761,12 @@ function TransactionsPageInner() {
         vendorId: values.vendorId,
         kind: values.kind,
       },
-      store.transactions
+      // Fra i movimenti di chi possiede il conto scelto, in ogni scope: il
+      // nuovo movimento può finire su un mio conto anche guardando un altro
+      // membro, e su uno suo guardando i miei.
+      newTx.isShared(values.accountId)
+        ? (shareCtx.shared?.transactions ?? []).map((s) => s.tx)
+        : mine.transactions
     );
     if (matches.length > 0) {
       setPendingDup({ values, matches });
@@ -767,36 +789,9 @@ function TransactionsPageInner() {
     } | null
   ) => {
     try {
-      if (recurrence) {
-        await store.addRecurringRule({
-          kind: values.kind,
-          accountId: values.accountId,
-          categoryId: values.categoryId,
-          vendorId: values.vendorId,
-          vendor: values.vendor,
-          amount: values.amount,
-          notes: values.notes,
-          frequency: recurrence.frequency,
-          startDate: values.date,
-          endDate: recurrence.endDate,
-        });
-        toast.success(t("rec.created"));
-      } else {
-        await store.addTransaction({
-          date: values.date,
-          kind: values.kind,
-          accountId: values.accountId,
-          categoryId: values.categoryId,
-          vendorId: values.vendorId,
-          vendor: values.vendor,
-          amount: values.amount,
-          notes: values.notes,
-          checked: values.checked,
-          planned: true,
-          seriesId: null,
-        });
-        toast.success(t("tx.plannedCreated_one"));
-      }
+      // Sul mio conto o su quello di un altro: lo decide `addPlanned`.
+      const made = await newTx.addPlanned(values, recurrence);
+      toast.success(t(made === "rule" ? "rec.created" : "tx.plannedCreated_one"));
       setOpen(false);
       setEditing(null);
     } catch (e) {
@@ -855,6 +850,14 @@ function TransactionsPageInner() {
       );
     }
   };
+
+  // «Seleziona tutti»: quelli visibili che si possono toccare. Esclusi i
+  // movimenti di un'operazione di investimento (sono di sola lettura, e
+  // cancellarli orfanerebbe investment_transactions) e, guardando un altro
+  // membro, le righe dei conti in sola lettura.
+  const selectableFiltered = filtered.filter(
+    (tx) => !tx.investmentTxId && store.canEditTx(tx)
+  );
 
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const resetFilters = () => {
@@ -959,11 +962,10 @@ function TransactionsPageInner() {
               <FileDown className="h-4 w-4" />
               {t("common.export")}
             </Button>
-            {/* Selezione multipla e nuovo movimento operano sui dati MIEI:
-                nascosti negli scope condivisi (le righe altrui sono read-only,
-                salvo eliminazione sui conti con permesso di modifica). */}
-            {mineScope ? (
-            <>
+            {/* Selezione multipla e «Nuovo movimento» ci sono dovunque si
+                possa scrivere, anche sui conti altrui col permesso di
+                modifica: lì funzionano come sui miei. */}
+            {canSelect ? (
               <Button
                 variant="outline"
                 size="default"
@@ -978,6 +980,8 @@ function TransactionsPageInner() {
                 <CheckSquare className="h-4 w-4" />
                 {selectionMode ? t("tx.selectExit") : t("common.select")}
               </Button>
+            ) : null}
+            {newTx.canAdd ? (
               <Button
                 size="default"
                 data-tour="new-transaction"
@@ -989,7 +993,6 @@ function TransactionsPageInner() {
                 <Plus className="h-4 w-4" />
                 {t("dashboard.newTransaction")}
               </Button>
-            </>
             ) : null}
           </>
         }
@@ -1045,17 +1048,11 @@ function TransactionsPageInner() {
                   // Seleziona tutti i movimenti correntemente filtrati, esclusi
                   // quelli collegati a un'operazione di investimento: sono
                   // read-only e cancellarli orfanerebbe investment_transactions.
-                  setSelectedIds(
-                    new Set(
-                      filtered
-                        .filter((tx) => !tx.investmentTxId)
-                        .map((tx) => tx.id)
-                    )
-                  );
+                  setSelectedIds(new Set(selectableFiltered.map((tx) => tx.id)));
                 }}
                 className="ml-2 text-xs text-primary hover:underline"
               >
-                {t("tx.selectAllFiltered", { n: filtered.length })}
+                {t("tx.selectAllFiltered", { n: selectableFiltered.length })}
               </button>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -1389,13 +1386,17 @@ function TransactionsPageInner() {
                   ? t("tx.emptySearchDesc")
                   : t("tx.emptyFilterDesc")
               }
-              action={{
-                label: t("dashboard.newTransaction"),
-                onClick: () => {
-                  setEditing(null);
-                  setOpen(true);
-                },
-              }}
+              action={
+                newTx.canAdd
+                  ? {
+                      label: t("dashboard.newTransaction"),
+                      onClick: () => {
+                        setEditing(null);
+                        setOpen(true);
+                      },
+                    }
+                  : undefined
+              }
               className="m-2"
             />
           ) : (
@@ -1459,15 +1460,15 @@ function TransactionsPageInner() {
                         parentCategory={parent}
                         account={accountById.get(tx.accountId)}
                         onToggle={
-                          store.isMineTx(tx)
-                            ? () => store.toggleCheck(tx.id)
+                          store.canEditTx(tx)
+                            ? () => void store.toggleCheck(tx.id)
                             : undefined
                         }
-                        selectable={mineScope && selectionMode}
+                        selectable={selectionMode && store.canEditTx(tx)}
                         selected={selectedIds.has(tx.id)}
                         onToggleSelect={() => toggleSelect(tx.id)}
                         onEdit={
-                          store.isMineTx(tx)
+                          store.canEditTx(tx)
                             ? () => {
                                 // Multiselezione attiva → modifica IN BLOCCO dei selezionati.
                                 if (selectionMode && selectedIds.size >= 2) {
@@ -1520,9 +1521,9 @@ function TransactionsPageInner() {
         open={bulkEditOpen}
         onOpenChange={setBulkEditOpen}
         count={selectedIds.size}
-        accounts={accounts}
-        categories={store.categories}
-        vendors={store.vendors}
+        accounts={bulkLists.accounts}
+        categories={bulkLists.categories}
+        vendors={bulkLists.vendors}
         onApply={handleBulkEdit}
       />
 
@@ -1548,12 +1549,10 @@ function TransactionsPageInner() {
           </DialogHeader>
           <TransactionForm
             initial={editing ?? prefill ?? undefined}
-            categories={store.categories}
-            accounts={accounts}
-            vendors={store.vendors}
-            defaultAccountId={
-              selectedAccountId ?? accounts[0]?.id ?? store.defaultAccountId()
-            }
+            categories={mine.categories}
+            accounts={mine.accounts}
+            vendors={mine.vendors}
+            defaultAccountId={newTx.defaultAccountFor(selectedAccountId)}
             onSubmit={handleSubmit}
             onSubmitPlanned={handleSubmitPlanned}
             onCreateCategory={onCreateCategory}
@@ -1591,10 +1590,10 @@ function TransactionsPageInner() {
           <div className="max-h-[40vh] overflow-y-auto rounded-lg border border-border/60 divide-y divide-border/40 text-xs">
             {pendingDup?.matches.map((tx) => {
               const cat = tx.categoryId
-                ? store.categories.find((c) => c.id === tx.categoryId)
+                ? mine.categories.find((c) => c.id === tx.categoryId)
                 : null;
               const parent = cat?.parentId
-                ? store.categories.find((c) => c.id === cat.parentId)
+                ? mine.categories.find((c) => c.id === cat.parentId)
                 : null;
               const catLabel = cat
                 ? parent
@@ -1602,9 +1601,9 @@ function TransactionsPageInner() {
                   : cat.name
                 : t("txrow.noCategory");
               const ven = tx.vendorId
-                ? store.vendors.find((v) => v.id === tx.vendorId)
+                ? mine.vendors.find((v) => v.id === tx.vendorId)
                 : null;
-              const acc = store.accounts.find((a) => a.id === tx.accountId);
+              const acc = mine.accounts.find((a) => a.id === tx.accountId);
               return (
                 <div key={tx.id} className="px-3 py-2 font-numeric">
                   {describeTransaction(tx, ven?.name, catLabel, acc?.name)}

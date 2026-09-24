@@ -57,7 +57,7 @@ rischio non è azzerabile.
 | **Dati finanziari** | conti, movimenti (importo, data, descrizione, note), categorie, fornitori, budget, portafogli e operazioni di investimento |
 | Immagini | fotografie di scontrini caricate dall'utente |
 | Dati tecnici | indirizzo IP, data/ora di accesso, tipo di browser e dispositivo, log dell'infrastruttura |
-| Dati di relazione | appartenenza a un gruppo di condivisione e permessi concessi |
+| Dati di relazione | appartenenza a un gruppo di condivisione, permessi concessi e categorie/fornitori esclusi dalla condivisione |
 
 **Categorie particolari (art. 9): non trattate deliberatamente.** L'OCR gira sul
 dispositivo e il testo estratto è scelto dall'utente; i Termini vietano

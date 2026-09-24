@@ -273,8 +273,11 @@ function TermsIt() {
         modifica. L’utente è l’unico responsabile di ciò che sceglie di
         condividere e delle persone che invita nel gruppo, ed è tenuto a
         rispettarne la riservatezza. Concedendo il permesso di modifica, l’utente
-        accetta che altri membri possano aggiungere o eliminare movimenti nei
-        conti condivisi. La condivisione può essere revocata in qualsiasi
+        accetta che altri membri possano aggiungere, modificare ed eliminare
+        movimenti e movimenti ricorrenti nei conti condivisi, creare categorie e
+        fornitori nei suoi dati, e che per farlo vedano i nomi delle sue
+        categorie e dei suoi fornitori, tranne quelli esclusi dalla
+        condivisione. La condivisione può essere revocata in qualsiasi
         momento.
       </p>
       <p>
@@ -629,8 +632,11 @@ function TermsEn() {
         portfolios with other members, with read-only or edit permission. You are
         solely responsible for what you choose to share and for the people you
         invite to the group, and must respect their privacy. By granting edit
-        permission, you agree that other members may add or delete transactions in
-        the shared accounts. Sharing can be revoked at any time.
+        permission, you agree that other members may add, edit and delete
+        transactions and recurring transactions in the shared accounts, create
+        categories and vendors in your data, and that to do so they see the names
+        of your categories and vendors, except those excluded from the share.
+        Sharing can be revoked at any time.
       </p>
       <p>
         You join a group with an <strong>invite code that expires after 7

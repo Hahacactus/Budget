@@ -3,9 +3,14 @@
 // Handler condivisi per la creazione al volo di categoria/fornitore dai popover
 // "+" del form movimento. Erano duplicati in transactions/page.tsx e scan; qui
 // sono un solo punto di verità (toast di esito + gestione schema mancante).
+//
+// Con `accountId` di un conto ALTRUI modificabile la categoria o il fornitore
+// nascono nei dati del suo proprietario (stessi messaggi): è lì che il
+// movimento li userà, e fra i miei non servirebbero a niente.
 
 import * as React from "react";
 import { useStore } from "@/lib/store";
+import { useSharedScope } from "@/lib/groups/scope-context";
 import { useToast } from "@/components/ui/toaster";
 import { useT } from "@/lib/i18n/locale-context";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
@@ -28,8 +33,11 @@ interface QuickCreateHandlers {
   }) => Promise<Vendor>;
 }
 
-export function useQuickCreate(): QuickCreateHandlers {
+export function useQuickCreate(accountId?: string): QuickCreateHandlers {
   const store = useStore();
+  const share = useSharedScope();
+  const sharedTarget =
+    accountId && share.editableAccountIds.has(accountId) ? accountId : null;
   const toast = useToast();
   const t = useT();
 
@@ -53,7 +61,9 @@ export function useQuickCreate(): QuickCreateHandlers {
   >(
     async (input) => {
       try {
-        const created = await store.addCategory(input);
+        const created = sharedTarget
+          ? await share.createSharedCategory(sharedTarget, input)
+          : await store.addCategory(input);
         toast.success(
           t("scan.catCreated"),
           t("scan.catCreatedDesc", { name: created.name })
@@ -65,7 +75,7 @@ export function useQuickCreate(): QuickCreateHandlers {
         throw err; // il form deve sapere che è fallita
       }
     },
-    [store, toast, t, openSchemaFix]
+    [store, share, sharedTarget, toast, t, openSchemaFix]
   );
 
   const onCreateVendor = React.useCallback<
@@ -73,7 +83,9 @@ export function useQuickCreate(): QuickCreateHandlers {
   >(
     async (input) => {
       try {
-        const created = await store.addVendor(input);
+        const created = sharedTarget
+          ? await share.createSharedVendor(sharedTarget, input)
+          : await store.addVendor(input);
         toast.success(
           t("scan.venCreated"),
           t("scan.venCreatedDesc", { name: created.name })
@@ -85,7 +97,7 @@ export function useQuickCreate(): QuickCreateHandlers {
         throw err;
       }
     },
-    [store, toast, t, openSchemaFix]
+    [store, share, sharedTarget, toast, t, openSchemaFix]
   );
 
   return { onCreateCategory, onCreateVendor };

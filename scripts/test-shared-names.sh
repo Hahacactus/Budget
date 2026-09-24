@@ -43,7 +43,7 @@ sed -i '' 's#require("@/lib/crypto")#require("../crypto")#' \
   "$OUT/js/src/lib/groups/shared-names.js"
 
 cat > "$OUT/run.cjs" <<'JS'
-const { sharedDisplayName } = require("./js/src/lib/groups/shared-names.js");
+const { sharedDisplayName, namedForPicking } = require("./js/src/lib/groups/shared-names.js");
 
 let failures = 0;
 const eq = (label, got, want) => {
@@ -78,7 +78,7 @@ eq("3b etichetta vuota vale come assente",
 
 // -- 4. Nessuna combinazione restituisce un involucro ------------------------
 for (const nome of [INVOLUCRO, "Casa", ""]) {
-  for (const etichetta of [undefined, null, "", "Etichetta"]) {
+  for (const etichetta of [undefined, null, "", "Etichetta", INVOLUCRO]) {
     const r = sharedDisplayName(nome, etichetta);
     if (r !== null && r.indexOf("\u0001fvenc1:") !== -1) {
       failures++;
@@ -94,12 +94,49 @@ console.log("ok   4 nessuna combinazione restituisce un involucro");
 eq("5 «fvenc1:» digitato a mano resta visibile",
    sharedDisplayName(FINTO, undefined), FINTO);
 
-// -- 6. Il nome vuoto resta vuoto --------------------------------------------
-// Una stringa vuota non e' cifrata: e' un nome vuoto. Se tornasse null,
-// un'entita' senza nome diventerebbe «Categoria condivisa» anche in un gruppo
-// dove i nomi si leggono benissimo.
-eq("6 la stringa vuota non diventa un segnaposto",
-   sharedDisplayName("", undefined), "");
+// -- 6. Il nome vuoto: la categoria creata da un co-membro --------------------
+// Chi crea una categoria nei dati di un altro non ha la sua chiave: la riga
+// nasce senza nome e il nome sta nel dizionario, finché il proprietario non la
+// adotta. Con l'etichetta si legge; senza, una riga bianca non direbbe cosa è.
+eq("6 nome vuoto con etichetta → l'etichetta",
+   sharedDisplayName("", "Palestra"), "Palestra");
+eq("6b nome vuoto senza etichetta → segnaposto, non una riga bianca",
+   sharedDisplayName("", undefined), null);
+
+// -- 7. Un'etichetta che è a sua volta un involucro non vale ----------------
+// Un nome chiuso due volte, decifrato una, resta un involucro: pubblicato così,
+// il dizionario lo servirebbe come se fosse un nome.
+eq("7 etichetta cifrata e nome cifrato → segnaposto",
+   sharedDisplayName(INVOLUCRO, INVOLUCRO), null);
+eq("7b etichetta cifrata e nome in chiaro → il nome",
+   sharedDisplayName("Casa", INVOLUCRO), "Casa");
+
+// -- 8. 🔴 Il modulo del movimento sul conto di un altro membro --------------
+// Il 22 settembre l'elenco delle categorie mostrava 14 involucri su 23: il
+// dizionario aveva solo le categorie già usate. Da un elenco si sceglie, quindi
+// chi non ha nome resta fuori — e si conta, per dire che arriva.
+{
+  const cats = [
+    { id: "a", name: INVOLUCRO, kind: "expense" },
+    { id: "b", name: INVOLUCRO, kind: "expense" },
+    { id: "c", name: "Casa", kind: "expense" },
+    { id: "d", name: INVOLUCRO, kind: "expense" },
+  ];
+  const labels = new Map([
+    ["category:a", "Spesa alimentare"],
+    ["category:d", INVOLUCRO],
+    ["vendor:b", "Esselunga"],
+  ]);
+  const r = namedForPicking("category", cats, labels);
+  eq("8 restano solo le categorie con un nome", r.named.map((c) => c.name),
+     ["Spesa alimentare", "Casa"]);
+  eq("8b le altre si contano", r.unnamed, 2);
+  eq("8c un'etichetta di un altro tipo non vale", r.named.some((c) => c.id === "b"), false);
+  eq("8d il resto della riga non cambia", r.named[0], { id: "a", name: "Spesa alimentare", kind: "expense" });
+  eq("8e l'elenco di partenza non si tocca", cats[0].name, INVOLUCRO);
+  eq("8f nessun involucro nell'elenco",
+     r.named.some((c) => c.name.indexOf("\u0001fvenc1:") !== -1), false);
+}
 
 console.log(failures === 0 ? "\nTUTTO OK" : `\n${failures} FALLITI`);
 process.exit(failures === 0 ? 0 : 1);

@@ -3,11 +3,15 @@
 // Dialog "Nuovo movimento" RIUSABILE e in-place: apre il form dovunque sia
 // montato (es. dashboard) senza navigare alla pagina Movimenti — così dopo il
 // salvataggio l'utente resta dove si trovava. La pagina Movimenti mantiene il
-// suo dialog più ricco (modifica, conti condivisi, elimina-serie); questo copre
-// il caso "aggiungi al volo".
+// suo dialog più ricco (modifica, elimina-serie); questo copre il caso
+// "aggiungi al volo", anche sul conto di un altro membro.
+//
+// ⚠️ Al modulo vanno SEMPRE i conti, le categorie e i fornitori MIEI (lo store
+// non filtrato dallo scope): quelli condivisi modificabili li aggiunge il
+// modulo da sé. Con lo store dello scope, guardando un altro membro, si
+// potevano scegliere anche i suoi conti in sola lettura.
 
 import * as React from "react";
-import { v4 as uuid } from "uuid";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +27,7 @@ import {
 import { useQuickCreate } from "@/components/transactions/use-quick-create";
 import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
+import { useNewTransaction } from "@/lib/groups/scope-context";
 import { useToast } from "@/components/ui/toaster";
 import { useT } from "@/lib/i18n/locale-context";
 import type { RecurrenceFrequency } from "@/lib/recurrence";
@@ -40,19 +45,17 @@ export function AddTransactionDialog({
   onCreated,
 }: AddTransactionDialogProps) {
   const store = useStore();
-  const { selectedAccountId, accounts } = useAccount();
+  const { selectedAccountId } = useAccount();
+  const newTx = useNewTransaction();
   const toast = useToast();
   const t = useT();
   const { onCreateCategory, onCreateVendor } = useQuickCreate();
   const [open, setOpen] = React.useState(false);
 
-  const defaultAccountId =
-    selectedAccountId ?? accounts[0]?.id ?? store.defaultAccountId();
-
   const handleSubmit = async (values: TransactionFormValues) => {
     try {
-      await store.addTransaction(values);
-      toast.success(t("tx.added"));
+      const where = await newTx.add(values);
+      toast.success(t(where === "shared" ? "sharing.movementAdded" : "tx.added"));
       setOpen(false);
       onCreated?.();
     } catch (e) {
@@ -70,24 +73,9 @@ export function AddTransactionDialog({
     } | null
   ) => {
     try {
-      if (recurrence) {
-        await store.addRecurringRule({
-          kind: values.kind,
-          accountId: values.accountId,
-          categoryId: values.categoryId,
-          vendorId: values.vendorId,
-          vendor: values.vendor,
-          amount: values.amount,
-          notes: values.notes,
-          frequency: recurrence.frequency,
-          startDate: values.date,
-          endDate: recurrence.endDate,
-        });
-        toast.success(t("rec.created"));
-      } else {
-        await store.addTransaction({ ...values, planned: true, seriesId: null });
-        toast.success(t("tx.plannedCreated_one"));
-      }
+      // Sul mio conto o su quello di un altro: lo decide `addPlanned`.
+      const made = await newTx.addPlanned(values, recurrence);
+      toast.success(t(made === "rule" ? "rec.created" : "tx.plannedCreated_one"));
       setOpen(false);
       onCreated?.();
     } catch (e) {
@@ -105,9 +93,9 @@ export function AddTransactionDialog({
         </DialogHeader>
         <TransactionForm
           categories={store.categories}
-          accounts={accounts}
+          accounts={store.accounts}
           vendors={store.vendors}
-          defaultAccountId={defaultAccountId}
+          defaultAccountId={newTx.defaultAccountFor(selectedAccountId)}
           onSubmit={handleSubmit}
           onSubmitPlanned={handleSubmitPlanned}
           onCreateCategory={onCreateCategory}

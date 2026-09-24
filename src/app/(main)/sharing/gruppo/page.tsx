@@ -326,6 +326,7 @@ export default function GroupDetailPage() {
           groupId={group.id}
           accounts={store.accounts}
           categories={store.categories}
+          vendors={store.vendors}
           portfolios={store.portfolios}
         />
       </div>

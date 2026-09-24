@@ -41,6 +41,7 @@ import {
   encryptText,
   decryptText,
   decryptTextAllowingPlain,
+  isEncrypted,
   wrapKeyForRecipient,
   unwrapKeyFromSender,
   importPublicKey,
@@ -121,21 +122,20 @@ export async function loadGroupKey(groupId: string): Promise<CryptoKey | null> {
   return groupKey;
 }
 
-/** L'uid, chiesto UNA volta.
+/** L'uid di chi è collegato ADESSO.
  *
- *  ⚠️ `getUser()` è una chiamata di rete a `/auth/v1/user`, e questo file la
- *  faceva quattro volte per ogni apertura del gruppo. Nei log di Supabase
- *  `/user` era il percorso più battuto di tutti (45 chiamate), e il progetto ha
- *  un tetto di richieste **condiviso fra tutti gli utenti**: sprecarle qui
- *  significa avvicinare il momento in cui a qualcun altro viene rifiutato
- *  l'accesso. */
-let cachedUid: string | null = null;
-
+ *  🔴 **Mai ricordato fra una chiamata e l'altra.** Uscendo e rientrando con un
+ *  altro account l'app non si riavvia, e un uid tenuto in memoria firmava le
+ *  scritture col nome del PRECEDENTE: il server le rifiutava (403) e i nomi
+ *  delle categorie non arrivavano mai al gruppo. Nei log del 22 settembre, tre
+ *  accessi di fila, tre volte 403.
+ *
+ *  `getSession()` e non `getUser()`: legge la sessione salvata sul dispositivo,
+ *  senza giri di rete. `getUser()` chiama `/auth/v1/user`, e il tetto di
+ *  richieste è condiviso da tutti gli utenti del progetto. */
 async function currentUserId(): Promise<string> {
-  if (cachedUid) return cachedUid;
-  const { data } = await sb().auth.getUser();
-  cachedUid = data.user?.id ?? "";
-  return cachedUid;
+  const { data } = await sb().auth.getSession();
+  return data.session?.user.id ?? "";
 }
 
 /** Consegna la chiave di gruppo a chi ancora non ce l'ha, incartandola con la
@@ -257,6 +257,7 @@ export async function depositMyAccountKeys(
   // mai condiviso — e con la revoca non retroattiva, quelle chiavi restano
   // fuori per sempre.
   const me = await currentUserId();
+  if (!me) return 0;
   const { data: shares } = await sb()
     .from("group_shares")
     .select("scope, account_id, portfolio_id")
@@ -390,6 +391,26 @@ export async function buildGroupKeyRing(groupId: string): Promise<GroupKeyRing |
 
 type LabelKind = "category" | "vendor" | "account" | "portfolio" | "asset";
 
+/** Le MIE righe con l'id in `ids`, a pezzi da 100: un filtro `in` lungo
+ *  allunga l'indirizzo, e PostgREST non restituisce mai più di 1000 righe —
+ *  tagliando senza dirlo. */
+async function selectByIds<T>(
+  table: string,
+  columns: string,
+  ids: string[] | undefined
+): Promise<T[]> {
+  const out: T[] = [];
+  for (let i = 0; ids && i < ids.length; i += 100) {
+    const { data, error } = await sb()
+      .from(table)
+      .select(columns)
+      .in("id", ids.slice(i, i + 100));
+    if (error) throw new Error(error.message);
+    out.push(...((data ?? []) as T[]));
+  }
+  return out;
+}
+
 /** Pubblica i nomi delle MIE entità, cifrati con la chiave di gruppo, così i
  *  co-membri sappiano di cosa parlano le righe che vedono.
  *
@@ -411,25 +432,29 @@ export async function publishMyLabels(
     p_group_id: groupId,
   });
   if (allowErr) throw new Error(allowErr.message);
-  const ok = new Set(
-    ((allowed ?? []) as { kind: string; entity_id: string }[]).map(
-      (r) => `${r.kind}:${r.entity_id}`
-    )
-  );
-  if (ok.size === 0) return 0;
-
-  const [cats, vends, accs, pfs, assets] = await Promise.all([
-    sb().from("categories").select("id, name"),
-    sb().from("vendors").select("id, name"),
-    sb().from("accounts").select("id, name, wrapped_key"),
-    sb().from("investment_portfolios").select("id, name, wrapped_key"),
-    sb().from("investment_assets").select("id, name"),
-  ]);
+  // Si leggono SOLO le entità dell'elenco: le altre non si pubblicano, e non
+  // c'è motivo di scaricarle e aprirle.
+  const idsOf = new Map<LabelKind, string[]>();
+  for (const r of (allowed ?? []) as { kind: LabelKind; entity_id: string }[]) {
+    idsOf.set(r.kind, [...(idsOf.get(r.kind) ?? []), r.entity_id]);
+  }
+  if (idsOf.size === 0) return 0;
 
   // ⚠️ `owner_user_id` e' NOT NULL e — al contrario di `group_account_keys` —
   // NON ha `default auth.uid()`. Ometterlo faceva fallire l'insert, e l'errore
   // arrivava all'utente travestito da «serve la connessione».
   const me = await currentUserId();
+  if (!me) return 0;
+
+  type Named = { id: string; name: string | null };
+  type Keyed = Named & { wrapped_key: string | null };
+  const [cats, vends, assets, accs, pfs] = await Promise.all([
+    selectByIds<Named>("categories", "id, name", idsOf.get("category")),
+    selectByIds<Named>("vendors", "id, name", idsOf.get("vendor")),
+    selectByIds<Named>("investment_assets", "id, name", idsOf.get("asset")),
+    selectByIds<Keyed>("accounts", "id, name, wrapped_key", idsOf.get("account")),
+    selectByIds<Keyed>("investment_portfolios", "id, name, wrapped_key", idsOf.get("portfolio")),
+  ]);
   const rows: {
     group_id: string;
     kind: LabelKind;
@@ -442,11 +467,13 @@ export async function publishMyLabels(
    *  un IV casuale, quindi due cifrati dello stesso nome sono diversi e non si
    *  possono confrontare — si confronta il testo in chiaro. */
   const add = async (kind: LabelKind, id: string, encName: string, key: CryptoKey) => {
-    if (!ok.has(`${kind}:${id}`)) return;
     // `AllowingPlain`: sono i nomi delle MIE entità, e finché la migrazione non
     // è passata sono ancora in chiaro. Le sto per richiudere con la chiave di
     // gruppo, quindi non c'è niente da guadagnare a declassarle.
     const plain = await decryptTextAllowingPlain(encName, key);
+    // Ancora un involucro dopo averlo aperto = un nome chiuso due volte. Mai
+    // pubblicarlo: il gruppo lo mostrerebbe come se fosse il nome.
+    if (isEncrypted(plain)) return;
     if (existing.get(`${kind}:${id}`) === plain) return;
     rows.push({
       group_id: groupId,
@@ -459,14 +486,24 @@ export async function publishMyLabels(
     });
   };
 
-  type Named = { id: string; name: string | null };
+  /** 🔴 Un nome che non si apre salta SOLO lui. Prima un'eccezione su una
+   *  riga buttava via tutto il giro, e con lei i nomi di tutte le altre. */
+  const safely = async (kind: LabelKind, id: string, publish: () => Promise<void>) => {
+    try {
+      await publish();
+    } catch (e) {
+      console.warn("[e2ee] nome non pubblicato nel gruppo", kind, id, e);
+    }
+  };
+
   for (const [kind, list] of [
-    ["category", cats.data],
-    ["vendor", vends.data],
-    ["asset", assets.data],
+    ["category", cats],
+    ["vendor", vends],
+    ["asset", assets],
   ] as const) {
-    for (const r of (list ?? []) as Named[]) {
-      if (r.name) await add(kind, r.id, r.name, ks.personal);
+    for (const r of list) {
+      const name = r.name;
+      if (name) await safely(kind, r.id, () => add(kind, r.id, name, ks.personal));
     }
   }
 
@@ -474,13 +511,16 @@ export async function publishMyLabels(
   // personale (è ciò che permette a un membro di vedere a quale conto
   // appartiene un movimento). Aprirli con la personale fallirebbe.
   for (const [kind, list] of [
-    ["account", accs.data],
-    ["portfolio", pfs.data],
+    ["account", accs],
+    ["portfolio", pfs],
   ] as const) {
-    for (const r of (list ?? []) as (Named & { wrapped_key: string | null })[]) {
-      if (!r.name || !r.wrapped_key) continue;
-      const own = await importDek(await decryptText(r.wrapped_key, ks.personal));
-      await add(kind, r.id, r.name, own);
+    for (const r of list) {
+      const { name, wrapped_key } = r;
+      if (!name || !wrapped_key) continue;
+      await safely(kind, r.id, async () => {
+        const own = await importDek(await decryptText(wrapped_key, ks.personal));
+        await add(kind, r.id, name, own);
+      });
     }
   }
 
@@ -509,6 +549,64 @@ export async function refreshMyGroupLabels(groupId: string): Promise<void> {
   const groupKey = await shareGroupKeyWithMembers(groupId);
   if (!groupKey) return;
   await publishMyLabels(groupId, groupKey, await loadGroupLabels(groupId, groupKey));
+}
+
+/** Adotta le categorie e i fornitori che un co-membro ha creato nei MIEI dati.
+ *
+ *  Chi ha il permesso di modifica su un mio conto può crearne al volo
+ *  (`fv_group_create_*`), ma non ha la mia chiave personale: la riga nasce col
+ *  nome VUOTO, e il nome sta nel dizionario di gruppo, cifrato con la chiave di
+ *  gruppo. Qui lo si prende e lo si richiude con la mia chiave, come se l'avessi
+ *  creata io. Torna quante righe ha adottato.
+ *
+ *  ⚠️ `.eq("name", "")` nella scrittura: se nel frattempo l'ho rinominata io,
+ *  il nome che ho scelto vince e questa scrittura non tocca niente. */
+export async function adoptPendingNames(groupId: string): Promise<number> {
+  const ks = getKeySession();
+  if (!ks) return 0;
+  const me = await currentUserId();
+  if (!me) return 0;
+  const [cats, vens] = await Promise.all([
+    sb().from("categories").select("id").eq("user_id", me).eq("name", ""),
+    sb().from("vendors").select("id").eq("user_id", me).eq("name", ""),
+  ]);
+  if (cats.error) throw new Error(cats.error.message);
+  if (vens.error) throw new Error(vens.error.message);
+  const pending: Array<[LabelKind, "categories" | "vendors", string]> = [
+    ...((cats.data ?? []) as { id: string }[]).map(
+      (r) => ["category", "categories", r.id] as [LabelKind, "categories", string]
+    ),
+    ...((vens.data ?? []) as { id: string }[]).map(
+      (r) => ["vendor", "vendors", r.id] as [LabelKind, "vendors", string]
+    ),
+  ];
+  // Il caso di tutti i giorni: niente da adottare, e nessun'altra lettura.
+  if (pending.length === 0) return 0;
+  const groupKey = await loadGroupKey(groupId);
+  if (!groupKey) return 0;
+  const labels = await loadGroupLabels(groupId, groupKey);
+  let adopted = 0;
+  for (const [kind, table, id] of pending) {
+    const name = labels.get(`${kind}:${id}`);
+    // Etichetta assente (creata in un altro gruppo) o illeggibile: la riga
+    // resta in attesa, e il gruppo giusto la adotterà al suo giro.
+    if (!name || isEncrypted(name)) continue;
+    const { data, error } = await sb()
+      .from(table)
+      .update({
+        name: await encryptText(name, ks.personal),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id)
+      .eq("name", "")
+      .select("id");
+    if (error) {
+      console.warn("[e2ee] nome non adottato", kind, id, error.message);
+      continue;
+    }
+    adopted += (data ?? []).length;
+  }
+  return adopted;
 }
 
 /** Il dizionario del gruppo, decifrato: `kind:entity_id` → nome. */

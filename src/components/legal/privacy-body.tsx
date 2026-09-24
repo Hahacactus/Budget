@@ -239,9 +239,18 @@ function PrivacyIt() {
         L’utente può creare un gruppo o unirsi a uno tramite un codice di invito
         e decidere, in autonomia, quali <strong>conti e portafogli</strong>{" "}
         rendere visibili agli altri membri, con permesso di sola lettura o di
-        modifica, potendo inoltre escludere singole categorie. Solo i dati
+        modifica, potendo inoltre escludere singole categorie e singoli
+        fornitori (insieme ai relativi movimenti). Solo i dati
         <strong> espressamente condivisi</strong> diventano visibili agli altri
-        membri; tutto il resto rimane privato. La condivisione è{" "}
+        membri; tutto il resto rimane privato. Con il permesso di modifica gli
+        altri membri vedono anche i nomi delle categorie e dei fornitori che
+        possono assegnare ai movimenti di quel conto, tranne quelli esclusi;
+        possono aggiungere, modificare ed eliminare movimenti e movimenti
+        ricorrenti di quel conto, e creare nuove categorie e nuovi fornitori,
+        che entrano nei dati del titolare del conto. Le occorrenze dei movimenti
+        ricorrenti di un conto condiviso possono essere registrate
+        dall’app di qualunque membro con permesso di modifica, anche quando il
+        titolare non la apre. La condivisione è{" "}
         <strong>revocabile in qualsiasi momento</strong> e ciascun utente resta
         titolare dei propri dati. Invitando altre persone in un gruppo, l’utente
         è responsabile di farlo nel rispetto della loro riservatezza.
@@ -583,9 +592,17 @@ function PrivacyEn() {
         You can create a group or join one via an invite code and decide, on
         your own, which <strong>accounts and portfolios</strong> to make visible
         to other members, with read-only or edit permission, and you may also
-        exclude specific categories. Only the data you{" "}
+        exclude specific categories and vendors (together with their
+        transactions). Only the data you{" "}
         <strong>explicitly share</strong> becomes visible to other members;
-        everything else stays private. Sharing can be{" "}
+        everything else stays private. With edit permission, other members also
+        see the names of the categories and vendors they can assign to that
+        account’s transactions, except the excluded ones; they can add, edit and
+        delete that account’s transactions and recurring transactions, and create
+        new categories and vendors, which become part of the account owner’s
+        data. Occurrences of a shared account’s recurring transactions may be
+        recorded by the app of any member with edit permission, even when the
+        owner does not open it. Sharing can be{" "}
         <strong>revoked at any time</strong> and each user remains the controller
         of their own data. When inviting others to a group, you are responsible
         for doing so respecting their privacy.

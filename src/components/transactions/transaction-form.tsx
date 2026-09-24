@@ -42,6 +42,7 @@ import { getSystemVendorId, localizedVendorName } from "@/lib/seed";
 import { getCurrency } from "@/lib/i18n/runtime";
 import { useT } from "@/lib/i18n/locale-context";
 import { useSharedScope } from "@/lib/groups/scope-context";
+import { useQuickCreate } from "@/components/transactions/use-quick-create";
 import {
   generateOccurrenceDates,
   countOccurrencesUntil,
@@ -159,35 +160,90 @@ export function TransactionForm({
   // È modifica (non creazione) quando `initial` è una Transaction completa
   // (ha un id). La ricorrenza è disponibile SOLO in creazione.
   const isEditing = !!(initial as Transaction)?.id;
-  // Sistema-vendor dell'utente corrente: usato come fallback quando il
-  // movimento non ha un fornitore esplicito. È specifico per utente (in
-  // multi-tenant ognuno ha il suo "Sconosciuto" con uuid diverso).
-  const systemVendorId = React.useMemo(
-    () => getSystemVendorId(vendors),
-    [vendors]
+
+  // 🔴 Sul conto di un altro membro, col permesso di modifica, il modulo è LO
+  // STESSO: categorie e fornitori sono i SUOI (senza i nascosti), il «+» li
+  // crea nei suoi dati, e ci sono verificato, pianificato e ricorrente. Il
+  // movimento nasce sul suo conto via RPC — vedi `useNewTransaction`.
+  const shareCtx = useSharedScope();
+  const initialTx = isEditing ? (initial as Transaction) : null;
+  // Modifica di una riga ALTRUI: la si prende com'è nei dati del proprietario.
+  // Nella vista Insieme categorie e fornitori sono rimappati sui MIEI (per i
+  // grafici), e con quegli id il modulo non troverebbe niente da mostrare.
+  const editingShared =
+    initialTx && shareCtx.editableAccountIds.has(initialTx.accountId)
+      ? shareCtx.shared?.transactions.find((s) => s.tx.id === initialTx.id)?.tx ??
+        initialTx
+      : null;
+  // Conti condivisi selezionabili: tutti quelli modificabili quando si crea; in
+  // modifica di una riga altrui solo quelli dello STESSO proprietario (la riga
+  // resta nei suoi dati); in modifica di una riga mia nessuno.
+  const sharedEditable = React.useMemo(() => {
+    if (!shareCtx.enabled || !shareCtx.shared) return [];
+    const all = shareCtx.shared.accounts.filter((s) =>
+      shareCtx.editableAccountIds.has(s.account.id)
+    );
+    if (!isEditing) return all;
+    if (!editingShared) return [];
+    const owner = all.find((s) => s.account.id === editingShared.accountId)?.ownerUid;
+    return all.filter((s) => s.ownerUid === owner);
+  }, [isEditing, editingShared, shareCtx]);
+  const ownAccounts = React.useMemo(
+    () => (editingShared ? [] : accounts),
+    [editingShared, accounts]
   );
-  const [values, setValues] = React.useState<TransactionFormValues>(() =>
-    defaults(initial, defaultAccountId, systemVendorId)
+
+  /** Le categorie e i fornitori fra cui si sceglie su un conto: i miei, o
+   *  quelli del proprietario se il conto è di un altro. */
+  const listsFor = React.useCallback(
+    (accountId: string) => {
+      if (!shareCtx.editableAccountIds.has(accountId)) {
+        return { categories, vendors, unnamed: 0 };
+      }
+      const p = shareCtx.pickablesByEditableAccount.get(accountId);
+      return {
+        categories: p?.categories ?? [],
+        vendors: p?.vendors ?? [],
+        unnamed: p?.unnamed ?? 0,
+      };
+    },
+    [shareCtx.editableAccountIds, shareCtx.pickablesByEditableAccount, categories, vendors]
   );
+
+  const [values, setValues] = React.useState<TransactionFormValues>(() => {
+    const base = editingShared ?? initial;
+    const accountId = base?.accountId ?? defaultAccountId;
+    return defaults(
+      base,
+      defaultAccountId,
+      // Il fornitore di sistema di chi possiede il conto: ognuno ha il suo
+      // «Sconosciuto», con un id diverso.
+      getSystemVendorId(listsFor(accountId).vendors)
+    );
+  });
   const [submitting, setSubmitting] = React.useState(false);
 
-  // Conti CONDIVISI con permesso modifica (dal gruppo): selezionabili solo in
-  // CREAZIONE. Selezionandone uno il form si adatta: categorie del
-  // proprietario (senza le nascoste), niente fornitore/verificato/ricorrenza
-  // (il movimento nasce sul suo conto via RPC — vedi il routing nel chiamante).
-  const shareCtx = useSharedScope();
-  const sharedEditable = React.useMemo(
-    () =>
-      !isEditing && shareCtx.enabled && shareCtx.shared
-        ? shareCtx.shared.accounts.filter((s) =>
-            shareCtx.editableAccountIds.has(s.account.id)
-          )
-        : [],
-    [isEditing, shareCtx]
-  );
   const isSharedTarget = sharedEditable.some(
     (s) => s.account.id === values.accountId
   );
+  const lists = React.useMemo(
+    () => listsFor(values.accountId),
+    [listsFor, values.accountId]
+  );
+  const sourceVendors = lists.vendors;
+  // Sistema-vendor di chi possiede il conto: usato come fallback quando il
+  // movimento non ha un fornitore esplicito.
+  const systemVendorId = React.useMemo(
+    () => getSystemVendorId(sourceVendors),
+    [sourceVendors]
+  );
+  // Il «+» crea nei dati di chi possiede il conto scelto. Il chiamante decide
+  // SE si può creare (passando i gestori); per un conto altrui il come è qui.
+  const sharedQuick = useQuickCreate(isSharedTarget ? values.accountId : undefined);
+  const createCategory =
+    onCreateCategory && isSharedTarget ? sharedQuick.onCreateCategory : onCreateCategory;
+  const createVendor =
+    onCreateVendor && isSharedTarget ? sharedQuick.onCreateVendor : onCreateVendor;
 
   // Ricorrenza — stato locale (non in TransactionFormValues: serve solo a
   // generare le date alla creazione). Visibile solo in creazione e quando il
@@ -257,17 +313,17 @@ export function TransactionForm({
   }, [recurrence, endMode, recurCount, effectiveUntil, values.date]);
 
   // Su un conto condiviso le categorie sono quelle del PROPRIETARIO (già
-  // filtrate dalle nascoste lato server).
-  const sourceCategories = isSharedTarget
-    ? shareCtx.categoriesByEditableAccount.get(values.accountId) ?? []
-    : categories;
+  // filtrate dalle nascoste lato server), e solo quelle col nome: le altre si
+  // contano e si dice che arrivano.
+  const sourceCategories = lists.categories;
+  const sharedOwner = sharedEditable.find((s) => s.account.id === values.accountId)?.ownerLabel;
   const visibleCategories = sourceCategories.filter(
     (c) => c.kind === values.kind
   );
   const selectedAccount =
-    accounts.find((a) => a.id === values.accountId) ??
+    ownAccounts.find((a) => a.id === values.accountId) ??
     sharedEditable.find((s) => s.account.id === values.accountId)?.account;
-  const selectedVendor = vendors.find((v) => v.id === values.vendorId);
+  const selectedVendor = sourceVendors.find((v) => v.id === values.vendorId);
 
   const groupedCategories = React.useMemo(() => {
     const tops = visibleCategories.filter((c) => !c.parentId);
@@ -291,14 +347,14 @@ export function TransactionForm({
 
   // Ordina i vendor: sistema in fondo, gli altri per nome.
   const sortedVendors = React.useMemo(() => {
-    const list = vendors.slice();
+    const list = sourceVendors.slice();
     list.sort((a, b) => {
       if (a.isSystem && !b.isSystem) return 1;
       if (!a.isSystem && b.isSystem) return -1;
       return a.name.localeCompare(b.name);
     });
     return list;
-  }, [vendors]);
+  }, [sourceVendors]);
 
   const selectedCategory = visibleCategories.find(
     (c) => c.id === values.categoryId
@@ -309,7 +365,7 @@ export function TransactionForm({
 
   React.useEffect(() => {
     if (!values.categoryId) return;
-    const cat = categories.find((c) => c.id === values.categoryId);
+    const cat = sourceCategories.find((c) => c.id === values.categoryId);
     // Azzera SOLO su cambio Entrata/Uscita (categoria esiste ma di kind
     // diverso). Se la categoria non è in lista può essere appena creata dal
     // "+" e non ancora propagata dallo store: azzerarla qui perderebbe la
@@ -317,44 +373,54 @@ export function TransactionForm({
     if (cat && cat.kind !== values.kind) {
       setValues((v) => ({ ...v, categoryId: null }));
     }
-  }, [values.kind, values.categoryId, categories]);
+  }, [values.kind, values.categoryId, sourceCategories]);
 
   React.useEffect(() => {
+    // ⚠️ Solo se il conto è sparito davvero. I conti condivisi arrivano dopo
+    // (lettura del gruppo): in modifica di una riga altrui si aspettano, invece
+    // di spostarla su un conto mio che non può raggiungere.
+    if (editingShared && sharedEditable.length === 0) return;
     if (
-      !accounts.find((a) => a.id === values.accountId) &&
+      !ownAccounts.find((a) => a.id === values.accountId) &&
       !sharedEditable.find((s) => s.account.id === values.accountId)
     ) {
       setValues((v) => ({ ...v, accountId: defaultAccountId }));
     }
-  }, [accounts, sharedEditable, values.accountId, defaultAccountId]);
+  }, [ownAccounts, sharedEditable, editingShared, values.accountId, defaultAccountId]);
 
-  // Se il vendor selezionato non esiste più (es. eliminato in un'altra tab),
-  // ritorniamo sul "Sconosciuto" dell'utente senza bloccare l'utente.
+  // Se il vendor selezionato non è nell'elenco (eliminato in un'altra tab, o
+  // il conto è passato a un altro proprietario), si torna sullo «Sconosciuto»
+  // di chi possiede il conto, senza bloccare l'utente.
   // NB: scatta solo quando cambia la LISTA (values letto via updater, non
   // nelle deps): se fosse legato anche a vendorId, il fornitore appena creato
   // col "+" verrebbe resettato prima che la lista aggiornata arrivi in prop.
   React.useEffect(() => {
+    // Elenco non ancora arrivato (conto altrui, gruppo in lettura): niente da
+    // confrontare, e azzerare perderebbe il fornitore della riga in modifica.
+    if (sourceVendors.length === 0) return;
     setValues((v) =>
-      vendors.find((x) => x.id === v.vendorId)
+      sourceVendors.find((x) => x.id === v.vendorId)
         ? v
         : { ...v, vendorId: systemVendorId }
     );
-  }, [vendors, systemVendorId]);
+  }, [sourceVendors, systemVendorId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!values.amount || values.amount <= 0) return;
-    // Sui conti condivisi il fornitore non esiste (è del proprietario).
-    if (!isSharedTarget && !values.vendorId) return; // safety: obbligatorio
+    if (!values.vendorId) return; // safety: obbligatorio
     if (!values.categoryId) return; // safety: anche la categoria è obbligatoria
+    if (isSharedTarget && !visibleCategories.some((c) => c.id === values.categoryId)) return;
     setSubmitting(true);
     try {
       // Denormalizza il nome dal vendor selezionato così il chiamante non
-      // deve preoccuparsi di mantenerli sincronizzati.
+      // deve preoccuparsi di mantenerli sincronizzati. Dall'elenco di chi
+      // possiede il conto: su quello di un altro è il SUO fornitore.
       const vendorName =
-        vendors.find((v) => v.id === values.vendorId)?.name ?? "";
+        sourceVendors.find((v) => v.id === values.vendorId)?.name ?? "";
       const finalValues = { ...values, vendor: vendorName };
-      // Path pianificato (solo creazione): il chiamante genera le N occorrenze.
+      // Path pianificato (solo creazione): il chiamante salva la regola o il
+      // pianificato, sul conto giusto (`useNewTransaction.addPlanned`).
       if (showPlanned && values.planned && onSubmitPlanned) {
         await onSubmitPlanned(finalValues, recurrence);
       } else {
@@ -372,7 +438,12 @@ export function TransactionForm({
     // mostra: senza questo controllo si salverebbe un movimento senza data.
     !!values.date &&
     !!values.vendorId &&
-    !!values.categoryId;
+    !!values.categoryId &&
+    // Sul conto di un altro membro solo una SUA categoria e un SUO fornitore,
+    // fra quelli visibili (arrivati precompilati dalla scansione sono miei).
+    (!isSharedTarget ||
+      (visibleCategories.some((c) => c.id === values.categoryId) &&
+        sourceVendors.some((v) => v.id === values.vendorId)));
 
   // Items per SearchPicker categoria — stessa visualizzazione del Select
   // (rispetta filtro per kind + ordina padre→figlia + mostra path).
@@ -439,13 +510,29 @@ export function TransactionForm({
       </div>
 
       {/* Conto (inclusi i conti condivisi con permesso modifica) */}
-      {accounts.length > 1 || sharedEditable.length > 0 ? (
+      {ownAccounts.length > 1 || sharedEditable.length > 0 ? (
         <div className="space-y-1.5">
           <Label>{t("txform.account")}</Label>
           <Select
             value={values.accountId}
             onValueChange={(val) =>
-              setValues((v) => ({ ...v, accountId: val }))
+              setValues((v) => {
+                // 🔴 Categorie e fornitori cambiano col PROPRIETARIO del conto:
+                // una mia su un conto di un altro membro non esiste (il server
+                // la rifiuta), e una sua su un conto mio finirebbe nei miei
+                // dati. Restava scelta ma invisibile, e partiva col movimento.
+                const next = listsFor(val);
+                return {
+                  ...v,
+                  accountId: val,
+                  categoryId: next.categories.some((c) => c.id === v.categoryId)
+                    ? v.categoryId
+                    : null,
+                  vendorId: next.vendors.some((x) => x.id === v.vendorId)
+                    ? v.vendorId
+                    : getSystemVendorId(next.vendors),
+                };
+              })
             }
           >
             <SelectTrigger>
@@ -464,7 +551,7 @@ export function TransactionForm({
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {accounts.map((a) => (
+              {ownAccounts.map((a) => (
                 <SelectItem key={a.id} value={a.id}>
                   <span className="flex items-center gap-2">
                     <span
@@ -504,7 +591,7 @@ export function TransactionForm({
           </Select>
           {isSharedTarget ? (
             <p className="text-xs text-muted-foreground">
-              {t("sharing.sharedAddNote")}
+              {t("sharing.sharedAddNote", { name: sharedOwner ?? "" })}
             </p>
           ) : null}
         </div>
@@ -625,19 +712,26 @@ export function TransactionForm({
               setValues((v) => ({ ...v, categoryId: id }))
             }
           />
-          {onCreateCategory && !isSharedTarget ? (
-            // Il "+" crea categorie MIE: su un conto condiviso le categorie
-            // sono del proprietario → niente quick-create.
+          {createCategory ? (
+            // Il "+" crea nei dati di chi possiede il conto scelto.
             <QuickCreateCategoryButton
               kind={values.kind}
-              categories={categories}
-              onCreateCategory={onCreateCategory}
+              categories={sourceCategories}
+              onCreateCategory={createCategory}
               onSelected={(c) =>
                 setValues((v) => ({ ...v, categoryId: c.id }))
               }
             />
           ) : null}
         </div>
+        {lists.unnamed ? (
+          <p className="text-[11px] text-muted-foreground">
+            {t(lists.unnamed === 1 ? "sharing.namesPending_one" : "sharing.namesPending_other", {
+              n: lists.unnamed,
+              name: sharedOwner ?? "",
+            })}
+          </p>
+        ) : null}
         {!values.categoryId ? (
           <p className="text-[11px] text-muted-foreground">
             {t("txform.catHintA")}
@@ -649,9 +743,8 @@ export function TransactionForm({
         ) : null}
       </div>
 
-      {/* Fornitore — Select obbligatorio (non sui conti condivisi: i
-          fornitori sono del proprietario, il movimento nasce senza) */}
-      <div className={isSharedTarget ? "hidden" : "space-y-1.5"}>
+      {/* Fornitore — Select obbligatorio (su un conto altrui, fra i suoi) */}
+      <div className="space-y-1.5">
         <Label>
           {t("txform.vendor")} <span className="text-expense">*</span>
         </Label>
@@ -719,17 +812,17 @@ export function TransactionForm({
               setValues((vals) => ({ ...vals, vendorId: id }))
             }
           />
-          {onCreateVendor ? (
+          {createVendor ? (
             <QuickCreateVendorButton
-              vendors={vendors}
-              onCreateVendor={onCreateVendor}
+              vendors={sourceVendors}
+              onCreateVendor={createVendor}
               onSelected={(v) =>
                 setValues((vals) => ({ ...vals, vendorId: v.id }))
               }
             />
           ) : null}
         </div>
-        {onCreateVendor ? (
+        {createVendor ? (
           <p className="text-[11px] text-muted-foreground">
             {t("txform.venHintA")}
             <strong>{t("txform.lens")}</strong>
@@ -754,20 +847,18 @@ export function TransactionForm({
         />
       </div>
 
-      {isSharedTarget ? null : (
-        <label className="flex items-center gap-3 rounded-xl bg-secondary/50 px-3 py-2.5 cursor-pointer">
-          <Checkbox
-            checked={values.checked}
-            onCheckedChange={(c) =>
-              setValues((v) => ({ ...v, checked: Boolean(c) }))
-            }
-          />
-          <span className="text-sm">{t("txform.verify")}</span>
-        </label>
-      )}
+      <label className="flex items-center gap-3 rounded-xl bg-secondary/50 px-3 py-2.5 cursor-pointer">
+        <Checkbox
+          checked={values.checked}
+          onCheckedChange={(c) =>
+            setValues((v) => ({ ...v, checked: Boolean(c) }))
+          }
+        />
+        <span className="text-sm">{t("txform.verify")}</span>
+      </label>
 
       {/* Pianificato + ricorrenza — solo in creazione (onSubmitPlanned) */}
-      {showPlanned && !isSharedTarget ? (
+      {showPlanned ? (
         <div className="space-y-3 rounded-xl border border-border/60 bg-secondary/30 p-3">
           <label className="flex items-center gap-3 cursor-pointer">
             <Checkbox

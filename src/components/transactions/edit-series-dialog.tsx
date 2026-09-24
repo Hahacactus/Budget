@@ -21,7 +21,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toaster";
 import { pickColor } from "@/components/charts/colors";
-import { useScopedStore } from "@/lib/groups/scope-context";
+import { useStore } from "@/lib/store";
+import { useSharedScope } from "@/lib/groups/scope-context";
 import { useT } from "@/lib/i18n/locale-context";
 import type { RecurrenceFrequency } from "@/lib/recurrence";
 import { localizedVendorName } from "@/lib/seed";
@@ -47,8 +48,23 @@ export function EditRuleDialog({
   onClose: () => void;
 }) {
   const t = useT();
-  const store = useScopedStore();
+  // Una regola MIA si sceglie fra i miei elenchi (lo store non filtrato); una
+  // sul conto di un altro membro fra le SUE categorie e i SUOI fornitori, e si
+  // salva sul suo conto.
+  const store = useStore();
+  const share = useSharedScope();
   const toast = useToast();
+  const theirs =
+    !!rule && !store.recurringRules.some((r) => r.id === rule.id);
+  const picks = rule ? share.pickablesByEditableAccount.get(rule.accountId) : undefined;
+  const categories = React.useMemo(
+    () => (theirs ? picks?.categories ?? [] : store.categories),
+    [theirs, picks, store.categories]
+  );
+  const vendors = React.useMemo(
+    () => (theirs ? picks?.vendors ?? [] : store.vendors),
+    [theirs, picks, store.vendors]
+  );
 
   const [amount, setAmount] = React.useState("");
   const [categoryId, setCategoryId] = React.useState<string>(NO_CATEGORY);
@@ -73,23 +89,23 @@ export function EditRuleDialog({
   }, [rule]);
 
   const groupedCategories = React.useMemo(() => {
-    const tops = store.categories.filter((c) => !c.parentId);
+    const tops = categories.filter((c) => !c.parentId);
     const out: Array<{ category: Category; depth: number }> = [];
     for (const top of tops) {
       out.push({ category: top, depth: 0 });
-      for (const child of store.categories.filter((c) => c.parentId === top.id))
+      for (const child of categories.filter((c) => c.parentId === top.id))
         out.push({ category: child, depth: 1 });
     }
     return out;
-  }, [store.categories]);
+  }, [categories]);
 
   const sortedVendors = React.useMemo(
     () =>
-      store.vendors.slice().sort((a, b) => {
+      vendors.slice().sort((a, b) => {
         if (a.isSystem !== b.isSystem) return a.isSystem ? 1 : -1;
         return a.name.localeCompare(b.name);
       }),
-    [store.vendors]
+    [vendors]
   );
 
   const handleSave = async () => {
@@ -101,18 +117,20 @@ export function EditRuleDialog({
     }
     setSaving(true);
     try {
-      await store.updateRecurringRule({
+      const next: RecurringRule = {
         ...rule,
         amount: parsedAmount,
         categoryId: categoryId === NO_CATEGORY ? null : categoryId,
         vendorId: vendorId || null,
         vendor: vendorId
-          ? store.vendors.find((v) => v.id === vendorId)?.name ?? rule.vendor
+          ? vendors.find((v) => v.id === vendorId)?.name ?? rule.vendor
           : rule.vendor,
         notes,
         frequency,
         endDate: endMode === "until" && endDate ? endDate : null,
-      });
+      };
+      if (theirs) await share.updateSharedRule(next);
+      else await store.updateRecurringRule(next);
       toast.success(t("rec.editSaved"));
       onClose();
     } catch (e) {
