@@ -9,6 +9,7 @@ import { AccountSwitcher } from "./account-switcher";
 import { ThemeToggle } from "./theme-toggle";
 import { MobileDrawer } from "./mobile-drawer";
 import { useSignOut } from "./nav-common";
+import { isNavRight } from "@/lib/nav-side";
 
 // Pagine in cui ha senso poter scegliere il conto. Su Categorie e Scan il
 // selettore non ha utilità, lo nascondiamo.
@@ -25,14 +26,16 @@ export function Topbar() {
     window.dispatchEvent(new CustomEvent("ivault:drawer", { detail: navOpen }));
   }, [navOpen]);
 
-  // Apri il menu con uno swipe dal bordo sinistro verso destra.
+  // Apri il menu con uno swipe dal bordo sinistro verso destra. Non sul Duo
+  // col menu a destra: lì il bordo sinistro è quello della cerniera, e il
+  // destro è della barra del sistema — il ☰ sta già sotto il pollice.
   React.useEffect(() => {
     let startX = 0;
     let startY = 0;
     let tracking = false;
     const onStart = (e: TouchEvent) => {
       const t = e.touches[0];
-      if (t && t.clientX <= 24) {
+      if (t && t.clientX <= 24 && !isNavRight()) {
         startX = t.clientX;
         startY = t.clientY;
         tracking = true;
@@ -79,7 +82,7 @@ export function Topbar() {
           data-tour="nav-menu"
           onClick={() => setNavOpen(true)}
           aria-label={t("chrome.openMenu")}
-          className="flex h-9 w-9 items-center justify-center rounded-xl text-foreground hover:bg-secondary shrink-0 -ml-1"
+          className="flex h-9 w-9 items-center justify-center rounded-xl text-foreground hover:bg-secondary shrink-0 -ml-1 nav-r:order-last nav-r:ml-0 nav-r:-mr-1"
         >
           <Menu className="h-6 w-6" />
         </button>
@@ -90,8 +93,11 @@ export function Topbar() {
           <h1 className="text-base font-semibold truncate">{t(current.key)}</h1>
         </div>
         {showAccount ? <AccountSwitcher variant="compact" /> : null}
-        {/* Toggle tema sempre visibile in alto a destra (mobile). */}
-        <ThemeToggle variant="icon" className="shrink-0" />
+        {/* Toggle tema sempre visibile in alto a destra (mobile). Sul Duo il
+            ☰ va in fondo a destra e il tema gli sta accanto: un tocco
+            sbagliato cambia il tema, non chiude la sessione — «esci» parte
+            senza conferma. */}
+        <ThemeToggle variant="icon" className="shrink-0 nav-r:order-1" />
         <button
           type="button"
           onClick={() => void signOut()}

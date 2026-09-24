@@ -49,15 +49,16 @@ export default function MainLayout({
                 lingua e valuta, che il runtime i18n conosce solo da qui in giù. */}
             <WidgetSync />
             <SiriInboxHandler />
-            <div className="min-h-dvh flex bg-background text-foreground">
+            <div className="min-h-dvh flex nav-r:flex-row-reverse bg-background text-foreground">
               <Sidebar />
               <div className="flex-1 flex flex-col min-w-0">
                 {/* Tutti e quattro i margini sommano la safe area: sul nativo
                     il WebView va sotto status bar, tacca e barra del gesto
                     (contentInset "never"), e in ORIZZONTALE la tacca sta di
-                    lato. A sinistra da `md:` in su la safe area la assorbe la
-                    barra laterale. Su web gli inset valgono 0. */}
-                <main className="flex-1 pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] md:pl-8 md:pr-[calc(2rem+env(safe-area-inset-right))] pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-[calc(2.5rem+env(safe-area-inset-bottom))] max-w-7xl w-full mx-auto">
+                    lato. Da `md:` in su la safe area dal lato della barra
+                    laterale la assorbe lei — a destra sul Duo (`nav-r:`). Su
+                    web gli inset valgono 0. */}
+                <main className="flex-1 pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] md:pl-8 md:pr-[calc(2rem+env(safe-area-inset-right))] nav-r:md:pl-[calc(2rem+env(safe-area-inset-left))] nav-r:md:pr-8 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-[calc(2.5rem+env(safe-area-inset-bottom))] max-w-7xl w-full mx-auto">
                   <Topbar />
                   {/* Stato sync local-first: visibile solo nella build nativa,
                       quando offline o con modifiche in coda. */}

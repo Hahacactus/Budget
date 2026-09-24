@@ -49,6 +49,8 @@ interface CoachMarkProps {
 
 const PADDING = 8;
 const TOOLTIP_W = 300;
+const SAFE_MAX_W =
+  "calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))";
 const ARROW = 30;
 
 // Transizione dolce di posizione/dimensione: quando lo spot passa da un
@@ -156,23 +158,27 @@ export function CoachMark({
         let top =
           below + tipH + 12 <= vh ? below : holeTop - ARROW - tipH - 8;
         top = Math.min(Math.max(12, top), Math.max(12, vh - tipH - 12));
-        const left = Math.min(Math.max(12, holeLeft), vw - TOOLTIP_W - 12);
+        // In orizzontale la Dynamic Island sta di lato, e sull'iPhone Duo la
+        // barra del sistema occupa ~84 pt a destra: il fumetto resta dentro
+        // le safe area laterali. `clamp()` in CSS perché gli inset li conosce
+        // solo `env()`; se lo spazio non basta vince il bordo sinistro.
+        const left = `clamp(calc(env(safe-area-inset-left) + 12px), ${holeLeft}px, calc(100vw - env(safe-area-inset-right) - ${TOOLTIP_W + 12}px))`;
         return {
           position: "fixed",
           top,
           left,
           width: TOOLTIP_W,
-          maxWidth: "calc(100vw - 24px)",
+          maxWidth: SAFE_MAX_W,
           transition: GLIDE,
         };
       })()
     : {
         position: "fixed",
         top: "50%",
-        left: "50%",
+        left: "calc(50% + (env(safe-area-inset-left) - env(safe-area-inset-right)) / 2)",
         transform: "translate(-50%,-50%)",
         width: TOOLTIP_W,
-        maxWidth: "calc(100vw - 24px)",
+        maxWidth: SAFE_MAX_W,
       };
 
   return createPortal(

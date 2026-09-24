@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 const config: Config = {
   darkMode: ["class"],
@@ -127,7 +128,14 @@ const config: Config = {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    // `nav-r:` = navigazione a destra, cioè iPhone Duo con la barra verticale
+    // del sistema sul lato destro (vedi src/lib/nav-side.ts).
+    plugin(({ addVariant }) => {
+      addVariant("nav-r", 'html[data-nav="right"] &');
+    }),
+  ],
 };
 
 export default config;

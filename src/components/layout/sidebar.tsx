@@ -22,7 +22,7 @@ export function Sidebar() {
   const t = useT();
 
   return (
-    <aside className="hidden md:flex md:flex-col md:w-[calc(16rem+env(safe-area-inset-left))] md:shrink-0 md:pl-[env(safe-area-inset-left)] md:pb-[env(safe-area-inset-bottom)] md:sticky md:top-0 md:h-dvh md:self-start md:overflow-y-auto md:overscroll-contain md:border-r md:border-border/60 md:bg-card/40 md:backdrop-blur-sm">
+    <aside className="hidden md:flex md:flex-col md:w-[calc(16rem+env(safe-area-inset-left))] md:shrink-0 md:pl-[env(safe-area-inset-left)] nav-r:md:w-[calc(16rem+env(safe-area-inset-right))] nav-r:md:pl-0 nav-r:md:pr-[env(safe-area-inset-right)] md:pb-[env(safe-area-inset-bottom)] md:sticky md:top-0 md:h-dvh md:self-start md:overflow-y-auto md:overscroll-contain md:border-r nav-r:md:border-r-0 nav-r:md:border-l md:border-border/60 md:bg-card/40 md:backdrop-blur-sm">
       {/* Su iPad la sidebar arriva fino al bordo dello schermo e il nome
           dell'app finiva sotto l'orologio della status bar. Stile INLINE e non
           classe Tailwind: il valore arbitrario con `max(...)` contiene una

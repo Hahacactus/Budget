@@ -35,6 +35,7 @@ import {
 } from "@/lib/onboarding/flags";
 import { CoachMark } from "./coach-mark";
 import { enableNotificationsFromTour } from "@/lib/notifications/notify";
+import { isNavRight } from "@/lib/nav-side";
 
 interface TourContextValue {
   active: boolean;
@@ -233,7 +234,9 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
           key: `${step.id}-menu`,
           target: `[data-tour="nav-menu"]`,
           title: t("onboarding.tour.goto", { page }),
-          body: t("onboarding.tour.openMenu"),
+          body: t(
+            isNavRight() ? "onboarding.tour.openMenuRight" : "onboarding.tour.openMenu"
+          ),
           blocking: false,
           footer: null,
         };

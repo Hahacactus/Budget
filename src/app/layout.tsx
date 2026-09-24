@@ -11,6 +11,8 @@ import { ThemeProvider, THEME_INIT_SCRIPT } from "@/lib/theme-context";
 import { RecoveryRedirect } from "@/components/auth/recovery-redirect";
 import { DeepLinkHandler } from "@/components/native/deep-link-handler";
 import { NotificationTapHandler } from "@/components/native/notification-tap-handler";
+import { NavSideSync } from "@/components/native/nav-side-sync";
+import { NAV_SIDE_INIT_SCRIPT } from "@/lib/nav-side";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -103,6 +105,11 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
         />
+        {/* iPhone Duo: la navigazione dal lato della barra del sistema, già
+            al primo disegno (vedi nav-side.ts). */}
+        <script
+          dangerouslySetInnerHTML={{ __html: NAV_SIDE_INIT_SCRIPT }}
+        />
         {/* PWA installata: se l'app gira in modalità "standalone" (avviata dal
             dock o dalla home) ed è atterrata sulla landing pubblica /scarica,
             la rimandiamo subito all'ingresso dell'app. Succede sulle
@@ -123,6 +130,7 @@ export default function RootLayout({
             quando l'utente è FUORI dall'app. */}
         <DeepLinkHandler />
         <NotificationTapHandler />
+        <NavSideSync />
         <ThemeProvider>
           <ToastProvider>
               {children}

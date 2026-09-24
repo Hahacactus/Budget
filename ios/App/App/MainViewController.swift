@@ -8,11 +8,30 @@ import UIKit
 /// con `registerPluginInstance` (che, a differenza di `registerPluginType`, NON
 /// è un no-op quando l'auto-registrazione è attiva).
 class MainViewController: CAPBridgeViewController {
+    private let verticalBar = VerticalBarPlugin()
+
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(VisionOcrPlugin())
         bridge?.registerPluginInstance(SharedWebCredentialsPlugin())
         bridge?.registerPluginInstance(FileExporterPlugin())
         bridge?.registerPluginInstance(WidgetBridgePlugin())
+        bridge?.registerPluginInstance(verticalBar)
+    }
+
+    // La barra verticale del Duo compare, sparisce o cambia lato insieme alla
+    // sua safe area, alle dimensioni della finestra (aprire o chiudere il
+    // telefono, ruotarlo, Split View) e alle size class: tre ganci, e il
+    // plugin avvisa la pagina solo se il lato è cambiato davvero.
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        verticalBar.refresh()
+    }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+            self?.verticalBar.refresh()
+        }
     }
 
     /// Ogni indirizzo interno riceve la sua pagina, non la dashboard: vedi
@@ -33,6 +52,11 @@ class MainViewController: CAPBridgeViewController {
             // Solo verticale: niente rimbalzo orizzontale (lato CSS c'è anche
             // overscroll-behavior-x: none).
             scrollView.alwaysBounceHorizontal = false
+        }
+        registerForTraitChanges(
+            [UITraitHorizontalSizeClass.self, UITraitVerticalSizeClass.self, UITraitLayoutDirection.self]
+        ) { (self: Self, _: UITraitCollection) in
+            self.verticalBar.refresh()
         }
     }
 }
