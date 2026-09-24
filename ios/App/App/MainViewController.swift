@@ -15,6 +15,12 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(WidgetBridgePlugin())
     }
 
+    /// Ogni indirizzo interno riceve la sua pagina, non la dashboard: vedi
+    /// `StaticExportRouter`.
+    override func router() -> Router {
+        StaticExportRouter()
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         // Ripristina il rimbalzo elastico iOS ("rubber-band") su tutte le

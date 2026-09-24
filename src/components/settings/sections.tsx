@@ -156,7 +156,11 @@ function AccountSection() {
           await clearLoginMarker();
           // L'account non esiste più: via la password dal gestore di sistema.
           if (sessionEmail) await removeSharedCredential(sessionEmail);
-          window.location.assign("/login/");
+          // La radice e non "/login/": su Android Capacitor risponde a ogni
+          // indirizzo interno con la pagina della radice, e "/login/" si
+          // apriva sulla dashboard senza sessione, cioè uno schermo vuoto. Da
+          // "/" AuthGate, senza marcatore né sessione, porta al login.
+          window.location.assign("/");
           return;
         }
         // Navigazione piena: pulisce lo state in memoria; la sessione è già

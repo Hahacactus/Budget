@@ -915,8 +915,14 @@ navigazione.
 
 ## App nativa — trappole verificate sul campo
 
-- **Sequenza di build**: `npm run build:native` → `npx cap sync ios|android` →
-  build da Xcode / Gradle. Saltare il sync = si testa il JS vecchio.
+- 🔴 **Ogni indirizzo interno riceve la SUA pagina dell'export**
+  (`StaticExportRouter.swift`). Il router di Capacitor dà la `index.html` della
+  radice a ogni percorso senza estensione: quando iOS chiude il processo del
+  WebView in background Capacitor ricarica l'indirizzo corrente, e Next idratava
+  la dashboard sotto `/categories/`. Android non ha un router da sostituire: lì
+  una navigazione piena (`location.assign`) va su `/`, mai su una sotto-pagina.
+  Si riproduce con `kill -9` del WebContent del simulatore (figlio del suo
+  `launchd_sim`).
 - 🔴 **Dall'SDK di iOS 27 il ciclo di vita a scene è obbligatorio**: senza, l'app
   compilata con Xcode 27 si chiude all'avvio (SIGTRAP, «UIScene life cycle is
   required»), anche al revisore. Adottato con **Capacitor 8.5.2**:

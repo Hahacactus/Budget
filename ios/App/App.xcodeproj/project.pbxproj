@@ -31,6 +31,7 @@
 		BADA110C4B4F000000000202 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000201 /* Localizable.xcstrings */; };
 		BADA110C4B4F000000000212 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000211 /* SceneDelegate.swift */; };
 		BADA110C4B4F000000000222 /* ReceiptReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000221 /* ReceiptReader.swift */; };
+		BADA110C4B4F000000000232 /* StaticExportRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000231 /* StaticExportRouter.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -86,6 +87,7 @@
 		BADA110C4B4F000000000201 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		BADA110C4B4F000000000211 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		BADA110C4B4F000000000221 /* ReceiptReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptReader.swift; sourceTree = "<group>"; };
+		BADA110C4B4F000000000231 /* StaticExportRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StaticExportRouter.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -136,6 +138,7 @@
 				BADA110C4B4F000000000001 /* VisionOcrPlugin.swift */,
 				BADA110C4B4F000000000221 /* ReceiptReader.swift */,
 				BADA110C4B4F000000000011 /* MainViewController.swift */,
+				BADA110C4B4F000000000231 /* StaticExportRouter.swift */,
 				BADA110C4B4F000000000021 /* SharedWebCredentialsPlugin.swift */,
 				BADA110C4B4F000000000041 /* FileExporterPlugin.swift */,
 				BADA110C4B4F000000000111 /* WidgetBridgePlugin.swift */,
@@ -294,6 +297,7 @@
 				BADA110C4B4F000000000002 /* VisionOcrPlugin.swift in Sources */,
 				BADA110C4B4F000000000222 /* ReceiptReader.swift in Sources */,
 				BADA110C4B4F000000000012 /* MainViewController.swift in Sources */,
+				BADA110C4B4F000000000232 /* StaticExportRouter.swift in Sources */,
 				BADA110C4B4F000000000022 /* SharedWebCredentialsPlugin.swift in Sources */,
 				BADA110C4B4F000000000042 /* FileExporterPlugin.swift in Sources */,
 				BADA110C4B4F000000000112 /* WidgetBridgePlugin.swift in Sources */,

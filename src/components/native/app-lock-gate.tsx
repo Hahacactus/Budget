@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Lock } from "lucide-react";
 import { App } from "@capacitor/app";
-import { isNative } from "@/lib/native";
+import { clearLoginMarker, isNative } from "@/lib/native";
 import { isLockEnabled, verifyBiometric } from "@/lib/app-lock";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n/locale-context";
@@ -56,8 +56,13 @@ export function AppLockGate({ children }: { children: React.ReactNode }) {
     } catch {
       /* procedi comunque all'uscita */
     }
-    // Nel nativo (export statico) la login è servita da /login/.
-    window.location.assign("/login/");
+    // La radice e non "/login/": su Android Capacitor risponde a ogni
+    // indirizzo interno con la pagina della radice, e "/login/" si apriva
+    // sulla dashboard senza sessione, cioè uno schermo vuoto. Da "/" AuthGate
+    // porta al login — purché il marcatore sia già tolto: quello di AuthGate
+    // parte all'uscita ma non è atteso, e la ricarica arriverebbe prima.
+    await clearLoginMarker();
+    window.location.assign("/");
   }, []);
 
   React.useEffect(() => {
