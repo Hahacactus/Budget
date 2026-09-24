@@ -355,3 +355,16 @@
     stroke-dashoffset: 0;
   }
 }
+
+/* iPhone Duo tenuto «a libro» (src/lib/fold.ts): le finestre si aprono nella
+   metà destra, fra la piega e la barra del sistema, invece che a cavallo della
+   piega. Le finestre segnate `data-fold-aware` sono quelle di ui/dialog.tsx. */
+html[data-fold="split"] [data-fold-aware] {
+  left: calc(
+    var(--fold-end) + (100vw - var(--fold-end) - env(safe-area-inset-right)) / 2
+  );
+  max-width: min(
+    32rem,
+    calc(100vw - var(--fold-end) - env(safe-area-inset-right) - 1.5rem)
+  );
+}

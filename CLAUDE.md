@@ -33,8 +33,8 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
 - **Prima di ricandidare**, in quest'ordine:
   1. ✅ orizzontale e bottoni delle righe sul simulatore; da riprovare su
      iPhone 12 e Galaxy A56. 🟡 **Duo**: navigazione a destra provata sul
-     simulatore, schermo esterno (sezione Duo); restano lo schermo interno (da
-     riga di comando non si apre) e la piega (sotto). Xcode 27.1 beta in
+     simulatore, schermo esterno (sezione Duo); restano da provare lo schermo
+     interno e la postura semi-piegata (sotto). Xcode 27.1 beta in
      `SamsungT9/Applicazioni/Xcode-beta.app`; `xcode-select` resta sul 27.0, il
      beta si usa con `DEVELOPER_DIR=…/Xcode-beta.app/Contents/Developer`;
   2. `npm run build:native` → `npx cap sync ios` → archivio con **build number
@@ -57,18 +57,17 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   decimali). **`ITSAppUsesNonExemptEncryption = false` è giusto** finché la
   cifratura passa tutta da WebCrypto, che è di iOS; ⚠️ una libreria crittografica
   nostra (es. Argon2id in WASM) vuole la dichiarazione ANSSI per lo store francese.
-- **Android**: compila e gira su un Galaxy A56 vero; lì restano da provare
-  fotocamera dal vivo, biometrico, share sheet e i margini di sistema di
-  Capacitor 8.5.2 (`SystemBars`), in verticale e orizzontale. Mai pubblicata.
-  **Verifica degli sviluppatori Android** (Google: da fine settembre 2026 in 4
-  paesi, **nel resto del mondo dal 2027**, Galaxy Store compreso). Deciso il 16
-  settembre: prima l'account **gratuito a distribuzione limitata** (fino a 20
-  dispositivi dei tester; servono verifica in due passaggi e profilo pagamenti
-  Google), poi quello a pagamento — il contrario non si può. Registrare
-  `app.budgetbase` chiede lo SHA-256 e un APK firmato col frammento dato dalla
-  console: serve prima la **chiave di release** (`docs/play-store-setup.md`, Fase
-  2), che crea l'utente; password e `.jks` non passano mai da noi. Un pacchetto
-  accetta più chiavi (Play App Signing si aggiunge dopo); `adb` resta esente.
+- **Android**: gira su un Galaxy A56 vero; restano da provare fotocamera dal
+  vivo, biometrico, share sheet e i margini di `SystemBars` (Capacitor 8.5.2) in
+  verticale e orizzontale. Mai pubblicata. **Verifica degli sviluppatori**
+  (Google: da fine settembre in 4 paesi, ovunque dal 2027, Galaxy Store
+  compreso): deciso il 16 settembre, prima l'account **gratuito a distribuzione
+  limitata** (20 dispositivi; servono verifica in due passaggi e profilo
+  pagamenti), poi quello a pagamento — il contrario non si può. Registrare
+  `app.budgetbase` vuole SHA-256 e un APK firmato col frammento della console,
+  quindi prima la **chiave di release** (`docs/play-store-setup.md`, Fase 2),
+  che crea l'utente: password e `.jks` non passano mai da noi. Un pacchetto
+  accetta più chiavi; `adb` resta esente.
 - **Conferma email SPENTA.** L'SMTP integrato di Supabase invia **2 email all'ora
   per tutto il progetto**: la terza persona dell'ora non riceve niente. Si
   riaccende col dominio + Resend (`docs/supabase-email-setup.md` §3); il codice
@@ -119,10 +118,18 @@ verticale torna alle barre orizzontali. Sull'esterno la cerniera è a sinistra.
   il menu scorre da solo (sotto).
 - Linee guida Apple: non limitarsi ad allargare l'app da telefono; niente
   breakpoint legati a uno schermo preciso; da semi-piegato i controlli stanno
-  lontani dalla piega (lo scorrimento può attraversarla). ⬜ **Deciso il 24
-  settembre: da semi-piegato le finestre si aprono nella metà destra.**
-- ⚠️ **Simulatore del Duo**: al primo avvio tiene occupati CPU e disco per decine
-  di minuti (Siri, ricerca, iCloud), e l'installazione può non tornare mai.
+  lontani dalla piega (lo scorrimento può attraversarla).
+- **Da semi-piegato le finestre si aprono nella metà destra** (24 settembre):
+  `FoldPlugin.swift` legge cerniera (`.partiallyOpen`) e piega
+  (`reservedRegions(kind: .division)`, sennò il centro dello schermo) →
+  `FoldSync` mette `data-fold="split"` e `--fold-end` → regola
+  `[data-fold-aware]` in globals.css. Solo con l'SDK 27.1, via `#if
+  canImport(UIKit.UIHingeInteraction)`: i due Xcode hanno lo stesso Swift, e
+  `#if compiler` non li distingue.
+- ⚠️ **Simulatore del Duo**: da riga di comando non si apre né si semi-piega
+  (niente Simulator.app, nessun comando `simctl`): quello si prova da Xcode o sul
+  telefono. Al primo avvio tiene occupati CPU e disco per decine di minuti, e
+  l'installazione può non tornare mai.
   Fermarlo uccidendo `launchd_sim` lascia ~115 processi orfani (load ~200):
   `simctl shutdown`, e se resta appeso
   `pkill -9 -f 'iOS 27.1.simruntime/Contents/Resources/RuntimeRoot'`.
@@ -144,13 +151,11 @@ verticale torna alle barre orizzontali. Sull'esterno la cerniera è a sinistra.
   `top-[calc(env(safe-area-inset-top)+4.5rem)] md:top-[calc(env(safe-area-inset-top)+0.5rem)]`,
   con sfondo quasi opaco. La barra della selezione multipla stava a `top-2`,
   cioè dietro l'header, e trasparente mescolava i bottoni alle righe.
-- **Ruotare il simulatore**: Xcode 27 non ha più Simulator.app né un comando.
-  `xcrun lldb -p <pid>`, poi `expr -l objc -- (void)[[[[[UIApplication
-  sharedApplication] connectedScenes] allObjects] firstObject]
-  requestGeometryUpdateWithPreferences:(id)[[NSClassFromString(@"UIWindowSceneGeometryPreferencesIOS")
-  alloc] initWithInterfaceOrientations:(NSUInteger)24] errorHandler:nil]` e
-  `detach`. `simctl io … screenshot` esce già orizzontale, mentre i tocchi del
-  simulatore restano in coordinate verticali.
+- **Ruotare il simulatore** (Xcode 27 non ha Simulator.app): `xcrun lldb -p <pid>`,
+  `expr -l objc -- (void)[[[[[UIApplication sharedApplication] connectedScenes]
+  allObjects] firstObject] requestGeometryUpdateWithPreferences:(id)[[NSClassFromString(@"UIWindowSceneGeometryPreferencesIOS")
+  alloc] initWithInterfaceOrientations:(NSUInteger)24] errorHandler:nil]`, `detach`.
+  Lo screenshot esce orizzontale; i tocchi restano in coordinate verticali.
 
 ## Bottoni delle righe (settembre 2026)
 
@@ -990,13 +995,11 @@ navigazione.
 
 ## Regole di scrittura del codice
 
-0. **Un percorso che accetta solo POST non si raggiunge con un link.** In GET
-   Next risponde 405, e una risposta senza corpo né tipo Safari **la scarica**
-   come un file: l'utente vede comparire «signout» nei Download e resta dentro
-   l'account. Serve un `<form method="post">`. Vale per `/auth/signout`, che ha
-   anche un GET di cortesia che rimanda al login senza sloggare — il logout
-   resta POST perché in GET basterebbe un `<img src>` per buttare fuori chi
-   visita una pagina.
+0. **Un percorso che accetta solo POST non si raggiunge con un link**: in GET
+   Next risponde 405 e Safari **scarica** la risposta vuota come un file
+   («signout» nei Download, e si resta dentro). Serve un `<form method="post">`.
+   `/auth/signout` ha anche un GET di cortesia che rimanda al login senza
+   sloggare: in GET basterebbe un `<img src>` per buttare fuori chi visita.
 1. **Colori** — mai `color ?? "currentColor"`: in dark mode eredita il bianco e i
    pallini spariscono. Usa `pickColor(id, color ?? undefined)`.
 2. **Sito pubblico** — è art-directed con colori espliciti: ogni classe va
@@ -1017,21 +1020,18 @@ navigazione.
 9. **Niente uuid legacy** come fallback (vedi multi-utente).
 10. **File SQL di migrazione**: si aggiungono, non si riscrivono. Sono la storia
     dello schema per chi deploya da zero.
-11. **Un importo formattato è UNA parola sola**: né i separatori delle migliaia
-    né lo spazio prima del simbolo spezzano la riga. In una colonna stretta non
-    va a capo — **esce dalla colonna e si stampa sopra al vicino**. Accanto a un
-    numero corto usa `flex` con `shrink-0` sul corto e `min-w-0` sull'importo,
-    mai `grid-cols-2` (che dà metà card a un conteggio di 4 cifre), e
-    `break-words` come ultima rete. Il caso che lo fa emergere è **l'iPad a
-    1024pt**, dove scatta `lg:grid-cols-3` e la card scende a ~200px: sul Mac
-    non si vede mai.
+11. **Un importo formattato è UNA parola sola** (separatori e spazio prima del
+    simbolo non spezzano): in una colonna stretta **esce e si stampa sopra al
+    vicino**. Accanto a un numero corto: `flex`, `shrink-0` sul corto e `min-w-0`
+    sull'importo, mai `grid-cols-2` (metà card a un conteggio di 4 cifre),
+    `break-words` come ultima rete. Emerge sull'**iPad a 1024pt**
+    (`lg:grid-cols-3`, card da ~200px), mai sul Mac.
 12. **Ogni targhetta con dentro un nome vuole `min-w-0 max-w-full` + `truncate`
     sul nome.** ⚠️ **Nel layout non c'è nessun `overflow-x` che faccia da
-    rete**: un solo elemento più largo del suo contenitore fa **scorrere di lato
-    la pagina intera**, e su un'app nativa quello scorrimento non deve esistere.
-    Non è un caso di laboratorio — i nomi si allungano da soli: in vista
-    condivisa il conto diventa «Principale · <persona>», e una categoria
-    figlia si stampa «Padre › Figlia».
+    rete**: un elemento più largo del suo contenitore fa **scorrere di lato la
+    pagina intera**, che su un'app nativa non deve succedere. E i nomi si
+    allungano da soli: «Principale · <persona>» in vista condivisa, «Padre ›
+    Figlia» per una sotto-categoria.
 13. **Un nome che viene da un altro utente non si stampa mai grezzo.** Passa da
     `sharedDisplayName`: se il dizionario di gruppo non ha ancora l'etichetta,
     quel nome è un involucro `fvenc1:…`. Non è un caso raro né un errore — le

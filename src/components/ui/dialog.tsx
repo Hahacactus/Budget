@@ -35,6 +35,8 @@ const DialogContent = React.forwardRef<
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
+      // Sul Duo semi-piegato la finestra va nella metà destra (globals.css).
+      data-fold-aware=""
       onOpenAutoFocus={(e) => {
         // Su TOUCH non spostare il focus su un input all'apertura: farebbe
         // aprire la tastiera e il dialog centrato verrebbe spinto su (l'utente

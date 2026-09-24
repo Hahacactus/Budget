@@ -12,6 +12,7 @@ import { RecoveryRedirect } from "@/components/auth/recovery-redirect";
 import { DeepLinkHandler } from "@/components/native/deep-link-handler";
 import { NotificationTapHandler } from "@/components/native/notification-tap-handler";
 import { NavSideSync } from "@/components/native/nav-side-sync";
+import { FoldSync } from "@/components/native/fold-sync";
 import { NAV_SIDE_INIT_SCRIPT } from "@/lib/nav-side";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -131,6 +132,7 @@ export default function RootLayout({
         <DeepLinkHandler />
         <NotificationTapHandler />
         <NavSideSync />
+        <FoldSync />
         <ThemeProvider>
           <ToastProvider>
               {children}
