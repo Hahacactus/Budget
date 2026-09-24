@@ -1,5 +1,5 @@
 import { registerPlugin } from "@capacitor/core";
-import { isNative } from "../native";
+import { isIos, isNative } from "../native";
 import { reconstructText, type OcrWord } from "./layout";
 
 // Bridge verso l'OCR NATIVO: Apple Vision su iOS (VisionOcrPlugin.swift) e
@@ -29,6 +29,10 @@ interface VisionOcrPlugin {
   /** Solo iOS: su Android il permesso non è dichiarato, quindi non si nega. */
   cameraAccess(): Promise<{ status: "granted" | "denied" | "prompt" }>;
   openSettings(): Promise<void>;
+  // Solo iOS (ReceiptReader.swift): il plugin Android non li ha.
+  aiStatus(): Promise<{ status: ReceiptAiStatus }>;
+  aiPrewarm(): Promise<void>;
+  aiRead(options: { text: string }): Promise<{ merchant: string; type: string }>;
 }
 
 const VisionOcr = registerPlugin<VisionOcrPlugin>("VisionOcr");
@@ -90,4 +94,76 @@ export async function cameraDenied(): Promise<boolean> {
 
 export function openAppSettings(): void {
   VisionOcr.openSettings().catch(() => {});
+}
+
+// --- Apple Intelligence (solo iPhone) ----------------------------------------
+// Nome del negozio e tipo di esercente, letti dal modello che gira SUL
+// telefono. Qualunque intoppo (iPhone senza Apple Intelligence, spenta, modello
+// in download, errore, lentezza) restituisce null e la scansione prosegue con
+// la lettura di sempre: è un'aggiunta, mai un requisito.
+
+/** "available", o il motivo per cui no. */
+export type ReceiptAiStatus = "available" | "notEligible" | "notEnabled" | "notReady";
+
+export interface AiReading {
+  vendor: string | null;
+  kind: string | null;
+}
+
+const AI_KEY = "familyvault.scan.ai";
+// Oltre, si prosegue con la lettura di sempre: il nome e il tipo di negozio
+// non valgono un'attesa più lunga.
+const AI_TIMEOUT_MS = 10_000;
+// ponytail: si passano solo i primi 3500 caratteri (nome e tipo stanno in cima);
+// uno scontrino più lungo della finestra del modello, 4096 token, fallirebbe.
+const AI_MAX_CHARS = 3500;
+
+/** Interruttore delle Impostazioni: acceso finché l'utente non lo spegne. */
+export function receiptAiEnabled(): boolean {
+  try {
+    return localStorage.getItem(AI_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function setReceiptAiEnabled(on: boolean): void {
+  try {
+    if (on) localStorage.removeItem(AI_KEY);
+    else localStorage.setItem(AI_KEY, "off");
+  } catch {
+    // Senza storage resta acceso: è il valore di serie.
+  }
+}
+
+export async function receiptAiStatus(): Promise<ReceiptAiStatus> {
+  if (!isIos()) return "notEligible";
+  try {
+    return (await VisionOcr.aiStatus()).status;
+  } catch {
+    return "notEligible"; // build nativa vecchia, senza questi metodi
+  }
+}
+
+/** Carica il modello mentre l'OCR lavora, così la lettura parte subito. */
+export function prewarmReceiptAi(): void {
+  if (isIos()) VisionOcr.aiPrewarm().catch(() => {});
+}
+
+export async function readReceiptWithAi(text: string): Promise<AiReading | null> {
+  if (!isIos() || !text.trim()) return null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const r = await Promise.race([
+      VisionOcr.aiRead({ text: text.slice(0, AI_MAX_CHARS) }),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), AI_TIMEOUT_MS);
+      }),
+    ]);
+    return r ? { vendor: r.merchant, kind: r.type } : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }

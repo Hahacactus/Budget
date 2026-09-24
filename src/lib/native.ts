@@ -22,6 +22,11 @@ export function isNative(): boolean {
   }
 }
 
+/** true solo nell'app iPhone/iPad (Apple Intelligence, per esempio). */
+export function isIos(): boolean {
+  return isNative() && Capacitor.getPlatform() === "ios";
+}
+
 /**
  * true SOLO nel bundle prodotto da `npm run build:native`. A differenza di
  * isNative() (runtime), è una costante DI BUILD: identica tra il pre-render

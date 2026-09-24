@@ -38,7 +38,12 @@ public class SharedWebCredentialsPlugin: CAPPlugin, CAPBridgedPlugin {
     private var authDelegate: PasswordSheetDelegate?
 
     @objc func request(_ call: CAPPluginCall) {
-        DispatchQueue.main.async {
+        // ⚠️ `[weak self]` anche QUI, non solo nel blocco di chiusura del
+        // foglio: con la cattura forte di fuori e quella debole dentro, il
+        // compilatore avvisa (ImplicitStrongCapture) — e ha ragione, sarebbe
+        // il plugin a tenersi in vita da solo finché il foglio è aperto.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
             let provider = ASAuthorizationPasswordProvider()
             let request = provider.createRequest()
             let controller = ASAuthorizationController(authorizationRequests: [request])

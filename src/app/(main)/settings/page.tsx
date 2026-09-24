@@ -21,6 +21,7 @@ import { SETTINGS_SECTIONS } from "@/components/settings/sections";
 import { Avatar } from "@/components/profile/avatar";
 import { useMyProfile } from "@/lib/profile/use-profile";
 import { isLocalOnly } from "@/lib/storage/mode";
+import { isIos } from "@/lib/native";
 import { searchSettings, type SearchableEntry } from "@/lib/settings/search";
 import { useT } from "@/lib/i18n/locale-context";
 
@@ -32,10 +33,18 @@ function hrefOf(s: (typeof SETTINGS_SECTIONS)[number]): string {
 export default function SettingsPage() {
   const t = useT();
   const [query, setQuery] = React.useState("");
+  // Dopo il montaggio: la pagina è pre-renderizzata statica, e leggere la
+  // piattaforma nel render darebbe un hydration mismatch.
+  const [ios, setIos] = React.useState(false);
+  React.useEffect(() => setIos(isIos()), []);
+  const sections = React.useMemo(
+    () => SETTINGS_SECTIONS.filter((s) => !s.iosOnly || ios),
+    [ios]
+  );
 
   const voci = React.useMemo<SearchableEntry[]>(
     () =>
-      SETTINGS_SECTIONS.flatMap((s) => [
+      sections.flatMap((s) => [
         {
           sectionId: s.id,
           title: t(s.titleKey),
@@ -52,7 +61,7 @@ export default function SettingsPage() {
           keywords: i.keywords,
         })),
       ]),
-    [t]
+    [t, sections]
   );
 
   const risultati = React.useMemo(
@@ -132,7 +141,7 @@ export default function SettingsPage() {
       ) : (
         <nav className="max-w-2xl">
           <ul className="overflow-hidden rounded-2xl border border-border/60 bg-card shadow-soft divide-y divide-border/50">
-            {SETTINGS_SECTIONS.map((s) => {
+            {sections.map((s) => {
               const Icon = s.icon;
               return (
                 <li key={s.id}>

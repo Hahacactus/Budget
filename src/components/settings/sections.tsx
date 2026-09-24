@@ -33,6 +33,7 @@ import {
   Mail,
   Palette,
   RefreshCw,
+  ScanLine,
   ShieldCheck,
   Smartphone,
   Trash2,
@@ -60,6 +61,7 @@ import { removeSharedCredential } from "@/lib/native-credentials";
 import { useSyncStatus, syncNow } from "@/lib/use-sync-status";
 import { AppLockSetting } from "@/components/native/app-lock-setting";
 import { NotificationSetting } from "@/components/native/notification-setting";
+import { ReceiptAiSetting } from "@/components/native/receipt-ai-setting";
 import { EncryptionSetting } from "@/components/native/encryption-setting";
 import { ChangePasswordSetting } from "@/components/native/change-password-setting";
 import { RecoveryCodeSetting } from "@/components/native/recovery-code-setting";
@@ -611,6 +613,8 @@ export interface SettingsSectionDef {
    *  «Conti» va su `/accounts`, e una pagina intermedia con dentro un solo
    *  bottone «vai ai conti» sarebbe un passaggio in più per niente. */
   href?: string;
+  /** Sezione che esiste solo nell'app iPhone: altrove sarebbe una pagina vuota. */
+  iosOnly?: boolean;
   /** Le singole impostazioni dentro la sezione: servono SOLO alla ricerca. */
   items: SettingsItem[];
 }
@@ -659,6 +663,17 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     Body: NotificationsSection,
     items: [
       { titleKey: "notif.title", keywords: ["notifiche", "avvisi", "promemoria", "notifications", "alert", "ricorrenti", "riepilogo", "soglia budget"] },
+    ],
+  },
+  {
+    id: "scansione",
+    icon: ScanLine,
+    titleKey: "settings.sec.scan",
+    descKey: "settings.sec.scanDesc",
+    Body: ReceiptAiSetting,
+    iosOnly: true,
+    items: [
+      { titleKey: "scanAi.title", keywords: ["apple intelligence", "intelligenza artificiale", "ai", "ia", "scontrini", "scansione", "ocr", "receipt", "scan", "modello"] },
     ],
   },
   {

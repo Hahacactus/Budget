@@ -10,6 +10,10 @@ import type { Account, Category, ScanMemory, Transaction, Vendor } from "../type
 //      fornitore — impara gratis da tutto ciò che è stato inserito a mano.
 //   3. REGOLE: dizionario insegne (~80 catene italiane) + tipo di esercente
 //      (bar/ristorante/farmacia/…) → categoria di spesa più simile.
+//   4. APPLE INTELLIGENCE (iPhone che ce l'hanno): nome del negozio e tipo di
+//      esercente, SOLO dove le regole non arrivano. Mai importo né data: sul
+//      corpus di prova il modello del telefono sbagliava 4 totali su 24, il
+//      parser nessuno.
 // Filosofia invariata: suggerire SOLO quando si è ragionevolmente sicuri —
 // un suggerimento sbagliato è peggio di nessun suggerimento. Tutto resta
 // modificabile nel form.
@@ -27,6 +31,8 @@ export interface ReceiptSuggestion {
   kind: MerchantKind | null;
   /** Origine del suggerimento più forte (per il badge "imparato"). */
   source: "memory" | "history" | "rules" | null;
+  /** true = nome o tipo di esercente vengono da Apple Intelligence. */
+  ai: boolean;
   /** Impronte dell'esercente (`piva:…`, `name:…`): la scan page le usa per
    *  SCRIVERE la memoria al salvataggio con le scelte finali dell'utente. */
   fingerprints: string[];
@@ -312,7 +318,9 @@ function matchUserCategory(kind: MerchantKind, categories: Category[]): string |
   const matches: Category[] = [];
   for (const syn of syns) {
     for (const c of expense) {
-      if (norm(c.name).includes(syn) && !matches.some((m) => m.id === c.id)) {
+      // A INIZIO parola: dentro la parola «sport» stava in «Trasporti», e
+      // Decathlon finiva fra i trasporti.
+      if (` ${norm(c.name)}`.includes(` ${syn}`) && !matches.some((m) => m.id === c.id)) {
         matches.push(c);
       }
     }
@@ -518,6 +526,49 @@ function vendorDominant(
   return { categoryId: modeOf(cats), accountId: modeOf(accs) };
 }
 
+// --- Apple Intelligence: cosa si accetta -------------------------------------
+
+// Un prezzo («3,45», «1.247,00»): la testata dello scontrino finisce lì. Qui e
+// non `amountsOnLine` di parse.ts perché le fixture girano in Node senza
+// bundler, e un import a runtime senza estensione non si risolve.
+const PRICE_RE = /\d[.,]\d{2}(?!\d)/;
+
+/** Il nome proposto dal modello vale solo se è STAMPATO in testa allo
+ *  scontrino: ogni sua parola di 3+ caratteri deve stare nelle righe che
+ *  precedono il primo importo (un refuso ammesso dalle 5 lettere in su). Il
+ *  modello del telefono è piccolo, e nelle prove prendeva un articolo per il
+ *  nome («Flat White») o storpiava una parola («Veterinaire»). */
+export function groundedAiName(
+  name: string | null | undefined,
+  rawText: string
+): string | null {
+  const clean = name?.replace(/\s+/g, " ").trim().slice(0, 60);
+  if (!clean) return null;
+  const header: string[] = [];
+  for (const line of rawText.split(/\r?\n/)) {
+    if (header.length >= 12 || PRICE_RE.test(line)) break;
+    header.push(line);
+  }
+  const headerNorm = norm(header.join(" "));
+  const headerToks = headerNorm.split(" ");
+  const toks = norm(clean).split(" ").filter((t) => t.length >= 3);
+  const printed =
+    toks.length > 0 &&
+    toks.every(
+      (t) =>
+        squash(headerNorm).includes(t) ||
+        (t.length >= 5 && headerToks.some((h) => withinEdit(t, h, 1)))
+    );
+  return printed ? clean : null;
+}
+
+/** Il tipo proposto dal modello, se è uno dei nostri ("other" non lo è). */
+function aiMerchantKind(kind: string | null | undefined): MerchantKind | null {
+  return kind && Object.prototype.hasOwnProperty.call(CONCEPT_CATSYN, kind)
+    ? (kind as MerchantKind)
+    : null;
+}
+
 // --- Suggerimento completo ----------------------------------------------------
 
 export interface SuggestInput {
@@ -526,6 +577,8 @@ export interface SuggestInput {
   vendor: string | null;
   /** P.IVA estratta e validata dal parser (extractPiva). */
   piva: string | null;
+  /** Lettura di Apple Intelligence, grezza: la si filtra qui. */
+  ai?: { vendor: string | null; kind: string | null } | null;
 }
 
 export interface SuggestState {
@@ -545,9 +598,19 @@ export function suggestFromReceipt(
   const normText = norm(`${parsed.vendor ?? ""} ${parsed.rawText}`);
 
   const merchant = detectMerchant(normText);
-  const kind = detectKind(normText, merchant);
-  const canonicalName = merchant?.name ?? parsed.vendor ?? null;
+  const ruleKind = detectKind(normText, merchant);
+  // 4) Apple Intelligence riempie i buchi delle regole, non le scavalca:
+  //    un'insegna del dizionario resta più affidabile del modello.
+  const aiName = merchant ? null : groundedAiName(parsed.ai?.vendor, parsed.rawText);
+  const aiKind = ruleKind ? null : aiMerchantKind(parsed.ai?.kind);
+  const kind = ruleKind ?? aiKind;
+  const canonicalName = merchant?.name ?? aiName ?? parsed.vendor ?? null;
   const fingerprints = receiptFingerprints(parsed.piva, canonicalName);
+  // Ciò che è stato imparato prima di Apple Intelligence sta sotto il nome
+  // letto dal parser: si cerca anche quello, o la memoria andrebbe persa.
+  const lookup = aiName
+    ? [...fingerprints, ...receiptFingerprints(null, parsed.vendor)]
+    : fingerprints;
 
   // 1) MEMORIA per impronta: fra tutte quelle che colpiscono vince la più
   //    RECENTE, non la prima.
@@ -570,7 +633,7 @@ export function suggestFromReceipt(
   //    l'utente si è espresso. Stessa regola del ripiego per fornitore qui
   //    sotto, che già ordinava per `updatedAt`.
   let memory: ScanMemory | null =
-    fingerprints
+    lookup
       .map((f) => state.scanMemory.find((m) => m.fingerprint === f))
       .filter((m): m is ScanMemory => !!m)
       .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))[0] ?? null;
@@ -603,7 +666,7 @@ export function suggestFromReceipt(
   const fuzzy = memoryVendorAlive
     ? null
     : matchUserVendor(
-        [merchant?.name, parsed.vendor].filter((s): s is string => !!s),
+        [merchant?.name, aiName, parsed.vendor].filter((s): s is string => !!s),
         state.vendors
       );
 
@@ -665,6 +728,7 @@ export function suggestFromReceipt(
     accountId: accountId ?? null,
     kind,
     source,
+    ai: !!(aiName || aiKind),
     fingerprints,
   };
 }

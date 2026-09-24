@@ -3,10 +3,14 @@ import Capacitor
 import Vision
 import UIKit
 import AVFoundation
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 
 /// OCR nativo on-device tramite Apple Vision (VNRecognizeTextRequest): molto più
 /// preciso di Tesseract, offline e gratuito. Esposto al JS come plugin "VisionOcr"
-/// con l'unico metodo `recognize({ image }) -> { text }`. Il lato web usa Tesseract.
+/// con `recognize({ image }) -> { text }`. Il lato web usa Tesseract. In più i
+/// tre metodi `ai*` di Apple Intelligence (vedi ReceiptReader.swift).
 @objc(VisionOcrPlugin)
 public class VisionOcrPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "VisionOcrPlugin"
@@ -14,7 +18,10 @@ public class VisionOcrPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "recognize", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cameraAccess", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "aiStatus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "aiPrewarm", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "aiRead", returnType: CAPPluginReturnPromise)
     ]
 
     /// Con la fotocamera negata `<input capture>` apre una fotocamera tutta nera,
@@ -98,6 +105,73 @@ public class VisionOcrPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.reject(error.localizedDescription)
             }
         }
+    }
+
+    // MARK: - Apple Intelligence
+
+    /// Sessione già calda per il prossimo scontrino: `aiPrewarm` la prepara
+    /// mentre gira l'OCR, `aiRead` la consuma. `Any` perché
+    /// LanguageModelSession esiste solo da iOS 26. Solo dal main thread.
+    private var aiSession: Any?
+
+    /// "available", o perché no: "notEligible" (iPhone senza Apple Intelligence,
+    /// iOS prima del 26), "notEnabled" (spenta nelle Impostazioni di iOS),
+    /// "notReady" (il modello si sta ancora scaricando).
+    @objc func aiStatus(_ call: CAPPluginCall) {
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            let status: String
+            switch SystemLanguageModel.default.availability {
+            case .available: status = "available"
+            case .unavailable(.appleIntelligenceNotEnabled): status = "notEnabled"
+            case .unavailable(.modelNotReady): status = "notReady"
+            default: status = "notEligible"
+            }
+            call.resolve(["status": status])
+            return
+        }
+        #endif
+        call.resolve(["status": "notEligible"])
+    }
+
+    @objc func aiPrewarm(_ call: CAPPluginCall) {
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *), SystemLanguageModel.default.isAvailable {
+            DispatchQueue.main.async {
+                let session = ReceiptReader.makeSession()
+                session.prewarm()
+                self.aiSession = session
+                call.resolve()
+            }
+            return
+        }
+        #endif
+        call.resolve()
+    }
+
+    /// `{ text }` → `{ merchant, type }`. Qualunque errore diventa un reject, e
+    /// il JS prosegue con la lettura di sempre.
+    @objc func aiRead(_ call: CAPPluginCall) {
+        guard let text = call.getString("text"), !text.isEmpty else {
+            call.reject("missing text")
+            return
+        }
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            Task { @MainActor in
+                let session = (self.aiSession as? LanguageModelSession) ?? ReceiptReader.makeSession()
+                self.aiSession = nil
+                do {
+                    let reading = try await ReceiptReader.read(text, with: session)
+                    call.resolve(["merchant": reading.merchant, "type": reading.type.rawValue])
+                } catch {
+                    call.reject(String(describing: error))
+                }
+            }
+            return
+        }
+        #endif
+        call.reject("unavailable")
     }
 
     private static func cgOrientation(from ui: UIImage.Orientation) -> CGImagePropertyOrientation {

@@ -39,7 +39,15 @@ import {
   type ReceiptSuggestion,
 } from "@/lib/ocr";
 import { compressReceiptImage } from "@/lib/ocr/preprocess";
-import { cameraDenied, openAppSettings } from "@/lib/ocr/native-ocr";
+import {
+  cameraDenied,
+  openAppSettings,
+  prewarmReceiptAi,
+  readReceiptWithAi,
+  receiptAiEnabled,
+  receiptAiStatus,
+  type AiReading,
+} from "@/lib/ocr/native-ocr";
 import { errorMessage, formatMoney } from "@/lib/utils";
 import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
 import { getSystemVendorId } from "@/lib/seed";
@@ -62,6 +70,14 @@ export default function ScanPage() {
   const [ocr, setOcr] = React.useState<OcrResult | null>(null);
   const [running, setRunning] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  // Apple Intelligence: solo sugli iPhone che ce l'hanno, e se l'interruttore
+  // delle Impostazioni è acceso. `aiPhase` = l'OCR ha finito e legge il modello.
+  const [aiReady, setAiReady] = React.useState(false);
+  const [aiPhase, setAiPhase] = React.useState(false);
+  React.useEffect(() => {
+    if (!receiptAiEnabled()) return;
+    void receiptAiStatus().then((s) => setAiReady(s === "available"));
+  }, []);
 
   const cameraInputRef = React.useRef<HTMLInputElement>(null);
   const galleryInputRef = React.useRef<HTMLInputElement>(null);
@@ -85,6 +101,8 @@ export default function ScanPage() {
     reader.onload = () => {
       setImageData(reader.result as string);
       setStage("preview");
+      // Il modello si carica mentre si guarda l'anteprima.
+      if (aiReady) prewarmReceiptAi();
     };
     reader.onerror = () => setError(t("scan.readError"));
     reader.readAsDataURL(file);
@@ -96,7 +114,12 @@ export default function ScanPage() {
     setError(null);
     try {
       const result = await runOcr(imageData);
-      setOcr(result);
+      let ai: AiReading | null = null;
+      if (aiReady) {
+        setAiPhase(true);
+        ai = await readReceiptWithAi(result.rawText);
+      }
+      setOcr({ ...result, ai });
       setStage("form");
     } catch (e) {
       console.error(e);
@@ -112,6 +135,7 @@ export default function ScanPage() {
       setStage("form");
     } finally {
       setRunning(false);
+      setAiPhase(false);
     }
   };
 
@@ -132,6 +156,7 @@ export default function ScanPage() {
           rawText: ocr?.rawText ?? "",
           vendor: ocr?.vendor ?? null,
           piva: ocr?.piva ?? null,
+          ai: ocr?.ai ?? null,
         },
         {
           vendors: store.vendors,
@@ -248,6 +273,7 @@ export default function ScanPage() {
         <PreviewStage
           image={imageData}
           running={running}
+          aiPhase={aiPhase}
           error={error}
           onRetake={onRetake}
           onConfirm={onConfirm}
@@ -483,12 +509,14 @@ function CaptureStage({
 function PreviewStage({
   image,
   running,
+  aiPhase,
   error,
   onRetake,
   onConfirm,
 }: {
   image: string;
   running: boolean;
+  aiPhase: boolean;
   error: string | null;
   onRetake: () => void;
   onConfirm: () => void;
@@ -510,10 +538,10 @@ function PreviewStage({
                 <Loader2 className="h-5 w-5 animate-spin text-primary" />
                 <div>
                   <p className="text-sm font-semibold">
-                    {t("scan.recognizing")}
+                    {aiPhase ? t("scan.aiReading") : t("scan.recognizing")}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {t("scan.recognizingDesc")}
+                    {aiPhase ? t("scan.aiReadingDesc") : t("scan.recognizingDesc")}
                   </p>
                 </div>
               </div>
@@ -607,6 +635,11 @@ function FormStage({
                 {ocr.engine === "vision"
                   ? t("scan.engineVision")
                   : t("scan.engineTesseract")}
+              </Badge>
+            ) : null}
+            {suggestion.ai ? (
+              <Badge variant="outline" title={t("scan.aiBadgeTitle")}>
+                Apple Intelligence
               </Badge>
             ) : null}
             {suggestion.source === "memory" ? (

@@ -11,6 +11,7 @@ import {
   suggestFromReceipt,
   receiptFingerprints,
   vendorNameKey,
+  groundedAiName,
 } from "../src/lib/ocr/suggest.ts";
 import { extractTotalFromWords } from "../src/lib/ocr/parse.ts";
 import {
@@ -614,6 +615,116 @@ eq(
     BW("• 30", 0.6919, 0.6192, 0.031, 0.0131),
   ]),
   9.3
+);
+
+// --- APPLE INTELLIGENCE: riempie i buchi delle regole, non le scavalca -------
+
+{
+  const s = suggestFromReceipt(
+    {
+      rawText: "RISTORANTE PIZZERIA\nDA GENNARO\nVia Toledo 118\nPIZZA 7,00\nTOTALE 7,00",
+      vendor: "RISTORANTE PIZZERIA",
+      piva: null,
+      ai: { vendor: "Pizzeria Da Gennaro", kind: "restaurant" },
+    },
+    baseState
+  );
+  eq("ai: nome stampato in testa → usato", s.vendorName, "Pizzeria Da Gennaro");
+  eq("ai: badge", s.ai, true);
+}
+// Il modello ha preso un articolo per il nome: non sta in testa → resta il parser.
+{
+  const s = suggestFromReceipt(
+    {
+      rawText: "PRET A MANGER\n123 OXFORD STREET\nFLAT WHITE 3.45\nTOTAL 3.45",
+      vendor: "PRET A MANGER",
+      piva: null,
+      ai: { vendor: "Flat White", kind: "bar" },
+    },
+    baseState
+  );
+  eq("ai: articolo scambiato per nome → scartato", s.vendorName, "PRET A MANGER");
+  eq("ai: il tipo vale dove le regole tacciono", s.kind, "bar");
+  eq("ai: … e porta la categoria", s.categoryId, "c-svago");
+}
+// L'insegna del dizionario vince, qualunque cosa dica il modello.
+{
+  const s = suggestFromReceipt(
+    {
+      rawText: "ESSELUNGA S.P.A.\nTOTALE 5,00",
+      vendor: "ESSELUNGA S.P.A.",
+      piva: null,
+      ai: { vendor: "Supermercato Rossi", kind: "home" },
+    },
+    { ...baseState, vendors: [ven("v-sys", "Sconosciuto", true)] }
+  );
+  eq("ai: l'insegna nota batte il modello (nome)", s.vendorName, "Esselunga");
+  eq("ai: l'insegna nota batte il modello (tipo)", s.kind, "groceries");
+  eq("ai: nessun contributo → nessun badge", s.ai, false);
+}
+eq(
+  "ai: la parola chiave batte il tipo del modello",
+  suggestFromReceipt(
+    {
+      rawText: "FARMACIA SAN MARCO\nTOTALE 12,00",
+      vendor: "FARMACIA SAN MARCO",
+      piva: null,
+      ai: { vendor: "Farmacia San Marco", kind: "groceries" },
+    },
+    baseState
+  ).kind,
+  "pharmacy"
+);
+for (const k of ["other", "toString", "constructor"]) {
+  const s = suggestFromReceipt(
+    { rawText: "NEGOZIO XYZ\nTOTALE 3,00", vendor: "NEGOZIO XYZ", piva: null, ai: { vendor: null, kind: k } },
+    baseState
+  );
+  eq(`ai: tipo «${k}» ignorato`, s.kind, null);
+}
+// Ciò che è stato imparato prima (sotto il nome del parser) si trova ancora, e
+// da ora si impara sotto il nome nuovo.
+{
+  const s = suggestFromReceipt(
+    {
+      rawText: "RISTORANTE PIZZERIA\nDA GENNARO\nTOTALE 20,00",
+      vendor: "RISTORANTE PIZZERIA",
+      piva: null,
+      ai: { vendor: "Pizzeria Da Gennaro", kind: "restaurant" },
+    },
+    { ...baseState, scanMemory: [mem("name:ristorante pizzeria", null, "c-svago", "a2")] }
+  );
+  eq("ai: la memoria sotto il vecchio nome si trova", s.accountId, "a2");
+  eq("ai: si impara sotto il nome nuovo", s.fingerprints, ["name:pizzeria da gennaro"]);
+}
+eq(
+  "ai: un refuso ammesso",
+  groundedAiName("Pizzeria Mario", "PIZZERlA MARIO\nTOTALE 5,00"),
+  "Pizzeria Mario"
+);
+eq(
+  "ai: parola storpiata → scartato",
+  groundedAiName("Ambulatorio Veterinaire", "AMBULATORIO VETERINARIO\nVISITA 45,00"),
+  null
+);
+eq("ai: nome vuoto → null", groundedAiName("  ", "BAR\nTOTALE 1,00"), null);
+
+// Categoria dal tipo: il sinonimo vale a INIZIO parola («sport» è dentro «Trasporti»).
+eq(
+  "categoria: sport → Sport, non Trasporti",
+  suggestFromReceipt(
+    { rawText: "DECATHLON\nTOTALE 30,00", vendor: "DECATHLON", piva: null },
+    { ...baseState, categories: [cat("c-tr", "Trasporti"), cat("c-sp", "Sport e palestra")] }
+  ).categoryId,
+  "c-sp"
+);
+eq(
+  "categoria: senza Sport → nessuna, non Trasporti",
+  suggestFromReceipt(
+    { rawText: "DECATHLON\nTOTALE 30,00", vendor: "DECATHLON", piva: null },
+    { ...baseState, categories: [cat("c-tr", "Trasporti")] }
+  ).categoryId,
+  null
 );
 
 console.log(failures ? `\n${failures} FAILURES` : "\nAll green ✓");

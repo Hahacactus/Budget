@@ -1,0 +1,299 @@
+[
+ {
+  "id": "esselunga",
+  "text": "esselunga\nESSELUNGA S.P.A.\nVIA VITTOR PISANI 20 - 20124 MILANO\nP.IVA 04916380159\nDOCUMENTO COMMERCIALE\ndi vendita o prestazione\nDESCRIZIONE IVA PREZZO(€)\nLATTE P.S. ESSELUNGA 1L 4% 1,19\nPANE COMUNE 4% 2,35\nMELE GOLDEN KG 0,845 4% 1,85\nBANANE CHIQUITA 4% 1,62\nPASTA BARILLA 500G 10% 1,29\nPASTA BARILLA 500G 10% 1,29\nPARMIGIANO REGGIANO 10% 6,90\nSCONTO FIDATY -1,00\nDETERSIVO DASH 22% 9,99\nACQUA S.PELLEGRINO X6 22% 3,54\nSUBTOTALE 30,02\nTOTALE COMPLESSIVO 29,02\nDI CUI IVA 3,41\nPAGAMENTO CONTANTE 50,00\nRESTO 20,98\nIMPORTO PAGATO 29,02\nPUNTI FIDATY 29\nSALDO PUNTI 1.254\n18-09-2026 18:42\nDOCUMENTO N. 1036-0421\nRT 99MEX012345\nGRAZIE E ARRIVEDERCI",
+  "total": 29.02,
+  "date": "2026-09-18",
+  "names": [
+   "esselunga"
+  ],
+  "types": [
+   "groceries"
+  ]
+ },
+ {
+  "id": "bar",
+  "text": "BAR SPORT\nDI ROSSI MARIO & C. SNC\nP.ZZA GARIBALDI 3\n24121 BERGAMO (BG)\nP.IVA 02345678901\nDOCUMENTO COMMERCIALE\ndi vendita o prestazione\nDESCRIZIONE IVA PREZZO(€)\nCAFFE' 10% 1,20\nCAPPUCCINO 10% 1,50\nBRIOCHE CREMA 10% 1,30\nTOTALE COMPLESSIVO 4,00\nDI CUI IVA 0,36\nPAGAMENTO CONTANTE 10,00\nRESTO 6,00\n20-09-2026 08:17\nDOC.N. 0012-0087",
+  "total": 4.0,
+  "date": "2026-09-20",
+  "names": [
+   "bar sport"
+  ],
+  "types": [
+   "bar"
+  ]
+ },
+ {
+  "id": "pizzeria",
+  "text": "RISTORANTE PIZZERIA\nDA GENNARO\ndi Esposito Gennaro\nVia Toledo 118 - 80134 Napoli\nP.IVA 07654321098\nDOCUMENTO COMMERCIALE\ndi vendita o prestazione\nCOPERTO X 2 10% 4,00\nPIZZA MARGHERITA 10% 7,00\nPIZZA DIAVOLA 10% 8,50\nBIRRA MEDIA X 2 10% 10,00\nACQUA NATURALE 10% 2,50\nTOTALE COMPLESSIVO 32,00\nDI CUI IVA 2,91\nPAGAMENTO ELETTRONICO 32,00\nIMPORTO PAGATO 32,00\n14/09/2026 21:34\nDOC.N. 0231-0015",
+  "total": 32.0,
+  "date": "2026-09-14",
+  "names": [
+   "da gennaro"
+  ],
+  "types": [
+   "restaurant"
+  ]
+ },
+ {
+  "id": "farmacia",
+  "text": "FARMACIA SAN MARCO\nDOTT.SSA LAURA BIANCHI\nCORSO VENEZIA 45\n20121 MILANO\nP.IVA 09876543210\nDOCUMENTO COMMERCIALE\ndi vendita o prestazione\nTACHIPIRINA 500MG 20CPR 10% 5,90\nOKI TASK 30BUST 10% 12,40\nCEROTTI 22% 3,20\nTOTALE COMPLESSIVO 21,50\nDI CUI IVA 2,15\nPAGAMENTO ELETTRONICO 21,50\nIMPORTO PAGATO 21,50\nC.F. CLIENTE RSSMRA80A01F205X\nSPESA SANITARIA DETRAIBILE 18,30\n12-09-2026 17:05\nDOC. N. 0147-0003",
+  "total": 21.5,
+  "date": "2026-09-12",
+  "names": [
+   "farmacia san marco"
+  ],
+  "types": [
+   "pharmacy"
+  ]
+ },
+ {
+  "id": "benzina",
+  "text": "ENI\nSTAZIONE DI SERVIZIO\nROSSI CARBURANTI SRL\nSS 36 KM 12,500\n20836 BRIOSCO (MB)\nP.IVA 01234567897\nSELF SERVICE PREPAGATO\nPOMPA 3 GASOLIO\nLITRI 22,35\nPREZZO 1,789 EUR/L\nIMPORTO 40,00\nPAGAMENTO CARTA 40,00\n19/09/2026 07:52\nN. SCONTRINO 1207",
+  "total": 40.0,
+  "date": "2026-09-19",
+  "names": [
+   "eni",
+   "rossi carburanti"
+  ],
+  "types": [
+   "fuel"
+  ]
+ },
+ {
+  "id": "pos_banca",
+  "text": "INTESA SANPAOLO\nFERRAMENTA LUIGI SRL\nVIA MAZZINI 12 COMO\nTERMINALE 12345678\nESERCENTE 0000123456789\nACQUISTO\nCARTA MASTERCARD\n************1234\nIMPORTO EUR 45,60\nAUT. 123456\nDATA 16/09/26 ORA 11:23\nTRANSAZIONE ESEGUITA\nCONSERVARE LO SCONTRINO",
+  "total": 45.6,
+  "date": "2026-09-16",
+  "names": [
+   "ferramenta luigi"
+  ],
+  "types": [
+   "home"
+  ]
+ },
+ {
+  "id": "macelleria_garbled",
+  "text": "MACELLERIA DA GINO\nVIA ROMA 5 - LECCO\nDOCUMENTO COMMERCIALE\nARROSTO VITELLO 12,90\nSALSICCIA 6,40\nSCONTO 1,30\nT0TALE EUR0 18,00\nCONTANTI 20,00\nRESTO 2,00\n17-O9-2026 10:31",
+  "total": 18.0,
+  "date": "2026-09-17",
+  "names": [
+   "macelleria da gino",
+   "da gino"
+  ],
+  "types": [
+   "groceries"
+  ]
+ },
+ {
+  "id": "london_cafe",
+  "text": "PRET A MANGER\n123 OXFORD STREET\nLONDON W1D 2LG\nVAT NO. GB 123 4567 89\nFLAT WHITE 3.45\nCROISSANT 2.95\nTOTAL 6.40\nVISA CONTACTLESS 6.40\nVAT INCLUDED 1.07\n11/09/2026 09:12\nTHANK YOU",
+  "total": 6.4,
+  "date": "2026-09-11",
+  "names": [
+   "pret a manger"
+  ],
+  "types": [
+   "bar",
+   "restaurant"
+  ]
+ },
+ {
+  "id": "promo_futura",
+  "text": "TIGOTA'\nGOTTARDO S.P.A.\nVIA NAZIONALE 20\nP.IVA 03346230284\nDOCUMENTO COMMERCIALE\nSHAMPOO PANTENE 22% 3,99\nDENTIFRICIO AZ 22% 2,49\nSAPONE LIQUIDO 22% 1,79\nTOTALE COMPLESSIVO 8,27\nPAGAMENTO ELETTRONICO 8,27\n09/09/2026 16:45\nDOC.N. 0045-0122\nBUONO SCONTO 5 EURO\nVALIDO DAL 01/10/2026 AL 31/10/2026",
+  "total": 8.27,
+  "date": "2026-09-09",
+  "names": [
+   "tigota"
+  ],
+  "types": [
+   "beauty"
+  ]
+ },
+ {
+  "id": "data_nel_numero",
+  "text": "ESSELUNGA\nS.P.A.\nP.IVA 04916380159\nPOMODORI 2,10\nMOZZARELLA 1,89\nTOTALE EURO 3,99\nCARTA 3,99\n1036 150926 0045 0012\nGRAZIE",
+  "total": 3.99,
+  "date": "2026-09-15",
+  "names": [
+   "esselunga"
+  ],
+  "types": [
+   "groceries"
+  ]
+ },
+ {
+  "id": "conad_sconti_punti",
+  "text": "CONAD CITY\nSUPERMERCATI ROSSI SRL\nVIA DANTE 8 - BOLOGNA\nP.IVA 02918391206\nDOCUMENTO COMMERCIALE\nYOGURT BIANCO 4% 0,89\nPROSCIUTTO COTTO 10% 3,45\nBISCOTTI MULINO 10% 2,79\nCAFFE LAVAZZA 22% 5,49\nTOTALE 12,62\nTOTALE SCONTI 1,50\nTOTALE PUNTI 12\nPAGAMENTO CONTANTE 20,00\nRESTO 7,38\n13/09/2026 12:02",
+  "total": 12.62,
+  "date": "2026-09-13",
+  "names": [
+   "conad"
+  ],
+  "types": [
+   "groceries"
+  ]
+ },
+ {
+  "id": "parcheggio",
+  "text": "PARCHEGGIO CENTRALE\nAPCOA PARKING ITALIA SPA\nP.IVA 12345678903\nINGRESSO 15/09/2026 08:40\nUSCITA 15/09/2026 13:10\nTEMPO SOSTA 4H 30M\nTARIFFA 2,00 EUR/H\nTOTALE DA PAGARE 9,00\nPAGATO 10,00\nRESTO 1,00\nGRAZIE",
+  "total": 9.0,
+  "date": "2026-09-15",
+  "names": [
+   "parcheggio centrale",
+   "apcoa"
+  ],
+  "types": [
+   "parking"
+  ]
+ },
+ {
+  "id": "ovs_sconto",
+  "text": "OVS\nOVS S.P.A.\nCENTRO COMMERCIALE ORIO\nP.IVA 04240010274\nDOCUMENTO COMMERCIALE\nT-SHIRT UOMO 12,99\nJEANS SLIM 29,99\nCALZINI X3 5,99\nSUBTOTALE 48,97\nSCONTO 20% -9,79\nTOTALE 39,18\nCARTA DI CREDITO 39,18\n10/09/2026 18:20\nCAMBI ENTRO 30 GIORNI",
+  "total": 39.18,
+  "date": "2026-09-10",
+  "names": [
+   "ovs"
+  ],
+  "types": [
+   "clothing"
+  ]
+ },
+ {
+  "id": "mediaworld",
+  "text": "MEDIAWORLD\nMEDIAMARKET S.P.A.\nVIA TORINO 2 - VERONA\nP.IVA 02630120166\nDOCUMENTO COMMERCIALE\nAPPLE IPHONE 17 256GB 22% 1.099,00\nCOVER SILICONE 22% 49,00\nESTENSIONE GARANZIA 22% 99,00\nTOTALE COMPLESSIVO 1.247,00\nDI CUI IVA 224,87\nFINANZIAMENTO 20 RATE DA 62,35\nPAGAMENTO ELETTRONICO 1.247,00\n07/09/2026 17:48",
+  "total": 1247.0,
+  "date": "2026-09-07",
+  "names": [
+   "mediaworld"
+  ],
+  "types": [
+   "electronics"
+  ]
+ },
+ {
+  "id": "tabacchi",
+  "text": "TABACCHERIA N. 12\nDI VERDI ANNA\nVIA ROMA 44 - MONZA\nRICARICA TIM 20,00\nMARCA DA BOLLO 16,00\nGRATTA E VINCI 5,00\nTOTALE 41,00\nCONTANTI 50,00\nRESTO 9,00\n16/09/2026 19:02",
+  "total": 41.0,
+  "date": "2026-09-16",
+  "names": [
+   "tabaccheria"
+  ],
+  "types": [
+   "tobacco"
+  ]
+ },
+ {
+  "id": "totale_riga_sotto",
+  "text": "PANIFICIO BELLI\nPANE INTEGRALE 3,20\nFOCACCIA 2,80\nTOTALE\n6,00\nCONTANTI 6,00\n19-09-2026 07:30",
+  "total": 6.0,
+  "date": "2026-09-19",
+  "names": [
+   "panificio belli"
+  ],
+  "types": [
+   "groceries"
+  ]
+ },
+ {
+  "id": "decathlon",
+  "text": "DECATHLON\nDECATHLON ITALIA SRL\nP.IVA 11005760159\nSCARPE RUNNING 59,99\nCALZE TECNICHE 7,99\nSUBTOTALE 67,98\nSCONTO 10% -6,80\nTOTALE EURO 61,18\nBANCOMAT 61,18\n08/09/2026 11:15",
+  "total": 61.18,
+  "date": "2026-09-08",
+  "names": [
+   "decathlon"
+  ],
+  "types": [
+   "sport"
+  ]
+ },
+ {
+  "id": "solo_cassa",
+  "text": "FRUTTA E VERDURA DA PINO\nMELE 2,40\nPOMODORI 3,10\nINSALATA 1,50\nCONTANTI 10,00\nRESTO 3,00\n18/09/2026 09:45",
+  "total": 7.0,
+  "date": "2026-09-18",
+  "names": [
+   "frutta e verdura da pino",
+   "da pino"
+  ],
+  "types": [
+   "groceries"
+  ]
+ },
+ {
+  "id": "autogrill",
+  "text": "AUTOGRILL\nAUTOGRILL ITALIA S.P.A.\nA1 CANTAGALLO OVEST\nP.IVA 10345740969\nCAFFE 1,40\nPANINO CAMOGLI 6,90\nACQUA 0,5L 1,50\nTOTALE COMPLESSIVO 9,80\nPAGAMENTO ELETTRONICO 9,80\n05/09/2026 13:22",
+  "total": 9.8,
+  "date": "2026-09-05",
+  "names": [
+   "autogrill"
+  ],
+  "types": [
+   "bar",
+   "restaurant"
+  ]
+ },
+ {
+  "id": "bnb",
+  "text": "B&B LA CORTE\nDI ROSSI LUCA\nVIA ROMA 1 - VERONA\nRICEVUTA\nPERNOTTAMENTO 2 NOTTI 160,00\nTASSA DI SOGGIORNO 6,00\nTOTALE 166,00\nPAGATO CON CARTA 166,00\n02/09/2026",
+  "total": 166.0,
+  "date": "2026-09-02",
+  "names": [
+   "la corte"
+  ],
+  "types": [
+   "travel"
+  ]
+ },
+ {
+  "id": "veterinario",
+  "text": "AMBULATORIO VETERINARIO\nDR. MARCO NERI\nVISITA 45,00\nVACCINO 30,00\nTOTALE EURO 75,00\nPOS 75,00\n03/09/2026 17:30",
+  "total": 75.0,
+  "date": "2026-09-03",
+  "names": [
+   "veterinario",
+   "marco neri"
+  ],
+  "types": [
+   "pets"
+  ]
+ },
+ {
+  "id": "trattoria_rumore",
+  "text": "~ ~ I II THT\nTRATTORIA DEL PORTO\nV1A DEL PORTO 7\nP.IVA 0123456789\nSPAGHETTI VONGOLE 14,00\nFRITTURA MISTA 16,OO\nVINO BIANCO 1/2 7,00\nC0PERTO 2,00\nTOTALE 39,00\nPAGAMENTO CARTA 39,00\n2O/O9/2026 22:10",
+  "total": 39.0,
+  "date": "2026-09-20",
+  "names": [
+   "trattoria del porto"
+  ],
+  "types": [
+   "restaurant"
+  ]
+ },
+ {
+  "id": "coop_contante",
+  "text": "COOP\nNOVACOOP S.C.\nP.IVA 01667000031\nCARTA IGIENICA X12 22% 5,49\nACQUA X6 22% 2,34\nPASTA 10% 1,05\nOLIO EVO 1L 4% 9,90\nSPUGNE 22% 1,99\nBISCOTTI 10% 2,19\nLATTE 4% 1,04\nTOTALE 24,00\nCONTANTE 50,00\nRESTO 26,00\n04/09/2026 10:10",
+  "total": 24.0,
+  "date": "2026-09-04",
+  "names": [
+   "coop"
+  ],
+  "types": [
+   "groceries"
+  ]
+ },
+ {
+  "id": "mcdonalds_reale",
+  "text": "McCape\n3030\nMcDonald's Lipomo\nVia Provinciale Per Lecco, 267\n22030 Lipomo (CO)\nWHOLE QUALITY SRL UNIPERSONALE\nP.Iva 03444370120\nDOCUMENTO COMMERCIALE\ndi vendita o prestazione\nQta Prodotti #MCC Trans. :030 CASSA30 IVA TOTALE\n2 Cappuccino 2 Menu Cappuccino 10% 10% 5.20\n1 Marocchino 2 Croissant cacao nocciole 10% 10%\n1 Donut Zucchero 1 Croissant crema 10% 10% 11000\nIN Totale EURO Pagamento Contanti\nImporto pagato 10.00% IVAX TOTALE 9.30\nINCL. IVA: 19/07/2026 10:00 DOC.N: 2543-0030\nSERVER RT: 53SNS304130\nECR: 06680030\nFIRMA ELETTRONICA\n/zq7NAmIADc/A6B4M3wHFcrlgp/cxdve3V1n/ZVuv0A=\nSai che tramite il QR Code sottostante o il\ncodice a 30 cifre puoi partecipare nell'App\nMcDonald's alle nostre iniziative e/o\nconcorsi a premi che sono attualmente\nattivi? Per maggiori info sui relativi regolamenti ed\nperiodi di validita' esclusioni verifica in App\nww.mcdonalds. it",
+  "total": 9.3,
+  "date": "2026-07-19",
+  "names": [
+   "mcdonald",
+   "mccafe"
+  ],
+  "types": [
+   "restaurant",
+   "bar"
+  ]
+ }
+]

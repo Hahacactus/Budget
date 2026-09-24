@@ -387,6 +387,26 @@ per soglia**.
   (mese in corso escluso); si proiettano 6 mesi, tratteggiati, mai sulla
   sparkline, e il punto di giunzione sta in entrambe le serie.
 
+### Apple Intelligence nella scansione
+Modello **sul telefono** (`SystemLanguageModel`, iOS 26+, iPhone 15 Pro in su):
+gratis, senza tetto giornaliero, offline. Istruzioni e schema in
+`ios/App/App/ReceiptReader.swift`, metodi `ai*` di `VisionOcrPlugin`, ponte in
+`native-ocr.ts`, regole in `suggest.ts`. FoundationModels è collegato *weak*:
+l'app resta da iOS 17.
+- 🔴 **Solo nome del negozio e tipo di esercente, mai importo né data**: sul
+  corpus il modello sbagliava 4 totali su 24, il parser nessuno.
+- 🔴 **Aggiunge, non scavalca**: insegna del dizionario e regole vengono prima,
+  e il nome vale solo se è stampato in testa (`groundedAiName`). Qualunque
+  intoppo — spenta, iPhone non idoneo, modello in download, errore, 10 s — è la
+  lettura di sempre. Interruttore in Impostazioni › Scansione scontrini (iPhone).
+- ⚠️ Il modello è piccolo e sensibile alle parole: un esempio con un negozio
+  vero finiva nelle risposte, e con `merchant: String?` rispondeva sempre null.
+  Prima di toccare le istruzioni: `sh scripts/eval-receipt-ai.sh`.
+- ⬜ **Private Cloud Compute** (i server di Apple): l'utente lo vuole se
+  iscriversi è semplice e gratis. Servono Paid Apps agreement, Small Business
+  Program ed entitlement chiesto ad Apple; poi l'informativa va aggiornata,
+  perché il testo lascerebbe il telefono.
+
 ### Impostazioni
 `components/settings/sections.tsx`: il **registro** è l'unica fonte di verità di
 elenco, pagine e ricerca — un'impostazione nuova è una riga lì. Una pagina vera
@@ -632,6 +652,7 @@ sh scripts/test-migrate-e2ee.sh         # migrazione su 4482 righe
 bash scripts/test-date-helpers.sh      # helper date in 3 fusi orari
 bash scripts/test-recurring-rules.sh   # motore ricorrenze sui moduli compilati
 sh scripts/test-recurring-materialize.sh # due generazioni insieme, una spesa sola
+sh scripts/eval-receipt-ai.sh           # Apple Intelligence sul corpus (Mac con AI)
 ```
 
 `scripts/seed-demo-account.mjs` popola l'account demo per la review App Store

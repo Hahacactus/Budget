@@ -1,6 +1,6 @@
 import { parseReceipt, extractTotalFromWords } from "./parse";
 import { preprocessImage } from "./preprocess";
-import { nativeRecognize } from "./native-ocr";
+import { nativeRecognize, type AiReading } from "./native-ocr";
 import type { OcrWord } from "./layout";
 
 export interface OcrResult {
@@ -13,6 +13,9 @@ export interface OcrResult {
   piva: string | null;
   /** Motore OCR usato: "vision" (Apple, nativo) o "tesseract" (fallback web). */
   engine: "vision" | "tesseract";
+  /** Lettura di Apple Intelligence, se c'è stata: la aggiunge la pagina di
+   *  scansione dopo l'OCR, e `suggestFromReceipt` decide cosa tenerne. */
+  ai?: AiReading | null;
 }
 
 export type { ParsedReceipt } from "./parse";

@@ -76,8 +76,12 @@ function PrivacyIt() {
         tramite Apple Vision nell’app nativa iOS, oppure tramite un motore OCR
         eseguito nel browser (i cui modelli sono scaricati da CDN pubbliche come
         asset statici). L’immagine dello scontrino <strong>non</strong> viene
-        trasmessa a server di terzi per l’elaborazione del testo. Per
-        pre-compilare le scansioni successive, l’app può memorizzare
+        trasmessa a server di terzi per l’elaborazione del testo. Sugli iPhone
+        con Apple Intelligence, il nome del negozio e il tipo di spesa si
+        ricavano anche con il modello linguistico di Apple che funziona{" "}
+        <strong>sul dispositivo</strong>: anche il testo dello scontrino resta
+        sul telefono. Si può disattivare in Impostazioni › Scansione scontrini.
+        Per pre-compilare le scansioni successive, l’app può memorizzare
         l’associazione tra l’<strong>identità dell’esercente</strong> (partita
         IVA o nome) e la categoria/conto scelti al salvataggio: questi dati
         restano nel tuo account e sono sincronizzati come gli altri movimenti,
@@ -428,7 +432,11 @@ function PrivacyEn() {
         the native iOS app, or via an OCR engine running in the browser (whose
         models are downloaded from public CDNs as static assets). The receipt
         image is <strong>not</strong> transmitted to any third-party server for
-        text processing. To pre-fill future scans, the app may store the
+        text processing. On iPhones with Apple Intelligence, the shop name and
+        the kind of expense are also derived with Apple’s language model that
+        runs <strong>on the device</strong>: the receipt text stays on the phone
+        too. You can turn this off in Settings › Receipt scanning. To pre-fill
+        future scans, the app may store the
         association between a <strong>merchant’s identity</strong> (VAT number
         or name) and the category/account you choose on save: this data stays
         in your account and is synced like your other transactions, and does

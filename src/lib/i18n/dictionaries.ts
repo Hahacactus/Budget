@@ -455,6 +455,19 @@ const it: Dict = {
   "settings.sec.appearanceDesc": "Tema, lingua e valuta",
   "settings.sec.notifications": "Notifiche",
   "settings.sec.notificationsDesc": "Promemoria e avvisi di budget",
+  "settings.sec.scan": "Scansione scontrini",
+  "settings.sec.scanDesc": "Apple Intelligence",
+  "scanAi.title": "Apple Intelligence",
+  "scanAi.desc":
+    "Legge dallo scontrino il nome del negozio e il tipo di spesa, e propone la categoria quando le regole dell'app non la trovano. Lavora sul telefono: il testo dello scontrino non esce dall'iPhone. Importo e data restano alla lettura di sempre.",
+  "scanAi.use": "Usa Apple Intelligence",
+  "scanAi.useDesc": "Aggiunge qualche secondo a ogni scansione.",
+  "scanAi.notEligible":
+    "Su questo iPhone non c'è: serve un iPhone 15 Pro o successivo, con iOS 26 o più recente.",
+  "scanAi.notEnabled":
+    "Apple Intelligence è spenta: si accende in Impostazioni › Apple Intelligence e Siri.",
+  "scanAi.notReady":
+    "Apple Intelligence si sta ancora scaricando sul telefono: riprova tra poco.",
   "settings.sec.security": "Sicurezza",
   "settings.sec.securityDesc": "Blocco dell'app, cifratura e password",
   "settings.sec.data": "Dati e sincronizzazione",
@@ -1029,6 +1042,10 @@ const it: Dict = {
   "scan.kind.travel": "Hotel & Viaggi",
   "scan.kind.car": "Auto & Officina",
   "scan.engineVision": "Vision",
+  "scan.aiReading": "Riconosco il negozio",
+  "scan.aiReadingDesc": "Apple Intelligence, sul telefono...",
+  "scan.aiBadgeTitle":
+    "Nome o tipo di negozio proposti da Apple Intelligence, sul telefono",
   "scan.engineTesseract": "Tesseract",
   "scan.engineTitle": "Motore OCR usato (Vision = nativo iOS, più preciso)",
   "scan.retake": "Scatta di nuovo",
@@ -2036,6 +2053,19 @@ const en: Dict = {
   "settings.sec.appearanceDesc": "Theme, language and currency",
   "settings.sec.notifications": "Notifications",
   "settings.sec.notificationsDesc": "Reminders and budget alerts",
+  "settings.sec.scan": "Receipt scanning",
+  "settings.sec.scanDesc": "Apple Intelligence",
+  "scanAi.title": "Apple Intelligence",
+  "scanAi.desc":
+    "Reads the shop name and the kind of expense from the receipt, and suggests the category when the app's rules can't find one. It runs on the phone: the receipt text never leaves your iPhone. Amount and date are still read the usual way.",
+  "scanAi.use": "Use Apple Intelligence",
+  "scanAi.useDesc": "Adds a few seconds to each scan.",
+  "scanAi.notEligible":
+    "Not available on this iPhone: it needs an iPhone 15 Pro or later, with iOS 26 or newer.",
+  "scanAi.notEnabled":
+    "Apple Intelligence is off: turn it on in Settings › Apple Intelligence & Siri.",
+  "scanAi.notReady":
+    "Apple Intelligence is still downloading on this phone: try again shortly.",
   "settings.sec.security": "Security",
   "settings.sec.securityDesc": "App lock, encryption and password",
   "settings.sec.data": "Data and sync",
@@ -2595,6 +2625,10 @@ const en: Dict = {
   "scan.kind.travel": "Hotels & Travel",
   "scan.kind.car": "Car & Garage",
   "scan.engineVision": "Vision",
+  "scan.aiReading": "Identifying the shop",
+  "scan.aiReadingDesc": "Apple Intelligence, on this iPhone...",
+  "scan.aiBadgeTitle":
+    "Shop name or type suggested by Apple Intelligence, on this iPhone",
   "scan.engineTesseract": "Tesseract",
   "scan.engineTitle": "OCR engine used (Vision = native iOS, more accurate)",
   "scan.retake": "Take again",
