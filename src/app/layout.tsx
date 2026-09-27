@@ -43,12 +43,6 @@ export const metadata: Metadata = {
   description:
     "Gestione del budget personale con scansione scontrini, categorie personalizzate e analisi mensili.",
   applicationName: "BudgetBase",
-  manifest: "/manifest.webmanifest",
-  appleWebApp: {
-    capable: true,
-    title: "BudgetBase",
-    statusBarStyle: "default",
-  },
   icons: {
     icon: [
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
@@ -72,23 +66,6 @@ export const viewport: Viewport = {
   ],
 };
 
-// Guard PWA (vedi commento nel <head>): se l'app installata gira in standalone
-// ed è finita sulla landing /scarica, la riporta all'ingresso dell'app (/login,
-// che a sua volta porta alla dashboard se già loggati). Stringa minimale e
-// difensiva: gira inline prima di React, quindi niente import o JSX qui.
-const PWA_STANDALONE_GUARD = `
-(function () {
-  try {
-    var standalone =
-      (window.matchMedia &&
-        window.matchMedia('(display-mode: standalone)').matches) ||
-      window.navigator.standalone === true;
-    if (standalone && window.location.pathname === '/scarica') {
-      window.location.replace('/login');
-    }
-  } catch (e) {}
-})();
-`;
 
 export default function RootLayout({
   children,
@@ -111,17 +88,6 @@ export default function RootLayout({
             al primo disegno (vedi nav-side.ts). */}
         <script
           dangerouslySetInnerHTML={{ __html: NAV_SIDE_INIT_SCRIPT }}
-        />
-        {/* PWA installata: se l'app gira in modalità "standalone" (avviata dal
-            dock o dalla home) ed è atterrata sulla landing pubblica /scarica,
-            la rimandiamo subito all'ingresso dell'app. Succede sulle
-            installazioni vecchie che hanno ancora start_url "/" (il middleware
-            redirige "/" -> /scarica quando la sessione non è attiva): senza
-            questo guard l'app installata mostrerebbe il sito invece dell'app.
-            Gira inline in <head> PRIMA della paint -> nessun flash; il gate su
-            /scarica evita qualsiasi loop su "/" o sulle pagine dell'app. */}
-        <script
-          dangerouslySetInnerHTML={{ __html: PWA_STANDALONE_GUARD }}
         />
       </head>
       <body>
@@ -160,10 +126,6 @@ export default function RootLayout({
                     })
                     .then(function () { if (had && rs.length) location.reload(); });
                 }).catch(function () {});
-              } else if ('serviceWorker' in navigator && location.protocol === 'https:') {
-                window.addEventListener('load', () => {
-                  navigator.serviceWorker.register('/sw.js').catch(() => {});
-                });
               }
             `,
           }}

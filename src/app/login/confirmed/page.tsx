@@ -6,6 +6,7 @@ import { CheckCircle2, LogIn, Loader2, AlertCircle, MailOpen } from "lucide-reac
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
+import { isNative } from "@/lib/native";
 import { takeDeepLinkParams } from "@/components/native/deep-link-handler";
 import { useT } from "@/lib/i18n/locale-context";
 
@@ -63,10 +64,14 @@ export default function ConfirmedPage() {
 
     setPhase("verifying");
     void (async () => {
-      const { error } = await createClient().auth.verifyOtp({
+      const supabase = createClient();
+      const { error } = await supabase.auth.verifyOtp({
         type: "signup",
         token_hash: tokenHash,
       });
+      // Sul sito non si entra: la sessione aperta dalla conferma non serve, e
+      // il suo cookie resterebbe per mesi (Cookie Policy §3).
+      if (!error && !isNative()) await supabase.auth.signOut({ scope: "local" });
       setPhase(error ? "invalid" : "ok");
     })();
   }, []);

@@ -174,6 +174,10 @@ export default function ResetPasswordPage() {
             data: { user },
           } = await supabase.auth.getUser();
           if (user?.email) void saveSharedCredential(user.email, password);
+        } else {
+          // Sul sito la sessione serviva solo a cambiare la password: via il
+          // cookie, che altrimenti resterebbe per mesi (Cookie Policy §3).
+          await supabase.auth.signOut({ scope: "local" });
         }
         setPhase("done");
       } catch {

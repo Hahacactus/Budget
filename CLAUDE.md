@@ -45,8 +45,14 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   4. revisione dei testi legali, poi la candidatura: le ultime cose.
   Testi, screenshot (pronti), credenziali demo e moduli in
   `docs/app-store-listing.md`; sullo store `BudgetBase · Personal Budget` / `· Budget personale`.
-- **Distribuzione in tutto il mondo** (17 settembre), tranne la **Cina
-  continentale** (vuole un numero ICP, solo con una società cinese). **iOS minimo
+- **Distribuzione in tutto il mondo** tranne **Cina continentale** (vuole un
+  numero ICP), **Regno Unito** (vorrebbe un rappresentante, art. 27 UK GDPR) e,
+  per ora, **Canada** (in Québec i testi legali vanno prima in francese: arriva
+  con le nuove lingue). 🔴 **Il 18+ non esonera dal Texas** (SB2420, dal 4
+  giugno 2026): Apple chiede a *tutte* le app distribuite lì Declared Age Range,
+  Significant Change (PermissionKit) e le notifiche server; in Australia,
+  Brasile e Singapore un'app 18+ si scarica solo dopo la verifica dell'età.
+  Stati Uniti: in sospeso fra le API e l'uscita rimandata. **iOS minimo
   17** (widget 16), scelto il 21 settembre: su iOS 15-16 mai provata. ⬜ **Valute:
   solo EUR, USD e GBP** (`lib/i18n/config.ts`), da allargare (lo yen non ha
   decimali). **`ITSAppUsesNonExemptEncryption = false` è giusto** finché la
@@ -54,29 +60,30 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   nostra (es. Argon2id in WASM) vuole la dichiarazione ANSSI per lo store francese.
 - **Android**: gira su un Galaxy A56 vero (e sull'emulatore `bbtest`); restano
   fotocamera dal vivo, biometrico, share sheet, tastiera nelle finestre e margini
-  di `SystemBars` in verticale e orizzontale. Mai pubblicata: **prima, via il
-  rapporto di chiusura** e «Provala adesso» (`docs/play-store-setup.md`, Fase
-  3). **Verifica degli sviluppatori** (Google, ovunque dal 2027): prima l'account **gratuito a
-  distribuzione limitata** (20 dispositivi, verifica in due passaggi e profilo
-  pagamenti), poi quello a pagamento. Registrare `app.budgetbase` vuole SHA-256
-  e un APK firmato, quindi prima la **chiave di release**
-  (`docs/play-store-setup.md`, Fase 2), che crea l'utente: password e `.jks`
-  non passano mai da noi. Un pacchetto accetta più chiavi; `adb` resta esente.
-- **Chiavi Supabase**: l'app usa la *publishable* (`.env.local` e Vercel).
-  Lato utente: una *secret key* al posto della `SUPABASE_SERVICE_ROLE_KEY`
-  (Vercel Production e Development, `.env.local`); con la build nuova su tutti i
-  telefoni, **via le chiavi legacy** (anon e service_role insieme: muore quella
-  incollata in chat). Le build vecchie da lì non accedono più.
-- **Conferma email SPENTA**: l'SMTP di Supabase invia **2 email all'ora per
-  tutto il progetto**. Si riaccende col dominio + Resend
-  (`docs/supabase-email-setup.md` §3). ⚠️ Un `200` su `/recover` non prova niente.
-- **In sospeso, lato utente**: comprare il dominio (`budgetbase.it` libero il 15
-  settembre) e la casella; scegliere **A** (dominio solo per le email: nessuna
-  build) o **B** (anche il sito: entitlements, AASA, redirect e template, quindi
-  una build, da decidere prima dell'archivio). **Registrar OVHcloud, DNS su
-  Cloudflare** (17 settembre). ⚠️ Su OVH i `.it` non hanno DNSSEC, in nessun modo. ⚠️ **Prima la zona su Cloudflare, poi
-  i nameserver su OVH**: il Registro .it vuole i nuovi DNS già attivi, sennò
-  resta `pendingUpdate` (`dns-check.nic.it`).
+  di `SystemBars`. Mai pubblicata: **prima, via il rapporto di chiusura** e
+  «Provala adesso» (`docs/play-store-setup.md`, Fase 3). **Verifica degli
+  sviluppatori** (Google, dal 2027): prima l'account **gratuito a distribuzione
+  limitata** (20 dispositivi), poi quello a pagamento; registrare `app.budgetbase`
+  vuole la **chiave di release** (Fase 2), che crea l'utente: password e `.jks`
+  non passano mai da noi. `adb` resta esente.
+- **Chiavi Supabase**: l'app usa la *publishable*. Lato utente: una *secret key*
+  al posto della `SUPABASE_SERVICE_ROLE_KEY` (Vercel e `.env.local`); con la build
+  nuova su tutti i telefoni, **via le chiavi legacy** (le build vecchie muoiono).
+- **Conferma email SPENTA**: l'SMTP di Supabase invia **2 email all'ora per tutto
+  il progetto**; si riaccende col dominio + Resend (`docs/supabase-email-setup.md`).
+- **In sospeso, lato utente**: dominio (`budgetbase.it`) e casella; **A** (solo
+  email: nessuna build) o **B** (anche il sito: entitlements, AASA, redirect,
+  quindi una build prima dell'archivio). **OVHcloud + DNS su Cloudflare**; i
+  `.it` su OVH non hanno DNSSEC. ⚠️ **Prima la zona su Cloudflare, poi i
+  nameserver su OVH**, sennò resta `pendingUpdate` (`dns-check.nic.it`).
+- ⚠️ **Dati di mercato da sostituire prima della pubblicazione**: Twelve Data ed
+  EODHD gratuiti vietano di mostrarli ad altri, justETF vieta le interrogazioni
+  automatiche; l'utente preferisce togliere gli investimenti ai prezzi a mano.
+  Strada legale trovata (27 settembre): i **dati ritardati di 15 minuti** che le
+  borse UE devono dare gratis (art. 13 MiFIR). Deutsche Börse (Xetra, Francoforte,
+  Tradegate: `mfs.deutsche-boerse.com`, JSON al minuto, tenuti un giorno) li
+  concede gratis anche a chi li ridistribuisce **purché non faccia pagare
+  niente**, nemmeno l'accesso al servizio; cambi dalla BCE. In attesa del sì.
 
 ---
 
@@ -154,10 +161,8 @@ verticale torna alle barre orizzontali. Sull'esterno la cerniera è a sinistra.
   con sfondo quasi opaco. La barra della selezione multipla stava a `top-2`,
   cioè dietro l'header, e trasparente mescolava i bottoni alle righe.
 - **Ruotare il simulatore** (Xcode 27 non ha Simulator.app): `xcrun lldb -p <pid>`,
-  `expr -l objc -- (void)[[[[[UIApplication sharedApplication] connectedScenes]
-  allObjects] firstObject] requestGeometryUpdateWithPreferences:(id)[[NSClassFromString(@"UIWindowSceneGeometryPreferencesIOS")
-  alloc] initWithInterfaceOrientations:(NSUInteger)24] errorHandler:nil]`, `detach`.
-  Lo screenshot esce orizzontale; i tocchi restano in coordinate verticali.
+  `expr -l objc -- (void)[[[[[UIApplication sharedApplication] connectedScenes] allObjects] firstObject] requestGeometryUpdateWithPreferences:(id)[[NSClassFromString(@"UIWindowSceneGeometryPreferencesIOS") alloc] initWithInterfaceOrientations:(NSUInteger)24] errorHandler:nil]`,
+  `detach`. Screenshot orizzontale, tocchi in coordinate verticali.
 
 ## Bottoni delle righe (settembre 2026)
 
@@ -190,7 +195,7 @@ discende da lì.
   «Accedi con il tuo account»): il bottone sta sotto il form di accesso, e chi lo
   toccava per sbaglio si ritrovava l'app vuota senza via di ritorno. Nessuna
   migrazione locale↔cloud: si esporta in Excel e si reimporta.
-- **La web app è destinata a sparire**; resta il sito pubblico (`/privacy`,
+- **La web app è chiusa** (vedi Auth); resta il sito pubblico (`/privacy`,
   `/termini`, `/cookie`, `/scarica`, `/delete-account`, richiesti da Apple). Nel
   nativo il codice è firmato e non si sostituisce di nascosto, ed è questo che
   rende forte la E2EE. Sul web lo sblocco non esiste: la password non arriva mai
@@ -431,8 +436,10 @@ gli accenti, accetta sinonimi IT+EN e perdona i refusi da 5 lettere in su.
   si ricorda (`familyvault.group.active`), lo scope persona no; cambiando gruppo
   si torna a «I miei» e la cache condivisa si svuota.
 - Nome del gruppo: solo il creatore (`fv_rename_group`, tetto gemello in
-  `lib/groups/group-name.ts`). Foto: qualunque membro, cifrata con la chiave di
-  gruppo. Ordine di creazione, mai riordinato; un gruppo nuovo diventa l'attivo.
+  `lib/groups/group-name.ts`). **In chiaro per scelta** (27 settembre: visibile
+  subito a chi entra), dichiarato nella Privacy §8. Foto: qualunque membro,
+  cifrata con la chiave di gruppo. Ordine di creazione, mai riordinato; un
+  gruppo nuovo diventa l'attivo.
 - `/sharing` è l'elenco, `/sharing/gruppo` la scheda del gruppo attivo, **senza id
   nell'indirizzo**: l'export statico non conosce gli id, e così «quale guardo» e
   «quale è attivo» sono la stessa cosa.
@@ -684,12 +691,12 @@ src/
 │   │                        transactions, vendors
 │   ├── (public)/            sito pubblico bilingue senza auth né Store:
 │   │                        /scarica, /privacy, /cookie, /termini, /delete-account
-│   ├── api/auth/{signin,signup}/   auth POST server-side (form nativo → 303)
+│   ├── api/auth/{signin,signup}/   del web chiuso: irraggiungibili
 │   ├── api/account/delete/  elimina il PROPRIO account (service_role)
 │   ├── api/market/*         proxy quotazioni/grafici (pubblico, rate-limited)
 │   └── login/               login, /check-email, /confirmed, /reset
 ├── components/
-│   ├── charts/ dashboard/ landing/ legal/ layout/ onboarding/ pwa/
+│   ├── charts/ dashboard/ landing/ legal/ layout/ onboarding/
 │   └── sharing/ transactions/ ui/
 ├── lib/
 │   ├── analytics/           calcoli derivati (budget, categorie, fornitori,
@@ -715,7 +722,7 @@ src/
 │   ├── recurring-rules.ts   motore ricorrenze (puro, senza stato)
 │   ├── recurring-materialize.ts  scrive le occorrenze scadute
 │   └── types.ts             AppState, entità, Repository
-└── middleware.ts            updateSession (refresh token + gate auth)
+└── middleware.ts            chiude il web: elenco di rotte aperte, il resto → /scarica
 ```
 
 Le pagine grandi (reports, transactions, transaction-form, import) sono state
@@ -846,24 +853,19 @@ Pagina movimenti a 10k righe: render lazy a 100 per volta (IntersectionObserver)
 
 ## Auth
 
-Form HTML nativo → POST a una Route Handler → **redirect 303**. Non XHR: Safari e
-Apple Keychain offrono di salvare la password solo dopo una submit vera con
-navigazione.
+**Il web è chiuso** (27 settembre): `middleware.ts` lascia passare, a match
+esatto, il sito pubblico, `/login/reset` e `/login/confirmed` (dove atterrano i
+link delle email se il telefono non apre l'app), `/api/account/delete` e
+`/api/market/*`; tutto il resto va a `/scarica`. 🔴 **Una route che l'app chiama
+sta nell'elenco**: l'app non ha cookie, e `/api/account/delete` fuori elenco
+finiva al login già al preflight CORS — dall'app l'account non si eliminava.
+Sul web, finita la reimpostazione o la conferma, la sessione si chiude
+(`signOut` locale): il cookie restava per mesi. `/api/auth/*`, `/auth/signout` e
+il ramo web di `login/page.tsx` sono irraggiungibili. Il vecchio `sw.js` è
+sostituito da uno che toglie cache e se stesso.
 
-- `/api/auth/signin` e `/api/auth/signup` autenticano lato server e scrivono i
-  cookie sul redirect (`src/lib/supabase/route.ts`). Errori mappati da uno
-  `switch`, mai riflessi grezzi.
-- ⚠️ Gli input email/password **non** vanno messi `disabled` durante la submit:
-  un input disabilitato è escluso dal body della POST e le credenziali si
-  perdono. Disabilita solo il bottone.
 - Registrazioni pubbliche **attive**. Per chiuderle: Supabase → Authentication →
   Providers → Email → `Enable signups` OFF.
-- Rotte pubbliche nel middleware, **match esatto** (mai prefisso): `/login`,
-  `/login/check-email`, `/login/confirmed`, `/login/reset`, `/auth/signout`,
-  `/api/auth/signin`, `/api/auth/signup`, `/api/market/*`, il gruppo `(public)` e
-  `/.well-known/apple-app-site-association`.
-- `?next=` è validato da `safeNext()` (`src/lib/safe-redirect.ts`): blocca
-  `//host`, `/\host`, URL assolute e i trick dot-segment (`/..//host`).
 - Nel nativo l'auth è client-side (sessione in Capacitor Preferences) e
   `AuthGate` sostituisce il middleware. Chi ha già fatto l'accesso su quel
   dispositivo non vede il login (`hasLoginMarker`).
@@ -885,11 +887,9 @@ navigazione.
   è un giro di rete sul tetto condiviso. ⚠️ **La chiave dal Keychain va attesa**,
   sennò il primo `load()` mostra «chiavi bloccate»; `resumePendingMigration()`
   guarda prima il flag ed è istantanea quando non resta niente da cifrare.
-- 🔴 **Un cookie di sessione rotto va cancellato, non ripresentato.** Il
-  middleware gira anche sui *prefetch* di `<Link>`, e un refresh fallito ripetuto
-  ha saturato il rate limit auth — che è **per progetto**, non per utente né per
-  IP — bloccando il login a tutti. Se ricompare: Supabase → Logs → Auth,
-  guardando `remote_addr` + `grant_type`.
+- 🔴 **Il rate limit auth è per progetto**, non per utente né per IP: un client
+  che ritenta il rinnovo all'infinito blocca il login a tutti. Diagnosi:
+  Supabase → Logs → Auth, `remote_addr` + `grant_type`.
 
 ---
 
@@ -901,7 +901,7 @@ navigazione.
   WebView in background Capacitor ricarica l'indirizzo corrente, e Next idratava
   la dashboard sotto `/categories/`. Su Android lo stesso fa `html5mode` del
   server locale: `StaticExportClient.java` gira `/x/` su `/x/index.html`.
-  🔴 **Nell'app niente service worker** (`sw.js` è del sito): su Android
+  🔴 **Nell'app niente service worker**: su Android
   (`https://localhost`) si registrava, e la sua cache serviva pagine sbagliate
   anche dopo un aggiornamento. Lo script in `layout.tsx` lo toglie.
   Si riproduce con `kill -9` del WebContent del simulatore (figlio del suo
@@ -1009,8 +1009,6 @@ navigazione.
 0. **Un percorso che accetta solo POST non si raggiunge con un link**: in GET
    Next risponde 405 e Safari **scarica** la risposta vuota come un file
    («signout» nei Download, e si resta dentro). Serve un `<form method="post">`.
-   `/auth/signout` ha anche un GET di cortesia che rimanda al login senza
-   sloggare: in GET basterebbe un `<img src>` per buttare fuori chi visita.
 1. **Colori** — mai `color ?? "currentColor"`: in dark mode eredita il bianco e i
    pallini spariscono. Usa `pickColor(id, color ?? undefined)`.
 2. **Sito pubblico** — è art-directed con colori espliciti: ogni classe va
@@ -1145,9 +1143,6 @@ Difese attive da conoscere:
   (`src/lib/pwned-password.ts`) nei tre punti dove si imposta una password.
   **Fail-open deliberato**. La protezione nativa di Supabase resta spenta: è
   coperta dall'app.
-- **Cookie di sessione**: `secure` in produzione, `sameSite=lax`. `httpOnly`
-  resta `false` per necessità (il client rilegge la sessione da
-  `document.cookie`); il rischio si compensa impedendo l'XSS a monte.
 - Security header e CSP in `next.config.mjs`.
 
 Da rifare periodicamente: `npm audit` (all'ultimo tentativo il registry
@@ -1155,8 +1150,8 @@ rispondeva malformato), le policy attive su Supabase, gli advisor (aperto:
 `unaccent_safe` senza `search_path` — rischio basso, non è `SECURITY DEFINER`), i
 log Vercel.
 
-File chiave: `middleware.ts`, `api/auth/*`, `api/account/delete`,
-`lib/supabase/{admin,route}.ts`, `lib/safe-redirect.ts`, `lib/rate-limit.ts`,
+File chiave: `middleware.ts`, `api/account/delete`,
+`lib/supabase/{admin,route}.ts`, `lib/rate-limit.ts`,
 `supabase_multi_tenant.sql`, `next.config.mjs`.
 
 ---
@@ -1181,8 +1176,9 @@ File chiave: `middleware.ts`, `api/auth/*`, `api/account/delete`,
 - **Supabase MCP** — project ref `beuixaqvebnnpeeplymx` (nome "Budget",
   eu-central-1). Ogni DDL applicato con `apply_migration` va **replicato** nel
   file SQL versionato, sennò chi deploya da zero ottiene uno schema diverso.
-- **Vercel** — progetto `budget`, team `hahacactus-projects`. La CLI funziona
-  **solo in foreground**. Se un push non auto-deploya:
+- **Vercel** — progetto `budget`, team `hahacactus-projects`, funzioni a
+  **Francoforte** (`vercel.json`, accanto a Supabase). La CLI funziona **solo in
+  foreground**. Se un push non auto-deploya:
   `vercel link --yes --project budget --scope hahacactus-projects` poi
   `vercel --prod --yes`.
 

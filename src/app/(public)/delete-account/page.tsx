@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { LegalShell } from "@/components/landing/legal-shell";
 import { getPublicLocale } from "@/lib/i18n/server-locale";
 
@@ -21,9 +20,6 @@ export function generateMetadata(): Metadata {
       : "Come eliminare in modo permanente il tuo account BudgetBase e tutti i dati associati.",
   };
 }
-
-const ctaClass =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-2xl bg-[#20284a] dark:bg-[#33406e] px-6 text-base font-semibold text-white transition-transform hover:-translate-y-0.5";
 
 export default function DeleteAccountPage() {
   return getPublicLocale() === "en" ? <DeleteEn /> : <DeleteIt />;
@@ -50,7 +46,7 @@ function DeleteEn() {
 
       <h2>How to delete your account (in the app)</h2>
       <ol>
-        <li>Sign in to BudgetBase.</li>
+        <li>Open the BudgetBase app and sign in.</li>
         <li>Open <strong>Settings</strong>.</li>
         <li>Scroll to the <strong>“Danger zone”</strong> section.</li>
         <li>
@@ -66,11 +62,6 @@ function DeleteEn() {
         your account, and we&apos;ll delete your account and data for you.
       </p>
 
-      <div className="mt-8">
-        <Link href="/login" className={ctaClass}>
-          Sign in to delete your account
-        </Link>
-      </div>
     </LegalShell>
   );
 }
@@ -96,7 +87,7 @@ function DeleteIt() {
 
       <h2>Come eliminare l&apos;account (nell&apos;app)</h2>
       <ol>
-        <li>Accedi a BudgetBase.</li>
+        <li>Apri l&apos;app BudgetBase ed entra nel tuo account.</li>
         <li>Apri le <strong>Impostazioni</strong>.</li>
         <li>Scorri fino alla sezione <strong>«Zona pericolosa»</strong>.</li>
         <li>
@@ -112,11 +103,6 @@ function DeleteIt() {
         tuo account: elimineremo account e dati per te.
       </p>
 
-      <div className="mt-8">
-        <Link href="/login" className={ctaClass}>
-          Accedi per eliminare l&apos;account
-        </Link>
-      </div>
     </LegalShell>
   );
 }

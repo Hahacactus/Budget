@@ -61,7 +61,7 @@ function PrivacyIt() {
         </li>
         <li>
           <strong>Dati tecnici e di navigazione:</strong> indirizzo IP, data e
-          ora di accesso, tipo di browser e dispositivo, e log tecnici generati
+          ora di accesso, tipo di dispositivo e sistema operativo, e log tecnici generati
           automaticamente dall’infrastruttura, per finalità di sicurezza e
           funzionamento del servizio.
         </li>
@@ -73,9 +73,10 @@ function PrivacyIt() {
       <p>
         <strong>Scansione scontrini (OCR):</strong> il riconoscimento ottico del
         testo avviene <strong>interamente sul dispositivo</strong> dell’utente —
-        tramite Apple Vision nell’app nativa iOS, oppure tramite un motore OCR
-        eseguito nel browser (i cui modelli sono scaricati da CDN pubbliche come
-        asset statici). L’immagine dello scontrino <strong>non</strong> viene
+        tramite Apple Vision su iPhone e iPad e ML Kit di Google su Android, che
+        funzionano sul dispositivo; se non sono disponibili, tramite un motore
+        OCR incluso nell’app, i cui modelli sono scaricati da CDN pubbliche come
+        file statici. L’immagine dello scontrino <strong>non</strong> viene
         trasmessa a server di terzi per l’elaborazione del testo. Sugli iPhone
         con Apple Intelligence, il nome del negozio e il tipo di spesa si
         ricavano anche con il modello linguistico di Apple che funziona{" "}
@@ -188,6 +189,20 @@ function PrivacyIt() {
         inoltre un <strong>blocco biometrico opzionale</strong> come ulteriore
         protezione locale dell’accesso.
       </p>
+      <p>
+        <strong>Cifratura end-to-end.</strong> Con un account, i contenuti
+        vengono cifrati <strong>sul dispositivo</strong> prima di essere
+        trasmessi, con chiavi legate alla password dell’utente che il Titolare
+        non possiede: nomi di conti, categorie e fornitori, descrizioni e note,
+        tutti gli importi e i saldi, i budget, i movimenti ricorrenti, i
+        portafogli e i titoli con le relative operazioni, la foto profilo e la
+        foto dei gruppi. Restano invece leggibili sui server, perché servono al
+        funzionamento del servizio: l’indirizzo email e il nome utente, la data
+        e il tipo (entrata o uscita) dei movimenti, i collegamenti fra i dati (a
+        quale conto, categoria e fornitore appartiene un movimento), il nome dei
+        gruppi, l’appartenenza ai gruppi con i relativi permessi e i log
+        tecnici.
+      </p>
 
       <h2>5. Luogo del trattamento e responsabili del trattamento</h2>
       <p>
@@ -201,9 +216,10 @@ function PrivacyIt() {
           nell’Unione Europea.
         </li>
         <li>
-          <strong>Vercel</strong> — hosting e distribuzione (CDN) del sito e
-          delle funzioni server; può trattare dati tecnici quali l’indirizzo IP
-          e i log di accesso.
+          <strong>Vercel</strong> — hosting del sito pubblico e delle funzioni
+          server usate dall’app (quotazioni, eliminazione dell’account), eseguite
+          nell’Unione Europea (Francoforte); può
+          trattare dati tecnici quali l’indirizzo IP e i log di accesso.
         </li>
         <li>
           <strong>Fornitori di dati di mercato</strong> (per la sola sezione
@@ -224,6 +240,8 @@ function PrivacyIt() {
         particolare mediante le Clausole Contrattuali Standard (SCC) adottate
         dalla Commissione europea. Verso i provider di dati di mercato viene
         comunque inviato solo il simbolo/ISIN cercato, non dati personali.
+        Chi usa l’app da fuori dall’Unione Europea sappia che i suoi dati sono
+        trasmessi e conservati nell’Unione Europea.
       </p>
 
       <h2>7. Periodo di conservazione</h2>
@@ -254,6 +272,11 @@ function PrivacyIt() {
         <strong>revocabile in qualsiasi momento</strong> e ciascun utente resta
         titolare dei propri dati. Invitando altre persone in un gruppo, l’utente
         è responsabile di farlo nel rispetto della loro riservatezza.
+      </p>
+      <p>
+        <strong>Il nome del gruppo non è cifrato</strong>: lo vedono tutti i
+        membri ed è leggibile sui server. Si consiglia di non inserirvi
+        informazioni personali o delicate.
       </p>
 
       <h2>9. App nativa, archiviazione locale e sincronizzazione</h2>
@@ -297,6 +320,16 @@ function PrivacyIt() {
         perde reinstallando l’app; il movimento a cui è associata, invece, si
         sincronizza normalmente.
       </p>
+      <p>
+        <strong>Backup del dispositivo.</strong> Su iPhone e iPad ciò che l’app
+        conserva sul dispositivo — le fotografie degli scontrini, le chiavi che
+        aprono i dati cifrati e, nella modalità senza account, tutti i dati
+        inseriti — può essere incluso nei backup del sistema (iCloud o
+        computer), secondo le impostazioni che l’utente sceglie sul proprio
+        dispositivo. Questi backup sono gestiti da Apple e dall’account
+        dell’utente; il Titolare non vi ha accesso. Su Android l’app è esclusa
+        dal backup del sistema.
+      </p>
 
       <h2>10. Diritti dell’interessato</h2>
       <p>Ai sensi degli artt. 15–22 del GDPR, l’utente ha il diritto di:</p>
@@ -334,6 +367,12 @@ function PrivacyIt() {
         Excel e cancellare l’account dalle impostazioni. Per qualsiasi altra
         richiesta scrivere a {mail}.
       </p>
+      <p>
+        <strong>Utenti fuori dall’Unione Europea.</strong> Il GDPR si applica a
+        tutti gli utenti, ovunque risiedano, perché il Titolare è stabilito in
+        Italia. Se la legge del tuo Paese ti riconosce diritti ulteriori sui tuoi
+        dati, puoi esercitarli allo stesso indirizzo.
+      </p>
 
       <h2>11. Reclamo all’Autorità di controllo</h2>
       <p>
@@ -351,9 +390,10 @@ function PrivacyIt() {
 
       <h2>12. Minori</h2>
       <p>
-        Il servizio non è destinato a minori di 14 anni, età del consenso
-        digitale in Italia ai sensi dell’art. 2‑quinquies del Codice Privacy
-        (d.lgs. 196/2003, come modificato dal d.lgs. 101/2018). Il Titolare non
+        Per scaricare e usare l’app occorre avere almeno 14 anni, età del
+        consenso digitale in Italia ai sensi dell’art. 2‑quinquies del Codice
+        Privacy (d.lgs. 196/2003, come modificato dal d.lgs. 101/2018);
+        accettando i Termini l’utente dichiara di averli compiuti. Il Titolare non
         raccoglie consapevolmente dati di minori di tale età; qualora ne venisse
         a conoscenza, procederà alla tempestiva cancellazione.
       </p>
@@ -426,7 +466,7 @@ function PrivacyEn() {
         </li>
         <li>
           <strong>Technical and usage data:</strong> IP address, date and time
-          of access, browser and device type, and technical logs automatically
+          of access, device and operating-system type, and technical logs automatically
           generated by the infrastructure, for security and service-operation
           purposes.
         </li>
@@ -437,9 +477,10 @@ function PrivacyEn() {
       </ul>
       <p>
         <strong>Receipt scanning (OCR):</strong> optical text recognition
-        happens <strong>entirely on your device</strong> — via Apple Vision in
-        the native iOS app, or via an OCR engine running in the browser (whose
-        models are downloaded from public CDNs as static assets). The receipt
+        happens <strong>entirely on your device</strong> — via Apple Vision on
+        iPhone and iPad and Google’s ML Kit on Android, both running on the
+        device; if they are not available, via an OCR engine included in the app,
+        whose models are downloaded from public CDNs as static files. The receipt
         image is <strong>not</strong> transmitted to any third-party server for
         text processing. On iPhones with Apple Intelligence, the shop name and
         the kind of expense are also derived with Apple’s language model that
@@ -543,6 +584,19 @@ function PrivacyEn() {
         app additionally offers an <strong>optional biometric lock</strong> as a
         further local access protection.
       </p>
+      <p>
+        <strong>End-to-end encryption.</strong> With an account, your content
+        is encrypted <strong>on your device</strong> before it is transmitted,
+        with keys tied to your password that the Owner does not hold: names of
+        accounts, categories and vendors, descriptions and notes, all amounts
+        and balances, budgets, recurring transactions, portfolios and assets
+        with their transactions, your profile photo and group photos. What
+        remains readable on the servers, because the service needs it to work,
+        is: your email address and username, the date and type (income or
+        expense) of each transaction, the links between records (which account,
+        category and vendor a transaction belongs to), group names, group
+        membership and permissions, and technical logs.
+      </p>
 
       <h2>5. Place of processing and data processors</h2>
       <p>
@@ -556,9 +610,10 @@ function PrivacyEn() {
           the European Union.
         </li>
         <li>
-          <strong>Vercel</strong> — hosting and delivery (CDN) of the website
-          and server functions; may process technical data such as the IP
-          address and access logs.
+          <strong>Vercel</strong> — hosting of the public website and of the
+          server functions used by the app (prices, account deletion), which run
+          in the European Union (Frankfurt); may
+          process technical data such as the IP address and access logs.
         </li>
         <li>
           <strong>Market-data providers</strong> (for the Investments section
@@ -577,7 +632,9 @@ function PrivacyEn() {
         United States: in such cases the transfer takes place under appropriate
         safeguards provided by the GDPR, in particular the Standard Contractual
         Clauses (SCC). Only the searched symbol/ISIN — not personal data — is
-        ever sent to market-data providers.
+        ever sent to market-data providers. If you use the app from outside the
+        European Union, your data is transferred to and stored in the European
+        Union.
       </p>
 
       <h2>7. Retention period</h2>
@@ -606,6 +663,11 @@ function PrivacyEn() {
         <strong>revoked at any time</strong> and each user remains the controller
         of their own data. When inviting others to a group, you are responsible
         for doing so respecting their privacy.
+      </p>
+      <p>
+        <strong>The group name is not encrypted</strong>: all members see it
+        and it is readable on the servers. Avoid putting personal or sensitive
+        information in it.
       </p>
 
       <h2>9. Native app, local storage and synchronization</h2>
@@ -645,6 +707,15 @@ function PrivacyEn() {
         device does not appear on the others and is lost if you reinstall the
         app; the transaction it belongs to syncs normally.
       </p>
+      <p>
+        <strong>Device backups.</strong> On iPhone and iPad, what the app keeps
+        on the device — receipt photos, the keys that open your encrypted data
+        and, in the no-account mode, all the data you enter — may be included
+        in system backups (iCloud or a computer), according to the settings you
+        choose on your device. These backups are managed by Apple and your
+        account; the Owner has no access to them. On Android the app is
+        excluded from system backup.
+      </p>
 
       <h2>10. Your rights as a data subject</h2>
       <p>Pursuant to Articles 15–22 of the GDPR, you have the right to:</p>
@@ -679,6 +750,12 @@ function PrivacyEn() {
         and delete your data, export it to Excel, and delete your account from
         the settings. For any other request, write to {mail}.
       </p>
+      <p>
+        <strong>Users outside the European Union.</strong> The GDPR applies to
+        all users, wherever they live, because the Controller is established in
+        Italy. If the law of your country grants you additional rights over your
+        data, you can exercise them at the same address.
+      </p>
 
       <h2>11. Complaint to the supervisory authority</h2>
       <p>
@@ -697,9 +774,10 @@ function PrivacyEn() {
 
       <h2>12. Minors</h2>
       <p>
-        The service is not intended for children under 14, the age of digital
-        consent in Italy (Art. 2-quinquies of the Italian Privacy Code, Legislative
-        Decree 196/2003 as amended by Legislative Decree 101/2018). The
+        You must be at least 14 years old to download and use the app, the age
+        of digital consent in Italy (Art. 2-quinquies of the Italian Privacy
+        Code, Legislative Decree 196/2003 as amended by Legislative Decree
+        101/2018); by accepting the Terms you declare that you are. The
         Controller does not knowingly collect data from children below that age;
         should it become aware of any, it will promptly delete the data.
       </p>

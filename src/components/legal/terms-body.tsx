@@ -27,10 +27,18 @@ function TermsIt() {
       <h2>1. Oggetto e accettazione</h2>
       <p>
         I presenti Termini e Condizioni («Termini») regolano l’uso di BudgetBase («il
-        Servizio»), un’app per la gestione del budget personale disponibile via
-        web e come app nativa. Utilizzando il Servizio, l’utente dichiara di aver
+        Servizio»), un’app per la gestione del budget personale distribuita
+        tramite gli store digitali (App Store e Google Play). Il sito
+        pubblico di BudgetBase ospita soltanto le informazioni sull’app e i
+        documenti legali: non è una versione del Servizio. Utilizzando il
+        Servizio, l’utente dichiara di aver
         letto, compreso e accettato integralmente i presenti Termini. Se l’utente
         non accetta i Termini, è tenuto a non utilizzare il Servizio.
+      </p>
+      <p>
+        <strong>Età minima.</strong> Per scaricare e usare l’app occorre avere
+        almeno 14 anni. Accettando i presenti Termini l’utente dichiara di aver
+        compiuto 14 anni.
       </p>
 
       <h2>2. Chi eroga il Servizio</h2>
@@ -93,12 +101,13 @@ function TermsIt() {
 
       <h2>4. Ambito territoriale</h2>
       <p>
-        Il Servizio è erogato dall’Italia ed è concepito per utenti residenti
-        nell’Unione Europea e nello Spazio Economico Europeo. Il Titolare non
-        rivolge attivamente il Servizio ad altri Paesi e non garantisce che
-        contenuti e funzioni siano conformi alle leggi di ordinamenti diversi.
-        Chi accede da un Paese terzo lo fa di propria iniziativa ed è
-        responsabile del rispetto delle norme locali applicabili.
+        Il Servizio è erogato dall’Italia ed è distribuito, tramite gli store
+        digitali, nei Paesi in cui il Titolare sceglie di renderlo disponibile.
+        Il Titolare può non offrirlo, o ritirarlo, in singoli Paesi, anche per
+        rispettare normative locali. Chi usa il Servizio fuori dall’Italia è
+        responsabile del rispetto delle norme locali che riguardano il proprio
+        utilizzo; restano in ogni caso salve le tutele inderogabili che la legge
+        del Paese di residenza riconosce al consumatore (vedi § 15).
       </p>
 
       <h2>5. Account e credenziali</h2>
@@ -314,8 +323,12 @@ function TermsIt() {
         un consulente abilitato.
       </p>
       <p>
-        Le quotazioni e i grafici provengono da <strong>fornitori terzi</strong> e
-        possono essere ritardati, incompleti o inesatti; il Titolare non ne
+        Le quotazioni e i grafici provengono da <strong>fornitori terzi</strong>{" "}
+        (Twelve Data, EODHD, justETF e OpenFIGI), che ne restano titolari, e
+        sono messi a disposizione dell’utente per la sola{" "}
+        <strong>consultazione personale</strong>: non è consentito estrarli,
+        copiarli, ridistribuirli o usarli per scopi commerciali. Possono essere
+        ritardati, incompleti o inesatti; il Titolare non ne
         garantisce l’accuratezza né la continua disponibilità e non risponde di
         decisioni assunte facendovi affidamento. Per decisioni finanziarie
         rilevanti l’utente è invitato a rivolgersi a professionisti qualificati.
@@ -404,10 +417,17 @@ function TermsEn() {
       <h2>1. Scope and acceptance</h2>
       <p>
         These Terms and Conditions (the “Terms”) govern the use of BudgetBase (the
-        “Service”), an app for personal budget management available on the web and
-        as a native app. By using the Service, you declare that you have read,
+        “Service”), an app for personal budget management distributed through
+        digital stores (App Store and Google Play). The BudgetBase public website
+        only hosts information about the app and the legal documents: it is not a
+        version of the Service. By using the Service, you declare that you have read,
         understood and fully accepted these Terms. If you do not accept the Terms,
         you must not use the Service.
+      </p>
+      <p>
+        <strong>Minimum age.</strong> You must be at least 14 years old to
+        download and use the app. By accepting these Terms you declare that you
+        are at least 14.
       </p>
 
       <h2>2. Who provides the Service</h2>
@@ -468,12 +488,14 @@ function TermsEn() {
 
       <h2>4. Territorial scope</h2>
       <p>
-        The Service is operated from Italy and is intended for users resident in
-        the European Union and the European Economic Area. The Owner does not
-        actively direct the Service to other countries and does not warrant that
-        its content and features comply with the laws of other jurisdictions. If
-        you access the Service from a third country, you do so on your own
-        initiative and are responsible for complying with applicable local law.
+        The Service is operated from Italy and is distributed, through digital
+        stores, in the countries where the Owner chooses to make it available.
+        The Owner may decide not to offer it, or to withdraw it, in individual
+        countries, including to comply with local regulations. If you use the
+        Service outside Italy, you are responsible for complying with the local
+        rules that apply to your use; in any case, the mandatory protections
+        granted to consumers by the law of your country of residence remain
+        unaffected (see § 15).
       </p>
 
       <h2>5. Account and credentials</h2>
@@ -672,7 +694,11 @@ function TermsEn() {
       </p>
       <p>
         Prices and charts are provided by <strong>third-party providers</strong>{" "}
-        and may be delayed, incomplete or inaccurate; the Owner does not guarantee
+        (Twelve Data, EODHD, justETF and OpenFIGI), which retain all rights in
+        them, and are made available to you for{" "}
+        <strong>personal reference only</strong>: you may not extract, copy,
+        redistribute or use them for commercial purposes. They may be delayed,
+        incomplete or inaccurate; the Owner does not guarantee
         their accuracy or continued availability and is not liable for decisions
         taken in reliance on them. For significant financial decisions, consult
         qualified professionals.

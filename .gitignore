@@ -69,3 +69,4 @@ next-env.d.ts
 /Simulator Screenshot*
 /BudgetBase-Screenshots*/
 /BudgetBase-Screenshot-*.png
+/BudgetBase-Policy-TXT/

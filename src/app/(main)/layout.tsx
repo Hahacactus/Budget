@@ -1,6 +1,5 @@
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
-import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { AuthGate } from "@/components/native/auth-gate";
 import { AppLockGate } from "@/components/native/app-lock-gate";
 import { SyncBanner } from "@/components/native/sync-banner";
@@ -69,7 +68,6 @@ export default function MainLayout({
                   <KeysLockedGate>{children}</KeysLockedGate>
                 </main>
               </div>
-              <InstallPrompt />
             </div>
             </AppLockGate>
             </NavVisitedProvider>

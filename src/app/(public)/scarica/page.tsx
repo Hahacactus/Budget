@@ -17,8 +17,8 @@ import {
   UserPlus,
   Sparkles,
   ArrowRight,
+  Smartphone,
 } from "lucide-react";
-import { DownloadCta } from "@/components/landing/download-cta";
 import { AppPreview } from "@/components/landing/app-preview";
 import { getPublicLocale } from "@/lib/i18n/server-locale";
 
@@ -27,19 +27,19 @@ export function generateMetadata(): Metadata {
     it: {
       title: "Scarica BudgetBase — Budget personale semplice e privato",
       description:
-        "Installa BudgetBase su Mac e Windows: traccia entrate e uscite, budget per categoria, scansione scontrini e report. Gratis, senza pubblicità, con i dati isolati per utente.",
+        "BudgetBase, l'app per iPhone, iPad e Android: traccia entrate e uscite, budget per categoria, scansione scontrini e report. Gratis, senza pubblicità, con i dati cifrati end-to-end.",
       ogTitle: "BudgetBase — Il budget personale, finalmente chiaro",
       ogDescription:
-        "Traccia entrate e uscite, pianifica i budget, scansiona gli scontrini. Gratis, privata, semplice. Installala su Mac e Windows.",
+        "Traccia entrate e uscite, pianifica i budget, scansiona gli scontrini. Gratis, privata, semplice. Presto su App Store e Google Play.",
       ogLocale: "it_IT",
     },
     en: {
       title: "Download BudgetBase — Simple, private personal budgeting",
       description:
-        "Install BudgetBase on Mac and Windows: track income and expenses, budget by category, scan receipts and view reports. Free, no ads, with per-user data isolation.",
+        "BudgetBase, the app for iPhone, iPad and Android: track income and expenses, budget by category, scan receipts and view reports. Free, no ads, with end-to-end encrypted data.",
       ogTitle: "BudgetBase — Personal budgeting, finally clear",
       ogDescription:
-        "Track income and expenses, plan budgets, scan receipts. Free, private, simple. Install it on Mac and Windows.",
+        "Track income and expenses, plan budgets, scan receipts. Free, private, simple. Coming soon to the App Store and Google Play.",
       ogLocale: "en_US",
     },
   }[getPublicLocale()];
@@ -83,7 +83,7 @@ const COPY = {
     heroTitleEm: "finalmente chiaro",
     heroSub:
       "Traccia entrate e uscite, pianifica i budget per categoria, scansiona gli scontrini. Tutto in un'app che resta semplice — e con i dati che restano solo tuoi.",
-    chips: ["Gratis", "Nessuna pubblicità", "Dati isolati per utente"],
+    chips: ["Gratis", "Nessuna pubblicità", "Cifratura end-to-end"],
     featuresKicker: "Funzionalità",
     featuresTitle: "Tutto quello che serve, niente di superfluo",
     featuresSub:
@@ -96,7 +96,7 @@ const COPY = {
       { title: "Report e grafici", desc: "Cashflow, confronti tra periodi e drill-down per categoria, a colpo d'occhio." },
       { title: "Scansiona gli scontrini", desc: "L'OCR legge importo e dettagli dallo scontrino: niente inserimento manuale." },
       { title: "Import / Export Excel", desc: "Porta dentro lo storico da un foglio di calcolo o esporta tutto quando vuoi." },
-      { title: "Dati isolati per utente", desc: "Ogni utente vede solo i propri dati. Isolamento garantito a livello di database." },
+      { title: "Cifrati end-to-end", desc: "Importi, nomi e note si cifrano sul telefono: sui nostri server nessuno li può leggere." },
     ],
     secKicker: "Privacy by design",
     secTitle: "I tuoi soldi sono affari tuoi. Punto.",
@@ -104,22 +104,23 @@ const COPY = {
       "BudgetBase è costruita attorno alla riservatezza. Non viviamo di pubblicità: viviamo del fatto che l'app ti sia davvero utile.",
     secLink: "Leggi la Privacy Policy",
     privacy: [
-      { title: "Isolamento totale dei dati", desc: "Le regole di sicurezza del database (RLS) garantiscono che nessuno — nemmeno un altro utente — possa leggere i tuoi movimenti." },
+      { title: "Cifratura end-to-end", desc: "La chiave nasce dalla tua password e resta sui tuoi dispositivi: né noi né chi gestisce i server possiamo leggere i tuoi movimenti." },
       { title: "Nessun tracciamento", desc: "Niente pubblicità, niente profilazione, nessuna rivendita di dati. Non ti seguiamo in giro per il web." },
-      { title: "Solo cookie essenziali", desc: "Usiamo unicamente i cookie tecnici necessari a tenerti connesso in modo sicuro. Nessun cookie di marketing." },
+      { title: "Niente cookie nell'app", desc: "L'app non usa cookie; il sito solo quelli tecnici, come quello della lingua. Nessun cookie di marketing." },
       { title: "Cancellazione quando vuoi", desc: "Sei tu il proprietario dei dati: puoi esportarli o eliminare account e dati in qualsiasi momento." },
     ],
     howKicker: "Come funziona",
     howTitle: "Pronto in meno di un minuto",
     steps: [
-      { title: "Installa l'app", desc: "Un clic dal browser su Mac o Windows. Niente file da scaricare, niente configurazioni." },
-      { title: "Crea il tuo account", desc: "Email e password. Lo spazio è solo tuo, con categorie già pronte per iniziare." },
+      { title: "Scarica l'app", desc: "Da App Store su iPhone e iPad, da Google Play su Android. Presto disponibile." },
+      { title: "Crea il tuo account", desc: "Email e password, oppure solo sul telefono senza account. Categorie già pronte per iniziare." },
       { title: "Inizia a tracciare", desc: "Aggiungi movimenti, imposta i budget e guarda i report aggiornarsi da soli." },
     ],
+    storeSoon: "Presto su App Store e Google Play",
     ctaTitleA: "Metti ordine nel budget, ",
     ctaTitleEm: "oggi",
     ctaSub:
-      "È gratis, è privata e resta semplice. Installala su Mac o Windows in un clic.",
+      "È gratis, è privata e resta semplice. Presto su App Store e Google Play.",
   },
   en: {
     badge: "Personal budget · Privacy-first",
@@ -127,7 +128,7 @@ const COPY = {
     heroTitleEm: "finally clear",
     heroSub:
       "Track income and expenses, plan budgets by category, scan your receipts. All in an app that stays simple — with your data staying only yours.",
-    chips: ["Free", "No ads", "Per-user data isolation"],
+    chips: ["Free", "No ads", "End-to-end encryption"],
     featuresKicker: "Features",
     featuresTitle: "Everything you need, nothing you don't",
     featuresSub:
@@ -140,7 +141,7 @@ const COPY = {
       { title: "Reports & charts", desc: "Cashflow, period comparisons and category drill-down, at a glance." },
       { title: "Scan receipts", desc: "OCR reads the amount and details from the receipt: no manual entry." },
       { title: "Excel import / export", desc: "Bring your history in from a spreadsheet, or export everything whenever you want." },
-      { title: "Per-user data isolation", desc: "Every user sees only their own data. Isolation enforced at the database level." },
+      { title: "End-to-end encrypted", desc: "Amounts, names and notes are encrypted on your phone: nobody can read them on our servers." },
     ],
     secKicker: "Privacy by design",
     secTitle: "Your money is your business. Period.",
@@ -148,22 +149,23 @@ const COPY = {
       "BudgetBase is built around privacy. We don't live off ads: we live off the app actually being useful to you.",
     secLink: "Read the Privacy Policy",
     privacy: [
-      { title: "Total data isolation", desc: "Database security rules (RLS) ensure nobody — not even another user — can read your transactions." },
+      { title: "End-to-end encryption", desc: "The key comes from your password and stays on your devices: neither we nor whoever runs the servers can read your transactions." },
       { title: "No tracking", desc: "No ads, no profiling, no data reselling. We don't follow you around the web." },
-      { title: "Essential cookies only", desc: "We use only the technical cookies needed to keep you securely signed in. No marketing cookies." },
+      { title: "No cookies in the app", desc: "The app uses no cookies; the website only technical ones, like the language one. No marketing cookies." },
       { title: "Delete whenever you want", desc: "You own your data: export it, or delete your account and data at any time." },
     ],
     howKicker: "How it works",
     howTitle: "Ready in under a minute",
     steps: [
-      { title: "Install the app", desc: "One click from the browser on Mac or Windows. No files to download, no setup." },
-      { title: "Create your account", desc: "Email and password. The space is yours alone, with categories ready to go." },
+      { title: "Get the app", desc: "From the App Store on iPhone and iPad, from Google Play on Android. Coming soon." },
+      { title: "Create your account", desc: "Email and password, or on your phone only with no account. Categories ready to go." },
       { title: "Start tracking", desc: "Add transactions, set budgets, and watch the reports update themselves." },
     ],
+    storeSoon: "Coming soon to the App Store and Google Play",
     ctaTitleA: "Get your budget in order, ",
     ctaTitleEm: "today",
     ctaSub:
-      "It's free, it's private, and it stays simple. Install it on Mac or Windows in one click.",
+      "It's free, it's private, and it stays simple. Coming soon to the App Store and Google Play.",
   },
 } as const;
 
@@ -213,7 +215,7 @@ export default function ScaricaPage() {
               className="animate-rise mt-8 flex justify-center lg:justify-start"
               style={{ animationDelay: "240ms" }}
             >
-              <DownloadCta locale={locale} />
+              <StoreSoon label={c.storeSoon} />
             </div>
 
             <div
@@ -382,10 +384,21 @@ export default function ScaricaPage() {
             {c.ctaSub}
           </p>
           <div className="mt-9 flex justify-center">
-            <DownloadCta locale={locale} />
+            <StoreSoon label={c.storeSoon} />
           </div>
         </div>
       </section>
     </>
+  );
+}
+
+// Finché l'app non è sugli store non c'è un link da dare: un'etichetta, non un
+// bottone. Quando esce, qui vanno i badge ufficiali con i link.
+function StoreSoon({ label }: { label: string }) {
+  return (
+    <span className="inline-flex h-12 items-center gap-2 rounded-2xl bg-[#20284a] dark:bg-[#33406e] px-6 text-base font-semibold text-white">
+      <Smartphone className="h-5 w-5" />
+      {label}
+    </span>
   );
 }

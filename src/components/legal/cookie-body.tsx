@@ -2,6 +2,7 @@ import * as React from "react";
 import { LEGAL_EMAIL, type LegalLocale } from "./legal-meta";
 
 // Corpo della Cookie Policy, condiviso tra pagina web pubblica e viewer in-app.
+// Il Servizio è solo l'app: il sito pubblico ospita i documenti legali e basta.
 export function CookieBody({ locale }: { locale: LegalLocale }) {
   return locale === "en" ? <CookieEn /> : <CookieIt />;
 }
@@ -11,23 +12,59 @@ const mail = <a href={`mailto:${LEGAL_EMAIL}`}>{LEGAL_EMAIL}</a>;
 function CookieIt() {
   return (
     <>
-      <h2>1. Cosa sono i cookie</h2>
+      <h2>1. In sintesi</h2>
       <p>
-        I cookie sono piccoli file di testo che un sito web memorizza sul
-        dispositivo dell’utente tramite il browser. I cookie si distinguono in{" "}
-        <strong>tecnici o essenziali</strong> (necessari al funzionamento del
-        servizio) e <strong>di profilazione</strong> (utilizzati per tracciare il
-        comportamento dell’utente a fini commerciali o pubblicitari).
+        L’app BudgetBase <strong>non usa cookie</strong>. Conserva sul
+        dispositivo soltanto le informazioni che le servono per funzionare, e
+        nessuna di queste serve a tracciare l’utente. Il sito pubblico, che
+        ospita le informazioni sull’app e i documenti legali, usa soltanto
+        cookie tecnici: uno per ricordare la lingua scelta e, per il solo tempo
+        di reimpostare la password o confermare l’email, uno di sessione.
       </p>
 
-      <h2>2. Cookie utilizzati da BudgetBase</h2>
+      <h2>2. Cosa conserva l’app sul dispositivo</h2>
       <p>
-        BudgetBase utilizza{" "}
-        <strong>esclusivamente cookie tecnici essenziali</strong>, necessari per
-        mantenere la sessione autenticata dell’utente e ricordare preferenze di
-        base. Non vengono installati cookie di profilazione, pubblicitari o di
-        tracciamento di terze parti.
+        Queste informazioni non sono cookie e restano{" "}
+        <strong>sul dispositivo</strong>; ciò che si sincronizza con il cloud è
+        descritto nella Privacy Policy.
       </p>
+      <ul>
+        <li>
+          le preferenze: tema, lingua, valuta, conto attivo, stato
+          dell’interfaccia e dei filtri;
+        </li>
+        <li>
+          lo stato del benvenuto e del tutorial, e la data in cui sono stati
+          accettati i Termini;
+        </li>
+        <li>
+          con un account: il marcatore di accesso, che permette di aprire l’app
+          anche senza rete, e una copia dei dati per il funzionamento offline;
+        </li>
+        <li>
+          senza account: tutti i dati inseriti, che non lasciano mai il
+          dispositivo;
+        </li>
+        <li>
+          le chiavi che aprono i dati cifrati, nell’archivio protetto del
+          sistema (Portachiavi su iPhone e iPad, Keystore su Android);
+        </li>
+        <li>
+          le fotografie degli scontrini, come file nell’area dati dell’app;
+        </li>
+        <li>
+          su iPhone e iPad, la sintesi mostrata dai widget (vedi la Privacy
+          Policy);
+        </li>
+        <li>la preferenza del blocco biometrico, se attivato.</li>
+      </ul>
+      <p>
+        Uscendo dall’account si cancellano dal dispositivo i dati, le chiavi, le
+        fotografie degli scontrini e la sintesi dei widget; disinstallando l’app
+        o cancellandone i dati si cancella tutto.
+      </p>
+
+      <h2>3. Il sito pubblico</h2>
       <table>
         <thead>
           <tr>
@@ -41,18 +78,6 @@ function CookieIt() {
         <tbody>
           <tr>
             <td>
-              <code>sb-…-auth-token</code> (cookie di autenticazione Supabase)
-            </td>
-            <td>Supabase (prima parte)</td>
-            <td>
-              Mantenere l’utente autenticato e rinnovare il token di accesso in
-              modo trasparente.
-            </td>
-            <td>Sessione / fino alla scadenza del token di refresh.</td>
-            <td>Tecnico essenziale</td>
-          </tr>
-          <tr>
-            <td>
               <code>fv-locale</code>
             </td>
             <td>BudgetBase (prima parte)</td>
@@ -60,96 +85,69 @@ function CookieIt() {
             <td>1 anno.</td>
             <td>Tecnico / funzionale</td>
           </tr>
+          <tr>
+            <td>
+              <code>sb-…-auth-token</code>
+            </td>
+            <td>Supabase, per conto di BudgetBase</td>
+            <td>
+              Solo se si reimposta la password o si conferma l’email dal sito,
+              aprendo il link ricevuto per email: tiene la sessione aperta dal
+              link finché l’operazione è completata.
+            </td>
+            <td>
+              Cancellato appena l’operazione è completata; se la si
+              interrompe, si cancella dalle impostazioni del browser.
+            </td>
+            <td>Tecnico / necessario</td>
+          </tr>
         </tbody>
       </table>
-
-      <h2>3. Archiviazione locale (localStorage)</h2>
       <p>
-        BudgetBase utilizza anche l’<strong>archiviazione locale del browser</strong>{" "}
-        (<code>localStorage</code>). Questa tecnologia non è un cookie e i dati{" "}
-        <strong>non vengono mai trasmessi al server</strong>: restano sul
-        dispositivo. Viene utilizzata per:
+        Il sito salva la stessa scelta, e quella del tema chiaro o scuro, anche
+        nella memoria locale del browser (<code>localStorage</code>), che resta
+        sul dispositivo e non viene trasmessa.
       </p>
+
+      <h2>4. Cosa non usiamo</h2>
+      <p>BudgetBase <strong>non utilizza</strong>, né nell’app né nel sito:</p>
       <ul>
-        <li>preferenza del tema grafico (chiaro, scuro o automatico);</li>
-        <li>preferenza della lingua e della valuta;</li>
-        <li>
-          stato dell’interfaccia e dei filtri di navigazione (memoria di
-          sessione);
-        </li>
-        <li>flag di chiusura dell’invito all’installazione (PWA install prompt);</li>
-        <li>
-          conto attivo selezionato (<code>familyvault.selectedAccountId</code>);
-        </li>
-        <li>
-          stato dell’onboarding e del tutorial: benvenuto già visto, avanzamento
-          del tutorial, suggerimenti delle pagine già mostrati e pagine già
-          visitate;
-        </li>
-        <li>
-          solo in modalità locale (senza account cloud): i dati dell’app — conti,
-          movimenti, budget — salvati con chiave <code>familyvault.v3</code>, che
-          non lasciano mai il browser.
-        </li>
-        <li>
-          le <strong>immagini degli scontrini</strong> sono salvate in{" "}
-          <code>IndexedDB</code> (archiviazione locale del browser, senza i
-          limiti di spazio del localStorage), sempre sul solo dispositivo.
-        </li>
+        <li>cookie o strumenti analitici (es. Google Analytics o equivalenti);</li>
+        <li>cookie o strumenti di profilazione;</li>
+        <li>cookie o strumenti pubblicitari;</li>
+        <li>cookie o strumenti di tracciamento di terze parti.</li>
       </ul>
 
-      <h2>4. Archiviazione nell’app nativa</h2>
+      <h2>5. Consenso</h2>
       <p>
-        Nell’app nativa (iOS), al posto dei cookie e del localStorage del
-        browser, alcune informazioni durevoli sono salvate tramite
-        l’archiviazione del sistema operativo (Capacitor Preferences), sempre{" "}
-        <strong>sul solo dispositivo</strong>. Vi rientrano: il marcatore di
-        accesso per l’avvio offline, la preferenza di blocco biometrico (Face ID
-        / Touch ID), lo stato di onboarding/tutorial e una copia locale dei dati
-        per il funzionamento offline; le immagini degli scontrini sono salvate
-        come <strong>file nell’area dati dell’app</strong>. Questi dati non sono
-        usati per tracciare l’utente e vengono rimossi disinstallando l’app o
-        cancellandone i dati.
+        Poiché BudgetBase utilizza esclusivamente strumenti tecnici necessari al
+        funzionamento, esenti dall’obbligo di consenso preventivo ai sensi delle
+        Linee guida del Garante e della Direttiva ePrivacy 2002/58/CE (art. 122
+        del d.lgs. 196/2003 e successive modifiche), non è mostrato un banner di
+        consenso.
       </p>
 
-      <h2>5. Cookie non utilizzati</h2>
-      <p>BudgetBase <strong>non utilizza</strong>:</p>
-      <ul>
-        <li>cookie analitici (es. Google Analytics o equivalenti);</li>
-        <li>cookie di profilazione;</li>
-        <li>cookie pubblicitari;</li>
-        <li>cookie di terze parti a fini di marketing.</li>
-      </ul>
-
-      <h2>6. Consenso ai cookie</h2>
+      <h2>6. Come gestirli</h2>
       <p>
-        Poiché BudgetBase utilizza esclusivamente cookie tecnici essenziali, esenti
-        dall’obbligo di consenso preventivo ai sensi delle Linee guida del
-        Garante e della Direttiva ePrivacy 2002/58/CE (art. 122 del d.lgs.
-        196/2003 e successive modifiche), non è visualizzato un banner di
-        consenso. L’utente può comunque gestire, bloccare o eliminare i cookie
-        dalle impostazioni del browser; disattivando i cookie tecnici essenziali,
-        l’accesso e l’autenticazione potrebbero non funzionare correttamente.
+        <strong>Nell’app</strong>: uscendo dall’account, disinstallando l’app o
+        cancellandone i dati dalle impostazioni del telefono.{" "}
+        <strong>Nel sito</strong>: dalle impostazioni del browser —{" "}
+        <strong>Chrome</strong> (Privacy e sicurezza → Cookie e altri dati dei
+        siti), <strong>Safari</strong> (Privacy → Gestisci dati dei siti web),{" "}
+        <strong>Edge</strong> (Cookie e autorizzazioni del sito),{" "}
+        <strong>Firefox</strong> (Privacy e sicurezza → Cookie e dati dei siti
+        web). Senza il cookie della lingua, il sito si mostra nella lingua del
+        browser.
       </p>
 
-      <h2>7. Come gestire i cookie</h2>
-      <p>
-        I principali browser consentono di visualizzare, bloccare ed eliminare i
-        cookie dalle impostazioni: <strong>Chrome</strong> (Privacy e sicurezza →
-        Cookie e altri dati dei siti), <strong>Safari</strong> (Privacy →
-        Gestisci dati dei siti web), <strong>Edge</strong> (Cookie e
-        autorizzazioni del sito), <strong>Firefox</strong> (Privacy e sicurezza →
-        Cookie e dati dei siti web).
-      </p>
-
-      <h2>8. Aggiornamenti e contatti</h2>
+      <h2>7. Aggiornamenti e contatti</h2>
       <p>
         La presente Cookie Policy può essere aggiornata; la data dell’ultimo
         aggiornamento è in cima al documento. Per il trattamento complessivo dei
         dati si rimanda alla Privacy Policy. Per qualsiasi richiesta: {mail}.
       </p>
 
-      <h2>9. Lingua</h2>
+      <h2>8. Lingua</h2>
       <p>
         La presente Cookie Policy è pubblicata in italiano e in inglese; in caso
         di discrepanza prevale la versione italiana.
@@ -161,20 +159,51 @@ function CookieIt() {
 function CookieEn() {
   return (
     <>
-      <h2>1. What cookies are</h2>
+      <h2>1. In short</h2>
       <p>
-        Cookies are small text files that a website stores on your device through
-        the browser. Cookies are divided into <strong>technical or essential</strong>{" "}
-        ones (needed for the service to function) and <strong>profiling</strong>{" "}
-        ones (used to track user behavior for commercial or advertising purposes).
+        The BudgetBase app <strong>does not use cookies</strong>. It keeps on
+        your device only the information it needs to work, and none of it is
+        used to track you. The public website, which hosts information about the
+        app and the legal documents, uses only technical cookies: one to remember
+        the chosen language and, only while you reset your password or confirm
+        your email, a session cookie.
       </p>
 
-      <h2>2. Cookies used by BudgetBase</h2>
+      <h2>2. What the app keeps on your device</h2>
       <p>
-        BudgetBase uses <strong>only essential technical cookies</strong>, needed to
-        keep your authenticated session and remember basic preferences. No
-        profiling, advertising or third-party tracking cookies are installed.
+        This information is not a cookie and stays{" "}
+        <strong>on your device</strong>; what syncs with the cloud is described
+        in the Privacy Policy.
       </p>
+      <ul>
+        <li>
+          preferences: theme, language, currency, active account, interface and
+          filter state;
+        </li>
+        <li>
+          the welcome and tutorial state, and the date on which the Terms were
+          accepted;
+        </li>
+        <li>
+          with an account: the sign-in marker, which lets the app open without a
+          connection, and a copy of your data for offline use;
+        </li>
+        <li>without an account: all the data you enter, which never leaves the device;</li>
+        <li>
+          the keys that open your encrypted data, in the system’s protected
+          store (Keychain on iPhone and iPad, Keystore on Android);
+        </li>
+        <li>receipt photos, as files in the app’s data area;</li>
+        <li>on iPhone and iPad, the summary shown by widgets (see the Privacy Policy);</li>
+        <li>the biometric-lock preference, if enabled.</li>
+      </ul>
+      <p>
+        Signing out removes from the device your data, keys, receipt photos and
+        the widget summary; uninstalling the app or clearing its data removes
+        everything.
+      </p>
+
+      <h2>3. The public website</h2>
       <table>
         <thead>
           <tr>
@@ -188,18 +217,6 @@ function CookieEn() {
         <tbody>
           <tr>
             <td>
-              <code>sb-…-auth-token</code> (Supabase authentication cookie)
-            </td>
-            <td>Supabase (first party)</td>
-            <td>
-              Keep the user authenticated and transparently refresh the access
-              token.
-            </td>
-            <td>Session / until the refresh token expires.</td>
-            <td>Essential technical</td>
-          </tr>
-          <tr>
-            <td>
               <code>fv-locale</code>
             </td>
             <td>BudgetBase (first party)</td>
@@ -207,89 +224,67 @@ function CookieEn() {
             <td>1 year.</td>
             <td>Technical / functional</td>
           </tr>
+          <tr>
+            <td>
+              <code>sb-…-auth-token</code>
+            </td>
+            <td>Supabase, on behalf of BudgetBase</td>
+            <td>
+              Only if you reset your password or confirm your email on the
+              website, by opening the link received by email: it keeps the
+              session opened by the link until the operation is complete.
+            </td>
+            <td>
+              Deleted as soon as the operation is complete; if you stop midway,
+              you can delete it from your browser settings.
+            </td>
+            <td>Technical / strictly necessary</td>
+          </tr>
         </tbody>
       </table>
-
-      <h2>3. Local storage (localStorage)</h2>
       <p>
-        BudgetBase also uses the browser’s <strong>local storage</strong> (
-        <code>localStorage</code>). This is not a cookie and the stored data is{" "}
-        <strong>never sent to the server</strong>: it stays on your device. It is
-        used for:
+        The website also saves the same choice, and the light or dark theme, in
+        the browser’s local storage (<code>localStorage</code>), which stays on
+        your device and is not transmitted.
       </p>
+
+      <h2>4. What we do not use</h2>
+      <p>BudgetBase <strong>does not use</strong>, in the app or on the website:</p>
       <ul>
-        <li>the theme preference (light, dark or automatic);</li>
-        <li>the language and currency preference;</li>
-        <li>interface state and navigation filters (session memory);</li>
-        <li>a flag for dismissing the app install prompt (PWA);</li>
-        <li>
-          the selected active account (<code>familyvault.selectedAccountId</code>
-          );
-        </li>
-        <li>
-          onboarding and tutorial state: welcome already seen, tutorial progress,
-          per-page tips already shown, and pages already visited;
-        </li>
-        <li>
-          only in local mode (without a cloud account): the app’s data — accounts,
-          transactions, budgets — saved under <code>familyvault.v3</code>, which
-          never leaves the browser.
-        </li>
-        <li>
-          <strong>receipt images</strong> are stored in <code>IndexedDB</code>{" "}
-          (browser local storage without localStorage’s size limits), always on
-          your device only.
-        </li>
+        <li>analytics cookies or tools (e.g. Google Analytics or equivalents);</li>
+        <li>profiling cookies or tools;</li>
+        <li>advertising cookies or tools;</li>
+        <li>third-party tracking cookies or tools.</li>
       </ul>
 
-      <h2>4. Storage in the native app</h2>
+      <h2>5. Consent</h2>
       <p>
-        In the native (iOS) app, instead of browser cookies and localStorage,
-        certain durable information is stored via the operating system’s storage
-        (Capacitor Preferences), always <strong>on the device only</strong>: the
-        login marker for offline startup, the biometric-lock preference (Face ID /
-        Touch ID), the onboarding/tutorial state, and a local copy of the data for
-        offline use; receipt images are stored as <strong>files in the app’s data
-        area</strong>. This data is not used to track you and is removed when the
-        app is uninstalled or its data is cleared.
+        Because BudgetBase uses only technical tools needed for it to work —
+        exempt from the prior-consent requirement under the Italian DPA’s
+        Guidelines and the ePrivacy Directive 2002/58/EC (Art. 122 of Legislative
+        Decree 196/2003 as amended) — no consent banner is shown.
       </p>
 
-      <h2>5. Cookies not used</h2>
-      <p>BudgetBase <strong>does not use</strong>:</p>
-      <ul>
-        <li>analytics cookies (e.g. Google Analytics or equivalents);</li>
-        <li>profiling cookies;</li>
-        <li>advertising cookies;</li>
-        <li>third-party cookies for marketing.</li>
-      </ul>
-
-      <h2>6. Cookie consent</h2>
+      <h2>6. How to manage them</h2>
       <p>
-        Because BudgetBase uses only essential technical cookies — exempt from the
-        prior-consent requirement under the Italian DPA’s cookie Guidelines and the
-        ePrivacy Directive 2002/58/EC (Art. 122 of Legislative Decree 196/2003 as
-        amended) — no cookie consent banner is shown. You can still manage, block
-        or delete cookies through your browser settings; disabling essential
-        technical cookies may prevent sign-in and authentication from working.
+        <strong>In the app</strong>: by signing out, uninstalling the app or
+        clearing its data from the phone’s settings. <strong>On the website</strong>:
+        from your browser settings — <strong>Chrome</strong> (Privacy and security
+        → Cookies and other site data), <strong>Safari</strong> (Privacy → Manage
+        Website Data), <strong>Edge</strong> (Cookies and site permissions),{" "}
+        <strong>Firefox</strong> (Privacy &amp; Security → Cookies and Site Data).
+        Without the language cookie, the website is shown in your browser’s
+        language.
       </p>
 
-      <h2>7. How to manage cookies</h2>
-      <p>
-        The main browsers let you view, block and delete cookies from their
-        settings: <strong>Chrome</strong> (Privacy and security → Cookies and other
-        site data), <strong>Safari</strong> (Privacy → Manage Website Data),{" "}
-        <strong>Edge</strong> (Cookies and site permissions), <strong>Firefox</strong>{" "}
-        (Privacy &amp; Security → Cookies and Site Data).
-      </p>
-
-      <h2>8. Updates and contact</h2>
+      <h2>7. Updates and contact</h2>
       <p>
         This Cookie Policy may be updated; the date of the last update is shown at
         the top of the document. For the overall processing of personal data, see
         the Privacy Policy. For any request: {mail}.
       </p>
 
-      <h2>9. Language</h2>
+      <h2>8. Language</h2>
       <p>
         This Cookie Policy is published in Italian and English; in case of any
         discrepancy, the Italian version prevails.

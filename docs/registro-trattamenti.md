@@ -4,7 +4,7 @@
 > **Non si invia a nessuno**: si esibisce se il Garante lo chiede (art. 30 par. 4).
 > Va aggiornato quando cambia una finalità, un fornitore o una categoria di dati.
 >
-> Ultimo aggiornamento: **8 agosto 2026**
+> Ultimo aggiornamento: **27 settembre 2026**
 
 ## Perché è obbligatorio qui
 
@@ -24,7 +24,8 @@ quando ricorre anche **una sola** di queste condizioni, e qui ne ricorrono due.
 |---|---|
 | **Titolare** | Lorenzo Filipetta, persona fisica residente in Italia |
 | **Contatto** | vedi `LEGAL_EMAIL` in `src/components/legal/legal-meta.ts` |
-| **Responsabile protezione dati (DPO)** | non nominato — non ricorre nessuno dei casi obbligatori dell'art. 37 (non è autorità pubblica, non fa monitoraggio sistematico su larga scala, non tratta categorie particolari su larga scala) |
+| **Intestatario dell'account sviluppatore** | Alessio Filipetta (`LEGAL_PUBLISHER`): pubblica l'app sugli store, non è Titolare né responsabile e non accede ai dati degli utenti. Vede solo ciò che lo store mostra a chi pubblica (download, recensioni, rapporti di arresto raccolti da Apple/Google) |
+| **Responsabile protezione dati (DPO)** | non nominato — non ricorre nessuno dei casi obbligatori dell'art. 37 |
 | **Rappresentante ex art. 27** | non necessario: il Titolare è stabilito nell'UE |
 
 ## B. Finalità del trattamento e basi giuridiche
@@ -32,7 +33,7 @@ quando ricorre anche **una sola** di queste condizioni, e qui ne ricorrono due.
 | # | Finalità | Base giuridica |
 |---|---|---|
 | 1 | Creazione e gestione dell'account, autenticazione | art. 6.1.b — esecuzione del contratto |
-| 2 | Erogazione delle funzioni dell'app (movimenti, budget, categorie, investimenti, scansione scontrini) | art. 6.1.b — esecuzione del contratto |
+| 2 | Erogazione delle funzioni dell'app (movimenti, budget, categorie, investimenti, scansione scontrini, notifiche) | art. 6.1.b — esecuzione del contratto |
 | 3 | Sincronizzazione multi-dispositivo e conservazione dei dati inseriti | art. 6.1.b |
 | 4 | Condivisione selettiva fra utenti (funzione «Condivisione») | art. 6.1.a — consenso dell'utente, espresso attivando la condivisione |
 | 5 | Sicurezza dell'infrastruttura, prevenzione abusi, log tecnici | art. 6.1.f — legittimo interesse a un servizio sicuro |
@@ -40,85 +41,118 @@ quando ricorre anche **una sola** di queste condizioni, e qui ne ricorrono due.
 
 ## C. Categorie di interessati
 
-Utenti registrati del Servizio. Non sono previsti trattamenti di dati di
-soggetti non registrati, salvo i dati tecnici di chi visita il sito pubblico.
+Utenti dell'app, distribuita solo tramite App Store e Google Play: il Servizio
+non esiste in versione web (la vecchia web app è chiusa dal 27 settembre 2026:
+ogni suo indirizzo porta alla pagina dell'app). Il sito pubblico (privacy,
+termini, cookie, download, cancellazione account) tratta solo i dati tecnici di
+chi lo visita, un cookie tecnico per la lingua e, per chi reimposta la password
+o conferma l'email dal browser, il cookie della sessione aperta dal link,
+cancellato a operazione conclusa.
+
+**Modalità «solo su questo dispositivo»** (app, senza account): nessun
+trattamento da parte del Titolare. Nessun dato lascia il telefono, salvo il
+simbolo/ISIN cercato negli Investimenti (sez. E).
+
+**Età**: l'app è riservata a chi ha almeno 14 anni (età del consenso digitale,
+art. 2-quinquies Codice Privacy), dichiarata accettando i Termini. Non c'è una
+verifica dell'età.
 
 ⚠️ Un utente potrebbe inserire dati di terzi (es. il nome di una persona in una
-nota, o uno scontrino intestato ad altri). I Termini lo vietano (§ 6) ma il
-rischio non è azzerabile.
+nota). I Termini lo vietano (§ 6) ma il rischio non è azzerabile.
 
 ## D. Categorie di dati personali
 
-| Categoria | Dettaglio |
-|---|---|
-| Identificativi | indirizzo email; **nome utente** scelto dall'utente (facoltativo) — conservato **in chiaro** perché l'unicità globale richiede che il server possa confrontarlo; leggibile da un altro utente autenticato solo cercandone il testo **esatto**, mai in elenco |
-| Immagini identificative | **foto profilo** (facoltativa) — **cifrata end-to-end sul dispositivo**: la aprono i soli membri dei gruppi dell'utente, né il Titolare né Supabase possono visualizzarla |
-| Credenziali | password, conservata solo come hash dal sistema di autenticazione — mai in chiaro, mai accessibile al Titolare |
-| **Dati finanziari** | conti, movimenti (importo, data, descrizione, note), categorie, fornitori, budget, portafogli e operazioni di investimento |
-| Immagini | fotografie di scontrini caricate dall'utente |
-| Dati tecnici | indirizzo IP, data/ora di accesso, tipo di browser e dispositivo, log dell'infrastruttura |
-| Dati di relazione | appartenenza a un gruppo di condivisione, permessi concessi e categorie/fornitori esclusi dalla condivisione |
+**Cifratura end-to-end** (dall'agosto 2026): i contenuti si cifrano sul
+dispositivo con chiavi legate alla password dell'utente, che il Titolare non
+possiede. Il server conserva involucri illeggibili.
 
-**Categorie particolari (art. 9): non trattate deliberatamente.** L'OCR gira sul
-dispositivo e il testo estratto è scelto dall'utente; i Termini vietano
-l'inserimento di dati ex art. 9. Resta il rischio residuo che uno scontrino
-(es. di farmacia) contenga informazioni deducibili sullo stato di salute:
-l'immagine non viene analizzata né indicizzata dal Titolare.
+| Categoria | Dettaglio | Sul server |
+|---|---|---|
+| Identificativi | indirizzo email; **nome utente** facoltativo (unico, cercabile solo per testo esatto, mai in elenco) | **in chiaro** |
+| Credenziali | password, solo come hash del sistema di autenticazione | hash |
+| **Dati finanziari** | nomi di conti, categorie e fornitori; descrizioni e note; importi, saldi, budget, ricorrenti; portafogli, titoli e operazioni | **cifrati** |
+| Struttura dei dati | data e tipo (entrata/uscita) dei movimenti, collegamenti fra righe (conto, categoria, fornitore), stati «verificato»/«pianificato», periodi dei budget, colori e icone | in chiaro |
+| Memoria delle scansioni | impronta dell'esercente (P.IVA o nome) → categoria/conto scelti | impronta cifrata, collegamenti in chiaro |
+| Immagini identificative | foto profilo e foto del gruppo, facoltative | **cifrate** |
+| Dati di relazione | appartenenza ai gruppi, permessi, categorie/fornitori esclusi; **nome del gruppo** (scelta del Titolare: leggibile, dichiarato nella Privacy §8 con l'invito a non metterci dati personali) | in chiaro |
+| Immagini degli scontrini | restano **sul dispositivo** e non si caricano. ⚠️ Nel bucket `receipts` restano **7 immagini di 2 utenti** caricate prima del cambio, **non cifrate** (conteggio del 27 settembre) | solo quelle 7 |
+| Dati tecnici | indirizzo IP, data/ora, tipo di dispositivo, log dell'infrastruttura | in chiaro, nei log dei fornitori |
 
-**Dati biometrici: non trattati.** Face ID / Touch ID sono gestiti dal sistema
-operativo; l'app riceve solo l'esito riuscito/non riuscito.
+**Categorie particolari (art. 9): non trattate deliberatamente.** I Termini ne
+vietano l'inserimento; resta il rischio che una categoria o una nota le riveli
+(es. «Farmacia»). Nomi e note sono cifrati: il Titolare non li legge.
+
+**Dati biometrici: non trattati.** Face ID / Touch ID li gestisce il sistema
+operativo; l'app riceve solo l'esito.
+
+**Solo sul dispositivo, mai trasmessi**: sintesi per i widget iOS, notifiche
+programmate (il testo si compone sul telefono), lettura dello scontrino (Apple
+Vision, ML Kit, Apple Intelligence sul telefono).
 
 ## E. Categorie di destinatari
 
 | Destinatario | Ruolo | Cosa riceve |
 |---|---|---|
-| **Supabase** | responsabile (art. 28) | database, autenticazione, storage, realtime. Server UE (`eu-central-1`) |
-| **Vercel** | responsabile (art. 28) | hosting, CDN, funzioni server. Tratta IP e log di accesso |
-| **Apple / Google** | titolari autonomi | distribuzione dell'app. Non ricevono i dati dell'app |
-| Twelve Data, EODHD, justETF, OpenFIGI | destinatari | **solo** il simbolo o ISIN cercato, inoltrato dal server. Nessun dato personale, nessun IP dell'utente (la chiamata parte dal proxy) |
+| **Supabase** | responsabile (art. 28) | database, autenticazione, invio delle email di servizio, realtime. Server a **Francoforte** (`eu-central-1`), piano gratuito |
+| **Vercel** | responsabile (art. 28) | sito pubblico (solo documenti legali e informazioni sull'app) e funzioni server usate dall'app (quotazioni, eliminazione account). Funzioni a **Francoforte** (`fra1`, `vercel.json`) dal primo deploy dopo il 27 settembre; prima a Washington (`iad1`). Tratta IP e log di accesso |
+| Twelve Data, EODHD, justETF, OpenFIGI | destinatari | **solo** il simbolo o ISIN cercato, inoltrato dal server Vercel. Nessun dato personale, nessun IP dell'utente |
+| Have I Been Pwned | destinatario | i primi 5 caratteri dell'hash SHA-1 della password, dal dispositivo, quando si imposta una password (k-anonymity). Né la password né l'email |
+| CDN pubbliche dei modelli OCR (`tessdata.projectnaptha.com`, `unpkg.com`) | nessun dato | scaricamento dei modelli, solo se la lettura del telefono non è disponibile. L'immagine non esce |
+| **Apple / Google** | titolari autonomi | distribuzione dell'app; i backup del dispositivo (iCloud) seguono le impostazioni dell'utente. Non ricevono dati dal Titolare |
 
-Nessuna comunicazione a terzi per finalità di marketing. Nessuna vendita di
-dati. Nessun tracciamento pubblicitario.
+Nessun servizio di analisi, crash reporting, monitoraggio o pubblicità.
+Nessuna comunicazione a terzi per marketing, nessuna vendita di dati.
 
 ## F. Trasferimenti verso Paesi terzi
 
-I dati dell'app risiedono nell'**Unione Europea**. Vercel e alcuni provider di
-dati di mercato hanno sede negli Stati Uniti: il trasferimento avviene sulla
-base delle **Clausole Contrattuali Standard** adottate dalla Commissione
-europea, incorporate nei rispettivi DPA. Ai provider di mercato non vengono
-trasferiti dati personali.
+Database e funzioni server risiedono nell'**Unione Europea** (Francoforte).
+Vercel e alcuni fornitori di dati di mercato sono società statunitensi: il
+trasferimento eventuale avviene sulla base delle **Clausole Contrattuali
+Standard** incorporate nei rispettivi DPA. Ai fornitori di mercato non vanno
+dati personali. ⚠️ Accettazione e copia dei DPA di Supabase e Vercel: da
+conservare dalle rispettive dashboard.
 
 ## G. Termini di conservazione
 
 | Dato | Conservazione |
 |---|---|
 | Dati dell'account e contenuti | per tutta la durata dell'account |
-| Tutto il precedente, dopo cancellazione | eliminato in cascata (`ON DELETE CASCADE` sulle FK a `auth.users`) |
-| Backup automatici | breve periodo tecnico di ritenzione del fornitore |
-| Log tecnici | secondo la ritenzione dell'infrastruttura |
-| Nome utente e foto profilo | per tutta la durata dell'account; rimovibili in qualunque momento dalle impostazioni del profilo. La foto è conservata in due copie cifrate — una sotto la chiave personale, una per ciascun gruppo condiviso — entrambe eliminate in cascata con l'account |
-| Sintesi per i widget iOS | **solo sul dispositivo**, mai trasmessa: numeri già aggregati in un'area condivisa con l'estensione. Cancellata all'uscita dall'account o rimuovendo l'app |
+| Dopo la cancellazione dell'account | eliminati subito, in cascata (`ON DELETE CASCADE` sulle FK a `auth.users`); le immagini rimaste nel bucket si cancellano nella stessa richiesta |
+| Copie su altri dispositivi | alla successiva connessione la sessione risulta revocata e l'app cancella la copia locale (così è scritto il codice; non ancora provato); un dispositivo che non si ricollega la conserva |
+| Dati inseriti da altri membri nei conti altrui | appartengono al titolare del conto e restano con lui |
+| Backup del fornitore | piano gratuito di Supabase: nessun backup scaricabile; ritenzione tecnica del fornitore |
+| Log tecnici | secondo la ritenzione del piano di Supabase e di Vercel |
+| Account inattivi | nessun termine: restano finché l'utente non li elimina |
+| Dati sul dispositivo | fino all'uscita dall'account (che li cancella) o alla disinstallazione; su iOS possono entrare nei backup iCloud dell'utente, su Android il backup è escluso |
 
 ## H. Misure di sicurezza (descrizione generale, art. 30.1.g)
 
-- **Isolamento per utente**: Row Level Security attiva su tutte le tabelle, con
-  policy separate per select/insert/update/delete legate a `auth.uid()`. Nessuna
-  policy per il ruolo anonimo.
-- **Autenticazione**: password sottoposta a hash dal provider; controllo delle
-  password già compromesse (HaveIBeenPwned in k-anonymity) su tutti i punti in
-  cui si imposta una password.
-- **Cifratura in transito**: HTTPS obbligatorio, nessun traffico in chiaro
-  (`usesCleartextTraffic=false` su Android).
-- **Immagini scontrino**: bucket privato con policy per-utente, mai pubblico.
-- **Segreti**: chiavi server-side mai esposte al client, nessuna chiave nei
-  bundle.
-- **Superficie ridotta**: nessun tracciamento, nessuna analitica di terze parti,
-  nessun permesso di sistema superfluo (su Android non è dichiarato nemmeno
-  `CAMERA`).
-- **Backup dispositivo disattivato** su Android (`allowBackup=false`) per non far
-  uscire token di sessione e dati locali via backup Google.
-- **Rate limiting** sugli endpoint pubblici di mercato.
-- **Sicurezza applicativa**: security header e CSP, validazione dei redirect.
+- **Cifratura end-to-end** dei contenuti (AES-256-GCM, chiavi derivate dalla
+  password con PBKDF2-SHA256 600k); chiavi nel Keychain / Keystore, mai nelle
+  preferenze dell'app. Condivisione con chiavi per conto e per gruppo, incartate
+  per i soli membri (RSA-OAEP 3072).
+- **Isolamento per utente**: Row Level Security su tutte le tabelle, policy
+  separate per select/insert/update/delete legate a `auth.uid()`, nessuna policy
+  per il ruolo anonimo. Verificato con attacchi simulati: un estraneo legge,
+  modifica e cancella 0 righe altrui.
+- **Autenticazione**: password sottoposta a hash dal fornitore; controllo delle
+  password compromesse (HaveIBeenPwned, k-anonymity).
+- **Cifratura in transito**: HTTPS obbligatorio (`usesCleartextTraffic=false`
+  su Android).
+- **Immagini scontrino** sul solo dispositivo; il bucket delle vecchie è privato
+  e in sola lettura.
+- **Segreti**: chiavi server mai esposte al client.
+- **Superficie ridotta**: nessun tracciamento né analitica di terze parti,
+  nessun permesso superfluo (su Android nemmeno `CAMERA`).
+- **Backup Android disattivato** (`allowBackup=false`).
+- **Rate limiting** sugli endpoint pubblici di mercato; security header e CSP.
+
+## I. Accettazione dei Termini
+
+Al primo avvio dell'app: «Continuando accetti i Termini e Privacy & Cookie»,
+con i documenti apribili dentro l'app. Data e versione restano **sul
+dispositivo** (`fv.welcome.consent`), non sul server. Chi si registra vale come
+utente che ha già passato quella schermata.
 
 ---
 
@@ -126,16 +160,18 @@ trasferiti dati personali.
 
 Termine: **1 mese**. In ordine di preferenza:
 
-1. **Rimanda all'export dell'app.** Impostazioni → Esporta produce già movimenti,
-   conti, categorie, budget e investimenti in un formato strutturato. Il
-   Considerando 63 GDPR incoraggia esplicitamente l'accesso diretto tramite il
-   servizio stesso. È la strada migliore: l'utente si serve da solo e tu non
-   maneggi i dati finanziari di nessuno.
-2. **Se non può accedere** (ha perso l'account, o chiede tutto per iscritto):
-   `scripts/gdpr-export-user.sql` nel SQL Editor di Supabase, un uuid da
-   sostituire, esce un JSON unico.
-3. **Immagini scontrini**: non sono nel database. Storage → bucket `receipts` →
-   cartella con l'uuid dell'utente.
+1. **Rimanda all'export dell'app.** Impostazioni → Esporta produce movimenti,
+   conti, categorie, budget e investimenti in un formato strutturato e
+   leggibile. Con la cifratura end-to-end è **l'unica via che dà dati in
+   chiaro**: il Titolare non ha le chiavi. Il Considerando 63 GDPR incoraggia
+   l'accesso diretto tramite il servizio stesso.
+2. **Se non può accedere**: `scripts/gdpr-export-user.sql` nel SQL Editor di
+   Supabase, con l'uuid dell'utente. Esce un JSON con email, nome utente, date e
+   struttura; i contenuti sono **involucri cifrati** che solo l'app
+   dell'utente apre, e va detto nella risposta.
+3. **Immagini scontrini**: sono sul dispositivo dell'utente. Nel bucket
+   `receipts` solo quelle caricate prima del cambio, nella cartella con il suo
+   uuid.
 4. **Informazioni su finalità, destinatari e conservazione**: rimanda alla
    Privacy Policy, è ammesso.
 

@@ -20,7 +20,6 @@ const COPY = {
     features: "Funzionalità",
     security: "Sicurezza",
     privacy: "Privacy",
-    login: "Accedi",
     download: "Scarica",
     footTagline:
       "Il budget personale che resta semplice — e privato. Traccia, pianifica e tieni i tuoi dati al sicuro.",
@@ -38,7 +37,6 @@ const COPY = {
     features: "Features",
     security: "Security",
     privacy: "Privacy",
-    login: "Sign in",
     download: "Download",
     footTagline:
       "The personal budget that stays simple — and private. Track, plan, and keep your data safe.",
@@ -95,12 +93,6 @@ export default function PublicLayout({
             <LanguageToggle locale={locale} />
             <ThemeToggle variant="icon" />
             <Link
-              href="/login"
-              className="hidden h-10 items-center rounded-xl px-4 text-sm font-semibold text-[#20284a] dark:text-[#d2d9e8] transition-colors hover:bg-black/[0.04] dark:hover:bg-white/[0.08] sm:inline-flex"
-            >
-              {c.login}
-            </Link>
-            <Link
               href="/scarica"
               className="inline-flex h-10 items-center rounded-xl bg-[#20284a] dark:bg-[#33406e] px-4 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5"
             >
@@ -147,11 +139,6 @@ export default function PublicLayout({
                 <li>
                   <Link href="/scarica" className={footLink}>
                     {c.downloadApp}
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/login" className={footLink}>
-                    {c.login}
                   </Link>
                 </li>
               </ul>
