@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/locale-context";
 import { useStore } from "@/lib/store";
-import { isNative } from "@/lib/native";
+import { isIos, isNative } from "@/lib/native";
+import { openAppSettings } from "@/lib/ocr/native-ocr";
 import {
   getNotificationSettings,
   saveNotificationSettings,
@@ -14,6 +15,7 @@ import {
   rescheduleNotifications,
   cancelAllNotifications,
   sendTestNotification,
+  notificationStatus,
   TEST_DELAY_MS,
 } from "@/lib/notifications/notify";
 import type { NotificationSettings } from "@/lib/notifications/plan";
@@ -37,8 +39,29 @@ export function NotificationSetting() {
   const [count, setCount] = React.useState<number | null>(null);
   const [tested, setTested] = React.useState(false);
 
+  const latest = React.useRef(store);
+  latest.current = store;
+
+  // Com'è ADESSO, letto dal telefono e non ricordato: permesso e promemoria
+  // davvero in attesa. All'apertura e a ogni ritorno nell'app, perché chi le
+  // riaccende dalle impostazioni del telefono torna qui a vedere se passano.
   React.useEffect(() => {
-    if (isNative()) setSettings(getNotificationSettings());
+    if (!isNative()) return;
+    setSettings(getNotificationSettings());
+    const check = async (reschedule: boolean) => {
+      if (!getNotificationSettings().enabled) return;
+      if (reschedule) await rescheduleNotifications(latest.current);
+      const s = await notificationStatus();
+      if (!s) return;
+      setDenied(s.denied);
+      setCount(s.pending);
+    };
+    void check(false);
+    const onShow = () => {
+      if (document.visibilityState === "visible") void check(true);
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
   }, []);
 
   if (!isNative() || !settings) return null;
@@ -134,7 +157,14 @@ export function NotificationSetting() {
         ) : null}
 
         {denied ? (
-          <p className="text-xs text-expense-foreground">{t("notif.denied")}</p>
+          <div className="space-y-2">
+            <p className="text-xs text-expense-foreground">{t("notif.denied")}</p>
+            {isIos() ? (
+              <Button variant="outline" size="sm" onClick={openAppSettings}>
+                {t("scan.openSettings")}
+              </Button>
+            ) : null}
+          </div>
         ) : count !== null ? (
           <p className="text-xs text-muted-foreground">
             {t("notif.scheduled", { count })}

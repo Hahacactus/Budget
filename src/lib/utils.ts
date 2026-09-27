@@ -16,6 +16,15 @@ export function formatMoney(value: number, currency?: string) {
   }).format(value);
 }
 
+/** Una percentuale nella lingua dell'app — «26,9» in italiano, «26.9» in
+ *  inglese —, senza il simbolo: lo mette chi la stampa. */
+export function formatPct(value: number, digits = 1): string {
+  return new Intl.NumberFormat(getIntlLocale(), {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  }).format(value);
+}
+
 /** Etichetta compatta per le tacche degli assi dei grafici.
  *
  *  Serve un formato corto (lo spazio a sinistra dell'asse è poco) che pero'

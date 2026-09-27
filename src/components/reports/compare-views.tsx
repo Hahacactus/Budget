@@ -4,7 +4,7 @@ import * as React from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { formatMoney } from "@/lib/utils";
+import { formatMoney, formatPct } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
 import { localizedVendorName } from "@/lib/seed";
 import type {
@@ -97,7 +97,7 @@ function DeltaRow({
         {value.amount !== 0 ? (
           <span className="opacity-80">
             ({pct >= 0 ? "+" : ""}
-            {pct.toFixed(1)}%)
+            {formatPct(pct)}%)
           </span>
         ) : null}
       </span>
@@ -201,7 +201,7 @@ export function CategoryHierarchyCompare({
                       ) : null}
                       <span className="ml-auto text-[11px] text-muted-foreground">
                         {t("reports.pctOfTotal", {
-                          pct: (parentShare * 100).toFixed(1),
+                          pct: formatPct(parentShare * 100),
                         })}
                       </span>
                     </div>
@@ -359,7 +359,10 @@ export function VendorCompareList({
                   mov. tot.
                 </Badge>
                 <span className="ml-auto text-[11px] text-muted-foreground">
-                  {(totalShare * 100).toFixed(1)}% di {keyLabels[keys[0]!]}
+                  {t("reports.pctOf", {
+                    pct: formatPct(totalShare * 100),
+                    name: keyLabels[keys[0]!],
+                  })}
                 </span>
               </div>
               <Progress value={totalShare * 100} tint={v.color} />
@@ -461,7 +464,7 @@ function CompareAmountsRow({
                 <span className="opacity-80">
                   {" "}
                   ({pct >= 0 ? "+" : ""}
-                  {pct.toFixed(1)}%)
+                  {formatPct(pct)}%)
                 </span>
               ) : null}
             </span>
@@ -528,7 +531,7 @@ function ComparePeriodLegend({
                 <span className="opacity-80">
                   {" "}
                   ({pct >= 0 ? "+" : ""}
-                  {pct.toFixed(1)}%)
+                  {formatPct(pct)}%)
                 </span>
               ) : null}
             </span>

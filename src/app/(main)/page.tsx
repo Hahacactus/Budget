@@ -44,7 +44,7 @@ import {
   isPending,
 } from "@/lib/analytics";
 import { globalTotals } from "@/lib/investments/holdings";
-import { monthKey, monthName, formatMoney, yearKey } from "@/lib/utils";
+import { monthKey, monthName, formatMoney, formatPct, yearKey } from "@/lib/utils";
 import { useDashboardUIState } from "@/lib/ui-state-context";
 import { useT } from "@/lib/i18n/locale-context";
 import { upcomingDates } from "@/lib/recurring-rules";
@@ -355,10 +355,7 @@ export default function DashboardPage() {
                   {yearSummary.income > 0 ? (
                     <p className="mt-1 text-[11px] text-muted-foreground">
                       {t("dashboard.savingsOfIncome", {
-                        pct: (
-                          (yearSummary.balance / yearSummary.income) *
-                          100
-                        ).toFixed(1),
+                        pct: formatPct((yearSummary.balance / yearSummary.income) * 100),
                       })}
                     </p>
                   ) : null}

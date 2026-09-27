@@ -18,6 +18,7 @@
 import { isNative } from "../native";
 import { t } from "../i18n/dictionaries";
 import { formatMoney, monthName } from "../utils";
+import { itArticle } from "../i18n/article";
 import {
   planNotifications,
   routeFor,
@@ -107,6 +108,8 @@ function render(n: Planned): { title: string; body: string } {
         body: t("notif.budget.body", {
           category: n.categoryName,
           percent: n.percent,
+          // Solo l'italiano ha il segnaposto: «l'80%», «il 100%».
+          art: itArticle(n.percent),
         }),
       };
   }
@@ -327,6 +330,20 @@ export async function sendTestNotification(): Promise<boolean> {
  *  l'app — prima che arrivi. Con meno, la notifica arriva mentre si è ancora
  *  dentro l'app e non prova niente di ciò che deve provare. */
 export const TEST_DELAY_MS = 15_000;
+
+/** Com'è adesso, per l'impostazione: se il telefono lascia notificare e quanti
+ *  promemoria sono davvero in attesa nel sistema. `null` se non si sa. */
+export async function notificationStatus(): Promise<{ denied: boolean; pending: number } | null> {
+  if (!isNative()) return null;
+  try {
+    const { LocalNotifications } = await import("@capacitor/local-notifications");
+    const { display } = await LocalNotifications.checkPermissions();
+    const { notifications } = await LocalNotifications.getPending();
+    return { denied: display === "denied", pending: notifications.length };
+  } catch {
+    return null;
+  }
+}
 
 /** Spegne tutto e dimentica quanto programmato. */
 export async function cancelAllNotifications(): Promise<void> {

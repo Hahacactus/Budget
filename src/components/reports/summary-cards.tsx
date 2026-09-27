@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { formatMoney } from "@/lib/utils";
+import { formatMoney, formatPct } from "@/lib/utils";
 
 // =============================================================================
 // DeltaCard / Row helpers (invariati)
@@ -60,7 +60,7 @@ export function DeltaCard({
         {b !== 0 ? (
           <span className="text-xs text-muted-foreground">
             ({pct >= 0 ? "+" : ""}
-            {pct.toFixed(1)}%)
+            {formatPct(pct)}%)
           </span>
         ) : null}
       </div>

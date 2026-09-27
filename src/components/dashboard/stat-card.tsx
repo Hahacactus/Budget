@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { cn, formatMoney } from "@/lib/utils";
+import { cn, formatMoney, formatPct } from "@/lib/utils";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { useT } from "@/lib/i18n/locale-context";
 
@@ -97,7 +97,7 @@ export function StatCard({
             )}
           >
             {trend.delta >= 0 ? "+" : ""}
-            {trend.delta.toFixed(1)}%
+            {formatPct(trend.delta)}%
           </span>
           <span className="text-muted-foreground">
             {trend.suffix ?? t("common.vsLastMonth")}

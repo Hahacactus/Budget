@@ -11,7 +11,7 @@ OUT="$(mktemp -d "$PWD/.tmp-np-XXXXXX")"
 trap 'rm -rf "$OUT"' EXIT
 node_modules/.bin/tsc --module commonjs --target es2022 --moduleResolution node \
   --esModuleInterop --skipLibCheck --outDir "$OUT" \
-  src/lib/notifications/plan.ts
+  src/lib/notifications/plan.ts src/lib/i18n/article.ts
 
 cat > "$OUT/run.cjs" <<'JS'
 // =============================================================================
@@ -285,6 +285,15 @@ eq(
   eq("sotto il tetto iOS di 64 in attesa", a.length <= 64, true);
   eq("in ordine di arrivo",
      a.every((n, i) => i === 0 || a[i - 1].at.getTime() <= n.at.getTime()), true);
+}
+
+// --- Il testo italiano dell'avviso budget: «l'80%», non «il 80%» -------------
+{
+  const { itArticle } = require("./i18n/article.js");
+  for (const [n, want] of [[80, "l'"], [83, "l'"], [8, "l'"], [8.5, "l'"], [1, "l'"],
+    [11, "l'"], [100, "il "], [18, "il "], [95, "il "], [118, "il "], [180, "il "], [800, "l'"]]) {
+    eq(`articolo davanti a ${n}%`, itArticle(n), want);
+  }
 }
 
 console.log(failures ? `\n${failures} asserzioni fallite` : "\nTutto a posto");

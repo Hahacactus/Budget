@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { pickColor } from "@/components/charts/colors";
-import { formatMoney, formatDate } from "@/lib/utils";
+import { formatMoney, formatDate, formatPct } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
 import { txInPeriod, type CategoryHierarchyNode } from "@/lib/analytics";
 import type { Account, BudgetPeriod, Transaction, Vendor } from "@/lib/types";
@@ -125,7 +125,7 @@ export function CategoryHierarchyList({
                 </p>
                 <p className="text-[11px] text-muted-foreground">
                   {t("reports.pctOfTotal", {
-                    pct: (node.share * 100).toFixed(1),
+                    pct: formatPct(node.share * 100),
                   })}
                 </p>
               </div>

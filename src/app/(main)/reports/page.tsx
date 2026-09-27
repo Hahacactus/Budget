@@ -69,6 +69,7 @@ import {
   errorMessage,
   monthName,
   formatMoney,
+  formatPct,
   monthKey,
   parseIsoDate,
   // alias: nel componente esiste già `const yearKey = String(year)` (chiave
@@ -760,7 +761,7 @@ export default function ReportsPage() {
                   {t("reports.savingsRate")}{" "}
                   <span className="font-medium text-foreground">
                     {monthSummary.income > 0
-                      ? `${((monthSummary.balance / monthSummary.income) * 100).toFixed(1)}%`
+                      ? `${formatPct((monthSummary.balance / monthSummary.income) * 100)}%`
                       : "—"}
                   </span>
                 </p>
@@ -956,7 +957,7 @@ export default function ReportsPage() {
                   {t("reports.annualSavingsRate")}{" "}
                   <span className="font-medium text-foreground">
                     {yearTotals.income > 0
-                      ? `${(((yearTotals.income - yearTotals.expense) / yearTotals.income) * 100).toFixed(1)}%`
+                      ? `${formatPct(((yearTotals.income - yearTotals.expense) / yearTotals.income) * 100)}%`
                       : "—"}
                   </span>
                 </p>

@@ -3,8 +3,8 @@
 // =============================================================================
 // notification-scheduler.tsx — tiene i promemoria allineati ai dati.
 // =============================================================================
-// Riprogramma quando i dati che le notifiche descrivono sono cambiati, non a
-// ogni respiro dello stato. Serve perché due delle tre famiglie dipendono da
+// Riprogramma quando i dati che le notifiche descrivono sono cambiati (non a
+// ogni respiro dello stato) e quando l'app torna in primo piano. Serve perché due delle tre famiglie dipendono da
 // cosa c'è dentro l'app in questo momento:
 //
 //   - un budget superato oggi pomeriggio deve avvisare stasera;
@@ -29,6 +29,21 @@ const SETTLE_MS = 4000;
 export function NotificationScheduler() {
   const store = useStore();
   const { transactions, budgets, recurringRules } = store;
+  // Lo stato più recente, letto quando il timer scatta: `store` cambia a ogni
+  // edit, e l'attesa deve ripartire solo per i motivi qui sotto.
+  const latest = React.useRef(store);
+  latest.current = store;
+  const timer = React.useRef<number | undefined>(undefined);
+
+  const later = React.useCallback(() => {
+    window.clearTimeout(timer.current);
+    if (!isNative() || !getNotificationSettings().enabled) return;
+    // Best-effort: un promemoria non programmato non deve mai diventare un
+    // errore visibile all'utente.
+    timer.current = window.setTimeout(() => {
+      void rescheduleNotifications(latest.current);
+    }, SETTLE_MS);
+  }, []);
 
   // Ciò che le notifiche guardano davvero: quante righe e quando sono state
   // toccate l'ultima volta. Ricalcolare su tutto lo stato farebbe scattare
@@ -36,18 +51,21 @@ export function NotificationScheduler() {
   const signature = `${transactions.length}:${budgets.length}:${recurringRules.length}`;
 
   React.useEffect(() => {
-    if (!isNative()) return;
-    if (!getNotificationSettings().enabled) return;
-    const timer = window.setTimeout(() => {
-      // Best-effort: un promemoria non programmato non deve mai diventare un
-      // errore visibile all'utente.
-      void rescheduleNotifications(store);
-    }, SETTLE_MS);
-    return () => window.clearTimeout(timer);
-    // `store` di proposito NON è fra le dipendenze: cambia a ogni edit,
-    // e l'effetto deve ripartire solo quando cambia la firma qui sopra.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signature]);
+    later();
+    return () => window.clearTimeout(timer.current);
+  }, [signature, later]);
+
+  // …e a ogni ritorno in primo piano. Chi spegne le notifiche dalle
+  // impostazioni del telefono e le riaccende non riavvia l'app: senza, i
+  // promemoria cancellati mentre il permesso mancava restavano persi fino al
+  // riavvio. Vale anche per il budget, che si calcola su «adesso».
+  React.useEffect(() => {
+    const onShow = () => {
+      if (document.visibilityState === "visible") later();
+    };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [later]);
 
   return null;
 }
