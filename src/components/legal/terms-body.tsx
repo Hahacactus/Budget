@@ -260,7 +260,7 @@ function TermsIt() {
       <h2>8. Dati e contenuti dell’utente</h2>
       <p>
         I dati e i contenuti inseriti dall’utente nel Servizio (movimenti,
-        categorie, budget, investimenti, ecc.) restano di esclusiva proprietà
+        categorie, budget, ecc.) restano di esclusiva proprietà
         dell’utente. Il Titolare non ne rivendica alcuna titolarità e li tratta
         esclusivamente per erogare il Servizio, come descritto nella Privacy
         Policy.
@@ -278,7 +278,7 @@ function TermsIt() {
       <p>
         Il Servizio consente di creare o unirsi a un gruppo e di condividere con
         gli altri membri, in modo <strong>selettivo e volontario</strong>,
-        determinati conti e portafogli, con permesso di sola lettura o di
+        determinati conti, con permesso di sola lettura o di
         modifica. L’utente è l’unico responsabile di ciò che sceglie di
         condividere e delle persone che invita nel gruppo, ed è tenuto a
         rispettarne la riservatezza. Concedendo il permesso di modifica, l’utente
@@ -312,10 +312,10 @@ function TermsIt() {
         l’utente ne tenga conto <em>prima</em> di condividere.
       </p>
 
-      <h2>10. Nessuna consulenza finanziaria — dati di mercato</h2>
+      <h2>10. Nessuna consulenza finanziaria</h2>
       <p>
         I contenuti, i calcoli, i report e le visualizzazioni forniti dal
-        Servizio, inclusa la sezione <strong>Investimenti</strong>, hanno finalità
+        Servizio hanno finalità
         esclusivamente informative e organizzative. Nulla di quanto presente in
         BudgetBase costituisce consulenza finanziaria, fiscale, contabile o di
         investimento, né sollecitazione al pubblico risparmio, né deve essere
@@ -323,15 +323,8 @@ function TermsIt() {
         un consulente abilitato.
       </p>
       <p>
-        Le quotazioni e i grafici provengono da <strong>fornitori terzi</strong>{" "}
-        (Twelve Data, EODHD, justETF e OpenFIGI), che ne restano titolari, e
-        sono messi a disposizione dell’utente per la sola{" "}
-        <strong>consultazione personale</strong>: non è consentito estrarli,
-        copiarli, ridistribuirli o usarli per scopi commerciali. Possono essere
-        ritardati, incompleti o inesatti; il Titolare non ne
-        garantisce l’accuratezza né la continua disponibilità e non risponde di
-        decisioni assunte facendovi affidamento. Per decisioni finanziarie
-        rilevanti l’utente è invitato a rivolgersi a professionisti qualificati.
+        Per decisioni finanziarie rilevanti l’utente è invitato a rivolgersi a
+        professionisti qualificati.
       </p>
 
       <h2>11. Proprietà intellettuale</h2>
@@ -634,7 +627,7 @@ function TermsEn() {
       <h2>8. User data and content</h2>
       <p>
         The data and content you enter in the Service (transactions, categories,
-        budgets, investments, etc.) remain your exclusive property. The Owner
+        budgets, etc.) remain your exclusive property. The Owner
         claims no ownership of them and processes them solely to provide the
         Service, as described in the Privacy Policy.
       </p>
@@ -650,8 +643,8 @@ function TermsEn() {
       <h2>9. Sharing between users (the “Sharing” feature)</h2>
       <p>
         The Service lets you create or join a group and share, in a{" "}
-        <strong>selective and voluntary</strong> way, specific accounts and
-        portfolios with other members, with read-only or edit permission. You are
+        <strong>selective and voluntary</strong> way, specific accounts with
+        other members, with read-only or edit permission. You are
         solely responsible for what you choose to share and for the people you
         invite to the group, and must respect their privacy. By granting edit
         permission, you agree that other members may add, edit and delete
@@ -683,25 +676,17 @@ function TermsEn() {
         <em>before</em> sharing.
       </p>
 
-      <h2>10. No financial advice — market data</h2>
+      <h2>10. No financial advice</h2>
       <p>
         The content, calculations, reports and visualizations provided by the
-        Service, including the <strong>Investments</strong> section, are for
+        Service are for
         informational and organizational purposes only. Nothing in BudgetBase
         constitutes financial, tax, accounting or investment advice, nor an offer
         of securities to the public, nor should it be interpreted as such. The
         Owner is neither a financial intermediary nor a licensed adviser.
       </p>
       <p>
-        Prices and charts are provided by <strong>third-party providers</strong>{" "}
-        (Twelve Data, EODHD, justETF and OpenFIGI), which retain all rights in
-        them, and are made available to you for{" "}
-        <strong>personal reference only</strong>: you may not extract, copy,
-        redistribute or use them for commercial purposes. They may be delayed,
-        incomplete or inaccurate; the Owner does not guarantee
-        their accuracy or continued availability and is not liable for decisions
-        taken in reliance on them. For significant financial decisions, consult
-        qualified professionals.
+        For significant financial decisions, consult qualified professionals.
       </p>
 
       <h2>11. Intellectual property</h2>

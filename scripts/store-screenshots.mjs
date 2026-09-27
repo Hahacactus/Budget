@@ -5,7 +5,7 @@
 // iPhone 6,9" 1320×2868 e iPad 13" 2064×2752, in italiano e in inglese.
 //
 //   npm run build:native
-//   node scripts/store-screenshots.mjs [iphone69|ipad13] [5-investimenti]
+//   node scripts/store-screenshots.mjs [iphone69|ipad13] [5-conti]
 //
 // I PNG finiscono nella cartella del progetto (BudgetBase-Screenshot-*.png, in
 // .gitignore). Serve Google Chrome in /Applications.
@@ -31,7 +31,7 @@ const PAGES = [
   ["2-movimenti", "/transactions/"],
   ["3-budget", "/budget/"],
   ["4-report", "/reports/"],
-  ["5-investimenti", "/investments/"],
+  ["5-conti", "/accounts/"],
 ];
 const NAV = ["/", "/transactions", "/scan", "/reports", "/budget", "/investments", "/accounts",
   "/categories", "/vendors", "/sharing", "/import", "/settings"];
@@ -319,4 +319,4 @@ const exited = new Promise((r) => chrome.once("exit", r));
 chrome.kill("SIGKILL");
 await exited;
 server.close();
-fs.rmSync(prof, { recursive: true, force: true });
+fs.rmSync(prof, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); // Chrome può scrivere ancora un istante dopo la chiusura

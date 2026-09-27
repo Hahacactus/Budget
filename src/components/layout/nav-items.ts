@@ -13,6 +13,7 @@ import {
   Settings,
   type LucideIcon,
 } from "lucide-react";
+import { INVESTMENTS_ENABLED } from "@/lib/features";
 
 export interface NavItem {
   href: string;
@@ -44,4 +45,4 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/sharing", key: "nav.sharing", label: "Condivisione", icon: Users, short: "Cond." },
   { href: "/import", key: "nav.import", label: "Importa", icon: Upload, short: "Imp." },
   { href: "/settings", key: "nav.settings", label: "Impostazioni", icon: Settings, short: "Impost." },
-];
+].filter((i) => INVESTMENTS_ENABLED || i.href !== "/investments");

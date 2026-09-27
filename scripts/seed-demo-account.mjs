@@ -4,7 +4,7 @@
 // Apple rifiuta le app con login se il revisore non riesce a entrare, e un
 // account vuoto fa sembrare l'app rotta. Questo script crea un utente vero e ci
 // mette dentro dati plausibili: conti, categorie, ~40 movimenti su 4 mesi,
-// budget, un ricorrente attivo e un portafoglio investimenti.
+// budget e un ricorrente attivo (il portafoglio solo con gli investimenti accesi).
 //
 // Serve anche per gli SCREENSHOT: si fotografa questo account invece dei dati
 // personali veri.
@@ -243,12 +243,14 @@ await ins("budgets", [
 ]);
 
 // --- investimenti -----------------------------------------------------------
+// Spenti come nell'app (src/lib/features.ts): si riaccendono insieme.
+const INVESTMENTS_ENABLED = false;
 const pf = randomUUID();
 const asset = randomUUID();
-await ins("investment_portfolios", [
+if (INVESTMENTS_ENABLED) await ins("investment_portfolios", [
   { id: pf, user_id: uid, name: L.portafoglio, note: L.notePortafoglio, color: "#6366f1" },
 ]);
-await ins("investment_assets", [
+if (INVESTMENTS_ENABLED) await ins("investment_assets", [
   {
     id: asset, user_id: uid, symbol: "IWDA", name: "iShares Core MSCI World",
     asset_type: "etf", currency: "EUR", exchange: "AMS",
@@ -257,7 +259,7 @@ await ins("investment_assets", [
 ]);
 const trades = [];
 const cashRows = [];
-for (const [m, qty, price] of [[3, 8, 118.2], [2, 8, 121.4], [1, 8, 123.9]]) {
+for (const [m, qty, price] of INVESTMENTS_ENABLED ? [[3, 8, 118.2], [2, 8, 121.4], [1, 8, 123.9]] : []) {
   const tradeId = randomUUID();
   trades.push({
     id: tradeId, user_id: uid, portfolio_id: pf, asset_id: asset, side: "buy",
@@ -283,7 +285,7 @@ ACCOUNT DEMO PRONTO (${EN ? "inglese" : "italiano"}) — da incollare in App Sto
 
 Contenuto: 2 conti, 9 categorie (2 sottocategorie), 9 fornitori,
 ${movimenti.length + cashRows.length} movimenti su 4 mesi, 1 ricorrente attivo (Netflix mensile),
-3 budget del mese corrente, 1 portafoglio con 3 acquisti.
+3 budget del mese corrente${INVESTMENTS_ENABLED ? ", 1 portafoglio con 3 acquisti" : ""}.
 
 Email gia' confermata: il revisore entra al primo tentativo.
 Per rimuoverlo:  node scripts/seed-demo-account.mjs --delete

@@ -49,13 +49,11 @@ function PrivacyIt() {
         <li>
           <strong>Dati inseriti dall’utente nell’app:</strong> conti, categorie,
           fornitori, movimenti (importi, date, descrizioni e note), budget
-          pianificati, eventuali immagini di scontrini caricate o scansionate e
-          i dati della sezione <strong>Investimenti</strong> (portafogli, titoli
-          seguiti, operazioni di acquisto/vendita e relativi importi).
+          pianificati ed eventuali immagini di scontrini caricate o scansionate.
         </li>
         <li>
           <strong>Dati di condivisione (funzione «Condivisione»):</strong> se
-          l’utente crea o si unisce a un gruppo, i dati dei conti/portafogli che
+          l’utente crea o si unisce a un gruppo, i dati dei conti che
           <strong> sceglie espressamente</strong> di condividere diventano
           visibili agli altri membri del gruppo (vedi § 8).
         </li>
@@ -167,11 +165,6 @@ function PrivacyIt() {
         </li>
       </ul>
       <p>
-        La sezione <strong>Investimenti</strong> mostra quotazioni e grafici a
-        scopo puramente <strong>informativo</strong> e non costituisce
-        consulenza finanziaria (vedi i Termini di Servizio).
-      </p>
-      <p>
         <strong>
           Nessun dato viene trattato per finalità di marketing, pubblicità o
           profilazione commerciale.
@@ -194,9 +187,8 @@ function PrivacyIt() {
         vengono cifrati <strong>sul dispositivo</strong> prima di essere
         trasmessi, con chiavi legate alla password dell’utente che il Titolare
         non possiede: nomi di conti, categorie e fornitori, descrizioni e note,
-        tutti gli importi e i saldi, i budget, i movimenti ricorrenti, i
-        portafogli e i titoli con le relative operazioni, la foto profilo e la
-        foto dei gruppi. Restano invece leggibili sui server, perché servono al
+        tutti gli importi e i saldi, i budget, i movimenti ricorrenti, la foto
+        profilo e la foto dei gruppi. Restano invece leggibili sui server, perché servono al
         funzionamento del servizio: l’indirizzo email e il nome utente, la data
         e il tipo (entrata o uscita) dei movimenti, i collegamenti fra i dati (a
         quale conto, categoria e fornitore appartiene un movimento), il nome dei
@@ -217,30 +209,20 @@ function PrivacyIt() {
         </li>
         <li>
           <strong>Vercel</strong> — hosting del sito pubblico e delle funzioni
-          server usate dall’app (quotazioni, eliminazione dell’account), eseguite
+          server usate dall’app (eliminazione dell’account), eseguite
           nell’Unione Europea (Francoforte); può
           trattare dati tecnici quali l’indirizzo IP e i log di accesso.
-        </li>
-        <li>
-          <strong>Fornitori di dati di mercato</strong> (per la sola sezione
-          Investimenti): <strong>Twelve Data</strong>, <strong>justETF</strong>,{" "}
-          <strong>EODHD</strong> e <strong>OpenFIGI</strong>. A questi provider
-          viene inviato unicamente il <strong>simbolo o codice ISIN</strong> del
-          titolo cercato, al fine di ottenere quotazioni e grafici; non vengono
-          trasmessi dati personali identificativi né il portafoglio dell’utente.
         </li>
       </ul>
 
       <h2>6. Trasferimenti di dati extra-UE</h2>
       <p>
         I dati dell’app risiedono nell’Unione Europea (Supabase). Alcuni
-        fornitori, come Vercel e alcuni provider di dati di mercato, possono
-        avere sede negli Stati Uniti d’America: in tali casi il trasferimento
+        fornitori, come Vercel, possono avere sede negli Stati Uniti
+        d’America: in tali casi il trasferimento
         avviene nel rispetto di garanzie adeguate previste dal GDPR, in
         particolare mediante le Clausole Contrattuali Standard (SCC) adottate
-        dalla Commissione europea. Verso i provider di dati di mercato viene
-        comunque inviato solo il simbolo/ISIN cercato, non dati personali.
-        Chi usa l’app da fuori dall’Unione Europea sappia che i suoi dati sono
+        dalla Commissione europea. Chi usa l’app da fuori dall’Unione Europea sappia che i suoi dati sono
         trasmessi e conservati nell’Unione Europea.
       </p>
 
@@ -255,7 +237,7 @@ function PrivacyIt() {
       <h2>8. Condivisione tra utenti (funzione «Condivisione»)</h2>
       <p>
         L’utente può creare un gruppo o unirsi a uno tramite un codice di invito
-        e decidere, in autonomia, quali <strong>conti e portafogli</strong>{" "}
+        e decidere, in autonomia, quali <strong>conti</strong>{" "}
         rendere visibili agli altri membri, con permesso di sola lettura o di
         modifica, potendo inoltre escludere singole categorie e singoli
         fornitori (insieme ai relativi movimenti). Solo i dati
@@ -289,9 +271,8 @@ function PrivacyIt() {
         può vedere nulla di ciò che l’utente inserisce. Non essendoci alcun
         trattamento di dati personali da parte del Titolare, in questa modalità
         le sezioni precedenti relative ai dati dell’app non trovano
-        applicazione. Restano validi soltanto i paragrafi su OCR, sblocco
-        biometrico e — se si usa la sezione Investimenti — l’invio del solo
-        simbolo o ISIN ai fornitori di dati di mercato.
+        applicazione. Restano validi soltanto i paragrafi su OCR e sblocco
+        biometrico.
       </p>
       <p>
         La contropartita è che i dati esistono in una sola copia: non si
@@ -455,13 +436,11 @@ function PrivacyEn() {
         <li>
           <strong>Data you enter in the app:</strong> accounts, categories,
           vendors, transactions (amounts, dates, descriptions and notes),
-          planned budgets, any receipt images, and the data in the{" "}
-          <strong>Investments</strong> section (portfolios, tracked assets,
-          buy/sell operations and their amounts).
+          planned budgets and any receipt images.
         </li>
         <li>
           <strong>Sharing data (“Sharing” feature):</strong> if you create or
-          join a group, the accounts/portfolios you <strong>explicitly choose</strong>{" "}
+          join a group, the accounts you <strong>explicitly choose</strong>{" "}
           to share become visible to the other group members (see § 8).
         </li>
         <li>
@@ -563,11 +542,6 @@ function PrivacyEn() {
         </li>
       </ul>
       <p>
-        The <strong>Investments</strong> section shows prices and charts for{" "}
-        <strong>informational purposes only</strong> and does not constitute
-        financial advice (see the Terms of Service).
-      </p>
-      <p>
         <strong>
           No data is processed for marketing, advertising or commercial
           profiling purposes.
@@ -589,8 +563,8 @@ function PrivacyEn() {
         is encrypted <strong>on your device</strong> before it is transmitted,
         with keys tied to your password that the Owner does not hold: names of
         accounts, categories and vendors, descriptions and notes, all amounts
-        and balances, budgets, recurring transactions, portfolios and assets
-        with their transactions, your profile photo and group photos. What
+        and balances, budgets, recurring transactions, your profile photo and
+        group photos. What
         remains readable on the servers, because the service needs it to work,
         is: your email address and username, the date and type (income or
         expense) of each transaction, the links between records (which account,
@@ -611,28 +585,18 @@ function PrivacyEn() {
         </li>
         <li>
           <strong>Vercel</strong> — hosting of the public website and of the
-          server functions used by the app (prices, account deletion), which run
+          server functions used by the app (account deletion), which run
           in the European Union (Frankfurt); may
           process technical data such as the IP address and access logs.
-        </li>
-        <li>
-          <strong>Market-data providers</strong> (for the Investments section
-          only): <strong>Twelve Data</strong>, <strong>justETF</strong>,{" "}
-          <strong>EODHD</strong> and <strong>OpenFIGI</strong>. These providers
-          receive only the <strong>symbol or ISIN</strong> of the asset you
-          search for, in order to return prices and charts; no identifying
-          personal data and no portfolio information is transmitted.
         </li>
       </ul>
 
       <h2>6. Transfers of data outside the EU</h2>
       <p>
         The app’s data resides in the European Union (Supabase). Some providers,
-        such as Vercel and certain market-data providers, may be based in the
-        United States: in such cases the transfer takes place under appropriate
+        such as Vercel, may be based in the United States: in such cases the transfer takes place under appropriate
         safeguards provided by the GDPR, in particular the Standard Contractual
-        Clauses (SCC). Only the searched symbol/ISIN — not personal data — is
-        ever sent to market-data providers. If you use the app from outside the
+        Clauses (SCC). If you use the app from outside the
         European Union, your data is transferred to and stored in the European
         Union.
       </p>
@@ -647,7 +611,7 @@ function PrivacyEn() {
       <h2>8. Sharing between users (the “Sharing” feature)</h2>
       <p>
         You can create a group or join one via an invite code and decide, on
-        your own, which <strong>accounts and portfolios</strong> to make visible
+        your own, which <strong>accounts</strong> to make visible
         to other members, with read-only or edit permission, and you may also
         exclude specific categories and vendors (together with their
         transactions). Only the data you{" "}
@@ -678,9 +642,8 @@ function PrivacyEn() {
         address is collected, no account is created, and the Owner does not
         receive, store or have any way of seeing anything you enter. As there is
         no processing of personal data by the Owner, the preceding sections
-        about app data do not apply in this mode. Only the paragraphs on OCR,
-        biometric unlock and — if you use the Investments section — the sending
-        of the ticker or ISIN alone to market-data providers remain relevant.
+        about app data do not apply in this mode. Only the paragraphs on OCR and
+        biometric unlock remain relevant.
       </p>
       <p>
         The trade-off is that your data exists in a single copy: it does not

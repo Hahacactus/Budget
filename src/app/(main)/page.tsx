@@ -44,6 +44,7 @@ import {
   isPending,
 } from "@/lib/analytics";
 import { globalTotals } from "@/lib/investments/holdings";
+import { INVESTMENTS_ENABLED } from "@/lib/features";
 import { monthKey, monthName, formatMoney, formatPct, yearKey } from "@/lib/utils";
 import { useDashboardUIState } from "@/lib/ui-state-context";
 import { useT } from "@/lib/i18n/locale-context";
@@ -491,7 +492,7 @@ export default function DashboardPage() {
         />
       </section>
 
-      {store.portfolios.length > 0 ? (
+      {INVESTMENTS_ENABLED && store.portfolios.length > 0 ? (
         <section className="mt-6">
           <Link href="/investments">
             <Card className="hover:border-primary/40 transition-colors">

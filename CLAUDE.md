@@ -76,14 +76,16 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   quindi una build prima dell'archivio). **OVHcloud + DNS su Cloudflare**; i
   `.it` su OVH non hanno DNSSEC. ⚠️ **Prima la zona su Cloudflare, poi i
   nameserver su OVH**, sennò resta `pendingUpdate` (`dns-check.nic.it`).
-- ⚠️ **Dati di mercato da sostituire prima della pubblicazione**: Twelve Data ed
-  EODHD gratuiti vietano di mostrarli ad altri, justETF vieta le interrogazioni
-  automatiche; l'utente preferisce togliere gli investimenti ai prezzi a mano.
-  Strada legale trovata (27 settembre): i **dati ritardati di 15 minuti** che le
-  borse UE devono dare gratis (art. 13 MiFIR). Deutsche Börse (Xetra, Francoforte,
-  Tradegate: `mfs.deutsche-boerse.com`, JSON al minuto, tenuti un giorno) li
-  concede gratis anche a chi li ridistribuisce **purché non faccia pagare
-  niente**, nemmeno l'accesso al servizio; cambi dalla BCE. In attesa del sì.
+- ⚠️ **Investimenti NASCOSTI** (27 settembre), non cancellati: un solo
+  interruttore, `INVESTMENTS_ENABLED` in `lib/features.ts` (menu, card della
+  dashboard, pagine, proxy `/api/market/*` nel middleware; il gemello in
+  `seed-demo-account.mjs`). Motivo: Twelve Data ed EODHD gratuiti vietano di
+  mostrare i dati ad altri, justETF vieta le interrogazioni automatiche, e
+  l'utente non vuole i prezzi a mano. Per riaccenderli serve una fonte con
+  licenza, poi Privacy e Termini. Strada gratuita trovata: i **dati ritardati di
+  15 minuti** che le borse UE devono dare (art. 13 MiFIR); Deutsche Börse
+  (`mfs.deutsche-boerse.com`: Xetra, Francoforte, Tradegate) li concede gratis a
+  chi li ridistribuisce **senza far pagare niente**; cambi dalla BCE.
 
 ---
 
@@ -716,6 +718,7 @@ src/
 │   │                        sync, driver, receipt-images, supabase-mappers
 │   ├── supabase/            client, server, route, admin, middleware
 │   ├── widget/              snapshot (puro: cosa vede il widget iOS), push
+│   ├── features.ts          interruttore degli investimenti (spenti)
 │   ├── bank-csv.ts          riconosce l'estratto conto di una banca (puro)
 │   ├── bank-categorize.ts   dalla causale al fornitore/categoria (puro)
 │   ├── store.tsx            StoreProvider + useStore — unica fonte di verità
@@ -780,9 +783,10 @@ serve a capire CHI è l'esercente, non QUANDO è stata fatta la scelta. Fermarsi
 primo colpo faceva «imparare solo dal primo scontrino». 14 asserzioni in
 `scripts/test-scan-memory.ts`.
 
-**Investimenti** — portafogli, asset, operazioni buy/sell con **movimento di
-cassa collegato** (`transactions.investment_tx_id`): escluso da spese/budget/
-categorie via `isInvestmentCash`, incluso nel saldo. P&L a costo medio.
+**Investimenti** (nascosti, vedi Stato) — portafogli, asset, operazioni
+buy/sell con **movimento di cassa collegato** (`transactions.investment_tx_id`):
+escluso da spese/budget/categorie via `isInvestmentCash`, incluso nel saldo.
+P&L a costo medio.
 
 ---
 
@@ -1097,8 +1101,8 @@ stessa transazione, o il rollback si porta via anche la funzione.
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=   # la publishable `sb_publishable_…` (dal 24 settembre)
 SUPABASE_SERVICE_ROLE_KEY=   # solo server — la secret `sb_secret_…`; elimina account
-TWELVE_DATA_API_KEY=         # solo server — ricerca/prezzi USA, forex, crypto
-EODHD_API_KEY=               # solo server — fondi comuni + resolver ticker→ISIN
+TWELVE_DATA_API_KEY=         # solo server — inutilizzata finché gli investimenti sono spenti
+EODHD_API_KEY=               # solo server — idem
 ```
 
 Senza le prime due l'app gira in modalità localStorage (solo sviluppo locale).

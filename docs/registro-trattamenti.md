@@ -33,7 +33,7 @@ quando ricorre anche **una sola** di queste condizioni, e qui ne ricorrono due.
 | # | Finalità | Base giuridica |
 |---|---|---|
 | 1 | Creazione e gestione dell'account, autenticazione | art. 6.1.b — esecuzione del contratto |
-| 2 | Erogazione delle funzioni dell'app (movimenti, budget, categorie, investimenti, scansione scontrini, notifiche) | art. 6.1.b — esecuzione del contratto |
+| 2 | Erogazione delle funzioni dell'app (movimenti, budget, categorie, scansione scontrini, notifiche) | art. 6.1.b — esecuzione del contratto |
 | 3 | Sincronizzazione multi-dispositivo e conservazione dei dati inseriti | art. 6.1.b |
 | 4 | Condivisione selettiva fra utenti (funzione «Condivisione») | art. 6.1.a — consenso dell'utente, espresso attivando la condivisione |
 | 5 | Sicurezza dell'infrastruttura, prevenzione abusi, log tecnici | art. 6.1.f — legittimo interesse a un servizio sicuro |
@@ -50,8 +50,7 @@ o conferma l'email dal browser, il cookie della sessione aperta dal link,
 cancellato a operazione conclusa.
 
 **Modalità «solo su questo dispositivo»** (app, senza account): nessun
-trattamento da parte del Titolare. Nessun dato lascia il telefono, salvo il
-simbolo/ISIN cercato negli Investimenti (sez. E).
+trattamento da parte del Titolare. Nessun dato lascia il telefono.
 
 **Età**: l'app è riservata a chi ha almeno 14 anni (età del consenso digitale,
 art. 2-quinquies Codice Privacy), dichiarata accettando i Termini. Non c'è una
@@ -70,7 +69,7 @@ possiede. Il server conserva involucri illeggibili.
 |---|---|---|
 | Identificativi | indirizzo email; **nome utente** facoltativo (unico, cercabile solo per testo esatto, mai in elenco) | **in chiaro** |
 | Credenziali | password, solo come hash del sistema di autenticazione | hash |
-| **Dati finanziari** | nomi di conti, categorie e fornitori; descrizioni e note; importi, saldi, budget, ricorrenti; portafogli, titoli e operazioni | **cifrati** |
+| **Dati finanziari** | nomi di conti, categorie e fornitori; descrizioni e note; importi, saldi, budget, ricorrenti; portafogli, titoli e operazioni di chi li aveva inseriti prima che gli investimenti fossero nascosti (27 settembre) | **cifrati** |
 | Struttura dei dati | data e tipo (entrata/uscita) dei movimenti, collegamenti fra righe (conto, categoria, fornitore), stati «verificato»/«pianificato», periodi dei budget, colori e icone | in chiaro |
 | Memoria delle scansioni | impronta dell'esercente (P.IVA o nome) → categoria/conto scelti | impronta cifrata, collegamenti in chiaro |
 | Immagini identificative | foto profilo e foto del gruppo, facoltative | **cifrate** |
@@ -94,8 +93,7 @@ Vision, ML Kit, Apple Intelligence sul telefono).
 | Destinatario | Ruolo | Cosa riceve |
 |---|---|---|
 | **Supabase** | responsabile (art. 28) | database, autenticazione, invio delle email di servizio, realtime. Server a **Francoforte** (`eu-central-1`), piano gratuito |
-| **Vercel** | responsabile (art. 28) | sito pubblico (solo documenti legali e informazioni sull'app) e funzioni server usate dall'app (quotazioni, eliminazione account). Funzioni a **Francoforte** (`fra1`, `vercel.json`) dal primo deploy dopo il 27 settembre; prima a Washington (`iad1`). Tratta IP e log di accesso |
-| Twelve Data, EODHD, justETF, OpenFIGI | destinatari | **solo** il simbolo o ISIN cercato, inoltrato dal server Vercel. Nessun dato personale, nessun IP dell'utente |
+| **Vercel** | responsabile (art. 28) | sito pubblico (solo documenti legali e informazioni sull'app) e funzioni server usate dall'app (eliminazione account; le quotazioni sono spente dal 27 settembre). Funzioni a **Francoforte** (`fra1`, `vercel.json`) dal primo deploy dopo il 27 settembre; prima a Washington (`iad1`). Tratta IP e log di accesso |
 | Have I Been Pwned | destinatario | i primi 5 caratteri dell'hash SHA-1 della password, dal dispositivo, quando si imposta una password (k-anonymity). Né la password né l'email |
 | CDN pubbliche dei modelli OCR (`tessdata.projectnaptha.com`, `unpkg.com`) | nessun dato | scaricamento dei modelli, solo se la lettura del telefono non è disponibile. L'immagine non esce |
 | **Apple / Google** | titolari autonomi | distribuzione dell'app; i backup del dispositivo (iCloud) seguono le impostazioni dell'utente. Non ricevono dati dal Titolare |
@@ -106,10 +104,8 @@ Nessuna comunicazione a terzi per marketing, nessuna vendita di dati.
 ## F. Trasferimenti verso Paesi terzi
 
 Database e funzioni server risiedono nell'**Unione Europea** (Francoforte).
-Vercel e alcuni fornitori di dati di mercato sono società statunitensi: il
-trasferimento eventuale avviene sulla base delle **Clausole Contrattuali
-Standard** incorporate nei rispettivi DPA. Ai fornitori di mercato non vanno
-dati personali. ⚠️ Accettazione e copia dei DPA di Supabase e Vercel: da
+Vercel è una società statunitense: il trasferimento eventuale avviene sulla
+base delle **Clausole Contrattuali Standard** incorporate nel suo DPA. ⚠️ Accettazione e copia dei DPA di Supabase e Vercel: da
 conservare dalle rispettive dashboard.
 
 ## G. Termini di conservazione
@@ -161,7 +157,7 @@ utente che ha già passato quella schermata.
 Termine: **1 mese**. In ordine di preferenza:
 
 1. **Rimanda all'export dell'app.** Impostazioni → Esporta produce movimenti,
-   conti, categorie, budget e investimenti in un formato strutturato e
+   conti, categorie e budget in un formato strutturato e
    leggibile. Con la cifratura end-to-end è **l'unica via che dà dati in
    chiaro**: il Titolare non ha le chiavi. Il Considerando 63 GDPR incoraggia
    l'accesso diretto tramite il servizio stesso.

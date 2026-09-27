@@ -35,7 +35,9 @@ Password: BudgetBase-Demo-2026
 
 Email **già confermata**: il revisore entra al primo tentativo. Contiene 2 conti,
 9 categorie (2 sottocategorie), 9 fornitori, 41 movimenti su 4 mesi, un
-ricorrente attivo, 3 budget e un portafoglio con 3 acquisti.
+ricorrente attivo e 3 budget. ⚠️ Quello creato a settembre ha ancora un portafoglio
+con 3 acquisti: gli investimenti ora sono nascosti, e i 3 movimenti di cassa
+restano con l'etichetta «Investimento». Si toglie ripopolandolo.
 
 Va incollato nei campi *App Review Information → Sign-in required → Demo Account*
 di App Store Connect **e** ripetuto nelle note (§4).
@@ -69,9 +71,9 @@ node scripts/seed-demo-account.mjs --delete  # elimina l'account
 
 ### Keywords (100 caratteri, senza spazi dopo le virgole)
 
-**IT** — `spese,bilancio,scontrini,risparmio,conti,finanze,soldi,entrate,uscite,investimenti,abbonamenti`
+**IT** — `spese,bilancio,scontrini,risparmio,conti,finanze,soldi,entrate,uscite,famiglia,abbonamenti`
 
-**EN** — `expenses,spending,receipts,savings,money,finance,tracker,accounts,investments,bills`
+**EN** — `expenses,spending,receipts,savings,money,finance,tracker,accounts,family,bills,subscriptions`
 
 > `budget` tolto da ENTRAMBE le lingue: e' gia' nel nome localizzato, che Apple
 > indicizza. Ripeterlo non aggiunge peso in ricerca, occupa e basta. Lo spazio
@@ -82,9 +84,9 @@ node scripts/seed-demo-account.mjs --delete  # elimina l'account
 
 ### Promotional text (170 caratteri, modificabile senza nuova review)
 
-**IT** — `Scansiona uno scontrino e il movimento si compila da solo. Budget, report e investimenti in un'app che funziona anche offline e non ti traccia.`
+**IT** — `Scansiona uno scontrino e il movimento si compila da solo. Budget, report e conti condivisi in un'app che funziona anche offline e non ti traccia.`
 
-**EN** — `Scan a receipt and the transaction fills itself in. Budgets, reports and investments in an app that works offline and never tracks you.`
+**EN** — `Scan a receipt and the transaction fills itself in. Budgets, reports and shared accounts in an app that works offline and never tracks you.`
 
 ---
 
@@ -110,9 +112,6 @@ BUDGET CHE FUNZIONANO DAVVERO
 
 REPORT CHIARI
 Andamento mese per mese, confronti tra periodi, categorie e fornitori che pesano di più, fino al singolo movimento.
-
-INVESTIMENTI
-Portafogli, titoli, operazioni di acquisto e vendita, guadagno potenziale e già incassato, con il movimento di cassa collegato in automatico. Quotazioni e grafici sono a scopo puramente informativo: BudgetBase non fornisce consulenza finanziaria.
 
 CONDIVIDI SOLO QUELLO CHE VUOI
 Collega il tuo account a quello di un'altra persona e scegli tu cosa mostrare: quali conti, in sola lettura o con modifica, nascondendo le categorie che vuoi tenere private.
@@ -154,9 +153,6 @@ BUDGETS THAT ACTUALLY WORK
 
 CLEAR REPORTS
 Month-by-month trends, period comparisons, the categories and vendors that weigh most — down to the single transaction.
-
-INVESTMENTS
-Portfolios, holdings, buy and sell trades, potential and realized gains, with the matching cash transaction created automatically. Quotes and charts are for information only: BudgetBase does not provide financial advice.
 
 SHARE ONLY WHAT YOU WANT
 Link your account with someone else and decide exactly what they see: which accounts, read-only or editable, hiding the categories you want to keep private.
@@ -211,11 +207,6 @@ typing a confirmation word and permanently deletes the account and all
 associated data. A public web page is also available at
 https://budget-sooty-theta.vercel.app/delete-account
 
-INVESTMENTS SECTION
-Read-only market data (prices and charts) shown for information only. The app
-does not execute trades, does not connect to any brokerage, does not move money
-and does not provide financial advice. This is stated in-app and in the Terms.
-
 DATA / PERMISSIONS
 • Camera + photo library: only to capture receipts for the OCR feature.
 • Face ID: only to unlock the app; no biometric data is accessed or stored by us.
@@ -258,8 +249,8 @@ end-to-end — va rimesso in **entrambi** i posti.
 **Tracking**: alla domanda "Do you or your partners use data for tracking?" →
 **No**. (Nessun ATT prompt necessario.)
 
-> Note per te: *Other Financial Info* copre importi, movimenti e dati di
-> portafoglio inseriti dall'utente. *User ID* è l'identificativo dell'account.
+> Note per te: *Other Financial Info* copre importi e movimenti inseriti
+> dall'utente. *User ID* è l'identificativo dell'account.
 > Le tre voci restano dovute perché l'app **può** creare un account: si dichiara
 > ciò che si raccoglie quando lo si raccoglie, anche se esiste una modalità
 > senza account che non raccoglie nulla.
@@ -295,14 +286,14 @@ dispositivo»: nessun dato vero.
 | iPhone 6,9" (obbligatorio) | 1320×2868 | `…-iphone69-{it,en}-*.png` |
 | iPad 13" (obbligatorio: l'app è anche per iPad) | 2064×2752 | `…-ipad13-{it,en}-*.png` |
 
-- Ordine: 1 dashboard · 2 movimenti · 3 budget · 4 report · 5 investimenti;
+- Ordine: 1 dashboard · 2 movimenti · 3 budget · 4 report · 5 conti;
   `it` nella scheda italiana, `en` (in dollari) in quella inglese.
 - Senza barra di stato: in alto resta la fascia della safe area.
 - Manca la scansione: vuole la fotocamera, semmai uno scatto dal telefono vero.
 - iPhone Duo: lo slot in App Store Connect arriva più avanti quest'anno.
 - **Si rifanno dopo ogni cambio d'interfaccia**, senza simulatore:
   `npm run build:native` → `node scripts/store-screenshots.mjs` (Chrome
-  headless alla risoluzione esatta; i prezzi degli investimenti sono veri).
+  headless alla risoluzione esatta).
 
 ---
 
