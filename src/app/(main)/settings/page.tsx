@@ -189,7 +189,7 @@ function ProfileHeader() {
       href="/settings/profilo"
       className="mb-4 flex max-w-2xl items-center gap-4 rounded-2xl border border-border/60 bg-card px-4 py-4 shadow-soft transition-colors hover:bg-secondary/40"
     >
-      <Avatar photo={profile?.photo} label={profile?.username} size={56} />
+      <Avatar photo={profile?.photo} size={56} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-base font-semibold">
           {profile?.username ?? t("profile.noName")}

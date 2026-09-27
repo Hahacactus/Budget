@@ -36,6 +36,7 @@ import {
   ScanLine,
   ShieldCheck,
   Smartphone,
+  GraduationCap,
   Trash2,
   UserRound,
   Wallet,
@@ -717,7 +718,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
   },
   {
     id: "guida",
-    icon: Smartphone,
+    icon: GraduationCap,
     titleKey: "settings.sec.guide",
     descKey: "settings.sec.guideDesc",
     Body: GuideSection,

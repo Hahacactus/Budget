@@ -44,7 +44,7 @@ export function PersonSwitcher({ className }: { className?: string }) {
                     linguetta è già stretta, e un segnaposto per ogni persona
                     senza foto occuperebbe spazio senza dire niente. */}
                 {m.photo ? (
-                  <Avatar photo={m.photo} label={m.username} size={18} />
+                  <Avatar photo={m.photo} size={18} />
                 ) : null}
                 {ctx.labelOf(m.user_id)}
               </TabsTrigger>

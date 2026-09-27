@@ -163,7 +163,7 @@ export function ProfileEditor() {
         </p>
 
         <div className="flex items-center gap-4">
-          <Avatar photo={profile?.photo} label={profile?.username} size={64} />
+          <Avatar photo={profile?.photo} size={64} />
           <div className="flex flex-wrap gap-2">
             <input
               ref={fileRef}
