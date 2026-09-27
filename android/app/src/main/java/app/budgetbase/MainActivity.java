@@ -23,6 +23,9 @@ public class MainActivity extends BridgeActivity {
         // aver gestito `onRenderProcessGone`, e Capacitor lascia il default che
         // significa "non gestito".
         getBridge().addWebViewListener(new RendererGuard(this));
+        // Ogni indirizzo interno riceve la sua pagina, non quella della radice:
+        // vedi StaticExportClient.
+        getBridge().setWebViewClient(new StaticExportClient(getBridge()));
         // Se l'avvio precedente è finito male, Android sa perché: qui glielo si
         // chiede. Dopo super, perché prima non esiste ancora una finestra su cui
         // aprire il dialog.

@@ -144,7 +144,23 @@ export default function RootLayout({
         <script
           dangerouslySetInnerHTML={{
             __html: `
-              if ('serviceWorker' in navigator && location.protocol === 'https:') {
+              if ('serviceWorker' in navigator && location.hostname === 'localhost') {
+                // App nativa (Android è https://localhost): gli asset sono già
+                // nel pacchetto, e la cache del sito serviva pagine vecchie o
+                // sbagliate anche dopo un aggiornamento. Via quello registrato
+                // dalle versioni precedenti; se comandava questa pagina, un
+                // ricaricamento e basta.
+                navigator.serviceWorker.getRegistrations().then(function (rs) {
+                  var had = !!navigator.serviceWorker.controller;
+                  return Promise.all(rs.map(function (r) { return r.unregister(); }))
+                    .then(function () { return self.caches ? caches.keys() : []; })
+                    .then(function (ks) {
+                      return Promise.all(ks.filter(function (k) { return /^fv-(static|runtime)-/.test(k); })
+                        .map(function (k) { return caches.delete(k); }));
+                    })
+                    .then(function () { if (had && rs.length) location.reload(); });
+                }).catch(function () {});
+              } else if ('serviceWorker' in navigator && location.protocol === 'https:') {
                 window.addEventListener('load', () => {
                   navigator.serviceWorker.register('/sw.js').catch(() => {});
                 });
