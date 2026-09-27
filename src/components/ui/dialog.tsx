@@ -66,14 +66,22 @@ const DialogContent = React.forwardRef<
         onInteractOutside?.(e);
       }}
       className={cn(
-        "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-border bg-background p-6 shadow-soft-lg sm:rounded-2xl",
+        "fixed top-[calc(var(--vv-top)+var(--vv-h)/2)] z-50 grid max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-border bg-background p-6 shadow-soft-lg sm:rounded-2xl",
+        // Centrata FRA le safe area laterali, non sullo schermo: sul Duo
+        // chiuso la barra del sistema occupa 84 punti a destra, e una finestra
+        // larga quanto lo schermo ci finiva sotto con la ✕ dietro la
+        // fotocamera. Chi passa una larghezza sua toglie gli stessi inset.
+        "left-[calc(50%+(env(safe-area-inset-left)-env(safe-area-inset-right))/2)] w-[calc(100%-env(safe-area-inset-left)-env(safe-area-inset-right))]",
         // overscroll-contain + -webkit-overflow-scrolling: il contenuto lungo
         // deve scorrere COL DITO anche nel WebView iOS (senza, il pan finiva
         // sulla pagina dietro e il dialog sembrava tagliato/non scrollabile).
         // L'altezza toglie le safe area: centrata sullo schermo intero, a 92dvh
         // una finestra alta finiva sotto la tacca in verticale e sotto la
         // barra del gesto in orizzontale, dove lo schermo è alto 390 punti.
-        "max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto overflow-x-hidden overscroll-contain [-webkit-overflow-scrolling:touch]",
+        // Centro e altezza sono quelli della parte che la tastiera lascia
+        // libera (`--vv-top`, `--vv-h`: KeyboardSync): su iOS `100dvh` non
+        // sa della tastiera, e il campo in basso ci finiva sotto.
+        "max-h-[calc(var(--vv-h)-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto overflow-x-hidden overscroll-contain [-webkit-overflow-scrolling:touch]",
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
         className
       )}

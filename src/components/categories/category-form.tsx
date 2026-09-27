@@ -562,7 +562,7 @@ function QuickCreateParentButton({
         {/* Una finestra al centro, come la creazione al volo del movimento:
             un pannello attaccato al «+» si ribaltava e usciva dallo schermo. */}
         <DialogContent
-          className="w-[calc(100%-2rem)] max-w-sm gap-3 rounded-2xl p-4"
+          className="w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] max-w-sm gap-3 rounded-2xl p-4"
           aria-describedby={undefined}
           onClick={(e) => e.stopPropagation()}
         >

@@ -30,22 +30,29 @@ export function NavSideSync() {
   useEffect(() => {
     if (!isIos()) return;
     let cancelled = false;
+    let heard = false;
     let handle: PluginListenerHandle | undefined;
-    VerticalBar.get()
-      .then(({ edge }) => {
-        if (!cancelled) applyNavSide(navSideFor(edge));
+    // Prima l'ascolto, poi la domanda: all'avvio il Duo passa dalle barre
+    // orizzontali a quella verticale, e un cambio caduto fra la risposta e
+    // l'inizio dell'ascolto andava perso. Una risposta più vecchia
+    // dell'ultimo avviso non vale.
+    VerticalBar.addListener("change", ({ edge }) => {
+      heard = true;
+      applyNavSide(navSideFor(edge));
+    })
+      .then((h) => {
+        if (cancelled) {
+          void h.remove();
+          return;
+        }
+        handle = h;
+        return VerticalBar.get().then(({ edge }) => {
+          if (!cancelled && !heard) applyNavSide(navSideFor(edge));
+        });
       })
       .catch(() => {
         /* plugin assente (build vecchia): si resta a sinistra */
       });
-    VerticalBar.addListener("change", ({ edge }) => {
-      applyNavSide(navSideFor(edge));
-    })
-      .then((h) => {
-        if (cancelled) void h.remove();
-        else handle = h;
-      })
-      .catch(() => {});
     return () => {
       cancelled = true;
       void handle?.remove();

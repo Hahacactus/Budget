@@ -13,6 +13,7 @@ import { DeepLinkHandler } from "@/components/native/deep-link-handler";
 import { NotificationTapHandler } from "@/components/native/notification-tap-handler";
 import { NavSideSync } from "@/components/native/nav-side-sync";
 import { FoldSync } from "@/components/native/fold-sync";
+import { KeyboardSync } from "@/components/native/keyboard-sync";
 import { NAV_SIDE_INIT_SCRIPT } from "@/lib/nav-side";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -133,6 +134,7 @@ export default function RootLayout({
         <NotificationTapHandler />
         <NavSideSync />
         <FoldSync />
+        <KeyboardSync />
         <ThemeProvider>
           <ToastProvider>
               {children}

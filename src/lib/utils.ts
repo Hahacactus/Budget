@@ -132,3 +132,23 @@ export function isCoarsePointer(): boolean {
     window.matchMedia("(pointer: coarse)").matches
   );
 }
+
+/** true se `a` scorre davvero: overflow auto/scroll e contenuto che eccede. */
+export function scrolls(a: HTMLElement): boolean {
+  const oy = getComputedStyle(a).overflowY;
+  return (oy === "auto" || oy === "scroll") && a.scrollHeight > a.clientHeight;
+}
+
+/** Porta `el` in vista dentro ogni contenitore che scorre (menu, finestre),
+ *  uno per uno; la pagina no. A mano: `scrollIntoView` su iOS sposta anche
+ *  gli antenati e fa saltare la pagina. */
+export function revealInScrollers(el: HTMLElement, behavior: ScrollBehavior = "smooth"): void {
+  for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+    if (!scrolls(a)) continue;
+    const r = el.getBoundingClientRect();
+    const view = a.getBoundingClientRect().top + a.clientTop;
+    if (r.bottom > view + a.clientHeight)
+      a.scrollBy({ top: r.bottom - view - a.clientHeight + 12, behavior });
+    else if (r.top < view) a.scrollBy({ top: r.top - view - 12, behavior });
+  }
+}

@@ -142,7 +142,7 @@ export function EditRuleDialog({
 
   return (
     <Dialog open={!!rule} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("rec.editTitle")}</DialogTitle>
           <DialogDescription>{t("rec.editHint")}</DialogDescription>

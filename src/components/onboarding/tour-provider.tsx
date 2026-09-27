@@ -56,6 +56,8 @@ interface Spot {
   body: string;
   blocking: boolean;
   footer: React.ReactNode;
+  /** Solo anello e freccia, e solo mentre il target si vede (CoachMark). */
+  quiet?: boolean;
 }
 
 /** L'utente è sulla pagina del passo? Match tollerante come la nav dell'app
@@ -281,7 +283,9 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       const title = t(step.titleKey);
       const body = t(step.bodyKey);
       if (step.id === "transaction") {
-        // Dialog aperto → freccia sul bottone "Salva" DENTRO il dialog; chiuso →
+        // Dialog aperto → anello sul «Salva» DENTRO il dialog, e solo quando
+        // ci si arriva scorrendo: sul telefono il Salva sta sotto il bordo, e
+        // il fumetto finiva centrato sopra categoria e fornitore. Chiuso →
         // indica "Nuovo movimento" + «In seguito» per rimandare. Sempre
         // non-bloccante (dialog usabile).
         spot = dialogOpen
@@ -289,9 +293,10 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
               key: `${step.id}-save`,
               target: `[data-tour="tx-save"]`,
               title,
-              body: t("onboarding.tour.transaction.fill"),
+              body: "",
               blocking: false,
               footer: null,
+              quiet: true,
             }
           : {
               key: `${step.id}-cta`,
@@ -405,6 +410,11 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
           body={spot.body}
           blocking={spot.blocking}
           footer={spot.footer}
+          // Il bersaglio può stare in fondo al menu che scorre (sul Duo
+          // chiuso «Impostazioni» restava sotto il bordo): lo si porta in
+          // vista. Non il «Salva», che si raggiunge compilando.
+          reveal={!spot.quiet}
+          quiet={spot.quiet}
         />
       ) : null}
     </TourContext.Provider>

@@ -94,7 +94,7 @@ export function ConfirmHost() {
       }}
     >
       <DialogContent
-        className="w-[calc(100%-2rem)] max-w-sm rounded-2xl p-5"
+        className="w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] max-w-sm rounded-2xl p-5"
         aria-describedby={undefined}
       >
         <form

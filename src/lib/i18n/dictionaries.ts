@@ -1557,7 +1557,6 @@ const it: Dict = {
   "onboarding.tour.openMenuRight": "Apri il menu (in alto a destra).",
   "onboarding.tour.tapHere": "Tocca «{page}».",
   "onboarding.tour.clickHere": "Clicca «{page}».",
-  "onboarding.tour.transaction.fill": "Compila importo, categoria e conto, poi tocca «Salva».",
   // --- onboarding: benvenuto (solo nativo) ---------------------------------
   "onboarding.welcome.s1.title": "I tuoi soldi, finalmente chiari",
   "onboarding.welcome.s1.body": "Conti, spese e budget in un colpo d'occhio. Funziona anche offline.",
@@ -3136,7 +3135,6 @@ const en: Dict = {
   "onboarding.tour.openMenuRight": "Open the menu (top right).",
   "onboarding.tour.tapHere": "Tap “{page}”.",
   "onboarding.tour.clickHere": "Click “{page}”.",
-  "onboarding.tour.transaction.fill": "Enter amount, category and account, then tap “Save”.",
   // --- onboarding: welcome (native only) -----------------------------------
   "onboarding.welcome.s1.title": "Your money, finally clear",
   "onboarding.welcome.s1.body": "Accounts, spending and budgets at a glance. Works offline too.",

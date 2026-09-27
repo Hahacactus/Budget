@@ -25,20 +25,26 @@ export function FoldSync() {
   useEffect(() => {
     if (!isIos()) return;
     let cancelled = false;
+    let heard = false;
     let handle: PluginListenerHandle | undefined;
-    Fold.get()
-      .then((state) => {
-        if (!cancelled) applyFold(state);
+    // Prima l'ascolto, poi la domanda, come in NavSideSync.
+    Fold.addListener("change", (state) => {
+      heard = true;
+      applyFold(state);
+    })
+      .then((h) => {
+        if (cancelled) {
+          void h.remove();
+          return;
+        }
+        handle = h;
+        return Fold.get().then((state) => {
+          if (!cancelled && !heard) applyFold(state);
+        });
       })
       .catch(() => {
         /* plugin assente (build vecchia): le finestre restano al centro */
       });
-    Fold.addListener("change", applyFold)
-      .then((h) => {
-        if (cancelled) void h.remove();
-        else handle = h;
-      })
-      .catch(() => {});
     return () => {
       cancelled = true;
       void handle?.remove();

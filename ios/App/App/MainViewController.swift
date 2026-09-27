@@ -64,6 +64,17 @@ class MainViewController: CAPBridgeViewController {
             self.verticalBar.refresh()
             self.fold.refresh()
         }
+        // …e i tratti da cui dipende il lato della barra, l'aggancio che
+        // indica Apple: all'avvio il Duo parte con le barre orizzontali e
+        // passa a quella verticale subito dopo, e il cambio arriva da qui.
+        #if canImport(UIKit.UIHingeInteraction)
+        if #available(iOS 27.1, *) {
+            registerForTraitChanges(UITraitCollection.systemTraitsAffectingVerticalBarEdge) {
+                (self: Self, _: UITraitCollection) in
+                self.verticalBar.refresh()
+            }
+        }
+        #endif
         fold.observeHinge(on: view)
     }
 }

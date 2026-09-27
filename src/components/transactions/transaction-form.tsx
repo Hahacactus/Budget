@@ -1022,7 +1022,7 @@ const QUICK_NO_PARENT = "__none__";
  *  Quando «Colore e icona» lo allungava, Radix lo ribaltava sopra al «+» e ne
  *  restava fuori un pezzo, bottoni compresi. Una finestra propria sta sempre
  *  tutta nello schermo e, se è più alta, scorre al suo interno. */
-const QC_DIALOG_CLASS = "w-[calc(100%-2rem)] max-w-sm gap-3 rounded-2xl p-4";
+const QC_DIALOG_CLASS = "w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] max-w-sm gap-3 rounded-2xl p-4";
 
 /** Colore e icona, richiudibili.
  *

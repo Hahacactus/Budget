@@ -10,14 +10,16 @@
 //  - blocking=false → nessun dim: pura evidenziazione (per non bloccare un dialog
 //    che si aprirà, es. "Nuovo movimento").
 // Traccia il target di continuo (rAF) così l'anello segue elementi che si
-// muovono (drawer che scorre, cambi pagina). Se il target non è visibile a
-// schermo → fumetto centrato senza anello.
+// muovono (drawer che scorre, cambi pagina). Se il target non si vede — fuori
+// schermo, o nascosto dal bordo di un contenitore che scorre — fumetto
+// centrato senza anello; con `reveal` il target si porta prima in vista.
 // z-[55]: sopra il drawer mobile (z-50), sotto l'AppLockGate (z-100).
 // =============================================================================
 
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { ArrowDown, ArrowUp } from "lucide-react";
+import { revealInScrollers, scrolls } from "@/lib/utils";
 
 interface Rect {
   top: number;
@@ -42,6 +44,14 @@ interface CoachMarkProps {
    *  dialog SOTTO l'overlay (z-50 < z-55) e sembrava tutto rotto. Con lo
    *  scudo la pagina resta ferma e si naviga solo con Avanti/Indietro. */
   shield?: boolean;
+  /** true: un target fuori vista (in fondo al menu che scorre, sotto la
+   *  pagina) si porta in vista una volta, all'arrivo. */
+  reveal?: boolean;
+  /** true: solo anello e freccia, e solo mentre il target si vede — niente
+   *  fumetto, nemmeno centrato. Per il «Salva» in fondo al movimento: ci si
+   *  arriva compilando dall'alto, e il fumetto centrato copriva categoria e
+   *  fornitore. */
+  quiet?: boolean;
   /** deprecati (uscita rimossa) — mantenuti opzionali per compatibilità. */
   onExit?: () => void;
   exitLabel?: string;
@@ -60,6 +70,37 @@ const ARROW = 30;
 const GLIDE =
   "top 220ms cubic-bezier(0.22, 0.9, 0.35, 1), left 220ms cubic-bezier(0.22, 0.9, 0.35, 1), width 220ms cubic-bezier(0.22, 0.9, 0.35, 1), height 220ms cubic-bezier(0.22, 0.9, 0.35, 1)";
 
+/** Il rettangolo del target che si VEDE: tagliato dallo schermo e dai
+ *  contenitori che scorrono. Senza il taglio, la voce «Impostazioni» scorsa
+ *  sotto il fondo del menu risultava a schermo, e l'anello finiva sulla riga
+ *  del tema che le sta sopra. null se non se ne vede niente. */
+function visibleRect(el: HTMLElement): Rect | null {
+  const r = el.getBoundingClientRect();
+  let top = Math.max(r.top, 0);
+  let bottom = Math.min(r.bottom, window.innerHeight);
+  const left = Math.max(r.left, 0);
+  const right = Math.min(r.right, window.innerWidth);
+  for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+    if (!scrolls(a)) continue;
+    const view = a.getBoundingClientRect().top + a.clientTop;
+    top = Math.max(top, view);
+    bottom = Math.min(bottom, view + a.clientHeight);
+  }
+  if (bottom - top < 1 || right - left < 1) return null;
+  return { top, left, width: right - left, height: bottom - top };
+}
+
+/** Porta il target in vista: prima dentro i contenitori che scorrono (il
+ *  menu, la barra laterale), poi la pagina. A mano, contenitore per
+ *  contenitore: `scrollIntoView` su iOS sposta anche gli antenati e fa
+ *  saltare la pagina. */
+function bringIntoView(el: HTMLElement): void {
+  revealInScrollers(el);
+  const r = el.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > window.innerHeight)
+    window.scrollBy({ top: r.top + r.height / 2 - window.innerHeight / 2, behavior: "smooth" });
+}
+
 function sameRect(a: Rect | null, b: Rect | null): boolean {
   if (a === b) return true;
   if (!a || !b) return false;
@@ -76,6 +117,8 @@ export function CoachMark({
   blocking = true,
   pulse = true,
   shield = false,
+  reveal = false,
+  quiet = false,
 }: CoachMarkProps) {
   const [rect, setRect] = React.useState<Rect | null>(null);
   const [mounted, setMounted] = React.useState(false);
@@ -94,26 +137,20 @@ export function CoachMark({
   }, [title, body, footer]);
 
   // Tracciamento continuo: il target può muoversi (drawer che scorre, cambi
-  // pagina). rAF rimisura ogni frame e azzera quando esce dallo schermo.
+  // pagina). rAF rimisura ogni frame e azzera quando esce dalla vista.
   React.useEffect(() => {
     let raf = 0;
     let stopped = false;
+    let revealed = !reveal;
     const loop = () => {
       if (stopped) return;
       const el = document.querySelector(targetSelector) as HTMLElement | null;
-      let next: Rect | null = null;
-      if (el) {
-        const r = el.getBoundingClientRect();
-        const onScreen =
-          r.width > 0 &&
-          r.height > 0 &&
-          r.left >= 0 &&
-          r.left < window.innerWidth &&
-          r.bottom > 0 &&
-          r.top < window.innerHeight;
-        if (onScreen)
-          next = { top: r.top, left: r.left, width: r.width, height: r.height };
+      if (el && !revealed && el.offsetHeight > 0) {
+        // Una volta sola: poi l'utente scorre dove vuole.
+        revealed = true;
+        bringIntoView(el);
       }
+      const next = el ? visibleRect(el) : null;
       setRect((prev) => (sameRect(prev, next) ? prev : next));
       raf = requestAnimationFrame(loop);
     };
@@ -122,9 +159,9 @@ export function CoachMark({
       stopped = true;
       cancelAnimationFrame(raf);
     };
-  }, [targetSelector]);
+  }, [targetSelector, reveal]);
 
-  if (!mounted) return null;
+  if (!mounted || (quiet && !rect)) return null;
 
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -236,19 +273,21 @@ export function CoachMark({
       ) : null}
 
       {/* Fumetto: contenitore non-bloccante, solo il footer è cliccabile. */}
-      <div
-        ref={tipRef}
-        className="rounded-2xl bg-card text-card-foreground shadow-soft-lg border border-border/60 p-4 pointer-events-none"
-        style={tooltipStyle}
-      >
-        <p className="text-sm font-semibold">{title}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{body}</p>
-        {footer ? (
-          <div className="mt-4 flex items-center justify-end gap-2 pointer-events-auto">
-            {footer}
-          </div>
-        ) : null}
-      </div>
+      {quiet ? null : (
+        <div
+          ref={tipRef}
+          className="rounded-2xl bg-card text-card-foreground shadow-soft-lg border border-border/60 p-4 pointer-events-none"
+          style={tooltipStyle}
+        >
+          <p className="text-sm font-semibold">{title}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{body}</p>
+          {footer ? (
+            <div className="mt-4 flex items-center justify-end gap-2 pointer-events-auto">
+              {footer}
+            </div>
+          ) : null}
+        </div>
+      )}
     </div>,
     document.body
   );

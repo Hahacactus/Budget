@@ -53,22 +53,6 @@ interface SearchPickerProps {
   triggerSize?: "icon" | "compact";
 }
 
-/** L'altezza che la tastiera lascia libera. `innerHeight` e `100dvh` sul
- *  WebView di iOS non cambiano quando la tastiera sale: lo dice solo
- *  `visualViewport`. */
-function useVisibleHeight(active: boolean): number | null {
-  const [h, setH] = React.useState<number | null>(null);
-  React.useEffect(() => {
-    const vv = typeof window !== "undefined" ? window.visualViewport : null;
-    if (!active || !vv) return;
-    const update = () => setH(vv.height);
-    update();
-    vv.addEventListener("resize", update);
-    return () => vv.removeEventListener("resize", update);
-  }, [active]);
-  return h;
-}
-
 export function SearchPicker({
   items,
   currentId,
@@ -82,7 +66,6 @@ export function SearchPicker({
   const [open, setOpen] = React.useState(false);
   const [query, setQuery] = React.useState("");
   const coarse = isCoarsePointer();
-  const visible = useVisibleHeight(open && coarse);
 
   const filtered = React.useMemo(() => {
     const q = query.toLowerCase().trim();
@@ -135,18 +118,14 @@ export function SearchPicker({
         // ancora come antenato il modulo del movimento).
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "flex w-[calc(100%-2rem)] max-w-sm flex-col gap-3 overflow-hidden rounded-2xl p-4",
-          // Al tocco IN ALTO, non al centro: la tastiera copre la metà di
-          // sotto, e una finestra centrata ci finiva dietro con metà elenco.
-          coarse && "top-[calc(env(safe-area-inset-top)+0.75rem)] translate-y-0"
+          "flex w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] max-w-sm flex-col gap-3 overflow-hidden rounded-2xl p-4",
+          // Al tocco IN ALTO, non al centro, e non più alta di quanto la
+          // tastiera lascia libero (`--vv-*`, KeyboardSync): l'elenco si
+          // riempie scrivendo, e anche l'ultimo risultato si raggiunge
+          // scorrendo, senza chiuderla.
+          coarse &&
+            "top-[calc(var(--vv-top)+env(safe-area-inset-top)+0.75rem)] max-h-[calc(var(--vv-h)-env(safe-area-inset-top)-1.5rem)] translate-y-0"
         )}
-        style={
-          // …e non più alta di quanto la tastiera lascia libero: così anche
-          // l'ultimo risultato si raggiunge scorrendo, senza chiuderla.
-          visible
-            ? { maxHeight: `calc(${visible}px - env(safe-area-inset-top) - 1.5rem)` }
-            : undefined
-        }
       >
         <DialogTitle className="pr-8 text-sm font-medium">{title}</DialogTitle>
         <div className="relative shrink-0">
