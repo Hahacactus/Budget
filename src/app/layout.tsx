@@ -10,6 +10,8 @@ import { ConfirmHost } from "@/components/ui/confirm";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/lib/theme-context";
 import { RecoveryRedirect } from "@/components/auth/recovery-redirect";
 import { DeepLinkHandler } from "@/components/native/deep-link-handler";
+import { AgeGate } from "@/components/native/age-gate";
+import { LocaleProvider } from "@/lib/i18n/locale-context";
 import { NotificationTapHandler } from "@/components/native/notification-tap-handler";
 import { NavSideSync } from "@/components/native/nav-side-sync";
 import { FoldSync } from "@/components/native/fold-sync";
@@ -97,6 +99,11 @@ export default function RootLayout({
         {/* Nel root layout e non in (main): il link di reimpostazione arriva
             quando l'utente è FUORI dall'app. */}
         <DeepLinkHandler />
+        {/* Sopra tutto, login compreso: dove una legge degli Stati Uniti lo
+            chiede, un minorenne non deve poter nemmeno creare un account. */}
+        <LocaleProvider>
+          <AgeGate />
+        </LocaleProvider>
         <NotificationTapHandler />
         <NavSideSync />
         <FoldSync />

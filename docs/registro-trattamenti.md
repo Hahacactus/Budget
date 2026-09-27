@@ -53,8 +53,18 @@ cancellato a operazione conclusa.
 trattamento da parte del Titolare. Nessun dato lascia il telefono.
 
 **Età**: l'app è riservata a chi ha almeno 14 anni (età del consenso digitale,
-art. 2-quinquies Codice Privacy), dichiarata accettando i Termini. Non c'è una
-verifica dell'età.
+art. 2-quinquies Codice Privacy); negli Stati Uniti e in India almeno 18,
+dichiarati accettando i Termini. In India la legge (DPDP, dal 13 maggio 2027)
+chiede il consenso verificato di un genitore per chi ha meno di 18 anni: da qui
+la soglia. **Verifica solo dove una legge USA la impone** (Texas SB2420, poi
+altri Stati): l'app chiede ad Apple la fascia d'età (Declared Age Range, store
+USA e solo se iOS dice che per quella persona è richiesta) e non si apre a chi ha
+meno di 18 anni. La fascia resta sul telefono: il Titolare non la riceve né la
+conserva. Altrove nessuna verifica.
+
+**Paesi**: esclusi Cina continentale, Regno Unito, Russia, Bielorussia, Turchia,
+Arabia Saudita, Vietnam e Indonesia; Canada rimandato all'aggiornamento con le
+nuove lingue.
 
 ⚠️ Un utente potrebbe inserire dati di terzi (es. il nome di una persona in una
 nota). I Termini lo vietano (§ 6) ma il rischio non è azzerabile.

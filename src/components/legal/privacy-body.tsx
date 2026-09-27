@@ -373,10 +373,20 @@ function PrivacyIt() {
       <p>
         Per scaricare e usare l’app occorre avere almeno 14 anni, età del
         consenso digitale in Italia ai sensi dell’art. 2‑quinquies del Codice
-        Privacy (d.lgs. 196/2003, come modificato dal d.lgs. 101/2018);
-        accettando i Termini l’utente dichiara di averli compiuti. Il Titolare non
-        raccoglie consapevolmente dati di minori di tale età; qualora ne venisse
-        a conoscenza, procederà alla tempestiva cancellazione.
+        Privacy (d.lgs. 196/2003, come modificato dal d.lgs. 101/2018); negli
+        Stati Uniti d’America e in India, almeno 18. Accettando i Termini
+        l’utente dichiara di avere l’età richiesta nel Paese in cui si trova. Il
+        Titolare non raccoglie consapevolmente dati di minori di tale età;
+        qualora ne venisse a conoscenza, procederà alla tempestiva cancellazione.
+      </p>
+      <p>
+        <strong>Verifica dell’età tramite Apple.</strong> Negli Stati degli USA
+        in cui la legge obbliga le app a verificare l’età, l’app chiede ad Apple
+        la fascia d’età dell’utente (per esempio «18 anni o più»), che Apple
+        condivide solo con il consenso dell’utente. La fascia arriva al
+        telefono, serve solo a non aprire l’app a chi ha meno di 18 anni e non
+        viene inviata al Titolare né conservata. Altrove questa richiesta non
+        avviene.
       </p>
 
       <h2>13. Modifiche alla presente informativa</h2>
@@ -740,9 +750,19 @@ function PrivacyEn() {
         You must be at least 14 years old to download and use the app, the age
         of digital consent in Italy (Art. 2-quinquies of the Italian Privacy
         Code, Legislative Decree 196/2003 as amended by Legislative Decree
-        101/2018); by accepting the Terms you declare that you are. The
-        Controller does not knowingly collect data from children below that age;
-        should it become aware of any, it will promptly delete the data.
+        101/2018); in the United States of America and in India, at least 18. By
+        accepting the Terms you declare that you meet the age required where you
+        are. The Controller does not knowingly collect data from children below
+        that age; should it become aware of any, it will promptly delete the
+        data.
+      </p>
+      <p>
+        <strong>Age check through Apple.</strong> In U.S. states whose laws
+        require apps to verify age, the app asks Apple for your age range (for
+        example “18 or over”), which Apple shares only with your consent. The
+        range reaches your phone, is used only to keep the app closed to anyone
+        under 18, and is neither sent to the Controller nor stored. Elsewhere,
+        this request does not happen.
       </p>
 
       <h2>13. Changes to this policy</h2>

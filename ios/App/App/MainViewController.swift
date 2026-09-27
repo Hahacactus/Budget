@@ -18,6 +18,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(WidgetBridgePlugin())
         bridge?.registerPluginInstance(verticalBar)
         bridge?.registerPluginInstance(fold)
+        bridge?.registerPluginInstance(AgeRangePlugin())
     }
 
     // La barra verticale del Duo compare, sparisce o cambia lato insieme alla

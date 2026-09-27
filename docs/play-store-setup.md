@@ -138,6 +138,12 @@ cornice della finestra, stesso problema avuto su iOS).
 
 ## Fase 7 — Test chiuso → produzione
 
+🔴 **Paesi**: gli stessi esclusi su iOS (Cina, Regno Unito, Canada per ora,
+Russia, Bielorussia, Turchia, Arabia Saudita, Vietnam, Indonesia). **Stati
+Uniti solo con Play Age Signals**, l'equivalente di Google del controllo d'età
+che su iOS fa `AgeRangePlugin.swift` (Texas SB2420 e seguenti): finché l'app
+Android non lo usa, gli Stati Uniti restano esclusi anche loro.
+
 1. Crea una release in **Test chiuso**, carica l'AAB.
 2. Raccogli **12 persone** con account Google, iscrivile alla lista tester,
    falle **installare davvero** l'app (l'iscrizione da sola non conta).

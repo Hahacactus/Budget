@@ -64,10 +64,18 @@ node scripts/seed-demo-account.mjs --delete  # elimina l'account
 | **Categoria primaria** | Finanza / Finance | — |
 | **Categoria secondaria** | Produttività / Productivity | — |
 | **Age rating** | 4+ | — |
+| **Disponibilità** | tutti i Paesi **tranne** Cina continentale, Regno Unito, Canada (per ora), Russia, Bielorussia, Turchia, Arabia Saudita, Vietnam, Indonesia — *Pricing and Availability → Country or Region Availability* | — |
 | **Copyright** | `2026 Lorenzo Filipetta` | — |
 | **Privacy Policy URL** | `https://budget-sooty-theta.vercel.app/privacy` | — |
 | **Support URL** ⚠️ | serve un URL (non un mailto): usa `https://budget-sooty-theta.vercel.app/scarica` | — |
 | **Prezzo** | Gratis, nessun acquisto in-app | — |
+
+> **Età**: 4+ resta giusto, e il 18+ non servirebbe: non esonera dal Texas e
+> altrove farebbe verificare l'età agli adulti. Le leggi USA sull'età (Texas
+> SB2420 e seguenti) le copre `AgeRangePlugin.swift` con la Declared Age Range di
+> Apple; nei Termini l'età minima è 14 anni, 18 negli Stati Uniti e in India. La
+> capability **Declared Age Range** va attiva sul target App (con la firma
+> automatica la aggiunge Xcode).
 
 ### Keywords (100 caratteri, senza spazi dopo le virgole)
 

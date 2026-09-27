@@ -43,6 +43,16 @@ export const LEGAL_UPDATED: Record<LegalLocale, string> = {
   en: "September 27, 2026",
 };
 
+/** Ultimo cambio IMPORTANTE di Termini o Privacy dopo la pubblicazione: dati
+ *  raccolti o loro uso, classificazione per età, funzioni nuove, pubblicità o
+ *  pagamenti (Texas SB2420 §121.053(b)). Cambiando `id` e le due frasi, dove una
+ *  legge degli USA lo chiede (Utah, Louisiana…) l'app mostra UNA volta l'avviso
+ *  di sistema di Apple (`AgeGate` → `AgeRangePlugin.acknowledgeUpdate`); chi
+ *  installa dopo non lo vede. Una correzione di forma non è un cambio
+ *  importante: basta `LEGAL_UPDATED`. `null` = nessuno dal lancio. */
+export const SIGNIFICANT_UPDATE: { id: string; it: string; en: string } | null =
+  null;
+
 export const LEGAL_TITLES: Record<LegalDoc, Record<LegalLocale, string>> = {
   privacy: { it: "Privacy Policy", en: "Privacy Policy" },
   cookie: { it: "Cookie Policy", en: "Cookie Policy" },

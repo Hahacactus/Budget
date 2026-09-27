@@ -34,6 +34,7 @@
 		BADA110C4B4F000000000232 /* StaticExportRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000231 /* StaticExportRouter.swift */; };
 		BADA110C4B4F000000000242 /* VerticalBarPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000241 /* VerticalBarPlugin.swift */; };
 		BADA110C4B4F000000000252 /* FoldPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000251 /* FoldPlugin.swift */; };
+		BADA110C4B4F000000000262 /* AgeRangePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADA110C4B4F000000000261 /* AgeRangePlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -92,6 +93,7 @@
 		BADA110C4B4F000000000231 /* StaticExportRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StaticExportRouter.swift; sourceTree = "<group>"; };
 		BADA110C4B4F000000000241 /* VerticalBarPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VerticalBarPlugin.swift; sourceTree = "<group>"; };
 		BADA110C4B4F000000000251 /* FoldPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoldPlugin.swift; sourceTree = "<group>"; };
+		BADA110C4B4F000000000261 /* AgeRangePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgeRangePlugin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -145,6 +147,7 @@
 				BADA110C4B4F000000000231 /* StaticExportRouter.swift */,
 				BADA110C4B4F000000000241 /* VerticalBarPlugin.swift */,
 				BADA110C4B4F000000000251 /* FoldPlugin.swift */,
+				BADA110C4B4F000000000261 /* AgeRangePlugin.swift */,
 				BADA110C4B4F000000000021 /* SharedWebCredentialsPlugin.swift */,
 				BADA110C4B4F000000000041 /* FileExporterPlugin.swift */,
 				BADA110C4B4F000000000111 /* WidgetBridgePlugin.swift */,
@@ -306,6 +309,7 @@
 				BADA110C4B4F000000000232 /* StaticExportRouter.swift in Sources */,
 				BADA110C4B4F000000000242 /* VerticalBarPlugin.swift in Sources */,
 				BADA110C4B4F000000000252 /* FoldPlugin.swift in Sources */,
+				BADA110C4B4F000000000262 /* AgeRangePlugin.swift in Sources */,
 				BADA110C4B4F000000000022 /* SharedWebCredentialsPlugin.swift in Sources */,
 				BADA110C4B4F000000000042 /* FileExporterPlugin.swift in Sources */,
 				BADA110C4B4F000000000112 /* WidgetBridgePlugin.swift in Sources */,

@@ -45,14 +45,20 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   4. revisione dei testi legali, poi la candidatura: le ultime cose.
   Testi, screenshot (pronti), credenziali demo e moduli in
   `docs/app-store-listing.md`; sullo store `BudgetBase · Personal Budget` / `· Budget personale`.
-- **Distribuzione in tutto il mondo** tranne **Cina continentale** (vuole un
-  numero ICP), **Regno Unito** (vorrebbe un rappresentante, art. 27 UK GDPR) e,
-  per ora, **Canada** (in Québec i testi legali vanno prima in francese: arriva
-  con le nuove lingue). 🔴 **Il 18+ non esonera dal Texas** (SB2420, dal 4
-  giugno 2026): Apple chiede a *tutte* le app distribuite lì Declared Age Range,
-  Significant Change (PermissionKit) e le notifiche server; in Australia,
-  Brasile e Singapore un'app 18+ si scarica solo dopo la verifica dell'età.
-  Stati Uniti: in sospeso fra le API e l'uscita rimandata. **iOS minimo
+- **Distribuzione in tutto il mondo** tranne Cina continentale (ICP), Regno
+  Unito (rappresentante art. 27), Russia, Bielorussia, Turchia, Arabia Saudita,
+  Vietnam, Indonesia (registrazioni o dati in loco) e, fino alle nuove lingue,
+  Canada (Québec: testi in francese). Si esclude in App Store Connect.
+- **Età**: rating **4+**; Termini 14 anni, **18 negli USA e in India** (DPDP).
+  🔴 **Il 18+ dello store non esonera dal Texas** (SB2420: *ogni* app verifica
+  con i dati dello store) e altrove fa verificare gli adulti. **`AgeRangePlugin`**
+  + `native/age-gate.tsx`: solo store USA e solo se iOS risponde
+  `declaredAgeRangeRequired` (26.4+; da 26.2 `isEligibleForAgeFeatures`), chiede
+  la fascia ad Apple e copre l'app sotto i 18; errore di Apple = non blocca.
+  Niente minori, quindi niente consensi dei genitori. 🔴 **Cambio importante di
+  Termini/Privacy** (dati, rating, funzioni, soldi): `SIGNIFICANT_UPDATE` in
+  `legal-meta.ts` → avviso di sistema una volta, dove la legge lo chiede.
+  Android: Play Age Signals, o USA esclusi su Play. **iOS minimo
   17** (widget 16), scelto il 21 settembre: su iOS 15-16 mai provata. ⬜ **Valute:
   solo EUR, USD e GBP** (`lib/i18n/config.ts`), da allargare (lo yen non ha
   decimali). **`ITSAppUsesNonExemptEncryption = false` è giusto** finché la
@@ -66,26 +72,20 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   limitata** (20 dispositivi), poi quello a pagamento; registrare `app.budgetbase`
   vuole la **chiave di release** (Fase 2), che crea l'utente: password e `.jks`
   non passano mai da noi. `adb` resta esente.
-- **Chiavi Supabase**: l'app usa la *publishable*. Lato utente: una *secret key*
-  al posto della `SUPABASE_SERVICE_ROLE_KEY` (Vercel e `.env.local`); con la build
-  nuova su tutti i telefoni, **via le chiavi legacy** (le build vecchie muoiono).
-- **Conferma email SPENTA**: l'SMTP di Supabase invia **2 email all'ora per tutto
-  il progetto**; si riaccende col dominio + Resend (`docs/supabase-email-setup.md`).
+- **Chiavi Supabase**: l'app usa la *publishable*; lato utente una *secret key* al
+  posto della service role (Vercel, `.env.local`), poi via le legacy. **Conferma
+  email SPENTA** (SMTP Supabase: 2 email/ora per progetto): torna col dominio.
 - **In sospeso, lato utente**: dominio (`budgetbase.it`) e casella; **A** (solo
-  email: nessuna build) o **B** (anche il sito: entitlements, AASA, redirect,
-  quindi una build prima dell'archivio). **OVHcloud + DNS su Cloudflare**; i
+  email) o **B** (anche il sito: entitlements, AASA, redirect, poi una build). **OVHcloud + DNS su Cloudflare**; i
   `.it` su OVH non hanno DNSSEC. ⚠️ **Prima la zona su Cloudflare, poi i
   nameserver su OVH**, sennò resta `pendingUpdate` (`dns-check.nic.it`).
-- ⚠️ **Investimenti NASCOSTI** (27 settembre), non cancellati: un solo
-  interruttore, `INVESTMENTS_ENABLED` in `lib/features.ts` (menu, card della
-  dashboard, pagine, proxy `/api/market/*` nel middleware; il gemello in
-  `seed-demo-account.mjs`). Motivo: Twelve Data ed EODHD gratuiti vietano di
-  mostrare i dati ad altri, justETF vieta le interrogazioni automatiche, e
-  l'utente non vuole i prezzi a mano. Per riaccenderli serve una fonte con
-  licenza, poi Privacy e Termini. Strada gratuita trovata: i **dati ritardati di
-  15 minuti** che le borse UE devono dare (art. 13 MiFIR); Deutsche Börse
-  (`mfs.deutsche-boerse.com`: Xetra, Francoforte, Tradegate) li concede gratis a
-  chi li ridistribuisce **senza far pagare niente**; cambi dalla BCE.
+- ⚠️ **Investimenti NASCOSTI**, non cancellati: `INVESTMENTS_ENABLED` in
+  `lib/features.ts` (menu, dashboard, pagine, proxy `/api/market/*`; gemello in
+  `seed-demo-account.mjs`). Twelve Data/EODHD gratuiti e justETF non permettono
+  di ridistribuire, e i prezzi a mano no. Per riaccenderli: fonte con licenza,
+  poi Privacy e Termini. Gratis: i dati ritardati di 15' delle borse UE (art. 13
+  MiFIR), che Deutsche Börse (`mfs.deutsche-boerse.com`) concede a chi non fa
+  pagare niente; cambi dalla BCE.
 
 ---
 

@@ -37,8 +37,11 @@ function TermsIt() {
       </p>
       <p>
         <strong>Età minima.</strong> Per scaricare e usare l’app occorre avere
-        almeno 14 anni. Accettando i presenti Termini l’utente dichiara di aver
-        compiuto 14 anni.
+        almeno 14 anni; negli Stati Uniti d’America e in India, almeno 18.
+        Accettando i presenti Termini l’utente dichiara di avere l’età richiesta
+        nel Paese in cui si trova. Negli Stati degli USA in cui la legge obbliga
+        le app a verificare l’età, l’app chiede ad Apple la fascia d’età
+        dell’utente e non si apre a chi ha meno di 18 anni.
       </p>
 
       <h2>2. Chi eroga il Servizio</h2>
@@ -419,8 +422,11 @@ function TermsEn() {
       </p>
       <p>
         <strong>Minimum age.</strong> You must be at least 14 years old to
-        download and use the app. By accepting these Terms you declare that you
-        are at least 14.
+        download and use the app; in the United States of America and in India,
+        at least 18. By accepting these Terms you declare that you meet the age
+        required where you are. In U.S. states whose laws require apps to verify
+        age, the app asks Apple for your age range and does not open for anyone
+        under 18.
       </p>
 
       <h2>2. Who provides the Service</h2>

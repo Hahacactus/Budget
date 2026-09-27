@@ -32,6 +32,12 @@
 	     portale sviluppatori — con la firma automatica lo fa Xcode alla prima
 	     build. Se manca dal profilo, l'app si compila lo stesso e il widget
 	     resta vuoto per sempre senza dare nessun errore. -->
+	<!-- Declared Age Range: la fascia d'età che Apple fornisce dove una legge
+	     degli Stati Uniti obbliga le app a verificarla (AgeRangePlugin.swift).
+	     Con la firma automatica Xcode abilita la capability sull'App ID alla
+	     prima build su dispositivo. -->
+	<key>com.apple.developer.declared-age-range</key>
+	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.app.iVault</string>

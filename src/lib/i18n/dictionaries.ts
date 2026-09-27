@@ -260,6 +260,11 @@ const it: Dict = {
   "confirmed.invalidDesc": "I link di conferma valgono una volta sola e per un tempo limitato. Prova ad accedere: se l'indirizzo risulta già confermato, entrerai senza altri passaggi.",
   "confirmed.idleTitle": "Non c'è niente da confermare",
   "confirmed.idleDesc": "Questa pagina conferma il tuo indirizzo solo quando la apri dal bottone della mail. Se l'hai già fatto, vai pure ad accedere.",
+  "ageGate.minorTitle": "BudgetBase è per maggiorenni",
+  "ageGate.minorDesc": "Negli Stati Uniti BudgetBase si può usare dai 18 anni in su. La fascia d'età è quella del tuo account Apple.",
+  "ageGate.declinedTitle": "Serve la tua fascia d'età",
+  "ageGate.declinedDesc": "Dove ti trovi, la legge chiede alle app di verificare la fascia d'età tramite Apple. BudgetBase riceve solo la fascia, mai la data di nascita, e non la conserva.",
+  "ageGate.share": "Condividi la fascia d'età",
   // --- notifiche ------------------------------------------------------------
   "notif.monthly.title": "Il riepilogo di {month} è pronto",
   "notif.monthly.body": "Guarda com'è andato il mese: quanto hai speso, dove, e come sei andato coi budget.",
@@ -1868,6 +1873,11 @@ const en: Dict = {
   "confirmed.invalidDesc": "Confirmation links work once and only for a limited time. Try signing in: if your address is already confirmed, you'll get straight in.",
   "confirmed.idleTitle": "Nothing to confirm here",
   "confirmed.idleDesc": "This page confirms your address only when you open it from the button in the email. If you've already done that, go ahead and sign in.",
+  "ageGate.minorTitle": "BudgetBase is for adults",
+  "ageGate.minorDesc": "In the United States, BudgetBase is available to people aged 18 and over. Your age range comes from your Apple Account.",
+  "ageGate.declinedTitle": "Your age range is needed",
+  "ageGate.declinedDesc": "Where you are, the law requires apps to check your age range through Apple. BudgetBase receives only the range, never your date of birth, and doesn't keep it.",
+  "ageGate.share": "Share age range",
   // --- notifications ---------------------------------------------------------
   "notif.monthly.title": "Your {month} summary is ready",
   "notif.monthly.body": "See how the month went: what you spent, where, and how your budgets held up.",
