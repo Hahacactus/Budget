@@ -164,7 +164,8 @@ export default function InvestmentsPage() {
                   <CardContent className="p-5 pt-6">
                     <h3 className="text-base font-semibold truncate">{p.name}</h3>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {holdings.length} {t("investments.assets")}
+                      {holdings.length}{" "}
+                      {t(holdings.length === 1 ? "investments.assets_one" : "investments.assets_other")}
                     </p>
                     {/* Come nelle card dei conti: due importi in mezza card di
                         iPad si sovrappongono, perché un importo formattato non

@@ -152,7 +152,7 @@ function PortfolioDetail() {
       </Link>
       <PageHeader
         title={portfolio.name}
-        description={`${holdings.length} ${t("investments.assets")}`}
+        description={`${holdings.length} ${t(holdings.length === 1 ? "investments.assets_one" : "investments.assets_other")}`}
         actions={
           // Portafoglio di un altro membro (scope condiviso) = sola lettura.
           store.scope === "mine" ? (

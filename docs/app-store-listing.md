@@ -264,35 +264,45 @@ end-to-end — va rimesso in **entrambi** i posti.
 > ciò che si raccoglie quando lo si raccoglie, anche se esiste una modalità
 > senza account che non raccoglie nulla.
 
+### Digital Services Act — dichiararsi «non operatore» (*not a trader*)
+
+Senza questa dichiarazione Apple toglie l'app dai 27 store dell'UE, Italia
+compresa. La fa l'**Account Holder** (o un Admin), in due punti:
+
+1. **Business** (in alto) → scheda **Agreements** → sezione **Compliance** →
+   *Digital Services Act* → **Complete Compliance Requirements**;
+2. **Apps** → BudgetBase → **App Information** → *App Store Regulations and
+   Permits* → *Digital Services Act* → **Edit**.
+
+**Scelta: «not a trader».** L'app è gratuita, senza pubblicità, acquisti in-app
+né altri ricavi, e la pubblica un privato: è il caso che Apple indica come non
+operatore. Conseguenze: sulla pagina dello store UE compare che verso lo
+sviluppatore non valgono le tutele del consumatore; in cambio **indirizzo,
+telefono ed email non vengono pubblicati** — li mostra solo chi si dichiara
+operatore. Se un giorno l'app guadagnasse (abbonamento, pubblicità), si torna
+qui e si diventa operatore.
+
 ---
 
-## 6. Screenshot — cosa serve davvero
+## 6. Screenshot — pronti (24 settembre 2026)
 
-> ⚠️ **Gli 8 screenshot iPad in `~/Desktop/BudgetBase-Screenshots/ipad-13-*`
-> vanno RIFATTI prima di qualunque nuova sottomissione.** Contengono tutti un
-> arco grigio nell'angolo in basso a destra. Non e' un difetto dell'app: e' un
-> artefatto del **simulatore iPad**, che compare anche in Safari sullo stesso
-> simulatore e finisce in ogni cattura `simctl`. I 12 screenshot iPhone sono
-> puliti. Rifarli da un iPad reale, oppure verificare l'angolo prima di
-> caricarli. Non ritoccarli a mano: provato, il tratto e' sopra il margine
-> della pagina ma vicino ai bordi delle card e il ritocco le rovina.
+I **20 PNG** stanno nella cartella del progetto, fuori da git
+(`BudgetBase-Screenshot-*.png`), coi dati demo in modalità «solo su questo
+dispositivo»: nessun dato vero.
 
-⚠️ Il target è **iPhone + iPad** (`TARGETED_DEVICE_FAMILY = "1,2"`): App Store
-Connect chiederà **anche** gli screenshot iPad. Se non vuoi curarli, valuta di
-impostare il target solo-iPhone prima di sottomettere.
+| Slot di App Store Connect | Dimensione | File |
+|---|---|---|
+| iPhone 6,9" (obbligatorio) | 1320×2868 | `…-iphone69-{it,en}-*.png` |
+| iPad 13" (obbligatorio: l'app è anche per iPad) | 2064×2752 | `…-ipad13-{it,en}-*.png` |
 
-- **iPhone 6.9"** (1320×2868 o 1290×2796) — obbligatori, 3–10 immagini
-- **iPad 13"** (2064×2752 o 2048×2732) — obbligatori se resta il supporto iPad
-- Niente contenuti finti che promettono funzioni inesistenti; niente dati
-  personali veri negli screenshot (usa l'account demo)
-
-**Sequenza consigliata** (racconta un beneficio, non l'interfaccia):
-1. Dashboard con saldo e andamento → *"Tutti i tuoi conti in un colpo d'occhio"*
-2. Scansione scontrino → *"Fotografa lo scontrino, il resto lo fa l'app"*
-3. Budget per categoria → *"Sai sempre quanto ti resta"*
-4. Report/confronti → *"Capisci dove vanno i soldi"*
-5. Investimenti → *"Anche i tuoi investimenti, in chiaro"*
-6. Offline/Face ID → *"Funziona offline. Protetta da Face ID."*
+- Ordine: 1 dashboard · 2 movimenti · 3 budget · 4 report · 5 investimenti;
+  `it` nella scheda italiana, `en` (in dollari) in quella inglese.
+- Senza barra di stato: in alto resta la fascia della safe area.
+- Manca la scansione: vuole la fotocamera, semmai uno scatto dal telefono vero.
+- iPhone Duo: lo slot in App Store Connect arriva più avanti quest'anno.
+- **Si rifanno dopo ogni cambio d'interfaccia**, senza simulatore:
+  `npm run build:native` → `node scripts/store-screenshots.mjs` (Chrome
+  headless alla risoluzione esatta; i prezzi degli investimenti sono veri).
 
 ---
 
@@ -311,7 +321,7 @@ Provato per davvero, non dedotto:
 | Icona app (alpha) | nessuna trasparenza — non verrà rifiutata |
 | `ITSAppUsesNonExemptEncryption` | dichiarato `false` (niente domanda a ogni upload) |
 | Pagine legali online | privacy / cookie / termini / delete-account → 200 |
-| Versione | 1.0 (build 1) · iOS minimo 15.0 · iPhone + iPad |
+| Versione | 1.0 · iOS minimo 17 · iPhone + iPad (oggi: build sopra la 36, vedi `CLAUDE.md`) |
 | Account demo | creato, popolato e **provato col login** |
 
 ⚠️ Il **Team ID** è confermato `D47HTX9XTP`, lo stesso dichiarato in

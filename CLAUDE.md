@@ -30,26 +30,21 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   sviluppatore») si scioglie creandone una nuova. 🔴 **Mai ricandidare il binario
   del 28 luglio**: la sua tempesta di refresh dei token saturava il rate limit
   auth di progetto e bloccava l'accesso a tutti, revisore compreso (vedi Auth).
-- **Prima di ricandidare**, in quest'ordine:
-  1. ✅ orizzontale e bottoni delle righe sul simulatore; da riprovare su
-     iPhone 12 e Galaxy A56. 🟡 **Duo**: navigazione a destra provata sul
-     simulatore, schermo esterno (sezione Duo); restano da provare lo schermo
-     interno e la postura semi-piegata (sotto). Xcode 27.1 beta in
-     `SamsungT9/Applicazioni/Xcode-beta.app`; `xcode-select` resta sul 27.0, il
-     beta si usa con `DEVELOPER_DIR=…/Xcode-beta.app/Contents/Developer`;
-  2. `npm run build:native` → `npx cap sync ios` → archivio con **build number
-     sopra 35 in ENTRAMBI i target**, fatto con **Xcode 27.1 definitivo**: una
-     beta non va sull'App Store, e col 27.0 il Duo resta in compatibilità;
-  3. giro su TestFlight coi tester;
-  4. **screenshot tutti da rifare**: quelli di luglio mostravano un'app che non
-     esiste più. Su iPad catturare con `xcrun simctl io … screenshot` o da
-     dispositivo — la cornice del Simulatore lascia un arco grigio, e ritoccarlo
-     a pixel rovina le card;
-  5. **stato di operatore DSA** dichiarato in App Store Connect: senza, Apple
-     toglie l'app da tutti i 27 store dell'UE, Italia compresa. Chi distribuisce
-     gratis e non per commercio può dichiararsi non operatore.
-  Testi, credenziali demo e moduli in `docs/app-store-listing.md`; sullo store
-  `BudgetBase · Personal Budget` / `· Budget personale`; demo tutto cifrato.
+- **Prima di ricandidare** — fatte dall'utente il 24 settembre le prove su
+  iPhone vero, iPhone 12 e Duo (simulatore di Xcode 27.1). Restano:
+  1. archivio con **Xcode 27.1 definitivo** (esce a ottobre: una beta non va
+     sull'App Store, e col 27.0 il Duo resta in compatibilità), dopo `npm run
+     build:native` → `npx cap sync ios`, **build number sopra 36 in ENTRAMBI i
+     target**, poi TestFlight. Il beta sta in `SamsungT9/Applicazioni/
+     Xcode-beta.app` e si usa con `DEVELOPER_DIR=…/Contents/Developer`;
+  2. **stato DSA «non operatore»** (app gratis, senza pubblicità né acquisti)
+     dall'Account Holder in App Store Connect (`docs/app-store-listing.md` §5):
+     senza, Apple toglie l'app dai 27 store dell'UE;
+  3. **togliere «Provala adesso»** delle notifiche (`sendTestNotification`,
+     `notif.test*`): serve alle prove, non va in produzione;
+  4. revisione dei testi legali, poi la candidatura: le ultime cose.
+  Testi, screenshot (pronti), credenziali demo e moduli in
+  `docs/app-store-listing.md`; sullo store `BudgetBase · Personal Budget` / `· Budget personale`.
 - **Distribuzione in tutto il mondo** (17 settembre), tranne la **Cina
   continentale** (vuole un numero ICP, solo con una società cinese). **iOS minimo
   17** (widget 16), scelto il 21 settembre: su iOS 15-16 mai provata. ⬜ **Valute:
@@ -57,28 +52,28 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   decimali). **`ITSAppUsesNonExemptEncryption = false` è giusto** finché la
   cifratura passa tutta da WebCrypto, che è di iOS; ⚠️ una libreria crittografica
   nostra (es. Argon2id in WASM) vuole la dichiarazione ANSSI per lo store francese.
-- **Android**: gira su un Galaxy A56 vero; restano da provare fotocamera dal
-  vivo, biometrico, share sheet e i margini di `SystemBars` (Capacitor 8.5.2) in
-  verticale e orizzontale. Mai pubblicata. **Verifica degli sviluppatori**
-  (Google: da fine settembre in 4 paesi, ovunque dal 2027, Galaxy Store
-  compreso): deciso il 16 settembre, prima l'account **gratuito a distribuzione
-  limitata** (20 dispositivi; servono verifica in due passaggi e profilo
-  pagamenti), poi quello a pagamento — il contrario non si può. Registrare
-  `app.budgetbase` vuole SHA-256 e un APK firmato col frammento della console,
-  quindi prima la **chiave di release** (`docs/play-store-setup.md`, Fase 2),
-  che crea l'utente: password e `.jks` non passano mai da noi. Un pacchetto
-  accetta più chiavi; `adb` resta esente.
-- **Conferma email SPENTA.** L'SMTP integrato di Supabase invia **2 email all'ora
-  per tutto il progetto**: la terza persona dell'ora non riceve niente. Si
-  riaccende col dominio + Resend (`docs/supabase-email-setup.md` §3); il codice
-  regge entrambi gli stati. ⚠️ Un `200` su `/recover` non prova niente.
+- **Android**: gira su un Galaxy A56 vero (e sull'emulatore `bbtest`); restano
+  fotocamera dal vivo, biometrico, share sheet, tastiera nelle finestre e margini
+  di `SystemBars` in verticale e orizzontale. Mai pubblicata. **Verifica degli
+  sviluppatori** (Google, ovunque dal 2027): prima l'account **gratuito a
+  distribuzione limitata** (20 dispositivi, verifica in due passaggi e profilo
+  pagamenti), poi quello a pagamento. Registrare `app.budgetbase` vuole SHA-256
+  e un APK firmato, quindi prima la **chiave di release**
+  (`docs/play-store-setup.md`, Fase 2), che crea l'utente: password e `.jks`
+  non passano mai da noi. Un pacchetto accetta più chiavi; `adb` resta esente.
+- **Chiavi Supabase**: l'app usa la *publishable* (`.env.local` e Vercel).
+  Lato utente: una *secret key* al posto della `SUPABASE_SERVICE_ROLE_KEY`
+  (Vercel Production e Development, `.env.local`); con la build nuova su tutti i
+  telefoni, **via le chiavi legacy** (anon e service_role insieme: muore quella
+  incollata in chat). Le build vecchie da lì non accedono più.
+- **Conferma email SPENTA**: l'SMTP di Supabase invia **2 email all'ora per
+  tutto il progetto**. Si riaccende col dominio + Resend
+  (`docs/supabase-email-setup.md` §3). ⚠️ Un `200` su `/recover` non prova niente.
 - **In sospeso, lato utente**: comprare il dominio (`budgetbase.it` libero il 15
   settembre) e la casella; scegliere **A** (dominio solo per le email: nessuna
   build) o **B** (anche il sito: entitlements, AASA, redirect e template, quindi
-  una build, da decidere prima dell'archivio); ruotare la
-  `SUPABASE_SERVICE_ROLE_KEY`, incollata in chat una volta (su Vercel Preview non
-  c'è). **Registrar OVHcloud, DNS su Cloudflare** (17 settembre). ⚠️ Su OVH i
-  `.it` non hanno DNSSEC, in nessun modo. ⚠️ **Prima la zona su Cloudflare, poi
+  una build, da decidere prima dell'archivio). **Registrar OVHcloud, DNS su
+  Cloudflare** (17 settembre). ⚠️ Su OVH i `.it` non hanno DNSSEC, in nessun modo. ⚠️ **Prima la zona su Cloudflare, poi
   i nameserver su OVH**: il Registro .it vuole i nuovi DNS già attivi, sennò
   resta `pendingUpdate` (`dns-check.nic.it`).
 
@@ -101,10 +96,19 @@ verticale torna alle barre orizzontali. Sull'esterno la cerniera è a sinistra.
   Android, web, Duo aperto in verticale — tutto resta a sinistra.
 - Catena: `VerticalBarPlugin.swift` legge `traitCollection.verticalBarEdge` **per
   nome** (così compila anche con l'SDK 27.0) e `MainViewController` lo rilegge a
-  ogni cambio di safe area, dimensioni e size class → `NavSideSync` mette
-  `data-nav="right"` su `<html>` → variante Tailwind `nav-r:`. Il lato si ricorda
-  (`familyvault.navside`) e uno script inline lo rimette prima del primo
-  disegno: il plugin risponde dopo l'idratazione.
+  ogni cambio di safe area, dimensioni, size class e dei tratti di
+  `systemTraitsAffectingVerticalBarEdge` (l'aggancio indicato da Apple) →
+  `NavSideSync` mette `data-nav="right"` su `<html>` → variante Tailwind `nav-r:`.
+  Il lato si ricorda (`familyvault.navside`) e uno script inline lo rimette prima
+  del primo disegno: il plugin risponde dopo l'idratazione.
+- 🔴 **All'avvio il Duo parte con le barre orizzontali** (safe area in alto 82) e
+  passa alla verticale 0,1–0,7 s dopo (misurato, 6 avvii). Per questo i `*Sync`
+  **ascoltano prima e domandano dopo**, e una risposta più vecchia dell'ultimo
+  avviso non vale: un cambio caduto fra le due andava perso.
+- **Le finestre (`ui/dialog.tsx`) si centrano FRA le safe area laterali**: larghe
+  quanto lo schermo, sul Duo chiuso finivano sotto la barra con la ✕ dietro la
+  fotocamera. Chi passa una larghezza sua (`w-[calc(100%-2rem-…)]`) toglie gli
+  stessi inset.
 - Il ☰ sta in fondo a destra col **tema accanto, non «esci»** (parte senza
   conferma); niente swipe dal bordo per aprire il menu (cerniera a sinistra,
   barra del sistema a destra).
@@ -114,11 +118,9 @@ verticale torna alle barre orizzontali. Sull'esterno la cerniera è a sinistra.
 - 🔴 **Safe area asimmetriche: mai presumere sinistra = destra.** I lati servono
   al Duo e servono già in orizzontale su ogni iPhone, dove la Dynamic Island sta
   di lato.
-- Da aperto l'altezza è ~626 pt, e la barra laterale ne vuole ~830: per questo
-  il menu scorre da solo (sotto).
-- Linee guida Apple: non limitarsi ad allargare l'app da telefono; niente
-  breakpoint legati a uno schermo preciso; da semi-piegato i controlli stanno
-  lontani dalla piega (lo scorrimento può attraversarla).
+- Da aperto l'altezza è ~626 pt, la barra laterale ne vuole ~830: scorre da sola.
+- Linee guida Apple: non la sola app da telefono allargata, niente breakpoint per
+  uno schermo preciso, da semi-piegato i controlli lontani dalla piega.
 - **Da semi-piegato le finestre si aprono nella metà destra** (24 settembre):
   `FoldPlugin.swift` legge cerniera (`.partiallyOpen`) e piega
   (`reservedRegions(kind: .division)`, sennò il centro dello schermo) →
@@ -126,13 +128,12 @@ verticale torna alle barre orizzontali. Sull'esterno la cerniera è a sinistra.
   `[data-fold-aware]` in globals.css. Solo con l'SDK 27.1, via `#if
   canImport(UIKit.UIHingeInteraction)`: i due Xcode hanno lo stesso Swift, e
   `#if compiler` non li distingue.
-- ⚠️ **Simulatore del Duo**: da riga di comando non si apre né si semi-piega
-  (niente Simulator.app, nessun comando `simctl`): quello si prova da Xcode o sul
-  telefono. Al primo avvio tiene occupati CPU e disco per decine di minuti, e
-  l'installazione può non tornare mai.
-  Fermarlo uccidendo `launchd_sim` lascia ~115 processi orfani (load ~200):
-  `simctl shutdown`, e se resta appeso
-  `pkill -9 -f 'iOS 27.1.simruntime/Contents/Resources/RuntimeRoot'`.
+- ⚠️ **Simulatore del Duo**: pesantissimo (load ~80 anche già avviato), e da riga
+  di comando non si apre né si semi-piega: la disposizione si prova nel browser
+  (vedi «Prove senza simulatore»), il resto da Xcode o sul telefono. 🔴
+  `screenConfig --display=N power` spegne gli schermi (tornano con `shutdown` +
+  `boot`); uccidere `launchd_sim` lascia ~115 processi orfani: `simctl
+  shutdown`, o `pkill -9 -f 'iOS 27.1.simruntime/Contents/Resources/RuntimeRoot'`.
 
 ## Orizzontale e scorrimento (fatto il 17 settembre 2026)
 
@@ -315,10 +316,10 @@ per soglia**.
 - 🔴 **`allowWhileIdle: true` su ogni programmazione**, prova compresa: senza,
   Android non sveglia il telefono e le notifiche escono tutte insieme alla
   riapertura dell'app. Guardia in coda a `test-notification-plan.sh`.
-- Id stabili, che sostituiscono invece di accumulare; iOS tiene al massimo 64
-  notifiche in attesa. La soglia già avvisata si ricorda in
-  `familyvault.notifications.budgetSeen`, con l'orario fissato la prima volta.
-- Da provare su un telefono vero: il tocco ad **app chiusa** («Provala adesso»).
+- Id stabili, che sostituiscono (iOS ne tiene 64 in attesa); si riprogramma
+  anche **al ritorno in primo piano**: chi le riaccende dal telefono non
+  riavvia l'app. La card legge permesso e attese dal sistema; soglia avvisata in
+  `familyvault.notifications.budgetSeen`. Da provare: tocco ad app chiusa.
 
 ### Widget iOS e Siri
 - 🔴 **Il widget non sa decifrare**: legge una **fotografia** già calcolata
@@ -414,7 +415,8 @@ gli accenti, accetta sinonimi IT+EN e perdona i refusi da 5 lettere in su.
   sottostringa (ci sono cognomi veri); gli insulti che sono anche toponimi si
   bloccano solo da soli. La chiave di unicità toglie accenti e punteggiatura ma
   **tiene lo spazio**, e la calcola un trigger.
-- Foto cifrata in **due copie** (personale e per gruppo), 256 px, al massimo 48 KB.
+- Foto cifrata in **due copie** (personale e per gruppo), 256 px, al massimo 48 KB;
+  senza foto l'omino grigio come su WhatsApp (`profile/avatar.tsx`).
 - Il nome sostituisce l'email in **un solo punto per lato**: `labelOf` e
   `ownerByUid`.
 - Profilo e foto dei gruppi anche **su disco** (`familyvault.profile`,
@@ -508,17 +510,25 @@ gli accenti, accetta sinonimi IT+EN e perdona i refusi da 5 lettere in su.
   movimento, mai un popover dentro di lui: il `transform` del `DialogContent` fa
   da contenitore ai `position: fixed` interni e il suo `overflow` li taglia, e il
   dialog blocca lo scorrimento di ciò che non è suo (l'elenco della lente non
-  scorreva col dito). Al tocco la lente sta in ALTO e non supera
-  `visualViewport.height`: la tastiera copre la metà di sotto, e sul WebView iOS
-  `100dvh` non lo sa. `autoFocus` solo con `!isCoarsePointer()`; voci da 44 px;
-  colore e icona chiusi al tocco; i due bottoni affiancati, dove arriva il pollice.
+  scorreva col dito). Al tocco la lente sta in ALTO, sopra la tastiera;
+  `autoFocus` solo con `!isCoarsePointer()`; voci da 44 px; colore e icona
+  chiusi al tocco; i due bottoni affiancati, dove arriva il pollice.
+- 🔴 **La tastiera, sul WebView iOS, non cambia `innerHeight` né `100dvh`**: lo
+  dice solo `visualViewport`. `KeyboardSync` ne copia posizione e altezza in
+  `--vv-top` / `--vv-h`, le finestre (`ui/dialog.tsx`) si centrano e si
+  accorciano lì, e il campo attivo si porta in vista dentro la finestra
+  (`revealInScrollers`, a mano). Mai `@capacitor/keyboard` col resize nativo:
+  provato, nascondeva il campo attivo e toglieva la barra col ✓.
 - 🔴 **Toccare un toast non chiude mai un dialog**: il toaster sta fuori
   dall'albero del dialog, e per Radix quel tocco era «fuori» — chiudeva il
   movimento appena creata una categoria. `onInteractOutside` in `ui/dialog.tsx`
   lascia passare `[data-toaster]` e i popper di Radix; il velo scuro chiude come
   sempre.
-- Il tutorial riconosce il menu aperto e dice di chiuderlo, invece di puntare un
-  bottone finito dietro al menu.
+- **Tutorial** (`coach-mark.tsx`): riconosce il menu aperto e dice di chiuderlo.
+  🔴 Il bersaglio si misura TAGLIATO dai contenitori che scorrono (`visibleRect`),
+  sennò l'anello finisce su ciò che gli sta davanti; `reveal` lo porta in vista
+  all'arrivo; `quiet` (il «Salva» in fondo al movimento) mostra solo anello e
+  freccia, senza il fumetto centrato che copriva categoria e fornitore.
 - Le icone dicono cosa la cosa È: niente stelline decorative. La stella resta solo
   fra le icone che l'utente può scegliere per una categoria (`lib/icons.ts`).
 - «Vedi i movimenti» (nel «⋯» di Fornitori e Categorie) porta a
@@ -536,14 +546,11 @@ gli accenti, accetta sinonimi IT+EN e perdona i refusi da 5 lettere in su.
 
 ## Nel dubbio si chiede
 
-Se c'è un bivio o due letture possibili della richiesta, **fermati e chiedi**
-invece di scegliere in silenzio e tirare dritto. Serve a garantire che utente e
-assistente abbiano in mente la stessa cosa *prima* che venga scritto codice: una
-scelta ragionevole ma non condivisa produce lavoro fatto sulla base sbagliata.
-
-Vale per le decisioni che cambiano **materialmente** il lavoro (quali campi
-cifrare, se una funzione sopravvive, se una scelta è reversibile), non per le
-convenzioni ordinarie — quelle si decidono e si dichiarano.
+Davanti a un bivio o a due letture possibili della richiesta, **fermati e
+chiedi** invece di scegliere in silenzio: una scelta ragionevole ma non condivisa
+produce lavoro sulla base sbagliata. Vale per le decisioni che cambiano
+**materialmente** il lavoro (quali campi cifrare, se una funzione sopravvive, se
+una scelta è reversibile); le convenzioni ordinarie si decidono e si dichiarano.
 
 ---
 
@@ -656,6 +663,7 @@ bash scripts/test-date-helpers.sh      # helper date in 3 fusi orari
 bash scripts/test-recurring-rules.sh   # motore ricorrenze sui moduli compilati
 sh scripts/test-recurring-materialize.sh # due generazioni insieme, una spesa sola
 sh scripts/eval-receipt-ai.sh           # Apple Intelligence sul corpus (Mac con AI)
+node scripts/store-screenshots.mjs      # screenshot App Store (dopo build:native)
 ```
 
 `scripts/seed-demo-account.mjs` popola l'account demo per la review App Store
@@ -890,8 +898,11 @@ navigazione.
   (`StaticExportRouter.swift`). Il router di Capacitor dà la `index.html` della
   radice a ogni percorso senza estensione: quando iOS chiude il processo del
   WebView in background Capacitor ricarica l'indirizzo corrente, e Next idratava
-  la dashboard sotto `/categories/`. Android non ha un router da sostituire: lì
-  una navigazione piena (`location.assign`) va su `/`, mai su una sotto-pagina.
+  la dashboard sotto `/categories/`. Su Android lo stesso fa `html5mode` del
+  server locale: `StaticExportClient.java` gira `/x/` su `/x/index.html`.
+  🔴 **Nell'app niente service worker** (`sw.js` è del sito): su Android
+  (`https://localhost`) si registrava, e la sua cache serviva pagine sbagliate
+  anche dopo un aggiornamento. Lo script in `layout.tsx` lo toglie.
   Si riproduce con `kill -9` del WebContent del simulatore (figlio del suo
   `launchd_sim`).
 - 🔴 **Dall'SDK di iOS 27 il ciclo di vita a scene è obbligatorio**: senza, l'app
@@ -973,16 +984,16 @@ navigazione.
   lo stesso scontrino legge un importo sbagliato). Se il motore raggruppa già le
   righe passa `lineGrouped`, altrimenti `reconstructText` ricostruisce le righe
   dai bounding box — senza, su layout a colonne il totale è sbagliato.
-- **Associated Domains** (password nel gestore di sistema) richiede un team a
-  pagamento; l'entitlement è ora attivo anche su Debug.
+- **Associated Domains** (password nel gestore di sistema) vuole un team a pagamento.
 - iOS gira anche su Mac Apple Silicon come "iPhone/iPad app on Mac"
   (`SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES`). Un'app iOS dev-signed **non**
   si lancia col doppio clic: il Run passa solo da Xcode.
-- ⚠️ **Prove senza toccare lo schermo** (lo strumento di Claude per il simulatore
-  non si aggancia più): pagine con `simctl openurl budgetbase://accounts`
-  (`budget`, `transactions`) + `simctl io … screenshot`; nel browser integrato
-  una copia di `out/` servita dallo scratchpad (`dev-local` non parte dal disco
-  esterno: getcwd negato), con un finto bridge iOS in modalità locale.
+- ⚠️ **Prove senza simulatore** (quello di Claude non si aggancia, e il Duo
+  satura il Mac): `out/` servito come lo vede l'app iOS — finto bridge, modalità
+  locale, safe area al posto di `env()` — come in `scripts/store-screenshots.mjs`,
+  aperto nel browser integrato (`dev-local` non parte dal disco esterno: getcwd
+  negato). La tastiera si simula ridefinendo `height`/`offsetTop` di
+  `visualViewport` e mandando un `resize`.
 - 🔴 **Un entitlement vive in TRE posti**: il `.entitlements`, il profilo di
   provisioning e l'app firmata. Basta che manchi nell'ultimo perché tutto
   fallisca in silenzio coi file in ordine. `diagnose` in
@@ -1078,14 +1089,6 @@ Tutte in radice, additive e idempotenti, **tutte già applicate live**.
 ⚠️ Applicare le `create function` **senza** test che sollevano eccezioni nella
 stessa transazione, o il rollback si porta via anche la funzione.
 
-Reset completo dei dati in modalità Supabase:
-
-```sql
-truncate table public.transactions, public.budgets,
-              public.categories, public.vendors restart identity cascade;
-delete from public.accounts;
-```
-
 ---
 
 ## Variabili d'ambiente
@@ -1094,8 +1097,8 @@ delete from public.accounts;
 
 ```
 NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=   # solo server — elimina account (/api/account/delete)
+NEXT_PUBLIC_SUPABASE_ANON_KEY=   # la publishable `sb_publishable_…` (dal 24 settembre)
+SUPABASE_SERVICE_ROLE_KEY=   # solo server — la secret `sb_secret_…`; elimina account
 TWELVE_DATA_API_KEY=         # solo server — ricerca/prezzi USA, forex, crypto
 EODHD_API_KEY=               # solo server — fondi comuni + resolver ticker→ISIN
 ```
@@ -1195,6 +1198,3 @@ File chiave: `middleware.ts`, `api/auth/*`, `api/account/delete`,
 | `docs/registro-trattamenti.md` | registro art. 30 GDPR + registro delle violazioni |
 | `docs/i18n.md` | traduzione: architettura, aggiungere una lingua |
 | `docs/supabase-email-setup.md` | template email e configurazione Dashboard |
-
-> La cronologia dettagliata delle modifiche vive in `git log`, non qui: questo
-> file descrive **com'è il progetto adesso**, non come ci è arrivato.
