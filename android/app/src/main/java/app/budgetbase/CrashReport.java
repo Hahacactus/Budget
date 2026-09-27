@@ -69,13 +69,17 @@ public final class CrashReport {
             SharedPreferences prefs =
                     activity.getSharedPreferences(RendererGuard.PREFS, Context.MODE_PRIVATE);
 
-            // Il più recente fra i due orologi: l'ultima uscita registrata dal
-            // sistema e l'ultima morte del renderer vista da RendererGuard.
+            // Il più recente fra i tre orologi: l'ultima uscita ANOMALA registrata
+            // dal sistema, l'ultima morte del renderer vista da RendererGuard e
+            // l'ultima eccezione vista da CrashCatcher.
+            long badExit = 0L;
+            if (history != null) {
+                for (ApplicationExitInfo e : history) {
+                    if (abnormal(e)) { badExit = e.getTimestamp(); break; }
+                }
+            }
             long newest = Math.max(
-                    Math.max(
-                            history == null || history.isEmpty()
-                                    ? 0L : history.get(0).getTimestamp(),
-                            prefs.getLong(RendererGuard.GONE_AT, 0L)),
+                    Math.max(badExit, prefs.getLong(RendererGuard.GONE_AT, 0L)),
                     prefs.getLong(CrashCatcher.LAST_EXCEPTION_AT, 0L));
             if (newest == 0L) return;
             // Già mostrato: ripresentarlo a ogni avvio lo renderebbe rumore che
@@ -145,6 +149,31 @@ public final class CrashReport {
         return b.toString();
     }
 
+    /** Un'uscita che vale un rapporto. Android chiude di continuo le app in
+     *  background — app tolta dalle recenti, aggiornamento, riavvio, processi
+     *  vuoti da ripulire — e quelle chiusure non sono guasti: il rapporto
+     *  compariva a ogni riapertura. Conta un errore vero, o una chiusura
+     *  mentre la app era sullo schermo. */
+    private static boolean abnormal(ApplicationExitInfo e) {
+        switch (e.getReason()) {
+            case ApplicationExitInfo.REASON_CRASH:
+            case ApplicationExitInfo.REASON_CRASH_NATIVE:
+            case ApplicationExitInfo.REASON_ANR:
+            case ApplicationExitInfo.REASON_INITIALIZATION_FAILURE:
+            case ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE:
+                return true;
+            case ApplicationExitInfo.REASON_EXIT_SELF:
+            case ApplicationExitInfo.REASON_USER_REQUESTED:
+            case ApplicationExitInfo.REASON_USER_STOPPED:
+            case ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE:
+            case ApplicationExitInfo.REASON_PACKAGE_UPDATED:
+                return false;
+            default:
+                return e.getImportance()
+                        <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE;
+        }
+    }
+
     private static String time(long ms) {
         return new SimpleDateFormat("dd/MM HH:mm:ss", Locale.ITALY).format(new Date(ms));
     }
@@ -179,6 +208,8 @@ public final class CrashReport {
             case ApplicationExitInfo.REASON_DEPENDENCY_DIED: return "DIPENDENZA MORTA (12)";
             case ApplicationExitInfo.REASON_OTHER: return "ALTRO — chiusa dal sistema (13)";
             case ApplicationExitInfo.REASON_FREEZER: return "congelata (14)";
+            case ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE: return "app cambiata (15)";
+            case ApplicationExitInfo.REASON_PACKAGE_UPDATED: return "aggiornamento (16)";
             default: return "sconosciuto (" + reason + ")";
         }
     }

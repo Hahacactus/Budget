@@ -54,8 +54,9 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   nostra (es. Argon2id in WASM) vuole la dichiarazione ANSSI per lo store francese.
 - **Android**: gira su un Galaxy A56 vero (e sull'emulatore `bbtest`); restano
   fotocamera dal vivo, biometrico, share sheet, tastiera nelle finestre e margini
-  di `SystemBars` in verticale e orizzontale. Mai pubblicata. **Verifica degli
-  sviluppatori** (Google, ovunque dal 2027): prima l'account **gratuito a
+  di `SystemBars` in verticale e orizzontale. Mai pubblicata: **prima, via il
+  rapporto di chiusura** e «Provala adesso» (`docs/play-store-setup.md`, Fase
+  3). **Verifica degli sviluppatori** (Google, ovunque dal 2027): prima l'account **gratuito a
   distribuzione limitata** (20 dispositivi, verifica in due passaggi e profilo
   pagamenti), poi quello a pagamento. Registrare `app.budgetbase` vuole SHA-256
   e un APK firmato, quindi prima la **chiave di release**
@@ -956,16 +957,15 @@ navigazione.
   debugRuntimeClasspath | grep kotlin-stdlib` converge sulla più alta, e la
   classe è **definita** nel dex (`dexdump -f | grep "Class descriptor.*SpillingKt"`:
   la sola stringa non basta, la contiene anche un riferimento).
-- **Diagnosi di un'app che si chiude e basta** — due strumenti nativi:
-  `CrashCatcher.java` (eccezioni non catturate, installato per primo in
-  `onCreate`, scrive con **`commit()`**: il differito non arriva mai) dice
-  **quale** eccezione; `CrashReport.java` (`getHistoricalProcessExitReasons`,
-  Android 11+) dice **perché** il processo è uscito. Il rapporto è un **dialog
-  nativo** con «Copia»: se muore il WebView, una schermata HTML non comparirebbe.
-  ⚠️ **Vanno letti PIÙ verbali**: la app occupa due processi, e quando uno cade
-  l'altro lo segue con «isolated not needed» — il più recente è quasi sempre
-  l'effetto. ⚠️ **Mai una traccia lato JS**: il WebView scrive `localStorage`
-  in differita, e la traccia spariva proprio nel caso da coprire.
+- **Diagnosi di un'app che si chiude e basta**: `CrashCatcher.java` (per primo
+  in `onCreate`, scrive con **`commit()`**) dice **quale** eccezione;
+  `CrashReport.java` (`getHistoricalProcessExitReasons`) dice **perché** il
+  processo è uscito, in un **dialog nativo** con «Copia» (se muore il WebView,
+  l'HTML non comparirebbe). 🔴 Solo per un'uscita **anomala** (`abnormal`):
+  recenti, aggiornamenti e pulizie in background comparivano a ogni riapertura.
+  ⚠️ **Più verbali**: dei due processi, il più recente è quasi sempre l'effetto
+  («isolated not needed»). ⚠️ **Mai una traccia lato JS**: `localStorage` si
+  scrive in differita, e spariva proprio nel caso da coprire.
 - **`onRenderProcessGone` va gestito** (`RendererGuard.java`): chi non dichiara
   di averlo gestito si vede **terminare il processo dal sistema**, e Capacitor
   lascia il default, cioè "non gestito".
