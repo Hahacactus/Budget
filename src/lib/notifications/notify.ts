@@ -285,52 +285,6 @@ export async function enableNotificationsFromTour(state: AppState): Promise<bool
   return true;
 }
 
-/** Una notifica fra pochi secondi, per provare la catena intera senza aspettare
- *  il primo del mese: permesso, consegna, e soprattutto il TOCCO che deve
- *  aprire il report del mese.
- *
- *  ⚠️ È anche l'unico modo di provare il caso che resta scoperto: chiudere del
- *  tutto l'app dopo averla programmata e toccare la notifica ad app spenta.
- *  Coi link universali quel caso non funzionava, e qui non è mai stato
- *  verificato su un telefono vero. */
-export async function sendTestNotification(): Promise<boolean> {
-  if (!isNative()) return false;
-  if (!(await ensureNotificationPermission())) return false;
-  try {
-    const { LocalNotifications } = await import("@capacitor/local-notifications");
-    const now = new Date();
-    // Il mese CHIUSO, come farebbe quella vera del primo del mese.
-    const chiuso = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const key = `${chiuso.getFullYear()}-${String(chiuso.getMonth() + 1).padStart(2, "0")}`;
-    const mese = monthName(chiuso.getMonth());
-    await LocalNotifications.schedule({
-      notifications: [
-        {
-          // Id fuori dagli intervalli di `plan.ts`: una prova non deve
-          // sovrascrivere un promemoria vero.
-          id: 999_001,
-          title: t("notif.monthly.title", { month: mese }),
-          body: t("notif.test.body"),
-          // Come quelle vere: senza `allowWhileIdle` questa prova non sveglia
-          // il telefono e arriva solo quando si riapre l'app — cioè non
-          // proverebbe niente.
-          schedule: { at: new Date(now.getTime() + TEST_DELAY_MS), allowWhileIdle: true },
-          extra: { route: `/reports/month?key=${key}` },
-        },
-      ],
-    });
-    return true;
-  } catch (e) {
-    console.error("[notifiche] prova fallita", e);
-    return false;
-  }
-}
-
-/** Quindici secondi: il tempo di bloccare il telefono — o di chiudere del tutto
- *  l'app — prima che arrivi. Con meno, la notifica arriva mentre si è ancora
- *  dentro l'app e non prova niente di ciò che deve provare. */
-export const TEST_DELAY_MS = 15_000;
-
 /** Com'è adesso, per l'impostazione: se il telefono lascia notificare e quanti
  *  promemoria sono davvero in attesa nel sistema. `null` se non si sa. */
 export async function notificationStatus(): Promise<{ denied: boolean; pending: number } | null> {

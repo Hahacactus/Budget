@@ -230,7 +230,7 @@ export function GroupIdentity({
             <Button
               size="sm"
               variant="ghost"
-              className="mt-1 h-7 px-2 text-xs text-muted-foreground"
+              className="mt-1 min-h-7 px-2 text-xs text-muted-foreground"
               onClick={() => void togliFoto()}
               disabled={inCorso}
             >

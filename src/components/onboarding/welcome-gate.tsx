@@ -4,7 +4,7 @@
 // welcome-gate.tsx — mostra il benvenuto SOLO nel nativo al primo avvio.
 // =============================================================================
 // Web o benvenuto già visto → passthrough (rende children = login).
-// Nativo + mai visto → WelcomeSlides.
+// Nativo + mai visto → WelcomeScreen.
 //
 // ⚠️ ALLA FINE NON SI RICARICA LA PAGINA. Prima si faceva
 // `window.location.assign("/login/")`, ed era un giro inutile — il login è già
@@ -22,7 +22,7 @@
 import * as React from "react";
 import { isNative, IS_NATIVE_BUILD } from "@/lib/native";
 import { getWelcomeSeen } from "@/lib/onboarding/flags";
-import { WelcomeSlides } from "./welcome-slides";
+import { WelcomeScreen } from "./welcome-screen";
 
 /** Oltre questo, si mostra il login e amen: meglio un benvenuto saltato che
  *  un'app che non parte. */
@@ -68,7 +68,7 @@ export function WelcomeGate({ children }: { children: React.ReactNode }) {
   }
   if (show) {
     return (
-      <WelcomeSlides
+      <WelcomeScreen
         onDone={(mode) => {
           // La tab di destinazione viaggia in localStorage (one-shot, letta dal
           // login al mount): è il canale affidabile nel WebView, dove la query

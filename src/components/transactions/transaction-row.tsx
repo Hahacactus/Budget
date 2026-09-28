@@ -133,7 +133,9 @@ function TransactionRowImpl({
       <div className="min-w-0 flex-1 space-y-1.5">
         {/* RIGA 1: vendor (sinistra, prominente) + amount (destra) */}
         <div className="flex items-start justify-between gap-3">
-          <p className="text-sm font-semibold leading-tight truncate">
+          {/* Due righe prima dei puntini: su un telefono stretto, o col testo
+              di sistema grande, una riga sola lasciava «Ess…». */}
+          <p className="min-w-0 text-sm font-semibold leading-tight line-clamp-2 break-words">
             {transaction.vendor ? (
               localizedVendorName(transaction.vendor)
             ) : (

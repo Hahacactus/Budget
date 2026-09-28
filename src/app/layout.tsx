@@ -17,6 +17,7 @@ import { NavSideSync } from "@/components/native/nav-side-sync";
 import { FoldSync } from "@/components/native/fold-sync";
 import { KeyboardSync } from "@/components/native/keyboard-sync";
 import { NAV_SIDE_INIT_SCRIPT } from "@/lib/nav-side";
+import { TEXT_SCALE_SCRIPT } from "@/lib/text-scale";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -93,6 +94,8 @@ export default function RootLayout({
         />
       </head>
       <body>
+        {/* La dimensione del testo del telefono, prima del primo disegno. */}
+        <script dangerouslySetInnerHTML={{ __html: TEXT_SCALE_SCRIPT }} />
         {/* Rete di sicurezza per i link email di recovery password che
             atterrano sulla pagina sbagliata (vedi recovery-redirect.tsx). */}
         <RecoveryRedirect />

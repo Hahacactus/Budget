@@ -40,9 +40,7 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   2. **stato DSA «non operatore»** (app gratis, senza pubblicità né acquisti)
      dall'Account Holder in App Store Connect (`docs/app-store-listing.md` §5):
      senza, Apple toglie l'app dai 27 store dell'UE;
-  3. **togliere «Provala adesso»** delle notifiche (`sendTestNotification`,
-     `notif.test*`): serve alle prove, non va in produzione;
-  4. revisione dei testi legali, poi la candidatura: le ultime cose.
+  3. revisione dei testi legali, poi la candidatura: le ultime cose.
   Testi, screenshot (pronti), credenziali demo e moduli in
   `docs/app-store-listing.md`; sullo store `BudgetBase · Personal Budget` / `· Budget personale`.
 - **Distribuzione in tutto il mondo** tranne Cina continentale (ICP), Regno
@@ -66,8 +64,7 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   nostra (es. Argon2id in WASM) vuole la dichiarazione ANSSI per lo store francese.
 - **Android**: gira su un Galaxy A56 vero (e sull'emulatore `bbtest`); restano
   fotocamera dal vivo, biometrico, share sheet, tastiera nelle finestre e margini
-  di `SystemBars`. Mai pubblicata: **prima, via il rapporto di chiusura** e
-  «Provala adesso» (`docs/play-store-setup.md`, Fase 3). **Verifica degli
+  di `SystemBars`. Mai pubblicata. **Verifica degli
   sviluppatori** (Google, dal 2027): prima l'account **gratuito a distribuzione
   limitata** (20 dispositivi), poi quello a pagamento; registrare `app.budgetbase`
   vuole la **chiave di release** (Fase 2), che crea l'utente: password e `.jks`
@@ -91,11 +88,10 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
 
 ## iPhone Duo (deciso il 16 settembre, avviato il 24 settembre 2026)
 
-Pieghevole, in vendita dal 23 ottobre: esterno 466×678 pt, interno 669×951 pt
-(in orizzontale 951×669). Con l'SDK 27.1 status bar e navigazione delle app
-vanno in una **barra verticale** che l'app vede come una safe area di ~84 pt,
-sull'esterno e sull'interno in orizzontale sempre a destra; l'interno in
-verticale torna alle barre orizzontali. Sull'esterno la cerniera è a sinistra.
+Pieghevole (dal 23 ottobre): esterno 466×678 pt, interno 669×951. Con l'SDK
+27.1 status bar e navigazione vanno in una **barra verticale** (safe area ~84 pt)
+a destra, sull'esterno e sull'interno in orizzontale; l'interno in verticale
+torna alle barre orizzontali. Sull'esterno la cerniera è a sinistra.
 
 - **Con l'SDK 27.0 l'app gira in una finestra di compatibilità** e il lavoro qui
   sotto non si vede: il Duo è supportato solo da un archivio fatto con **Xcode
@@ -105,45 +101,35 @@ verticale torna alle barre orizzontali. Sull'esterno la cerniera è a sinistra.
   aperto in orizzontale. Dove la barra non c'è — iPhone normali, iPad, Mac,
   Android, web, Duo aperto in verticale — tutto resta a sinistra.
 - Catena: `VerticalBarPlugin.swift` legge `traitCollection.verticalBarEdge` **per
-  nome** (così compila anche con l'SDK 27.0) e `MainViewController` lo rilegge a
-  ogni cambio di safe area, dimensioni, size class e dei tratti di
-  `systemTraitsAffectingVerticalBarEdge` (l'aggancio indicato da Apple) →
-  `NavSideSync` mette `data-nav="right"` su `<html>` → variante Tailwind `nav-r:`.
-  Il lato si ricorda (`familyvault.navside`) e uno script inline lo rimette prima
-  del primo disegno: il plugin risponde dopo l'idratazione.
+  nome** (compila anche con l'SDK 27.0), riletto a ogni cambio di safe area,
+  dimensioni, size class e `systemTraitsAffectingVerticalBarEdge` → `NavSideSync`
+  → `data-nav="right"` su `<html>` → variante `nav-r:`. Il lato si ricorda
+  (`familyvault.navside`) e uno script inline lo rimette prima del primo disegno.
 - 🔴 **All'avvio il Duo parte con le barre orizzontali** (safe area in alto 82) e
   passa alla verticale 0,1–0,7 s dopo (misurato, 6 avvii). Per questo i `*Sync`
   **ascoltano prima e domandano dopo**, e una risposta più vecchia dell'ultimo
   avviso non vale: un cambio caduto fra le due andava perso.
-- **Le finestre (`ui/dialog.tsx`) si centrano FRA le safe area laterali**: larghe
-  quanto lo schermo, sul Duo chiuso finivano sotto la barra con la ✕ dietro la
-  fotocamera. Chi passa una larghezza sua (`w-[calc(100%-2rem-…)]`) toglie gli
-  stessi inset.
+- **Le finestre (`ui/dialog.tsx`) si centrano FRA le safe area laterali** (la ✕
+  finiva dietro la fotocamera); chi passa una larghezza sua toglie gli stessi inset.
 - Il ☰ sta in fondo a destra col **tema accanto, non «esci»** (parte senza
-  conferma); niente swipe dal bordo per aprire il menu (cerniera a sinistra,
-  barra del sistema a destra).
+  conferma); niente swipe dal bordo per aprire il menu.
 - 🔴 **Un pannello nascosto oltre il bordo DESTRO allarga la pagina**, che
   scorre di lato (a sinistra no): il menu a destra sta in un contenitore fisso
   con `overflow-hidden`.
-- 🔴 **Safe area asimmetriche: mai presumere sinistra = destra.** I lati servono
-  al Duo e servono già in orizzontale su ogni iPhone, dove la Dynamic Island sta
-  di lato.
-- Da aperto l'altezza è ~626 pt, la barra laterale ne vuole ~830: scorre da sola.
+- 🔴 **Safe area asimmetriche: mai presumere sinistra = destra** (anche ogni
+  iPhone in orizzontale ha la Dynamic Island di lato).
 - Linee guida Apple: non la sola app da telefono allargata, niente breakpoint per
   uno schermo preciso, da semi-piegato i controlli lontani dalla piega.
 - **Da semi-piegato le finestre si aprono nella metà destra** (24 settembre):
   `FoldPlugin.swift` legge cerniera (`.partiallyOpen`) e piega
   (`reservedRegions(kind: .division)`, sennò il centro dello schermo) →
-  `FoldSync` mette `data-fold="split"` e `--fold-end` → regola
-  `[data-fold-aware]` in globals.css. Solo con l'SDK 27.1, via `#if
-  canImport(UIKit.UIHingeInteraction)`: i due Xcode hanno lo stesso Swift, e
-  `#if compiler` non li distingue.
-- ⚠️ **Simulatore del Duo**: pesantissimo (load ~80 anche già avviato), e da riga
-  di comando non si apre né si semi-piega: la disposizione si prova nel browser
-  (vedi «Prove senza simulatore»), il resto da Xcode o sul telefono. 🔴
-  `screenConfig --display=N power` spegne gli schermi (tornano con `shutdown` +
-  `boot`); uccidere `launchd_sim` lascia ~115 processi orfani: `simctl
-  shutdown`, o `pkill -9 -f 'iOS 27.1.simruntime/Contents/Resources/RuntimeRoot'`.
+  `FoldSync` mette `data-fold="split"` e `--fold-end` → `[data-fold-aware]` in
+  globals.css. Solo con l'SDK 27.1, via `#if canImport(UIKit.UIHingeInteraction)`
+  (i due Xcode hanno lo stesso Swift: `#if compiler` non li distingue).
+- ⚠️ **Simulatore del Duo**: pesantissimo e da riga di comando non si semi-piega:
+  la disposizione si prova nel browser. 🔴 `screenConfig --display=N power`
+  spegne gli schermi (tornano con `shutdown` + `boot`); uccidere `launchd_sim`
+  lascia ~115 orfani: `pkill -9 -f 'iOS 27.1.simruntime/Contents/Resources/RuntimeRoot'`.
 
 ## Orizzontale e scorrimento (fatto il 17 settembre 2026)
 
@@ -155,8 +141,7 @@ verticale torna alle barre orizzontali. Sull'esterno la cerniera è a sinistra.
   dello scroll e osservatori della lista movimenti funzionano solo così.
 - In orizzontale la Dynamic Island sta di lato: `main`, header, barra, drawer,
   dialog, toaster, torna-su e fumetto del tutorial sommano gli inset laterali. I dialog hanno
-  `max-h` meno gli inset e scorrono dentro; sotto i 500 pt d'altezza il
-  benvenuto va su due colonne (schermo `short:` in `tailwind.config.ts`).
+  `max-h` meno gli inset e scorrono dentro.
 - ⚠️ **Un elemento `sticky` dentro la pagina, sul telefono, va SOTTO l'header**
   (sticky, `z-30`, alto status bar + ~65 px):
   `top-[calc(env(safe-area-inset-top)+4.5rem)] md:top-[calc(env(safe-area-inset-top)+0.5rem)]`,
@@ -165,6 +150,28 @@ verticale torna alle barre orizzontali. Sull'esterno la cerniera è a sinistra.
 - **Ruotare il simulatore** (Xcode 27 non ha Simulator.app): `xcrun lldb -p <pid>`,
   `expr -l objc -- (void)[[[[[UIApplication sharedApplication] connectedScenes] allObjects] firstObject] requestGeometryUpdateWithPreferences:(id)[[NSClassFromString(@"UIWindowSceneGeometryPreferencesIOS") alloc] initWithInterfaceOrientations:(NSUInteger)24] errorHandler:nil]`,
   `detach`. Screenshot orizzontale, tocchi in coordinate verticali.
+
+## Dimensione del testo del telefono (27 settembre 2026)
+
+- L'app segue **Dynamic Type** (iOS) e la **scala dei caratteri** (Android)
+  ingrandendo la PAGINA, non il solo testo: `lib/text-scale.ts` mette la scala
+  (0,88–1,35) nel meta viewport, la pagina si impagina larga schermo/scala px CSS
+  e le regole responsive si ridispongono. Il valore lo dà il nativo PRIMA degli
+  script: iOS `MainViewController.publishTextScale` (user script, e a caldo),
+  Android `TextScalePlugin` (`textZoom` 100, `setUseWideViewPort`, `BBTextScale`).
+- 🔴 **Non `WKWebView.pageZoom`**: su iOS ingrandisce senza ridisporre (provato).
+  🔴 **Android senza `width` nel meta impagina a 980 px** (larghezza da
+  `outerWidth`, ricalcolata ruotando). 🔴 **Next aggiunge un SECONDO meta
+  viewport dopo l'avvio** e vince l'ultimo: lo script li scrive tutti e li
+  riguarda con un `MutationObserver`.
+- Col tetto un iPhone da 375 pt diventa largo 278 px, un Android piccolo 246:
+  **ogni schermata deve reggere 246 px**. Si prova nel browser a larghezza
+  ridotta (come `store-screenshots.mjs`) cercando elementi E contenitori che
+  scorrono più larghi dello schermo. Trovati così: bottoni che non andavano a
+  capo (`ui/button.tsx` ora ha `min-h` e testo che va a capo), colonne `1fr`
+  allargate da una stringa lunga (`minmax(0,1fr)`), il selettore nell'header.
+- ⚠️ `FoldPlugin` passa la piega in px CSS dividendo per `scrollView.zoomScale`:
+  col testo grande sul Duo semi-piegato non è ancora provato.
 
 ## Bottoni delle righe (settembre 2026)
 
@@ -360,7 +367,8 @@ per soglia**.
   destinazioni, tutte di sola lettura.
 
 ### Import di estratti conto
-`lib/bank-csv.ts` + `/import/bank`, pagina **separata** da `/import` di proposito.
+⚠️ **Nascosto dal 27 settembre** (`BANK_IMPORT_ENABLED`, `lib/features.ts`):
+tornerà rifatto meglio. `lib/bank-csv.ts` + `/import/bank`, pagina **separata**.
 - Il file si riconosce, non si chiede di rinominare colonne: separatore dalla
   costanza dei campi, intestazione cercata nelle prime 40 righe, importo con segno
   o in due colonne dare/avere.
@@ -493,6 +501,13 @@ gli accenti, accetta sinonimi IT+EN e perdona i refusi da 5 lettere in su.
 
 ## Interfaccia — trappole già pagate
 
+- **Benvenuto** (`onboarding/welcome-screen.tsx`, 27 settembre): una frase
+  grande su COS'È l'app, due frasi (cosa fai; gratis e cifrato), il bottone.
+  Scartati il carosello con aloni e gradienti («fatto con l'AI») e un grafico
+  telefono/server cifrato («troppo pieno, non si capisce niente»): un'immagine
+  da capire fa sembrare l'app complicata. 🔴 **Il bottone principale resta
+  visibile senza scorrere** a ogni misura, testo di sistema grande compreso.
+
 - 🔴 **Un'affordance che si può scambiare per decorazione non è
   un'affordance.** Le linguette dei Report scorrevano già, ma una sfumatura ai
   bordi non si vedeva: ora ci sono **frecce vere**, solo dal lato in cui c'è altro.
@@ -570,15 +585,11 @@ Alla fine di **ogni** task, prima di dire che è finito, aggiorna i file che il
 lavoro ha reso obsoleti. Non è un extra: un `.md` che descrive uno stato che non
 esiste più è peggio di nessun `.md`.
 
-1. **`CLAUDE.md`** — se cambia lo stato del progetto, una regola o una trappola
-   verificata sul campo. **Sostituendo la riga vecchia, mai accumulando**: qui
-   non si tiene la cronologia (sta in `git log`), si tiene *com'è adesso*.
-   🔴 **Va tenuto pulito, sempre** — chiesto dall'utente il 17 settembre, dopo
-   che era arrivato a 1.988 righe di racconti. Di un difetto chiuso non restano
-   date, sintomi né tentativi falliti: resta la regola che insegna, in poche
-   righe, nella sezione a cui appartiene; un lavoro finito diventa una riga o
-   sparisce. **Tetto: 1.200 righe** (`wc -l CLAUDE.md`): arrivati lì si
-   snellisce prima di aggiungere.
+1. **`CLAUDE.md`** — stato, regole e trappole verificate. **Sostituendo la riga
+   vecchia, mai accumulando**: la cronologia sta in `git log`. 🔴 **Pulito,
+   sempre** (chiesto il 17 settembre): di un difetto chiuso resta la regola che
+   insegna, in poche righe; un lavoro finito diventa una riga o sparisce.
+   **Tetto: 1.200 righe** (`wc -l`): arrivati lì si snellisce prima di aggiungere.
 2. **`docs/*`** — listing/checklist App Store, i18n, setup email: stessa regola.
 3. **Testi legali** (`privacy`, `cookie`, `termini` + testi di consenso) — se il
    lavoro tocca dati, permessi o servizi terzi, allineali **senza aspettare che
@@ -586,24 +597,16 @@ esiste più è peggio di nessun `.md`.
 4. **Messaggio di commit** — descrive l'effetto per l'utente, non il file
    toccato.
 5. **Dire SEMPRE se serve una build**, a ogni consegna, anche quando è no
-   (chiesto l'11 agosto): nessuno ricorda quali file finiscono in quale
-   pacchetto. Due righe secche:
-   - **Xcode / iPhone**: serve se il lavoro tocca `src/` (JavaScript condiviso)
-     o `ios/`. Solo `android/` ⇒ **no**. La sequenza è `npm run build:native` →
-     `npx cap sync ios` → Run o Archive. ⚠️ `xcodebuild` da solo **non copia il
-     bundle web**: senza il sync si prova il JavaScript vecchio.
-   - **TestFlight (tester interni)**: vale la pena quando cambia qualcosa che i
-     tester possono *vedere o sentire* — non per una correzione interna. Serve
-     il **numero di build incrementato**. I tester **interni** non passano dalla
-     Beta App Review, quindi si può fare anche con la scheda ferma; gli esterni
-     sì. Passo passo in `docs/come-fare-una-build.md`.
-     🔴 **Il numero di build va cambiato in DUE target**, App e BudgetWidget:
-     `CURRENT_PROJECT_VERSION` è scritto per target, e il campo «Build» di
-     Xcode aggiorna solo quello selezionato. Se divergono l'archivio si
-     costruisce senza un avviso e **l'upload viene respinto in validazione**
-     (`CFBundleVersion Mismatch`, ITMS-90473). Verifica: `grep
-     CURRENT_PROJECT_VERSION ios/App/App.xcodeproj/project.pbxproj`, i quattro
-     valori dei target devono essere uguali.
+   (chiesto l'11 agosto). Due righe secche:
+   - **Xcode / iPhone**: se il lavoro tocca `src/` o `ios/` (solo `android/` ⇒
+     no): `npm run build:native` → `npx cap sync ios` → Run o Archive. ⚠️
+     `xcodebuild` da solo non copia il bundle web: si prova il JavaScript vecchio.
+   - **TestFlight (tester interni)**: quando cambia qualcosa che si vede o si
+     sente; gli interni non passano dalla Beta App Review. Passi in
+     `docs/come-fare-una-build.md`. 🔴 **Numero di build cambiato in DUE
+     target**, App e BudgetWidget (il campo «Build» di Xcode aggiorna solo il
+     selezionato): se divergono l'upload è respinto (ITMS-90473). Verifica:
+     `grep CURRENT_PROJECT_VERSION ios/App/App.xcodeproj/project.pbxproj`.
    - **Android**: `npm run apk` copre tutto e lascia `.apk` + `.apk.zip` sul
      Desktop, senza account Play né chiave (`docs/android-sul-tuo-telefono.md`).
 
@@ -718,7 +721,7 @@ src/
 │   │                        sync, driver, receipt-images, supabase-mappers
 │   ├── supabase/            client, server, route, admin, middleware
 │   ├── widget/              snapshot (puro: cosa vede il widget iOS), push
-│   ├── features.ts          interruttore degli investimenti (spenti)
+│   ├── features.ts          interruttori: investimenti e import dalla banca (spenti)
 │   ├── bank-csv.ts          riconosce l'estratto conto di una banca (puro)
 │   ├── bank-categorize.ts   dalla causale al fornitore/categoria (puro)
 │   ├── store.tsx            StoreProvider + useStore — unica fonte di verità
@@ -961,15 +964,12 @@ sostituito da uno che toglie cache e se stesso.
   debugRuntimeClasspath | grep kotlin-stdlib` converge sulla più alta, e la
   classe è **definita** nel dex (`dexdump -f | grep "Class descriptor.*SpillingKt"`:
   la sola stringa non basta, la contiene anche un riferimento).
-- **Diagnosi di un'app che si chiude e basta**: `CrashCatcher.java` (per primo
-  in `onCreate`, scrive con **`commit()`**) dice **quale** eccezione;
-  `CrashReport.java` (`getHistoricalProcessExitReasons`) dice **perché** il
-  processo è uscito, in un **dialog nativo** con «Copia» (se muore il WebView,
-  l'HTML non comparirebbe). 🔴 Solo per un'uscita **anomala** (`abnormal`):
-  recenti, aggiornamenti e pulizie in background comparivano a ogni riapertura.
-  ⚠️ **Più verbali**: dei due processi, il più recente è quasi sempre l'effetto
-  («isolated not needed»). ⚠️ **Mai una traccia lato JS**: `localStorage` si
-  scrive in differita, e spariva proprio nel caso da coprire.
+- **Diagnosi di un'app che si chiude e basta**: `CrashCatcher.java` (quale
+  eccezione, scritta con `commit()`) e `CrashReport.java` (perché è uscito il
+  processo, `getHistoricalProcessExitReasons`, solo uscite `abnormal`) sono
+  stati tolti prima della pubblicazione: si riprendono con `git show
+  af9373f:android/app/src/main/java/app/budgetbase/CrashReport.java`. ⚠️ Mai
+  una traccia lato JS: `localStorage` si scrive in differita e si perde.
 - **`onRenderProcessGone` va gestito** (`RendererGuard.java`): chi non dichiara
   di averlo gestito si vede **terminare il processo dal sistema**, e Capacitor
   lascia il default, cioè "non gestito".

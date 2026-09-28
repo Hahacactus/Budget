@@ -115,8 +115,9 @@ Nessuna comunicazione a terzi per marketing, nessuna vendita di dati.
 
 Database e funzioni server risiedono nell'**Unione Europea** (Francoforte).
 Vercel è una società statunitense: il trasferimento eventuale avviene sulla
-base delle **Clausole Contrattuali Standard** incorporate nel suo DPA. ⚠️ Accettazione e copia dei DPA di Supabase e Vercel: da
-conservare dalle rispettive dashboard.
+base delle **Clausole Contrattuali Standard** incorporate nel suo DPA. I DPA di
+Supabase e Vercel sono stati accettati prima del primo invio ad Apple; le copie
+si scaricano dalle rispettive dashboard.
 
 ## G. Termini di conservazione
 

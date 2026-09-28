@@ -605,7 +605,13 @@ export default function DashboardPage() {
               </p>
             </CardHeader>
             <CardContent>
-              <ul className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+              {/* Colonne da almeno 15rem, quante ne stanno: a tre colonne fisse,
+                  sull'iPad, il conteggio usciva dalla card. Stile inline perché
+                  Tailwind non genera i valori con la virgola. */}
+              <ul
+                className="grid gap-2"
+                style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(15rem, 100%), 1fr))" }}
+              >
                 {store.accounts.map((a) => {
                   const bal = getAccountBalance(
                     store.transactions,

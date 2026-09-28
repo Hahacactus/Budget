@@ -14,9 +14,7 @@ import {
   ensureNotificationPermission,
   rescheduleNotifications,
   cancelAllNotifications,
-  sendTestNotification,
   notificationStatus,
-  TEST_DELAY_MS,
 } from "@/lib/notifications/notify";
 import type { NotificationSettings } from "@/lib/notifications/plan";
 
@@ -37,7 +35,6 @@ export function NotificationSetting() {
   const [busy, setBusy] = React.useState(false);
   const [denied, setDenied] = React.useState(false);
   const [count, setCount] = React.useState<number | null>(null);
-  const [tested, setTested] = React.useState(false);
 
   const latest = React.useRef(store);
   latest.current = store;
@@ -180,29 +177,7 @@ export function NotificationSetting() {
           >
             {settings.enabled ? t("settings.appLockDisable") : t("notif.enable")}
           </Button>
-          {settings.enabled ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  setTested(await sendTestNotification());
-                } finally {
-                  setBusy(false);
-                }
-              }}
-            >
-              {t("notif.test")}
-            </Button>
-          ) : null}
         </div>
-        {tested ? (
-          <p className="text-xs text-muted-foreground">
-            {t("notif.testSent", { seconds: Math.round(TEST_DELAY_MS / 1000) })}
-          </p>
-        ) : null}
       </CardContent>
     </Card>
   );

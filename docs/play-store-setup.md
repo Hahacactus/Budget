@@ -68,11 +68,6 @@ password. Il file sta **fuori** dalla cartella del progetto di proposito.
 
 ## Fase 3 — Build firmata (10 minuti)
 
-🔴 **Prima della build da pubblicare**, via gli strumenti di prova: il rapporto
-di chiusura (`CrashReport.showIfCrashed` in `MainActivity.java`, un dialog in
-italiano con i verbali di sistema) e «Provala adesso» delle notifiche
-(`sendTestNotification`, `notif.test*`). Servono a noi, non a chi usa l'app.
-
 ```bash
 npm run build:native && npx cap sync android
 ```

@@ -87,12 +87,14 @@ export function Topbar() {
           <Menu className="h-6 w-6" />
         </button>
         <div className="flex-1 leading-tight min-w-0">
-          <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
+          <p className="text-[11px] uppercase tracking-wider text-muted-foreground truncate">
             BudgetBase
           </p>
           <h1 className="text-base font-semibold truncate">{t(current.key)}</h1>
         </div>
-        {showAccount ? <AccountSwitcher variant="compact" /> : null}
+        {/* `min-w-0`: sul telefono stretto (o col testo di sistema grande) il
+            selettore si accorcia invece di spingere la pagina di lato. */}
+        {showAccount ? <AccountSwitcher variant="compact" className="min-w-0" /> : null}
         {/* Toggle tema sempre visibile in alto a destra (mobile). Sul Duo il
             ☰ va in fondo a destra e il tema gli sta accanto: un tocco
             sbagliato cambia il tema, non chiude la sessione — «esci» parte

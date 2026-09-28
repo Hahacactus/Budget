@@ -34,10 +34,9 @@ Password: BudgetBase-Demo-2026
 ```
 
 Email **già confermata**: il revisore entra al primo tentativo. Contiene 2 conti,
-9 categorie (2 sottocategorie), 9 fornitori, 41 movimenti su 4 mesi, un
-ricorrente attivo e 3 budget. ⚠️ Quello creato a settembre ha ancora un portafoglio
-con 3 acquisti: gli investimenti ora sono nascosti, e i 3 movimenti di cassa
-restano con l'etichetta «Investimento». Si toglie ripopolandolo.
+9 categorie (2 sottocategorie), 9 fornitori, 38 movimenti su 4 mesi, un
+ricorrente attivo e 3 budget. Niente investimenti: il portafoglio e i suoi
+movimenti sono stati tolti il 27 settembre, insieme alla pagina.
 
 Va incollato nei campi *App Review Information → Sign-in required → Demo Account*
 di App Store Connect **e** ripetuto nelle note (§4).
@@ -282,6 +281,13 @@ operatore. Se un giorno l'app guadagnasse (abbonamento, pubblicità), si torna
 qui e si diventa operatore.
 
 ---
+
+### Etichette di accessibilità (Accessibility Nutrition Labels)
+
+**Non spuntare «Testo più grande» / «Larger Text»**: Apple la concede a chi
+ingrandisce il testo almeno del 200%, e l'app segue le dimensioni di sistema
+fino al 135% (oltre, su un iPhone da 375 pt la pagina scenderebbe sotto i 280 px).
+Le altre si spuntano solo dopo averle provate con i criteri di Apple.
 
 ## 6. Screenshot — pronti (24 settembre 2026)
 

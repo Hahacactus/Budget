@@ -23,8 +23,7 @@ package app.budgetbase;
 //
 // ⚠️ CON UN FRENO. Se il renderer muore di continuo, ripartire ogni volta
 // sarebbe un ciclo infinito peggiore del problema: dopo qualche tentativo
-// ravvicinato si smette e si lascia l'app aperta, così il rapporto di
-// CrashReport si può leggere.
+// ravvicinato si smette e si lascia l'app aperta.
 // =============================================================================
 
 import android.app.Activity;

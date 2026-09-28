@@ -64,7 +64,10 @@ public class FoldPlugin: CAPPlugin, CAPBridgedPlugin {
             // La piega deve cadere DENTRO la finestra: in Split View l'app sta
             // su una metà e la piega è il suo bordo, e non c'è niente da evitare.
             if let fold, fold.minX > 24, fold.maxX < web.bounds.width - 24 {
-                return ["split": true, "start": Double(fold.minX), "end": Double(fold.maxX)]
+                // In px CSS: col testo di sistema più grande la pagina è
+                // ingrandita (MainViewController.publishTextScale) e 1 pt ≠ 1 px.
+                let z = web.scrollView.zoomScale
+                return ["split": true, "start": Double(fold.minX / z), "end": Double(fold.maxX / z)]
             }
         }
         #endif

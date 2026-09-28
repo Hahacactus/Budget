@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/dialog";
 import { FieldCell, NameSelect, CategorySelect } from "@/components/import/review-cells";
 import { useStore } from "@/lib/store";
+import { BANK_IMPORT_ENABLED } from "@/lib/features";
 import { useToast } from "@/components/ui/toaster";
 import {
   parseStrictFile,
@@ -567,10 +568,12 @@ export default function ImportPage() {
       />
       <PageTip pageKey="import" titleKey="onboarding.tip.import.title" bodyKey="onboarding.tip.import.body" />
 
-      {/* Vengono da qui anche quelli che hanno in mano l'estratto conto della
+      {/* Nascosto finché l'import dalla banca non torna (lib/features.ts).
+          Vengono da qui anche quelli che hanno in mano l'estratto conto della
           banca, non un nostro modello: quel file NON passa da questa pagina —
           ha le colonne della banca — e senza un cartello si finisce a provare
           a caricarlo qui e a vedersi dire che mancano le intestazioni. */}
+      {BANK_IMPORT_ENABLED ? (
       <Card className="mb-4">
         <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
           <div className="text-sm">
@@ -585,6 +588,7 @@ export default function ImportPage() {
           </Button>
         </CardContent>
       </Card>
+      ) : null}
 
       {/* SPECIFICA DEL FORMATO */}
       <Card className="mb-4">

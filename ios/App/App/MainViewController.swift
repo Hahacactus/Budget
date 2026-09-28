@@ -1,5 +1,6 @@
 import Capacitor
 import UIKit
+import WebKit
 
 /// Sottoclasse del bridge Capacitor per registrare i plugin LOCALI dell'app
 /// (quelli NON installati da npm, come `VisionOcr`). L'auto-registrazione di
@@ -19,6 +20,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(verticalBar)
         bridge?.registerPluginInstance(fold)
         bridge?.registerPluginInstance(AgeRangePlugin())
+        publishTextScale()
     }
 
     // La barra verticale del Duo compare, sparisce o cambia lato insieme alla
@@ -77,5 +79,39 @@ class MainViewController: CAPBridgeViewController {
         }
         #endif
         fold.observeHinge(on: view)
+        NotificationCenter.default.addObserver(
+            forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.publishTextScale()
+        }
+    }
+
+    /// Il testo segue la dimensione scelta in Impostazioni › Schermo e
+    /// luminosità › Dimensioni testo (Dynamic Type). Qui si calcola solo il
+    /// fattore; lo applica la pagina (`lib/text-scale.ts`) ingrandendo il
+    /// viewport, così testo, spazi e bottoni crescono insieme e l'impaginazione
+    /// si ridispone. ⚠️ Non `WKWebView.pageZoom`: su iOS ingrandisce senza
+    /// ridisporre, e la pagina esce dallo schermo a destra (provato).
+    /// Arriva prima di ogni script della pagina (user script a inizio
+    /// documento), così il primo disegno è già della misura giusta; a un
+    /// cambio con l'app aperta si aggiunge uno script nuovo (l'ultimo vince
+    /// ai ricaricamenti) e si avvisa la pagina.
+    private var textScale: CGFloat = 0
+
+    private func publishTextScale() {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIApplication.shared.preferredContentSizeCategory)
+        let body = UIFontMetrics(forTextStyle: .body).scaledValue(for: 17, compatibleWith: traits)
+        // ⚠️ Tetto a 1,35, la più grande prima delle dimensioni «accessibilità»:
+        // su un iPhone da 375 pt la pagina resta larga 278 px. Minimo 0,88
+        // («piccolo»).
+        let scale = (min(max(body / 17, 0.88), 1.35) * 100).rounded() / 100
+        guard scale != textScale, let web = webView else { return }
+        let first = textScale == 0
+        textScale = scale
+        let js = "window.__bbTextScale=\(scale);window.__bbApplyTextScale&&window.__bbApplyTextScale();"
+        web.configuration.userContentController.addUserScript(
+            WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        )
+        if !first { web.evaluateJavaScript(js) }
     }
 }
