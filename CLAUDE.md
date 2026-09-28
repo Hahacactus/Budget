@@ -82,10 +82,11 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
 - **Chiavi Supabase**: l'app usa la *publishable*; lato utente una *secret key* al
   posto della service role (Vercel, `.env.local`), poi via le legacy. **Conferma
   email SPENTA** (SMTP Supabase: 2 email/ora per progetto): torna col dominio.
-- **In sospeso, lato utente**: dominio (`budgetbase.it`) e casella; **A** (solo
-  email) o **B** (anche il sito: entitlements, AASA, redirect, poi una build). **OVHcloud + DNS su Cloudflare**; i
-  `.it` su OVH non hanno DNSSEC. ⚠️ **Prima la zona su Cloudflare, poi i
-  nameserver su OVH**, sennò resta `pendingUpdate` (`dns-check.nic.it`).
+- **In sospeso, lato utente**: dominio (`budgetbase.it`) e casella; **A** (solo email) o
+  **B** (anche il sito: entitlements, AASA, redirect, build). DNS su Cloudflare.
+  🔴 **DNSSEC sui `.it` non con OVH né Gandi** (verificato il 28 settembre): serve
+  un registrar accreditato DNSSEC al NIC con chiavi esterne, es. Register.it. ⚠️
+  **Prima la zona su Cloudflare, poi i nameserver**, sennò `pendingUpdate`.
 - ⚠️ **Investimenti NASCOSTI**, non cancellati: `INVESTMENTS_ENABLED` in
   `lib/features.ts` (menu, dashboard, pagine, proxy `/api/market/*`; gemello in
   `seed-demo-account.mjs`). Twelve Data/EODHD gratuiti e justETF non permettono
