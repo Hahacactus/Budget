@@ -68,7 +68,7 @@ jobs:
             echo "Notarizzazione: sì"
           fi
 
-      - name: Compila (universale: Intel e chip Apple)
+      - name: Compila (universale, Intel e chip Apple)
         run: npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles dmg
 
       - name: Raccogli il pacchetto
