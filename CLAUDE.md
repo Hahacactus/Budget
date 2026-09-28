@@ -71,8 +71,8 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   non passano mai da noi. `adb` resta esente.
 - **Windows** (28 settembre): stessa app dentro **Tauri** (`src-tauri/`), per il
   **Microsoft Store** (firma gratis; dal sito servirebbe una firma a pagamento).
-  La compila GitHub (`.github/workflows/windows.yml`, a mano), mai provata su
-  un PC vero. Piattaforma Capacitor `desktop` (`lib/desktop.ts`): `isNative()`
+  La compila GitHub (`.github/workflows/windows.yml`, a mano): si apre su
+  Windows 11 (foto nell'artefatto); accesso e chiavi mai provati su un PC. Piattaforma Capacitor `desktop` (`lib/desktop.ts`): `isNative()`
   vero, i plugin ufficiali usano la versione web; `isDesktop()` spegne ciò che
   un computer non ha. Chiavi E2EE nel Credential Manager (`secure-store.ts`, a
   pezzi: tetto 2560 byte per voce). USA esclusi finché Microsoft non dà l'età.
