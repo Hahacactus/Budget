@@ -36,9 +36,10 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Fuori: asset statici, icone e `.well-known/` (l'apple-app-site-association
+  // Fuori: asset statici, icone, `download/` (l'app per Mac e i suoi
+  // aggiornamenti) e `.well-known/` (l'apple-app-site-association
   // che i server Apple leggono per aprire i link delle email nell'app).
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|sw.js|robots.txt|icons/|\\.well-known/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw.js|robots.txt|icons/|download/|\\.well-known/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
   ],
 };

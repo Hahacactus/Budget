@@ -2,14 +2,16 @@
 # Apple hanno l'app dell'iPad dal Mac App Store). Stessa app di Windows, dentro
 # Tauri; il pacchetto è universale, quindi gira anche sui Mac con chip Apple.
 # Si avvia a mano (Actions → Mac → Run workflow). Esce un artefatto con
-# BudgetBase.dmg e la foto dell'avvio su un Mac Intel.
+# BudgetBase.dmg, i file degli aggiornamenti e la foto dell'avvio su un Mac Intel.
 #
 # Firma e notarizzazione (senza, macOS blocca l'app scaricata): segreti del
 # repo, creati dall'utente — i passi in docs/mac-setup.md.
 #   APPLE_CERTIFICATE (il .p12 «Developer ID Application» in base64),
 #   APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY,
 #   APPLE_API_ISSUER, APPLE_API_KEY, APPLE_API_KEY_P8 (il testo della chiave .p8).
-# Senza segreti esce un pacchetto non firmato, buono solo per provarlo.
+# Aggiornamenti automatici: il segreto TAURI_SIGNING_PRIVATE_KEY (+ _PASSWORD) e
+# la variabile TAURI_UPDATER_PUBKEY, dalla stessa coppia di chiavi.
+# Senza segreti esce un pacchetto di prova, da non pubblicare.
 name: Mac
 
 on:
@@ -68,16 +70,49 @@ jobs:
             echo "Notarizzazione: sì"
           fi
 
-      - name: Compila (universale, Intel e chip Apple)
-        run: npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles dmg
+      # L'app chiede gli aggiornamenti al sito e accetta solo quelli firmati con
+      # questa chiave. Senza la chiave vera se ne crea una di prova, buttata a
+      # fine compilazione: il pacchetto così NON va pubblicato.
+      - name: Chiave degli aggiornamenti
+        env:
+          UKEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          UKEY_PW: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          UPUB: ${{ vars.TAURI_UPDATER_PUBKEY }}
+        run: |
+          key="$RUNNER_TEMP/updater.key"
+          if [ -n "$UKEY" ] && [ -n "$UPUB" ]; then
+            printf '%s' "$UKEY" > "$key"
+            echo "Aggiornamenti: chiave vera"
+          else
+            npx --yes @tauri-apps/cli@2 signer generate --ci -p "" -w "$key"
+            UKEY_PW=""; UPUB=$(cat "$key.pub")
+            echo "Aggiornamenti: chiave DI PROVA, da non pubblicare"
+          fi
+          { echo "TAURI_SIGNING_PRIVATE_KEY=$key"; echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$UKEY_PW"; } >> "$GITHUB_ENV"
+          jq -n --arg pub "$UPUB" '{bundle:{createUpdaterArtifacts:true},plugins:{updater:{pubkey:$pub,endpoints:["https://budget-sooty-theta.vercel.app/download/mac/latest.json"]}}}' > "$RUNNER_TEMP/updater.json"
 
-      - name: Raccogli il pacchetto
-        run: cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg BudgetBase.dmg
+      - name: Compila (universale, Intel e chip Apple)
+        run: npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles app,dmg --config "$RUNNER_TEMP/updater.json"
+
+      # I file da mettere in public/download/mac/ del sito: il .dmg per chi la
+      # scarica, e per gli aggiornamenti l'app compressa + latest.json.
+      - name: Raccogli i pacchetti
+        run: |
+          b=src-tauri/target/universal-apple-darwin/release/bundle
+          mkdir -p mac
+          cp $b/dmg/*.dmg mac/BudgetBase.dmg
+          cp $b/macos/BudgetBase.app.tar.gz mac/
+          url=https://budget-sooty-theta.vercel.app/download/mac/BudgetBase.app.tar.gz
+          jq -n --arg v "$(jq -r .version src-tauri/tauri.conf.json)" \
+                --arg sig "$(cat $b/macos/BudgetBase.app.tar.gz.sig)" \
+                --arg url "$url" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{version:$v,pub_date:$date,platforms:{"darwin-x86_64":{signature:$sig,url:$url},"darwin-aarch64":{signature:$sig,url:$url}}}' > mac/latest.json
+          cat mac/latest.json
 
       - uses: actions/upload-artifact@v4
         with:
           name: BudgetBase-Mac
-          path: BudgetBase.dmg
+          path: mac/
 
   # La prova vera: su un Mac Intel, parte e resta aperta.
   launch-intel:

@@ -17,6 +17,11 @@ rfd = "0.15"
 open = "5"
 base64 = "0.22"
 
+# Aggiornamenti automatici solo sul Mac, che si scarica dal sito: su Windows
+# aggiorna il Microsoft Store (e le sue regole vietano di farlo da sé).
+[target.'cfg(target_os = "macos")'.dependencies]
+tauri-plugin-updater = "2"
+
 [profile.release]
 lto = true
 codegen-units = 1

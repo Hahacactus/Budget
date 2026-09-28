@@ -89,8 +89,36 @@ fn open_external(url: String) -> Result<(), String> {
     open::that_detached(&url).map_err(|e| e.to_string())
 }
 
+// --- Aggiornamenti (solo Mac dal sito) ---
+// All'avvio chiede al sito se c'è una versione nuova (`latest.json`, firmata con
+// la chiave degli aggiornamenti); se sì la scarica e la installa in silenzio, e
+// vale dal prossimo avvio. Un intoppo qualsiasi — niente rete, firma sbagliata —
+// lascia la versione di adesso. Senza configurazione (pacchetti senza chiave)
+// il modulo non parte nemmeno: vedi `.github/workflows/mac.yml`.
+#[cfg(target_os = "macos")]
+fn start_updater(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    use tauri_plugin_updater::UpdaterExt;
+    if !app.config().plugins.0.contains_key("updater") {
+        return Ok(());
+    }
+    app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
+    let handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        let Ok(updater) = handle.updater() else { return };
+        if let Ok(Some(update)) = updater.check().await {
+            let _ = update.download_and_install(|_, _| {}, || {}).await;
+        }
+    });
+    Ok(())
+}
+
 fn main() {
     tauri::Builder::default()
+        .setup(|_app| {
+            #[cfg(target_os = "macos")]
+            start_updater(_app)?;
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             secret_set,
             secret_get,
