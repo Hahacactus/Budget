@@ -71,13 +71,14 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   non passano mai da noi. `adb` resta esente.
 - **Computer** (28 settembre): la stessa app in **Tauri** (`src-tauri/`).
   Windows dal **Microsoft Store** (firma gratis), Mac Intel con un `.dmg` dal
-  sito firmato col Developer ID (`docs/mac-setup.md`). Li compila GitHub a mano
-  (`windows.yml`, `mac.yml`) con la foto dell'avvio; accesso e chiavi mai
-  provati su un computer vero; ⚠️ il `.dmg` non si aggiorna da solo. Piattaforma
-  Capacitor `desktop` (`lib/desktop.ts`): `isNative()` vero, plugin in versione
-  web, `isDesktop()` spegne ciò che un computer non ha. Chiavi E2EE in Credential
-  Manager / Portachiavi, a pezzi (Windows: 2560 byte per voce). **USA inclusi**:
-  le leggi sull'età degli store valgono solo per i dispositivi mobili.
+  sito firmato col Developer ID, che si aggiorna da sé (`latest.json` firmato in
+  `public/download/mac/`, dal prossimo avvio; `docs/mac-setup.md`). Li compila
+  GitHub a mano (`windows.yml`, `mac.yml`) con la foto dell'avvio; accesso e
+  chiavi mai provati su un computer vero. Piattaforma Capacitor `desktop`
+  (`lib/desktop.ts`): `isNative()` vero, plugin in versione web, `isDesktop()`
+  spegne ciò che un computer non ha. Chiavi E2EE in Credential Manager /
+  Portachiavi, a pezzi (Windows: 2560 byte per voce). **USA inclusi**: le leggi
+  sull'età degli store valgono solo per i dispositivi mobili.
 - **Chiavi Supabase**: l'app usa la *publishable*; lato utente una *secret key* al
   posto della service role (Vercel, `.env.local`), poi via le legacy. **Conferma
   email SPENTA** (SMTP Supabase: 2 email/ora per progetto): torna col dominio.
@@ -1166,8 +1167,7 @@ File chiave: `middleware.ts`, `api/account/delete`,
   aggiornare in coppia il filtro in `tour-provider.tsx`, che la usa per
   distinguere il drawer dai dialog.
 - `deleteAccount` nello store elimina un **conto**, non l'utente: da non
-  confondere con `POST /api/account/delete`.
-- I file `~$*.sql` in radice sono lock di Excel/Numbers, non toccarli.
+  confondere con `POST /api/account/delete`. I `~$*.sql` in radice sono lock di Excel.
 - 🔴 **Si corregge su una prova, non su una deduzione**: un sintomo che combacia
   non è una causa, e un giro sbagliato costa una build all'utente.
 

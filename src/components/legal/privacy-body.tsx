@@ -313,7 +313,10 @@ function PrivacyIt() {
         dal backup del sistema. Nell’app per computer (Windows e Mac) questi dati restano nella cartella
         dell’utente sul computer e le chiavi nella Gestione credenziali di
         Windows o nel Portachiavi del Mac, e possono finire nei backup che
-        l’utente configura sul computer.
+        l’utente configura sul computer. L’app per Mac scaricata dal sito, all’avvio,
+        chiede al sito di BudgetBase se esiste una versione nuova: la richiesta
+        non contiene dati dell’utente, solo, come ogni collegamento, l’indirizzo
+        IP.
       </p>
 
       <h2>10. Diritti dell’interessato</h2>
@@ -694,7 +697,9 @@ function PrivacyEn() {
         account; the Owner has no access to them. On Android the app is
         excluded from system backup. In the computer app (Windows and Mac) this data stays in the user’s
         folder on the computer and the keys in Windows Credential Manager or the
-        Mac Keychain, and it may end up in backups you set up on the computer.
+        Mac Keychain, and it may end up in backups you set up on the computer. The Mac app downloaded from the website, at
+        launch, asks the BudgetBase website whether a new version exists: the
+        request contains no user data, only, like any connection, the IP address.
       </p>
 
       <h2>10. Your rights as a data subject</h2>

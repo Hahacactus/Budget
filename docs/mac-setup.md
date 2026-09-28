@@ -43,24 +43,45 @@ gh secret set APPLE_API_KEY_P8 < AuthKey_XXXX.p8
 
 Poi il `.p12` e il `.p8` vanno messi al sicuro fuori dal progetto.
 
-## Fase 4 — Compilare e pubblicare
+## Fase 4 — Chiave degli aggiornamenti (una volta)
+
+L'app si aggiorna da sola: all'avvio chiede al sito
+`/download/mac/latest.json`, scarica la versione nuova e la usa dal prossimo
+avvio. Accetta solo aggiornamenti firmati con una chiave tua, così nessuno può
+spacciare un'app finta per un aggiornamento. Dal Terminale, nella cartella del
+progetto:
+
+```bash
+npx @tauri-apps/cli@2 signer generate -w ~/budgetbase-aggiornamenti.key
+```
+
+Chiede una password. Poi:
+
+```bash
+gh secret set TAURI_SIGNING_PRIVATE_KEY < ~/budgetbase-aggiornamenti.key
+gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+gh variable set TAURI_UPDATER_PUBKEY < ~/budgetbase-aggiornamenti.key.pub
+```
+
+🔴 **La chiave e la password vanno conservate** (es. nel gestore di
+password): perse, le app già installate non accettano più aggiornamenti e
+bisogna far riscaricare il `.dmg` a tutti.
+
+## Fase 5 — Compilare e pubblicare
 
 GitHub → **Actions → Mac → Run workflow**. In ~15 minuti:
 
-- compila il pacchetto universale, lo firma e lo notarizza (se ci sono i
-  segreti; senza, esce un pacchetto di prova che macOS blocca);
+- compila il pacchetto universale, lo firma e lo notarizza;
 - lo avvia su un **Mac Intel** di GitHub e ne fotografa lo schermo;
-- l'artefatto **BudgetBase-Mac** contiene `BudgetBase.dmg`.
+- l'artefatto **BudgetBase-Mac** contiene `BudgetBase.dmg`,
+  `BudgetBase.app.tar.gz` e `latest.json`.
 
-Il `.dmg` firmato va nel sito (`public/`) e nella pagina `/scarica` si aggiunge
-il bottone per i Mac Intel: lo fa Claude quando il primo `.dmg` firmato esiste.
+Senza i segreti delle fasi 3 e 4 esce un pacchetto di prova (non firmato, con
+una chiave degli aggiornamenti usa e getta): **non va pubblicato**.
 
-## Aggiornamenti
-
-⚠️ Un'app scaricata dal sito **non si aggiorna da sola**: chi l'ha installata
-tiene la sua versione finché non riscarica il `.dmg`. Per l'aggiornamento
-automatico serve il modulo di Tauri e una chiave di firma degli aggiornamenti
-che crea l'utente: da fare prima della pubblicazione.
+Pubblicare = i tre file in `public/download/mac/` del sito, il bottone per i
+Mac Intel in `/scarica`, poi push (lo fa Claude). Per ogni versione nuova si alza prima `version` in
+`src-tauri/tauri.conf.json`: l'app si aggiorna solo se il numero sale.
 
 ## Com'è fatta
 
