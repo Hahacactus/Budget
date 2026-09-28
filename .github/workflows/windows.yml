@@ -54,7 +54,7 @@ jobs:
           $root = "msix"
           New-Item -ItemType Directory -Force "$root/Assets" | Out-Null
           Copy-Item src-tauri/target/release/budgetbase.exe $root/
-          foreach ($n in "StoreLogo","Square44x44Logo","Square71x71Logo","Square150x150Logo","Square310x310Logo") {
+          foreach ($n in "StoreLogo","Square44x44Logo","Square71x71Logo","Square150x150Logo") {
             Copy-Item "src-tauri/icons/$n.png" "$root/Assets/$n.png"
           }
           (Get-Content src-tauri/windows/AppxManifest.xml -Raw) `
