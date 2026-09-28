@@ -41,7 +41,7 @@ quando ricorre anche **una sola** di queste condizioni, e qui ne ricorrono due.
 
 ## C. Categorie di interessati
 
-Utenti dell'app, distribuita solo tramite App Store, Google Play e Microsoft Store: il Servizio
+Utenti dell'app, distribuita solo tramite App Store, Google Play, Microsoft Store e, per i Mac, dal sito: il Servizio
 non esiste in versione web (la vecchia web app è chiusa dal 27 settembre 2026:
 ogni suo indirizzo porta alla pagina dell'app). Il sito pubblico (privacy,
 termini, cookie, download, cancellazione account) tratta solo i dati tecnici di
@@ -130,12 +130,12 @@ si scaricano dalle rispettive dashboard.
 | Backup del fornitore | piano gratuito di Supabase: nessun backup scaricabile; ritenzione tecnica del fornitore |
 | Log tecnici | secondo la ritenzione del piano di Supabase e di Vercel |
 | Account inattivi | nessun termine: restano finché l'utente non li elimina |
-| Dati sul dispositivo | fino all'uscita dall'account (che li cancella) o alla disinstallazione; su iOS possono entrare nei backup iCloud dell'utente, su Android il backup è escluso, su Windows restano nella cartella dell'utente |
+| Dati sul dispositivo | fino all'uscita dall'account (che li cancella) o alla disinstallazione; su iOS possono entrare nei backup iCloud dell'utente, su Android il backup è escluso, su Windows e Mac (app per computer) restano nella cartella dell'utente |
 
 ## H. Misure di sicurezza (descrizione generale, art. 30.1.g)
 
 - **Cifratura end-to-end** dei contenuti (AES-256-GCM, chiavi derivate dalla
-  password con PBKDF2-SHA256 600k); chiavi nel Keychain / Keystore / Credential Manager di Windows, mai nelle
+  password con PBKDF2-SHA256 600k); chiavi nel Keychain / Keystore / Credential Manager di Windows / Portachiavi del Mac, mai nelle
   preferenze dell'app. Condivisione con chiavi per conto e per gruppo, incartate
   per i soli membri (RSA-OAEP 3072).
 - **Isolamento per utente**: Row Level Security su tutte le tabelle, policy

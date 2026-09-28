@@ -69,14 +69,15 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   limitata** (20 dispositivi), poi quello a pagamento; registrare `app.budgetbase`
   vuole la **chiave di release** (Fase 2), che crea l'utente: password e `.jks`
   non passano mai da noi. `adb` resta esente.
-- **Windows** (28 settembre): stessa app dentro **Tauri** (`src-tauri/`), per il
-  **Microsoft Store** (firma gratis; dal sito servirebbe una firma a pagamento).
-  La compila GitHub (`.github/workflows/windows.yml`, a mano): si apre su
-  Windows 11 (foto nell'artefatto); accesso e chiavi mai provati su un PC. Piattaforma Capacitor `desktop` (`lib/desktop.ts`): `isNative()`
-  vero, i plugin ufficiali usano la versione web; `isDesktop()` spegne ciò che
-  un computer non ha. Chiavi E2EE nel Credential Manager (`secure-store.ts`, a
-  pezzi: tetto 2560 byte per voce). USA esclusi finché Microsoft non dà l'età.
-  Passi in `docs/windows-store-setup.md`.
+- **Computer** (28 settembre): la stessa app in **Tauri** (`src-tauri/`).
+  Windows dal **Microsoft Store** (firma gratis), Mac Intel con un `.dmg` dal
+  sito firmato col Developer ID (`docs/mac-setup.md`). Li compila GitHub a mano
+  (`windows.yml`, `mac.yml`) con la foto dell'avvio; accesso e chiavi mai
+  provati su un computer vero; ⚠️ il `.dmg` non si aggiorna da solo. Piattaforma
+  Capacitor `desktop` (`lib/desktop.ts`): `isNative()` vero, plugin in versione
+  web, `isDesktop()` spegne ciò che un computer non ha. Chiavi E2EE in Credential
+  Manager / Portachiavi, a pezzi (Windows: 2560 byte per voce). **USA inclusi**:
+  le leggi sull'età degli store valgono solo per i dispositivi mobili.
 - **Chiavi Supabase**: l'app usa la *publishable*; lato utente una *secret key* al
   posto della service role (Vercel, `.env.local`), poi via le legacy. **Conferma
   email SPENTA** (SMTP Supabase: 2 email/ora per progetto): torna col dominio.
@@ -719,7 +720,7 @@ src/
 │   ├── supabase/            client, server, route, admin, middleware
 │   ├── widget/              snapshot (puro: cosa vede il widget iOS), push
 │   ├── features.ts          interruttori: investimenti e import dalla banca (spenti)
-│   ├── desktop.ts           app per Windows: piattaforma, comandi Tauri, link esterni
+│   ├── desktop.ts           app per computer: piattaforma, comandi Tauri, link esterni
 │   ├── secure-store.ts      archivio protetto: Portachiavi, Keystore, Credential Manager
 │   ├── bank-csv.ts          riconosce l'estratto conto di una banca (puro)
 │   ├── bank-categorize.ts   dalla causale al fornitore/categoria (puro)
@@ -730,8 +731,7 @@ src/
 └── middleware.ts            chiude il web: elenco di rotte aperte, il resto → /scarica
 ```
 
-Le pagine grandi (reports, transactions, transaction-form, import) sono state
-lette riga per riga a luglio 2026 e promosse: **non serve ristrutturarle**.
+Le pagine grandi (reports, transactions, form, import): **non serve ristrutturarle**.
 
 ---
 
@@ -987,7 +987,6 @@ sostituito da uno che toglie cache e se stesso.
   lo stesso scontrino legge un importo sbagliato). Se il motore raggruppa già le
   righe passa `lineGrouped`, altrimenti `reconstructText` ricostruisce le righe
   dai bounding box — senza, su layout a colonne il totale è sbagliato.
-- **Associated Domains** (password nel gestore di sistema) vuole un team a pagamento.
 - iOS gira anche su Mac Apple Silicon come "iPhone/iPad app on Mac"
   (`SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES`). Un'app iOS dev-signed **non**
   si lancia col doppio clic: il Run passa solo da Xcode.
@@ -1194,6 +1193,7 @@ File chiave: `middleware.ts`, `api/account/delete`,
 | `docs/play-store-setup.md` | Google Play: account, firma, moduli, test chiuso |
 | `docs/android-sul-tuo-telefono.md` | installare l'APK di debug su un proprio telefono, senza account Play |
 | `docs/windows-store-setup.md` | app per Windows: account, identità, compilazione su GitHub, scheda Store |
+| `docs/mac-setup.md` | app per Mac Intel dal sito: certificato, notarizzazione, segreti su GitHub |
 | `docs/come-fare-una-build.md` | build iOS e TestFlight passo passo: Run vs Archive, numero di build, aggiornare i tester |
 | `docs/registro-trattamenti.md` | registro art. 30 GDPR + registro delle violazioni |
 | `docs/i18n.md` | traduzione: architettura, aggiungere una lingua |

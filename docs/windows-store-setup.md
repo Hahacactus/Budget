@@ -52,10 +52,10 @@ La compilazione prova anche ad avviare l'app e controlla che resti aperta.
 
 - **Pacchetti**: carica `BudgetBase.msix`.
 - **Mercati**: gli stessi esclusi dell'App Store (Cina, Regno Unito, Russia,
-  Bielorussia, Turchia, Arabia Saudita, Vietnam, Indonesia, per ora Canada) e
-  **anche gli Stati Uniti**: lì alcune leggi statali chiedono di verificare
-  l'età con i dati dello store, e Microsoft non offre ancora uno strumento come
-  quello di Apple. Si riaprono quando ci sarà.
+  Bielorussia, Turchia, Arabia Saudita, Vietnam, Indonesia, per ora Canada).
+  **Gli Stati Uniti sì**: le leggi sull'età degli store (Texas, Utah, Louisiana)
+  valgono solo per i dispositivi mobili — il Texas scrive «sistema operativo
+  per dispositivi palmari» — e un PC Windows non lo è.
 - **Classificazione per età**: questionario IARC, stesse risposte dell'App
   Store (nessun contenuto sensibile).
 - **Privacy**: `https://budget-sooty-theta.vercel.app/privacy`.

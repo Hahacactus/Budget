@@ -22,7 +22,7 @@ export function isNative(): boolean {
   }
 }
 
-/** true nell'app per computer (Windows, Tauri): vedi `desktop.ts`. Lì anche
+/** true nell'app per computer (Windows e Mac, Tauri): vedi `desktop.ts`. Lì anche
  *  `isNative()` è vero; questo serve a spegnere ciò che un computer non ha
  *  (widget, Siri, notifiche programmate, Face ID, password salvate). */
 export function isDesktop(): boolean {

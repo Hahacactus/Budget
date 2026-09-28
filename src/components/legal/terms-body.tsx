@@ -28,9 +28,9 @@ function TermsIt() {
       <p>
         I presenti Termini e Condizioni («Termini») regolano l’uso di BudgetBase («il
         Servizio»), un’app per la gestione del budget personale distribuita
-        tramite gli store digitali (App Store, Google Play e Microsoft Store). Il sito
-        pubblico di BudgetBase ospita soltanto le informazioni sull’app e i
-        documenti legali: non è una versione del Servizio. Utilizzando il
+        tramite gli store digitali (App Store, Google Play e Microsoft Store) e, per
+        i Mac, anche dal sito. Il sito pubblico di BudgetBase ospita soltanto le
+        informazioni sull’app, i documenti legali e il file d’installazione per Mac: non è una versione del Servizio. Utilizzando il
         Servizio, l’utente dichiara di aver
         letto, compreso e accettato integralmente i presenti Termini. Se l’utente
         non accetta i Termini, è tenuto a non utilizzare il Servizio.
@@ -414,8 +414,9 @@ function TermsEn() {
       <p>
         These Terms and Conditions (the “Terms”) govern the use of BudgetBase (the
         “Service”), an app for personal budget management distributed through
-        digital stores (App Store, Google Play and Microsoft Store). The BudgetBase public website
-        only hosts information about the app and the legal documents: it is not a
+        digital stores (App Store, Google Play and Microsoft Store) and, for Macs, also
+        from the website. The BudgetBase public website only hosts information about
+        the app, the legal documents and the Mac installer: it is not a
         version of the Service. By using the Service, you declare that you have read,
         understood and fully accepted these Terms. If you do not accept the Terms,
         you must not use the Service.

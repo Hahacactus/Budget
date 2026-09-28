@@ -15,8 +15,8 @@ const ALLOWED_NATIVE_ORIGINS = new Set([
   "ionic://localhost", // legacy iOS scheme
   "http://localhost", // Android Capacitor (default)
   "https://localhost", // Android con androidScheme https
-  "http://tauri.localhost", // app per Windows (Tauri)
-  "tauri://localhost", // app per Mac (Tauri), se un giorno ci sarà
+  "http://tauri.localhost", // app per computer (Tauri): Windows
+  "tauri://localhost", // app per Mac (Tauri), scaricata dal sito
 ]);
 
 export function isAllowedNativeOrigin(origin: string | null): boolean {

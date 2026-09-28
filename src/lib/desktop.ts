@@ -1,5 +1,5 @@
 // =============================================================================
-// desktop.ts — l'app per computer (Windows, dal Microsoft Store).
+// desktop.ts — l'app per computer: Windows (Microsoft Store) e Mac (dal sito).
 // =============================================================================
 // È lo STESSO bundle di iPhone e Android (`npm run build:native`), dentro un
 // contenitore Tauri (`src-tauri/`). Lo script qui sotto, nel <head> prima di
@@ -10,7 +10,7 @@
 // (localStorage, IndexedDB, visibilità della pagina).
 //
 // Quello che il telefono fa col sistema, qui lo fa `src-tauri/src/main.rs`:
-// chiavi nel Credential Manager di Windows (`secure-store.ts`), salvataggio
+// chiavi nel Credential Manager di Windows o nel Portachiavi del Mac (`secure-store.ts`), salvataggio
 // dei file Excel, link esterni nel browser. Ciò che su un computer non esiste
 // (widget, Siri, notifiche programmate, Face ID, password salvate
 // dell'iPhone) è spento da `isDesktop()` nei punti che lo usano.

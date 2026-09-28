@@ -1,6 +1,6 @@
-# L'app per computer (Windows, Microsoft Store): lo stesso bundle di iPhone e
+# L'app per computer (Windows dal Microsoft Store, Mac dal sito): lo stesso bundle di iPhone e
 # Android (`out/`, da `npm run build:native`) dentro Tauri. Si compila su
-# GitHub, su una macchina Windows: `.github/workflows/windows.yml`.
+# GitHub: `.github/workflows/windows.yml` e `mac.yml`.
 [package]
 name = "budgetbase"
 version = "1.0.0"
