@@ -14,8 +14,7 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   `/Volumes/SamsungT9/Progetti/Budget_Famiglia` (disco esterno APFS: senza, niente
   su cui lavorare; sulla Scrivania solo collegamenti; DerivedData e simulatori sul
   disco interno, quasi pieno) · hosting **Vercel** (auto-deploy su push a `main`,
-  `budget-sooty-theta.vercel.app`) · DB/Auth **Supabase**.
-- Niente a che vedere con **FaceUnlockAI** (`/Users/lollo/FaceUnlockAI`).
+  `budget-sooty-theta.vercel.app`) · DB/Auth **Supabase**. Non è FaceUnlockAI.
 
 > ⚠️ Non rinominare la cartella `Budget_Famiglia`: scollega il worktree git e i
 > tool "perdono" i file finché non torna al nome originale.
