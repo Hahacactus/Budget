@@ -88,6 +88,9 @@ try {
   const res = spawnSync("npx", ["next", "build"], {
     cwd: root,
     stdio: "inherit",
+    // Su Windows (la compilazione dell'app per il Microsoft Store) `npx` è un
+    // .cmd e senza shell non parte.
+    shell: process.platform === "win32",
     env: {
       ...process.env,
       BUILD_TARGET: "native",

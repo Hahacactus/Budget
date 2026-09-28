@@ -69,6 +69,14 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   limitata** (20 dispositivi), poi quello a pagamento; registrare `app.budgetbase`
   vuole la **chiave di release** (Fase 2), che crea l'utente: password e `.jks`
   non passano mai da noi. `adb` resta esente.
+- **Windows** (28 settembre): stessa app dentro **Tauri** (`src-tauri/`), per il
+  **Microsoft Store** (firma gratis; dal sito servirebbe una firma a pagamento).
+  La compila GitHub (`.github/workflows/windows.yml`, a mano), mai provata su
+  un PC vero. Piattaforma Capacitor `desktop` (`lib/desktop.ts`): `isNative()`
+  vero, i plugin ufficiali usano la versione web; `isDesktop()` spegne ciò che
+  un computer non ha. Chiavi E2EE nel Credential Manager (`secure-store.ts`, a
+  pezzi: tetto 2560 byte per voce). USA esclusi finché Microsoft non dà l'età.
+  Passi in `docs/windows-store-setup.md`.
 - **Chiavi Supabase**: l'app usa la *publishable*; lato utente una *secret key* al
   posto della service role (Vercel, `.env.local`), poi via le legacy. **Conferma
   email SPENTA** (SMTP Supabase: 2 email/ora per progetto): torna col dominio.
@@ -337,34 +345,23 @@ per soglia**.
   `familyvault.notifications.budgetSeen`. Da provare: tocco ad app chiusa.
 
 ### Widget iOS e Siri
-- 🔴 **Il widget non sa decifrare**: legge una **fotografia** già calcolata
-  (`lib/widget/snapshot.ts`) che l'app lascia nell'App Group, quindi mostra la
-  situazione all'ultima apertura e ne scrive l'ora. Nella fotografia il minimo —
-  sta in chiaro e si legge a telefono bloccato: niente id, note o documenti — e le
-  etichette già tradotte. Si cancella all'uscita dall'account. `MAX_RECENT` 15,
-  `MAX_ACCOUNTS` 12, il totale sempre su tutti i conti.
+- 🔴 **Il widget non sa decifrare**: legge una **fotografia** (`lib/widget/
+  snapshot.ts`) che l'app lascia nell'App Group: la situazione all'ultima
+  apertura, con l'ora. In chiaro e leggibile a telefono bloccato, quindi il
+  minimo (niente id, note o documenti); si cancella all'uscita dall'account.
 - App Group `group.app.iVault` in **due** `.entitlements`. Se manca dal profilo di
   firma non c'è nessun errore: il widget resta vuoto per sempre.
 - Viste disegnate su PNG da `sh scripts/render-widgets.sh`. Fino a iOS 16 niente margini dal sistema.
-- Prestazioni: formatter in cache (ICU), `reloadAllTimelines()` solo quando
-  cambia il CONTENUTO; la freccia di pagina ricarica solo il proprio `kind`.
-- Pagine con frecce e «1/2» da iOS 17: WidgetKit non scorre, e il numero di
-  pagina è l'unica cosa che dice che c'è altro. Il numero di pagine viaggia
-  nell'intent; `RecentPage` e `RecentPageIntent` stanno in
-  `BudgetWidgetViews.swift` perché lo script di render li compili.
+- `reloadAllTimelines()` solo quando cambia il CONTENUTO. Pagine con frecce e
+  «1/2» da iOS 17 (WidgetKit non scorre); `RecentPage`/`RecentPageIntent` stanno
+  in `BudgetWidgetViews.swift` perché lo script di render li compili.
 - 🔴 **Siri riconosce solo le frasi elencate, alla lettera**, e il nome dell'app è
-  obbligatorio in ognuna: nel dubbio si aggiunge un sinonimo, costa una riga.
-  «BudgetBase» detto in italiano esce in troppi modi: `INAlternativeAppNames` in
-  `Info.plist` accetta anche «Budget Base» e «Budget». ⚠️ Xcode 27 riscrive
-  `Info.plist` togliendo i commenti XML: le spiegazioni stanno qui, non lì.
-- 🔴 **Le stringhe di un App Intent devono essere LETTERALI**: una stringa
-  calcolata fa fallire l'estrazione dei metadati e la scorciatoia sparisce. Unico
-  `.xcstrings` del progetto: `App/Localizable.xcstrings`, con `it` fra i
-  `knownRegions`.
-- Siri non scrive: deposita importo e fornitore e apre l'app, che li ritira al
-  montaggio, al ritorno in primo piano e con due ritardi.
-- `budgetbase://` lo può invocare chiunque, anche una pagina web: tre
-  destinazioni, tutte di sola lettura.
+  obbligatorio in ognuna (`INAlternativeAppNames`: anche «Budget Base» e
+  «Budget»). ⚠️ Xcode 27 riscrive `Info.plist` togliendo i commenti XML.
+- 🔴 **Le stringhe di un App Intent devono essere LETTERALI** (sennò la
+  scorciatoia sparisce); `.xcstrings` unico: `App/Localizable.xcstrings`. Siri
+  non scrive: deposita importo e fornitore, e l'app li ritira.
+- `budgetbase://` lo invoca chiunque: tre destinazioni, tutte di sola lettura.
 
 ### Import di estratti conto
 ⚠️ **Nascosto dal 27 settembre** (`BANK_IMPORT_ENABLED`, `lib/features.ts`):
@@ -722,6 +719,8 @@ src/
 │   ├── supabase/            client, server, route, admin, middleware
 │   ├── widget/              snapshot (puro: cosa vede il widget iOS), push
 │   ├── features.ts          interruttori: investimenti e import dalla banca (spenti)
+│   ├── desktop.ts           app per Windows: piattaforma, comandi Tauri, link esterni
+│   ├── secure-store.ts      archivio protetto: Portachiavi, Keystore, Credential Manager
 │   ├── bank-csv.ts          riconosce l'estratto conto di una banca (puro)
 │   ├── bank-categorize.ts   dalla causale al fornitore/categoria (puro)
 │   ├── store.tsx            StoreProvider + useStore — unica fonte di verità
@@ -1194,6 +1193,7 @@ File chiave: `middleware.ts`, `api/account/delete`,
 | `docs/app-store-checklist.md` | requisiti e stato tecnico iOS/Play |
 | `docs/play-store-setup.md` | Google Play: account, firma, moduli, test chiuso |
 | `docs/android-sul-tuo-telefono.md` | installare l'APK di debug su un proprio telefono, senza account Play |
+| `docs/windows-store-setup.md` | app per Windows: account, identità, compilazione su GitHub, scheda Store |
 | `docs/come-fare-una-build.md` | build iOS e TestFlight passo passo: Run vs Archive, numero di build, aggiornare i tester |
 | `docs/registro-trattamenti.md` | registro art. 30 GDPR + registro delle violazioni |
 | `docs/i18n.md` | traduzione: architettura, aggiungere una lingua |
