@@ -74,6 +74,12 @@ jobs:
           $p = Start-Process src-tauri/target/release/budgetbase.exe -PassThru
           Start-Sleep -Seconds 20
           if ($p.HasExited) { Write-Error "L'app si è chiusa da sola (codice $($p.ExitCode))"; exit 1 }
+          # Una foto dello schermo, per vedere che la pagina si disegna davvero.
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($img).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $img.Save("avvio-windows.png")
           Stop-Process -Id $p.Id
 
       - uses: actions/upload-artifact@v4
@@ -82,3 +88,4 @@ jobs:
           path: |
             BudgetBase.msix
             BudgetBase-setup.exe
+            avvio-windows.png
