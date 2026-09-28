@@ -12,7 +12,7 @@
 // =============================================================================
 
 import { registerPlugin } from "@capacitor/core";
-import { isNative } from "../native";
+import { isDesktop, isNative } from "../native";
 import { getCurrency, getIntlLocale } from "../i18n/runtime";
 import { t } from "../i18n/dictionaries";
 import type { AppState } from "../types";
@@ -44,7 +44,7 @@ let ultimaFotografia: string | null = null;
 
 /** Calcola la fotografia adesso e la consegna al widget — se è cambiata. */
 export async function pushWidgetSnapshot(state: AppState): Promise<void> {
-  if (!isNative()) return;
+  if (!isNative() || isDesktop()) return;
   try {
     const snapshot = buildWidgetSnapshot(state, new Date(), {
       locale: getIntlLocale(),
@@ -85,7 +85,7 @@ export async function pushWidgetSnapshot(state: AppState): Promise<void> {
  *  i numeri di chi esce restano sulla home del telefono, visibili al prossimo
  *  che accede — e sulla schermata di blocco perfino senza sbloccarlo. */
 export async function clearWidgetSnapshot(): Promise<void> {
-  if (!isNative()) return;
+  if (!isNative() || isDesktop()) return;
   // Senza questo, chi esce e rientra con un altro account non vedrebbe
   // aggiornarsi i widget: la fotografia del precedente risulterebbe "già
   // consegnata" e la nuova, se per caso identica, verrebbe saltata.
@@ -107,7 +107,7 @@ export async function takeSiriExpense(): Promise<{
   amount: number;
   vendor: string;
 } | null> {
-  if (!isNative()) return null;
+  if (!isNative() || isDesktop()) return null;
   try {
     const got = await WidgetBridge.takePendingExpense();
     if (typeof got?.amount !== "number" || !(got.amount > 0)) return null;

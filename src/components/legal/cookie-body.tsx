@@ -47,7 +47,8 @@ function CookieIt() {
         </li>
         <li>
           le chiavi che aprono i dati cifrati, nell’archivio protetto del
-          sistema (Portachiavi su iPhone e iPad, Keystore su Android);
+          sistema (Portachiavi su iPhone e iPad, Keystore su Android, Gestione
+          credenziali su Windows);
         </li>
         <li>
           le fotografie degli scontrini, come file nell’area dati dell’app;
@@ -191,7 +192,8 @@ function CookieEn() {
         <li>without an account: all the data you enter, which never leaves the device;</li>
         <li>
           the keys that open your encrypted data, in the system’s protected
-          store (Keychain on iPhone and iPad, Keystore on Android);
+          store (Keychain on iPhone and iPad, Keystore on Android, Credential
+          Manager on Windows);
         </li>
         <li>receipt photos, as files in the app’s data area;</li>
         <li>on iPhone and iPad, the summary shown by widgets (see the Privacy Policy);</li>

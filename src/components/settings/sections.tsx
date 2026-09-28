@@ -620,6 +620,11 @@ export interface SettingsSectionDef {
   href?: string;
   /** Sezione che esiste solo nell'app iPhone: altrove sarebbe una pagina vuota. */
   iosOnly?: boolean;
+  /** Sezione che sul computer non esiste (notifiche programmate). */
+  phoneOnly?: boolean;
+  /** Sezione che sul computer, senza account, resterebbe vuota (Sicurezza:
+   *  lì c'è solo il blocco con Face ID, che il computer non ha). */
+  needsAccountOnDesktop?: boolean;
   /** Le singole impostazioni dentro la sezione: servono SOLO alla ricerca. */
   items: SettingsItem[];
 }
@@ -666,6 +671,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     titleKey: "settings.sec.notifications",
     descKey: "settings.sec.notificationsDesc",
     Body: NotificationsSection,
+    phoneOnly: true,
     items: [
       { titleKey: "notif.title", keywords: ["notifiche", "avvisi", "promemoria", "notifications", "alert", "ricorrenti", "riepilogo", "soglia budget"] },
     ],
@@ -687,6 +693,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     titleKey: "settings.sec.security",
     descKey: "settings.sec.securityDesc",
     Body: SecuritySection,
+    needsAccountOnDesktop: true,
     items: [
       { titleKey: "settings.appLockTitle", keywords: ["face id", "touch id", "impronta", "biometrico", "blocco", "app lock", "pin"] },
       { titleKey: "settings.encryption", keywords: ["cifratura", "crittografia", "encryption", "e2ee", "chiavi", "privacy"] },

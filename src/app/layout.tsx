@@ -18,6 +18,7 @@ import { FoldSync } from "@/components/native/fold-sync";
 import { KeyboardSync } from "@/components/native/keyboard-sync";
 import { NAV_SIDE_INIT_SCRIPT } from "@/lib/nav-side";
 import { TEXT_SCALE_SCRIPT } from "@/lib/text-scale";
+import { DESKTOP_INIT_SCRIPT } from "@/lib/desktop";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -82,6 +83,9 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        {/* App per computer (Tauri): la piattaforma a Capacitor, PRIMA del
+            bundle. Fuori da lì non fa niente. Vedi desktop.ts. */}
+        <script dangerouslySetInnerHTML={{ __html: DESKTOP_INIT_SCRIPT }} />
         {/* Tema applicato PRIMA della prima paint per evitare il flash light→dark.
             Lo script inline legge la pref da localStorage, sennò usa system. */}
         <script

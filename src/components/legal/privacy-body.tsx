@@ -72,7 +72,8 @@ function PrivacyIt() {
         <strong>Scansione scontrini (OCR):</strong> il riconoscimento ottico del
         testo avviene <strong>interamente sul dispositivo</strong> dell’utente —
         tramite Apple Vision su iPhone e iPad e ML Kit di Google su Android, che
-        funzionano sul dispositivo; se non sono disponibili, tramite un motore
+        funzionano sul dispositivo; se non sono disponibili (come sui computer
+        Windows), tramite un motore
         OCR incluso nell’app, i cui modelli sono scaricati da CDN pubbliche come
         file statici. L’immagine dello scontrino <strong>non</strong> viene
         trasmessa a server di terzi per l’elaborazione del testo. Sugli iPhone
@@ -309,7 +310,10 @@ function PrivacyIt() {
         computer), secondo le impostazioni che l’utente sceglie sul proprio
         dispositivo. Questi backup sono gestiti da Apple e dall’account
         dell’utente; il Titolare non vi ha accesso. Su Android l’app è esclusa
-        dal backup del sistema.
+        dal backup del sistema. Su Windows questi dati restano nella cartella
+        dell’utente sul computer e le chiavi nella Gestione credenziali di
+        Windows, e possono finire nei backup che l’utente configura sul
+        computer.
       </p>
 
       <h2>10. Diritti dell’interessato</h2>
@@ -468,7 +472,8 @@ function PrivacyEn() {
         <strong>Receipt scanning (OCR):</strong> optical text recognition
         happens <strong>entirely on your device</strong> — via Apple Vision on
         iPhone and iPad and Google’s ML Kit on Android, both running on the
-        device; if they are not available, via an OCR engine included in the app,
+        device; if they are not available (as on Windows computers), via an OCR
+        engine included in the app,
         whose models are downloaded from public CDNs as static files. The receipt
         image is <strong>not</strong> transmitted to any third-party server for
         text processing. On iPhones with Apple Intelligence, the shop name and
@@ -687,7 +692,9 @@ function PrivacyEn() {
         in system backups (iCloud or a computer), according to the settings you
         choose on your device. These backups are managed by Apple and your
         account; the Owner has no access to them. On Android the app is
-        excluded from system backup.
+        excluded from system backup. On Windows this data stays in the user’s
+        folder on the computer and the keys in Windows Credential Manager, and
+        it may end up in backups you set up on the computer.
       </p>
 
       <h2>10. Your rights as a data subject</h2>

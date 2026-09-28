@@ -22,6 +22,17 @@ export function isNative(): boolean {
   }
 }
 
+/** true nell'app per computer (Windows, Tauri): vedi `desktop.ts`. Lì anche
+ *  `isNative()` è vero; questo serve a spegnere ciò che un computer non ha
+ *  (widget, Siri, notifiche programmate, Face ID, password salvate). */
+export function isDesktop(): boolean {
+  try {
+    return Capacitor.getPlatform() === "desktop";
+  } catch {
+    return false;
+  }
+}
+
 /** true solo nell'app iPhone/iPad (Apple Intelligence, per esempio). */
 export function isIos(): boolean {
   return isNative() && Capacitor.getPlatform() === "ios";

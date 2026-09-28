@@ -15,7 +15,7 @@
 
 import { Preferences } from "@capacitor/preferences";
 import { NativeBiometric } from "@capgo/capacitor-native-biometric";
-import { isNative } from "./native";
+import { isDesktop, isNative } from "./native";
 import { createClient } from "./supabase/client";
 
 // Vecchia chiave device-level: causava il blocco per QUALUNQUE account e non
@@ -46,7 +46,8 @@ async function clearLegacyGlobal(): Promise<void> {
 
 /** true se il dispositivo ha una biometria utilizzabile (Face ID / Touch ID). */
 export async function biometricAvailable(): Promise<boolean> {
-  if (!isNative()) return false;
+  // Sul computer la versione web del plugin risponde «disponibile» per finta.
+  if (!isNative() || isDesktop()) return false;
   try {
     const res = await NativeBiometric.isAvailable({ useFallback: true });
     return !!res.isAvailable;
@@ -58,7 +59,7 @@ export async function biometricAvailable(): Promise<boolean> {
 
 /** L'utente CORRENTE ha attivato il blocco biometrico? (persistito per-utente) */
 export async function isLockEnabled(): Promise<boolean> {
-  if (!isNative()) return false;
+  if (!isNative() || isDesktop()) return false;
   // Sblocca i dispositivi rimasti incastrati con la vecchia chiave globale.
   await clearLegacyGlobal();
   const key = await prefKey();

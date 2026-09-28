@@ -23,7 +23,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { isNative } from "@/lib/native";
+import { isDesktop, isNative } from "@/lib/native";
 import { takeSiriExpense } from "@/lib/widget/push";
 
 /** Il passaggio di consegne fra qui e il modulo dei movimenti. One-shot: chi lo
@@ -58,7 +58,7 @@ export function SiriInboxHandler() {
   const router = useRouter();
 
   React.useEffect(() => {
-    if (!isNative()) return;
+    if (!isNative() || isDesktop()) return;
     let cancelled = false;
     let remove: (() => void) | undefined;
 

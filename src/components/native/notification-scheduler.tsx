@@ -21,7 +21,7 @@
 
 import * as React from "react";
 import { useStore } from "@/lib/store";
-import { isNative } from "@/lib/native";
+import { isDesktop, isNative } from "@/lib/native";
 import { rescheduleNotifications, getNotificationSettings } from "@/lib/notifications/notify";
 
 const SETTLE_MS = 4000;
@@ -37,7 +37,7 @@ export function NotificationScheduler() {
 
   const later = React.useCallback(() => {
     window.clearTimeout(timer.current);
-    if (!isNative() || !getNotificationSettings().enabled) return;
+    if (!isNative() || isDesktop() || !getNotificationSettings().enabled) return;
     // Best-effort: un promemoria non programmato non deve mai diventare un
     // errore visibile all'utente.
     timer.current = window.setTimeout(() => {

@@ -20,14 +20,14 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { isNative } from "@/lib/native";
+import { isDesktop, isNative } from "@/lib/native";
 import { safeNext } from "@/lib/safe-redirect";
 
 export function NotificationTapHandler() {
   const router = useRouter();
 
   React.useEffect(() => {
-    if (!isNative()) return;
+    if (!isNative() || isDesktop()) return;
     let remove: (() => void) | undefined;
 
     void (async () => {

@@ -70,3 +70,9 @@ next-env.d.ts
 /BudgetBase-Screenshots*/
 /BudgetBase-Screenshot-*.png
 /BudgetBase-Policy-TXT/
+
+# App per Windows (Tauri): compilazione e icone generate, su GitHub
+/src-tauri/target/
+/src-tauri/gen/
+/src-tauri/icons/
+/msix/

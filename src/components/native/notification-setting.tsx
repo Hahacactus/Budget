@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/locale-context";
 import { useStore } from "@/lib/store";
-import { isIos, isNative } from "@/lib/native";
+import { isIos, isDesktop, isNative } from "@/lib/native";
 import { openAppSettings } from "@/lib/ocr/native-ocr";
 import {
   getNotificationSettings,
@@ -61,7 +61,7 @@ export function NotificationSetting() {
     return () => document.removeEventListener("visibilitychange", onShow);
   }, []);
 
-  if (!isNative() || !settings) return null;
+  if (!isNative() || isDesktop() || !settings) return null;
 
   const apply = async (next: NotificationSettings) => {
     setBusy(true);

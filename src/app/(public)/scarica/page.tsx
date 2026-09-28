@@ -30,7 +30,7 @@ export function generateMetadata(): Metadata {
         "BudgetBase, l'app per iPhone, iPad e Android: traccia entrate e uscite, budget per categoria, scansione scontrini e report. Gratis, senza pubblicità, con i dati cifrati end-to-end.",
       ogTitle: "BudgetBase — Il budget personale, finalmente chiaro",
       ogDescription:
-        "Traccia entrate e uscite, pianifica i budget, scansiona gli scontrini. Gratis, privata, semplice. Presto su App Store e Google Play.",
+        "Traccia entrate e uscite, pianifica i budget, scansiona gli scontrini. Gratis, privata, semplice. Presto su App Store, Google Play e Microsoft Store.",
       ogLocale: "it_IT",
     },
     en: {
@@ -39,7 +39,7 @@ export function generateMetadata(): Metadata {
         "BudgetBase, the app for iPhone, iPad and Android: track income and expenses, budget by category, scan receipts and view reports. Free, no ads, with end-to-end encrypted data.",
       ogTitle: "BudgetBase — Personal budgeting, finally clear",
       ogDescription:
-        "Track income and expenses, plan budgets, scan receipts. Free, private, simple. Coming soon to the App Store and Google Play.",
+        "Track income and expenses, plan budgets, scan receipts. Free, private, simple. Coming soon to the App Store, Google Play and Microsoft Store.",
       ogLocale: "en_US",
     },
   }[getPublicLocale()];
@@ -116,11 +116,11 @@ const COPY = {
       { title: "Crea il tuo account", desc: "Email e password, oppure solo sul telefono senza account. Categorie già pronte per iniziare." },
       { title: "Inizia a tracciare", desc: "Aggiungi movimenti, imposta i budget e guarda i report aggiornarsi da soli." },
     ],
-    storeSoon: "Presto su App Store e Google Play",
+    storeSoon: "Presto su App Store, Google Play e Microsoft Store",
     ctaTitleA: "Metti ordine nel budget, ",
     ctaTitleEm: "oggi",
     ctaSub:
-      "È gratis, è privata e resta semplice. Presto su App Store e Google Play.",
+      "È gratis, è privata e resta semplice. Presto su App Store, Google Play e Microsoft Store.",
   },
   en: {
     badge: "Personal budget · Privacy-first",
@@ -161,11 +161,11 @@ const COPY = {
       { title: "Create your account", desc: "Email and password, or on your phone only with no account. Categories ready to go." },
       { title: "Start tracking", desc: "Add transactions, set budgets, and watch the reports update themselves." },
     ],
-    storeSoon: "Coming soon to the App Store and Google Play",
+    storeSoon: "Coming soon to the App Store, Google Play and Microsoft Store",
     ctaTitleA: "Get your budget in order, ",
     ctaTitleEm: "today",
     ctaSub:
-      "It's free, it's private, and it stays simple. Coming soon to the App Store and Google Play.",
+      "It's free, it's private, and it stays simple. Coming soon to the App Store, Google Play and Microsoft Store.",
   },
 } as const;
 

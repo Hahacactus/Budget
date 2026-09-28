@@ -16,7 +16,7 @@
 
 import * as React from "react";
 import { useStore } from "@/lib/store";
-import { isNative } from "@/lib/native";
+import { isDesktop, isNative } from "@/lib/native";
 import { pushWidgetSnapshot } from "@/lib/widget/push";
 
 /** Quanto si aspetta che le cose si fermino prima di scrivere.
@@ -32,7 +32,7 @@ export function WidgetSync() {
   const { ready, accounts, categories, transactions, budgets } = store;
 
   React.useEffect(() => {
-    if (!isNative()) return;
+    if (!isNative() || isDesktop()) return;
     // ⚠️ Prima che il primo caricamento sia finito gli array sono VUOTI, e una
     // fotografia vuota è indistinguibile da "non hai nessun dato": il widget
     // mostrerebbe zero euro a ogni riavvio, per poi correggersi. Peggio che non

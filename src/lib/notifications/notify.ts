@@ -15,7 +15,7 @@
 // pomeriggio non deve avvisare stasera.
 // =============================================================================
 
-import { isNative } from "../native";
+import { isDesktop, isNative } from "../native";
 import { t } from "../i18n/dictionaries";
 import { formatMoney, monthName } from "../utils";
 import { itArticle } from "../i18n/article";
@@ -66,7 +66,7 @@ export function saveNotificationSettings(s: NotificationSettings): void {
  *  negato significa che non si può più richiedere — resta solo il giro dalle
  *  impostazioni di sistema, che nessuno fa. */
 export async function ensureNotificationPermission(): Promise<boolean> {
-  if (!isNative()) return false;
+  if (!isNative() || isDesktop()) return false;
   try {
     const { LocalNotifications } = await import("@capacitor/local-notifications");
     const current = await LocalNotifications.checkPermissions();
@@ -203,7 +203,7 @@ function persistBudgetSeen(planned: Planned[], now: Date): void {
  *  Best-effort in ogni suo passo: un'app che non parte perché non è riuscita a
  *  programmare un promemoria sarebbe un pessimo affare. */
 export async function rescheduleNotifications(state: AppState): Promise<number> {
-  if (!isNative()) return 0;
+  if (!isNative() || isDesktop()) return 0;
   const settings = getNotificationSettings();
   try {
     const { LocalNotifications } = await import("@capacitor/local-notifications");
@@ -278,7 +278,7 @@ export async function rescheduleNotifications(state: AppState): Promise<number> 
  *  Se il permesso viene negato qui, le impostazioni restano spente: accenderle
  *  lo stesso mostrerebbe un interruttore acceso che non produce niente. */
 export async function enableNotificationsFromTour(state: AppState): Promise<boolean> {
-  if (!isNative()) return false;
+  if (!isNative() || isDesktop()) return false;
   if (!(await ensureNotificationPermission())) return false;
   saveNotificationSettings({ ...getNotificationSettings(), enabled: true });
   await rescheduleNotifications(state);
@@ -288,7 +288,7 @@ export async function enableNotificationsFromTour(state: AppState): Promise<bool
 /** Com'è adesso, per l'impostazione: se il telefono lascia notificare e quanti
  *  promemoria sono davvero in attesa nel sistema. `null` se non si sa. */
 export async function notificationStatus(): Promise<{ denied: boolean; pending: number } | null> {
-  if (!isNative()) return null;
+  if (!isNative() || isDesktop()) return null;
   try {
     const { LocalNotifications } = await import("@capacitor/local-notifications");
     const { display } = await LocalNotifications.checkPermissions();
@@ -301,7 +301,7 @@ export async function notificationStatus(): Promise<{ denied: boolean; pending: 
 
 /** Spegne tutto e dimentica quanto programmato. */
 export async function cancelAllNotifications(): Promise<void> {
-  if (!isNative()) return;
+  if (!isNative() || isDesktop()) return;
   try {
     const { LocalNotifications } = await import("@capacitor/local-notifications");
     const pending = await LocalNotifications.getPending();

@@ -22,7 +22,7 @@
 
 import { registerPlugin } from "@capacitor/core";
 import { NativeBiometric } from "@capgo/capacitor-native-biometric";
-import { isNative, REMOTE_BASE } from "./native";
+import { isDesktop, isNative, REMOTE_BASE } from "./native";
 
 interface SharedWebCredentialsPlugin {
   request(): Promise<{ username: string; password: string }>;
@@ -60,7 +60,7 @@ export async function requestSavedCredential(): Promise<{
   email: string;
   password: string;
 } | null> {
-  if (!isNative()) return null;
+  if (!isNative() || isDesktop()) return null;
   try {
     const res = await SharedWebCredentials.request();
     if (!res?.username || !res?.password) return null;
@@ -140,7 +140,7 @@ export async function saveSharedCredential(
   password: string,
   force = false
 ): Promise<SaveCredentialResult> {
-  if (!isNative() || !email || !password) return { ok: false, reason: "notNative" };
+  if (!isNative() || isDesktop() || !email || !password) return { ok: false, reason: "notNative" };
   const username = normalizeEmail(email);
   if (!force && alreadyOffered(username)) return { ok: false, reason: "skipped" };
   try {
@@ -170,7 +170,7 @@ export async function saveSharedCredential(
 
 /** Elimina la credenziale dal gestore di sistema (account eliminato). */
 export async function removeSharedCredential(email: string): Promise<void> {
-  if (!isNative() || !email) return;
+  if (!isNative() || isDesktop() || !email) return;
   try {
     await SharedWebCredentials.remove({
       domain: CREDENTIAL_DOMAIN,

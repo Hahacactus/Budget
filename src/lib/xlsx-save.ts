@@ -20,7 +20,8 @@ import { registerPlugin } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import { t } from "./i18n/dictionaries";
-import { isNative } from "./native";
+import { isDesktop, isNative } from "./native";
+import { desktopInvoke } from "./desktop";
 
 interface FileExporterPlugin {
   /** Pannello di salvataggio di sistema per un file già su disco (file://). */
@@ -37,6 +38,12 @@ export async function saveWorkbook(
     return;
   }
   const base64 = XLSX.write(wb, { type: "base64", bookType: "xlsx" });
+  // Computer: la finestra «Salva con nome» di Windows (src-tauri/src/main.rs).
+  // Annullare non è un errore.
+  if (isDesktop()) {
+    await desktopInvoke<boolean>("save_file", { name: filename, base64 });
+    return;
+  }
   // Senza `encoding` Filesystem interpreta `data` come base64 → scrive binario.
   const { uri } = await Filesystem.writeFile({
     path: filename,

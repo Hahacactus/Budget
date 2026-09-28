@@ -1,5 +1,5 @@
 import { registerPlugin } from "@capacitor/core";
-import { isIos, isNative } from "../native";
+import { isIos, isDesktop, isNative } from "../native";
 import { reconstructText, type OcrWord } from "./layout";
 
 // Bridge verso l'OCR NATIVO: Apple Vision su iOS (VisionOcrPlugin.swift) e
@@ -50,7 +50,7 @@ export interface NativeOcrResult {
 export async function nativeRecognize(
   dataUrl: string
 ): Promise<NativeOcrResult | null> {
-  if (!isNative()) return null;
+  if (!isNative() || isDesktop()) return null;
   try {
     const { text, lines, lineGrouped } = await VisionOcr.recognize({
       image: dataUrl,
@@ -84,7 +84,7 @@ export async function nativeRecognize(
 /** true solo se il sistema ha NEGATO la fotocamera. Nel dubbio (web, Android,
  *  errore) false: meglio aprire la fotocamera che bloccarla per sbaglio. */
 export async function cameraDenied(): Promise<boolean> {
-  if (!isNative()) return false;
+  if (!isNative() || isDesktop()) return false;
   try {
     return (await VisionOcr.cameraAccess()).status === "denied";
   } catch {

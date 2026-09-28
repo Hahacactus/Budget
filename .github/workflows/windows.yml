@@ -1,0 +1,84 @@
+# L'app per Windows, compilata su una macchina Windows di GitHub: sul Mac non
+# serve installare niente. Si avvia a mano (Actions → Windows → Run workflow).
+# Esce un artefatto con:
+#   - BudgetBase.msix: da caricare in Partner Center (lo Store lo firma);
+#   - BudgetBase-setup.exe: installatore NON firmato, solo per provarla su un
+#     PC prima dello Store (Windows avvisa che l'autore è sconosciuto).
+# Servono i segreti NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY
+# (pubblici per natura: stanno in ogni app) e, per lo Store, le variabili
+# MSIX_NAME, MSIX_PUBLISHER, MSIX_PUBLISHER_DISPLAY da Partner Center.
+name: Windows
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Bundle dell'app (lo stesso di iPhone e Android)
+        run: npm run build:native
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Icone (Windows e Store) dall'icona dell'app
+        run: npx --yes @tauri-apps/cli@2 icon ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+
+      - name: Compila
+        run: npx --yes @tauri-apps/cli@2 build
+
+      - name: Pacchetto MSIX per il Microsoft Store
+        shell: pwsh
+        env:
+          MSIX_NAME: ${{ vars.MSIX_NAME || 'BudgetBase.Provvisorio' }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER || 'CN=Provvisorio' }}
+          MSIX_PUBLISHER_DISPLAY: ${{ vars.MSIX_PUBLISHER_DISPLAY || 'BudgetBase' }}
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version + ".0"
+          $root = "msix"
+          New-Item -ItemType Directory -Force "$root/Assets" | Out-Null
+          Copy-Item src-tauri/target/release/budgetbase.exe $root/
+          foreach ($n in "StoreLogo","Square44x44Logo","Square71x71Logo","Square150x150Logo","Square310x310Logo") {
+            Copy-Item "src-tauri/icons/$n.png" "$root/Assets/$n.png"
+          }
+          (Get-Content src-tauri/windows/AppxManifest.xml -Raw) `
+            -replace '__NAME__', $env:MSIX_NAME `
+            -replace '__PUBLISHER__', $env:MSIX_PUBLISHER `
+            -replace '__PUBLISHER_DISPLAY__', $env:MSIX_PUBLISHER_DISPLAY `
+            -replace '__VERSION__', $version | Set-Content "$root/AppxManifest.xml" -Encoding utf8
+          $makeappx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter makeappx.exe |
+            Where-Object { $_.FullName -match '\\x64\\' } | Sort-Object FullName -Descending | Select-Object -First 1
+          & $makeappx.FullName pack /d $root /p BudgetBase.msix /o
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item (Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1).FullName BudgetBase-setup.exe
+
+      - name: Prova d'avvio (parte e resta aperta)
+        shell: pwsh
+        run: |
+          $p = Start-Process src-tauri/target/release/budgetbase.exe -PassThru
+          Start-Sleep -Seconds 20
+          if ($p.HasExited) { Write-Error "L'app si è chiusa da sola (codice $($p.ExitCode))"; exit 1 }
+          Stop-Process -Id $p.Id
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BudgetBase-Windows
+          path: |
+            BudgetBase.msix
+            BudgetBase-setup.exe

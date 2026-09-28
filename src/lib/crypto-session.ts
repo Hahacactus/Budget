@@ -41,7 +41,7 @@
 // Keychain (e su Android il Keystore) è l'unico posto adatto.
 // =============================================================================
 
-import { NativeBiometric } from "@capgo/capacitor-native-biometric";
+import { secureStore } from "./secure-store";
 import {
   generateDek,
   generateUserKeyPair,
@@ -303,11 +303,7 @@ async function rememberDeviceKey(
 ): Promise<void> {
   if (!isNative()) return; // sul web non esiste un posto sicuro dove metterla
   try {
-    await NativeBiometric.setCredentials({
-      server: KEYCHAIN_SERVER,
-      username: "personal",
-      password: await exportDek(personal),
-    });
+    await secureStore.set(KEYCHAIN_SERVER, "personal", await exportDek(personal));
   } catch {
     // Keychain non disponibile: si continua, l'utente ridigiterà la password
     // al prossimo avvio. Non è un motivo per bloccare l'accesso ora.
@@ -324,11 +320,7 @@ async function rememberDeviceKey(
   // consegnato.
   if (!privateKey) return;
   try {
-    await NativeBiometric.setCredentials({
-      server: KEYCHAIN_SERVER_RSA,
-      username: "rsa",
-      password: await exportPrivateKeyRaw(privateKey),
-    });
+    await secureStore.set(KEYCHAIN_SERVER_RSA, "rsa", await exportPrivateKeyRaw(privateKey));
   } catch {
     /* come sopra: si riprova al prossimo accesso con password */
   }
@@ -344,13 +336,13 @@ async function rememberDeviceKey(
 export async function unlockFromDevice(): Promise<boolean> {
   if (!isNative()) return false;
   try {
-    const cred = await NativeBiometric.getCredentials({ server: KEYCHAIN_SERVER });
-    if (!cred?.password) return false;
-    const personal = await importDek(cred.password);
+    const stored = await secureStore.get(KEYCHAIN_SERVER);
+    if (!stored) return false;
+    const personal = await importDek(stored);
     let privateKey: CryptoKey | null = null;
     try {
-      const rsa = await NativeBiometric.getCredentials({ server: KEYCHAIN_SERVER_RSA });
-      if (rsa?.password) privateKey = await importPrivateKeyRaw(rsa.password);
+      const rsa = await secureStore.get(KEYCHAIN_SERVER_RSA);
+      if (rsa) privateKey = await importPrivateKeyRaw(rsa);
     } catch {
       // Assente (sessione nata prima di questa cache): si recupera al primo
       // accesso con password.
@@ -369,7 +361,7 @@ export async function forgetDeviceKey(): Promise<void> {
   if (!isNative()) return;
   for (const server of [KEYCHAIN_SERVER, KEYCHAIN_SERVER_RSA]) {
     try {
-      await NativeBiometric.deleteCredentials({ server });
+      await secureStore.remove(server);
     } catch {
       /* già assente: niente da fare */
     }
