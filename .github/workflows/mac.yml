@@ -1,0 +1,107 @@
+# L'app per Mac da scaricare dal sito (pensata per i Mac Intel: quelli con chip
+# Apple hanno l'app dell'iPad dal Mac App Store). Stessa app di Windows, dentro
+# Tauri; il pacchetto è universale, quindi gira anche sui Mac con chip Apple.
+# Si avvia a mano (Actions → Mac → Run workflow). Esce un artefatto con
+# BudgetBase.dmg e la foto dell'avvio su un Mac Intel.
+#
+# Firma e notarizzazione (senza, macOS blocca l'app scaricata): segreti del
+# repo, creati dall'utente — i passi in docs/mac-setup.md.
+#   APPLE_CERTIFICATE (il .p12 «Developer ID Application» in base64),
+#   APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY,
+#   APPLE_API_ISSUER, APPLE_API_KEY, APPLE_API_KEY_P8 (il testo della chiave .p8).
+# Senza segreti esce un pacchetto non firmato, buono solo per provarlo.
+name: Mac
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Bundle dell'app (lo stesso di iPhone e Android)
+        run: npm run build:native
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Icone dall'icona dell'app
+        run: npx --yes @tauri-apps/cli@2 icon ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+
+      # Le variabili di firma si passano solo se esistono: vuote, Tauri
+      # proverebbe a firmare con niente e fallirebbe.
+      - name: Firma e notarizzazione (se ci sono i segreti)
+        env:
+          CERT: ${{ secrets.APPLE_CERTIFICATE }}
+          CERT_PW: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          KEY_ID: ${{ secrets.APPLE_API_KEY }}
+          KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+        run: |
+          if [ -n "$CERT" ]; then
+            { echo "APPLE_CERTIFICATE=$CERT"; echo "APPLE_CERTIFICATE_PASSWORD=$CERT_PW"; echo "APPLE_SIGNING_IDENTITY=$IDENTITY"; } >> "$GITHUB_ENV"
+            echo "Firma: sì"
+          else
+            echo "Firma: no (pacchetto di prova)"
+          fi
+          if [ -n "$KEY_P8" ]; then
+            printf '%s' "$KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+            { echo "APPLE_API_ISSUER=$ISSUER"; echo "APPLE_API_KEY=$KEY_ID"; echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/AuthKey.p8"; } >> "$GITHUB_ENV"
+            echo "Notarizzazione: sì"
+          fi
+
+      - name: Compila (universale: Intel e chip Apple)
+        run: npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles dmg
+
+      - name: Raccogli il pacchetto
+        run: cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg BudgetBase.dmg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BudgetBase-Mac
+          path: BudgetBase.dmg
+
+  # La prova vera: su un Mac Intel, parte e resta aperta.
+  launch-intel:
+    needs: build
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: BudgetBase-Mac
+
+      - name: Prova d'avvio su Intel
+        run: |
+          hdiutil attach BudgetBase.dmg -mountpoint /Volumes/BudgetBase -nobrowse
+          app=/Volumes/BudgetBase/BudgetBase.app
+          lipo -archs "$app/Contents/MacOS/budgetbase"
+          codesign -dv "$app" 2>&1 | grep -E "Authority|Signature|TeamIdentifier" || true
+          "$app/Contents/MacOS/budgetbase" &
+          pid=$!
+          sleep 20
+          if ! kill -0 $pid 2>/dev/null; then echo "L'app si è chiusa da sola"; exit 1; fi
+          screencapture -x avvio-mac-intel.png
+          kill $pid
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BudgetBase-Mac-avvio
+          path: avvio-mac-intel.png
