@@ -80,12 +80,13 @@ account, IT/EN. Next.js 14 + Capacitor (app nativa iOS/Android offline-first).
   sull'età degli store valgono solo per i dispositivi mobili.
 - **Chiavi Supabase**: l'app usa la *publishable*; lato utente una *secret key* al
   posto della service role (Vercel, `.env.local`), poi via le legacy. **Conferma
-  email SPENTA** (SMTP Supabase: 2 email/ora per progetto): torna col dominio.
+  email SPENTA**: l'SMTP di Supabase manda 2 email/ora e 🔴 **solo agli indirizzi
+  del team** (neanche il reset password arriva agli utenti): serve Resend col
+  dominio, che senza dominio manda solo al proprietario dell'account.
 - **In sospeso, lato utente**: dominio (`budgetbase.it`) e casella; **A** (solo email) o
   **B** (anche il sito: entitlements, AASA, redirect, build). DNS su Cloudflare.
-  🔴 **DNSSEC sui `.it` non con OVH né Gandi** (verificato il 28 settembre): serve
-  un registrar accreditato DNSSEC al NIC con chiavi esterne, es. Register.it. ⚠️
-  **Prima la zona su Cloudflare, poi i nameserver**, sennò `pendingUpdate`.
+  🔴 **DNSSEC sui `.it` non con OVH né Gandi** (guida OVH): serve un registrar che
+  accetti chiavi esterne, es. Register.it. ⚠️ Prima la zona su Cloudflare, poi i NS.
 - ⚠️ **Investimenti NASCOSTI**, non cancellati: `INVESTMENTS_ENABLED` in
   `lib/features.ts` (menu, dashboard, pagine, proxy `/api/market/*`; gemello in
   `seed-demo-account.mjs`). Twelve Data/EODHD gratuiti e justETF non permettono
@@ -1161,8 +1162,7 @@ File chiave: `middleware.ts`, `api/account/delete`,
 
 ## Debt noto
 
-- **Nel simulatore iOS non si inietta una sessione dall'esterno** (il plist del
-  container non basta): dietro al login si guarda dopo un accesso digitato.
+- **Nel simulatore iOS non si inietta una sessione** (il plist non basta): si accede a mano.
 - L'aria-label "Menu di navigazione" del `mobile-drawer` **non va tradotta** senza
   aggiornare in coppia il filtro in `tour-provider.tsx`, che la usa per
   distinguere il drawer dai dialog.
