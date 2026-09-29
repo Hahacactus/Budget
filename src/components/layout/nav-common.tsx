@@ -18,19 +18,23 @@ import { useStore } from "@/lib/store";
 import { useNavVisited } from "@/components/onboarding/nav-visited-provider";
 import { createClient } from "@/lib/supabase/client";
 
-/** Email dell'utente loggato (per il footer della nav). */
-export function useSessionEmail(): string | null {
+/** Email dell'utente loggato (per il footer della nav). Senza account
+ *  (`enabled` = `isRemote` falso) non si crea nessun client Supabase. */
+export function useSessionEmail(enabled: boolean): string | null {
   const [email, setEmail] = React.useState<string | null>(null);
   React.useEffect(() => {
+    if (!enabled) return;
     let mounted = true;
     (async () => {
-      const { data } = await createClient().auth.getUser();
-      if (mounted) setEmail(data.user?.email ?? null);
+      // getSession legge dal dispositivo: getUser sarebbe un giro di rete sul
+      // limite auth condiviso da tutto il progetto.
+      const { data } = await createClient().auth.getSession();
+      if (mounted) setEmail(data.session?.user.email ?? null);
     })();
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [enabled]);
   return email;
 }
 
@@ -115,7 +119,7 @@ export function NavLinks({
 export function NavFooter() {
   const t = useT();
   const { isRemote } = useStore();
-  const email = useSessionEmail();
+  const email = useSessionEmail(isRemote);
   const { signingOut, signOut } = useSignOut();
   return (
     <div className="px-4 py-3 space-y-2 border-t border-border/60">

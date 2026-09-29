@@ -86,9 +86,6 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 - ⬜ Obiettivi di risparmio e patrimonio nel tempo — **si parte chiedendo**.
 - ⬜ Qualche testo parla ancora di «un gruppo» al singolare.
 - ⬜ Aggiornamento automatico del Mac mai provato da una versione all'altra.
-- ⬜ Worktree `.claude/worktrees/optimistic-euclid-82abd6` (23 settembre): 6 righe
-  mai salvate in `nav-common.tsx`, niente da unire a `main`. Chiesto all'utente se
-  cestinarlo o recuperare la modifica: aspetta risposta.
 
 ## Architettura
 
