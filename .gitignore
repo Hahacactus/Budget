@@ -49,7 +49,14 @@ next-env.d.ts
 
 # Tesseract language files (scaricati a runtime dai test OCR)
 *.traineddata
-.claude/
+
+# Claude Code: si versionano hook e skill del progetto, non il resto
+# (worktree, impostazioni personali, stato degli hook)
+/.claude/*
+!/.claude/settings.json
+!/.claude/skills/
+!/.claude/hooks/
+/.claude/hooks/state/
 
 # artefatti di build Gradle (rigenerati). Il lato iOS e' gia' coperto da ios/.gitignore
 /android/build

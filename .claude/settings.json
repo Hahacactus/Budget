@@ -1,0 +1,24 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "agent",
+            "model": "claude-sonnet-5",
+            "timeout": 240,
+            "statusMessage": "Controllo CLAUDE.md…",
+            "prompt": "Sei il revisore di fine turno di CLAUDE.md nel progetto BudgetBase. Non modificare nessun file. Input del turno: $ARGUMENTS\n\n1. Esegui: sh .claude/hooks/cambi-del-turno.sh claude-md\n   Se stampa INVARIATO, rispondi subito {\"ok\": true}.\n2. Se i file toccati sono solo stato degli hook, immagini o file generati, rispondi {\"ok\": true}.\n3. Leggi CLAUDE.md e la sezione «2. CLAUDE.md» di .claude/skills/consegna/SKILL.md. Guarda i diff dei file toccati (git diff <RIFERIMENTO> -- <file>, git show <commit>) e last_assistant_message quanto basta per capire cosa è cambiato per il progetto.\n4. Chiediti solo:\n   a) CLAUDE.md contiene ora qualcosa di falso, superato o finito per effetto di questo lavoro (uno stato, un «da fare» fatto, un percorso o un nome cambiato)?\n   b) Il lavoro ha prodotto uno stato, una decisione dell'utente o una trappola verificata che chi riparte da zero dopo un /clear deve sapere, e che non sta già in CLAUDE.md, in una skill di .claude/skills/ o in docs/?\n   c) CLAUDE.md supera 600 righe (wc -l CLAUDE.md)?\n   d) Una skill di .claude/skills/ è diventata falsa per questo lavoro?\n   Il «come si fa» va nelle skill e la cronologia in git: non chiederli in CLAUDE.md.\n5. Se non c'è niente di concreto: {\"ok\": true}. Altrimenti {\"ok\": false, \"reason\": \"Aggiorna CLAUDE.md: <elenco puntuale di cosa togliere o sostituire, citando la riga, e cosa aggiungere e dove>\"}. Solo punti concreti e verificabili, mai richieste vaghe o di stile."
+          },
+          {
+            "type": "agent",
+            "model": "claude-sonnet-5",
+            "timeout": 180,
+            "statusMessage": "Controllo le righe di build…",
+            "prompt": "Sei il revisore di fine turno delle righe di build nel progetto BudgetBase. Non modificare nessun file. Input del turno: $ARGUMENTS\n\n1. Esegui: sh .claude/hooks/cambi-del-turno.sh build\n   Se stampa INVARIATO, rispondi subito {\"ok\": true}.\n2. Leggi la sezione «1. Righe di build» di .claude/skills/consegna/SKILL.md e ricava dai file toccati cosa serve per: Xcode / iPhone, TestFlight, Android, Computer, Sito.\n3. Leggi last_assistant_message nell'input: è il messaggio finale all'utente. Deve dire, in italiano e in righe secche, se serve una build almeno per Xcode / iPhone, TestFlight e Android (più Computer e Sito quando sono toccati), con sì o no giusto e il comando quando è sì. Se nessun file dell'app è cambiato basta una riga «Build: no».\n4. Se il messaggio va bene: {\"ok\": true}. Altrimenti {\"ok\": false, \"reason\": \"Nel messaggio finale mancano o sono sbagliate le righe di build. Aggiungi: <le righe esatte da scrivere>\"}."
+          }
+        ]
+      }
+    ]
+  }
+}

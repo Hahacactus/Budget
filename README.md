@@ -1,40 +1,37 @@
 # BudgetBase
 
 App di budget personale: movimenti, categorie, budget per periodo, ricorrenti,
-report, investimenti, scansione scontrini con OCR, import/export Excel e
-condivisione fra account. Interfaccia in italiano e inglese.
+report, più conti, scansione degli scontrini, import/export Excel e condivisione
+fra account. Italiano e inglese. Importi e testi cifrati end-to-end.
 
-Stessa base di codice su tre piattaforme: **web** (Next.js su Vercel) e **app
-native iOS e Android** (Capacitor) che funzionano **offline** e sincronizzano
-quando torna la rete.
+Un solo codice per **iPhone/iPad e Android** (Capacitor, offline-first) e per
+**Windows e Mac** (Tauri). Il sito su Vercel ospita solo le pagine pubbliche
+(download e documenti legali): l'app web è chiusa.
 
 ## Stack
 
-Next.js 14 (App Router) · TypeScript strict · Tailwind · Radix UI · Recharts ·
-Supabase (Postgres + Auth, RLS per-utente) · Capacitor 8.
-
-OCR nativo on-device: Apple Vision su iOS, ML Kit su Android, Tesseract sul web.
+Next.js 14 (App Router, export statico) · TypeScript strict · Tailwind · Radix
+UI · Recharts · Supabase (Postgres + Auth, RLS per utente) · Capacitor 8 · Tauri 2.
 
 ## Avvio
 
 ```bash
 npm install
-cp .env.example .env.local   # e compila le due chiavi Supabase
+cp .env.example .env.local   # le due chiavi pubbliche di Supabase
 npm run dev                  # http://localhost:3000
 ```
-
-Senza le chiavi Supabase l'app parte comunque, in modalità `localStorage`.
 
 ## Build
 
 ```bash
-npm run build                     # web (esegue anche il lint)
-npm run build:native && npx cap sync ios      # poi build da Xcode
-npm run build:native && npx cap sync android  # poi build da Android Studio
+npm run build                                 # sito (con lint)
+npm run build:native && npx cap sync ios      # poi Xcode
+npm run apk                                   # APK Android sul Desktop
 ```
+
+Windows e Mac si compilano da GitHub Actions (workflow `Windows` e `Mac`).
 
 ## Documentazione
 
-`CLAUDE.md` è la guida di progetto completa: architettura, regole per modifiche
-sicure, migrazioni SQL, trappole delle build native. In `docs/` ci sono le note
-su traduzione, pubblicazione sugli store e configurazione email.
+`CLAUDE.md` (guida di progetto), `.claude/skills/` (come si fanno le cose),
+`docs/` (passi per pubblicare e configurare).

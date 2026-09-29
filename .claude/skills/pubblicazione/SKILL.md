@@ -1,0 +1,67 @@
+---
+name: pubblicazione
+description: Pubblicare BudgetBase sugli store e sul sito — App Store (revisione, scheda, account demo), Google Play, Microsoft Store, Mac dal sito, dominio ed email con Resend, Vercel. Usala quando si prepara una candidatura, si risponde ad Apple o Google, si pubblica un pacchetto per computer o si collega il dominio.
+---
+
+# Pubblicazione
+
+## App Store
+
+- Tutto ciò che va scritto nella scheda (testi, screenshot, credenziali demo,
+  risposte ai moduli di privacy, età, conformità, DSA) sta in
+  `docs/app-store-listing.md`. Build e TestFlight: `docs/come-fare-una-build.md`.
+- Nome sullo store: `BudgetBase · Personal Budget` / `· Budget personale`. **Un
+  solo record app per nome**: mai crearne un secondo «per riprovare».
+- Account demo: `node scripts/seed-demo-account.mjs` (`--en`, `--delete`).
+- Stato DSA «non operatore» (app gratis) dall'Account Holder, sennò l'app sparisce
+  dai 27 store dell'UE.
+- Non spuntare «Larger Text» nelle funzioni di accessibilità (Apple vuole il
+  200%, noi arriviamo al 135%).
+- **Guideline 4.2** (guscio WebView): la risposta pronta elenca ciò che è nativo
+  davvero — bundle offline, OCR con Apple Vision, Apple Intelligence sul
+  telefono, widget, Siri, coda di sincronizzazione locale, Portachiavi.
+- **Eliminazione dell'account** in app (Impostazioni → Zona pericolosa) più la
+  pagina pubblica `/delete-account`: Apple la controlla.
+- Sign in with Apple non serve finché non c'è un accesso social (ed è fermato).
+- `ITSAppUsesNonExemptEncryption = false` è giusto finché la cifratura passa da
+  WebCrypto.
+- Storia della revisione di agosto (5.6, appello accolto): `git log` e la lettera
+  del Board conservata dall'utente. 🔴 Mai ricandidare il binario del 28 luglio.
+
+## Google Play
+
+`docs/play-store-setup.md`: account (prima quello gratuito a distribuzione
+limitata, poi a pagamento), chiave di release creata dall'utente, AAB, moduli,
+test chiuso 12 tester × 14 giorni. Nome sviluppatore: «BudgetBase»; Play mostra
+comunque nome legale, paese ed email dello sviluppatore. `targetSdk` da
+ricontrollare ogni anno (scadenza 31 agosto). Età: Play Age Signals o USA esclusi.
+
+## Computer
+
+- Windows: `docs/windows-store-setup.md` (Partner Center, variabili
+  `MSIX_*` su GitHub, workflow `windows.yml`, pacchetto `.msix`).
+- Mac Intel: `docs/mac-setup.md` (Developer ID, notarizzazione, chiave degli
+  aggiornamenti, workflow `mac.yml`). Pubblicare = `BudgetBase.dmg`,
+  `BudgetBase.app.tar.gz` e `latest.json` in `public/download/mac/`, bottone per i
+  Mac Intel in `/scarica`, push. Ogni versione nuova alza prima `version` in
+  `src-tauri/tauri.conf.json`. 🔴 Mai pubblicare un pacchetto di prova (senza
+  segreti: non firmato e con chiave degli aggiornamenti usa e getta).
+
+## Dominio ed email (in sospeso, lato utente)
+
+- `budgetbase.it`, DNS su Cloudflare. ⚠️ Prima la zona su Cloudflare, poi i
+  nameserver dal registrar (sennò `pendingUpdate`, `dns-check.nic.it`).
+- 🔴 DNSSEC sui `.it` non con OVH né Gandi (guida ufficiale OVH): serve un
+  registrar che accetti le chiavi esterne, es. Register.it. Non è un requisito
+  per sito ed email.
+- Email: **Resend** col dominio (SPF, DKIM, DMARC), poi SMTP personalizzato in
+  Supabase e **conferma email riaccesa**. Resend gratis: 100 email/giorno,
+  3.000/mese.
+- Con il sito sul dominio (opzione B): entitlements, AASA, redirect, poi una build.
+
+## Vercel
+
+Progetto `budget`, team `hahacactus-projects`, funzioni a Francoforte
+(`vercel.json`). Pubblica da solo al push su `main`. Se non parte:
+`vercel link --yes --project budget --scope hahacactus-projects` poi
+`vercel --prod --yes` (la CLI funziona solo in primo piano).

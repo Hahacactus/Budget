@@ -1,0 +1,91 @@
+---
+name: interfaccia
+description: Trappole già pagate dell'interfaccia di BudgetBase — finestre e tastiera nel WebView, tocco contro mouse, safe area e orizzontale, testo di sistema grande, liste strette e importi, bottoni delle righe, colori, tutorial, benvenuto. Usala prima di modificare componenti, layout o interazioni.
+---
+
+# Interfaccia
+
+## Finestre, tastiera, tocco
+
+- 🔴 **Mai `window.confirm` / `window.prompt`** (nel WebView escono con «Ok» e
+  «Cancel» in inglese): `askConfirm` / `askText` di `ui/confirm.tsx`.
+- 🔴 **Creazione al volo («+») e lente = una FINESTRA figlia**, mai un popover
+  dentro il dialog del movimento (il `transform` del `DialogContent` fa da
+  contenitore ai `fixed` e l'`overflow` li taglia). Al tocco la lente sta in
+  alto; `autoFocus` solo con `!isCoarsePointer()`; voci da 44 px.
+- 🔴 **La tastiera iOS non cambia `innerHeight` né `100dvh`**: solo
+  `visualViewport`. `KeyboardSync` → `--vv-top` / `--vv-h`; `ui/dialog.tsx` si
+  centra e accorcia lì; il campo attivo si porta in vista a mano
+  (`revealInScrollers`). Mai `@capacitor/keyboard` col resize nativo.
+- 🔴 **Toccare un toast non chiude un dialog**: `onInteractOutside` lascia
+  passare `[data-toaster]` e i popper di Radix.
+- 🔴 **Hover e clic sullo stesso stato non convivono sul touch** (iOS manda
+  `mouseenter` prima del `click`): due stati separati.
+- **Al tocco il «⋯» delle righe si apre al RILASCIO** (`ui/row-menu.tsx`,
+  `modal={false}`).
+- **Mai un `<form>` dentro un `<form>`**, anche attraverso un portale.
+- **Radix Select controllato** con un value non ancora presente emette
+  `onValueChange("")`: guardia `if (!val) return`.
+- 🔴 `useSearchParams` vuole un confine `Suspense` (sennò `build:native` fallisce).
+- Un percorso solo POST non si raggiunge con un link (Safari scarica la risposta
+  vuota): serve un `<form method="post">`.
+
+## Spazio: safe area, orizzontale, testo grande
+
+- Gli overlay fissi sommano `env(safe-area-inset-*)` (WebView `viewport-fit:
+  cover`). 🔴 **Mai presumere sinistra = destra.**
+- In orizzontale un telefono supera `md:` e prende la barra laterale con i nomi.
+  🔴 **Menu e pagina scorrono separati**: barra `sticky` alta `h-dvh` con scroll
+  suo; la pagina scorre sulla finestra.
+- ⚠️ Un elemento `sticky` nella pagina sta **sotto l'header** sul telefono:
+  `top-[calc(env(safe-area-inset-top)+4.5rem)] md:top-[calc(env(safe-area-inset-top)+0.5rem)]`,
+  sfondo quasi opaco.
+- 🔴 Un pannello nascosto oltre il bordo DESTRO allarga la pagina: contenitore
+  fisso con `overflow-hidden`.
+- **Testo di sistema**: la pagina si ingrandisce intera (scala 0,88–1,35 nel meta
+  viewport, `lib/text-scale.ts`), quindi **ogni schermata deve reggere 246 px**
+  (skill `prove-browser`). `ui/button.tsx` ha `min-h` e testo che va a capo.
+- Tailwind: niente valori arbitrari con una virgola dentro (stile inline); il
+  variant `max-[340px]:` non funziona (config degli schermi a oggetti): si usa
+  `[@media(max-width:340px)]:`.
+
+## Liste e nomi
+
+- **Un importo formattato è UNA parola sola**: accanto a un numero corto `flex`,
+  `shrink-0` sul corto, `min-w-0` sull'importo, mai `grid-cols-2`;
+  `break-words` come ultima rete. Emerge sull'iPad a 1024 pt.
+- **Ogni targhetta con un nome vuole `min-w-0 max-w-full` + `truncate`**. Nel
+  layout non c'è nessun `overflow-x` di rete: un elemento troppo largo fa
+  scorrere di lato tutta la pagina.
+- In una lista stretta niente colonne a larghezza fissa; griglie con
+  `minmax(0,1fr)`.
+- **Movimenti**: modifica ed elimina sempre visibili, 70% a riposo, pieni al
+  tocco, 36 px (`rowActionsClass`); la riga deve avere `group`.
+- **Categorie e Fornitori**: un solo «⋯», nome su due righe, conteggio in grigio
+  sotto; un padre ha il bottone scritto «Mostra N sotto-categorie».
+- «Vedi i movimenti» porta a `/transactions?vendor=<id>` / `?category=<id>` e il
+  filtro **sostituisce** gli altri.
+
+## Stile e comportamento
+
+- 🔴 **Un'affordance che si può scambiare per decorazione non è
+  un'affordance**: frecce vere sulle linguette dei Report (scorrimento calcolato a
+  mano: `scrollIntoView` su iOS sposta anche gli antenati), chip dei filtri
+  colorati.
+- Colori: mai `color ?? "currentColor"` (in scuro diventa bianco):
+  `pickColor(id, color ?? undefined)`. Colore del conto (`deriveAccountTheme`):
+  contrasto con luminanza WCAG, si sposta la luminosità **mai la tinta**.
+- Il sito pubblico ha colori espliciti: ogni classe col suo `dark:`.
+- Le icone dicono cosa la cosa È: niente stelline decorative.
+- **Benvenuto** (`onboarding/welcome-screen.tsx`): una frase grande su cos'è
+  l'app, due frasi, il bottone. Scartati carosello con aloni («fatto con l'AI») e
+  grafici da capire. 🔴 Il bottone principale resta visibile senza scorrere a
+  ogni misura, testo grande compreso.
+- **Tutorial** (`coach-mark.tsx`): bersaglio misurato TAGLIATO dai contenitori
+  che scorrono (`visibleRect`); `quiet` per il «Salva» in fondo al movimento.
+  L'aria-label «Menu di navigazione» del drawer non si traduce senza aggiornare
+  il filtro in `tour-provider.tsx`.
+- 🔴 **I flag dell'onboarding sono per utente** (chiave con l'ultimo uid noto
+  `fv.lastuid`; in modalità locale la chiave è `local`).
+- Duo e barra di sistema a destra: `navSideFor` in `lib/nav-side.ts`, variante
+  `nav-r:`; le finestre si centrano fra le safe area laterali.

@@ -5,8 +5,8 @@
 > Aggiornato: 19 agosto 2026.
 >
 > ✅ **Appello accolto il 18 agosto: la scheda è di nuovo candidabile.** Questi
-> testi restano validi e vanno riusati così come sono. Stato e procedura in
-> `app-store-checklist.md`.
+> testi restano validi e vanno riusati così come sono. Build e caricamento:
+> `come-fare-una-build.md`.
 
 ---
 
