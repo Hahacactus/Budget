@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import { getPublicLocale } from "@/lib/i18n/server-locale";
 import type { Locale } from "@/lib/i18n/config";
+import { SOCIAL } from "@/app/(public)/social";
 
 export function generateMetadata(): Metadata {
   const locale = getPublicLocale();
@@ -358,7 +359,8 @@ export default function ScaricaPage() {
 }
 
 // Dati strutturati per Google (nome del sito, chi è, che app è). I profili
-// social e i link degli store vanno in `sameAs` / `installUrl` quando esistono.
+// social stanno in `sameAs` (gli stessi di SOCIAL nel layout); i link degli
+// store andranno in `installUrl` quando esistono.
 function structuredData(locale: Locale) {
   const site = "https://budgetbase.it/";
   const description =
@@ -384,6 +386,7 @@ function structuredData(locale: Locale) {
         url: site,
         logo: `${site}icons/icon-512.png`,
         description,
+        sameAs: SOCIAL.map((p) => p.url),
       },
       {
         "@type": "SoftwareApplication",

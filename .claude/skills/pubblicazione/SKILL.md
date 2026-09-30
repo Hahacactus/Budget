@@ -51,7 +51,12 @@ ricontrollare ogni anno (scadenza 31 agosto). Età: Play Age Signals o USA esclu
 
 - `budgetbase.it` comprato su OVH con **i DNS di OVH** e il loro DNSSEC (incluso,
   un interruttore). Niente Cloudflare: con DNS esterni OVH non accetta le chiavi
-  DNSSEC sui `.it`. Verifica: `dig +dnssec budgetbase.it` deve avere il flag `ad`.
+  DNSSEC sui `.it`.
+- 🔴 **I DNS si controllano via DoH**, non con `dig`: la rete dell'utente
+  intercetta la porta 53 e risponde da una cache vecchia anche a
+  `dig @1.1.1.1` o ai server di OVH. `curl -s
+  'https://dns.google/resolve?name=budgetbase.it&type=A'` (`type=DS` per il
+  DNSSEC: `"AD": true`).
 - Record nella zona OVH: `A @ 76.76.21.21` e `CNAME www cname.vercel-dns.com.`
   (Vercel, dominio già nel progetto `budget`); per Resend (dominio già creato,
   eu-west-1, tracciamenti spenti) i record li mostra `get-domain` dell'MCP Resend
@@ -73,8 +78,9 @@ ricontrollare ogni anno (scadenza 31 agosto). Età: Play Age Signals o USA esclu
 - `public/sitemap.xml` (a mano: aggiornarla se nasce una pagina pubblica),
   `robots.txt` con la riga Sitemap, chiave IndexNow `public/<chiave>.txt`.
 - Dati strutturati (WebSite, Organization, SoftwareApplication) e domande
-  frequenti in `scarica/page.tsx`: aggiungere `sameAs` (profili) e i link degli
-  store quando esistono.
+  frequenti in `scarica/page.tsx`. Profili ufficiali in `(public)/social.ts`
+  (piè di pagina + `sameAs`; oggi Instagram `@budgetbase26`); i link degli store
+  in `installUrl` quando esistono.
 - Dopo un cambio importante del sito: avviso IndexNow
   (`POST https://api.indexnow.org/indexnow` con host, key, keyLocation, urlList).
 - Passi dell'utente (Search Console, Bing, store, profili): `docs/google-e-ai.md`.

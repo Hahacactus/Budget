@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LanguageToggle } from "@/components/landing/language-toggle";
 import { getPublicLocale } from "@/lib/i18n/server-locale";
+import { SOCIAL } from "./social";
 
 // Chrome (header + footer) per le pagine pubbliche: / (e /en), /privacy,
 // /cookie, /termini, /delete-account. Colori espliciti, gli stessi dell'app
@@ -115,6 +116,11 @@ export default function PublicLayout({
             <Link href="/delete-account" className={footLink}>
               {c.deleteAccount}
             </Link>
+            {SOCIAL.map((p) => (
+              <a key={p.url} href={p.url} rel="me noopener" target="_blank" className={footLink}>
+                {p.name}
+              </a>
+            ))}
           </nav>
         </div>
         <div className="mx-auto max-w-6xl px-5 pb-10 text-[13px] text-[#8a92a3] dark:text-[#7b8394]">

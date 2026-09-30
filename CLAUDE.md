@@ -76,9 +76,9 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   `budgetbase.it` su OVH (DNS e DNSSEC di OVH), record di Resend inseriti;
   manca la chiave Resend nell'SMTP di Supabase. Skill `pubblicazione`.
 - **Sito e ricerca**: `https://budgetbase.it` online dal 30 settembre (`/` e
-  `/en`; record A e certificato su Vercel, `www` rimanda). DNSSEC chiesto su OVH
-  il 30 settembre, attivo in circa 24 ore: da verificare (record DS presente,
-  flag `ad`). Il nome BudgetBase lo usano anche altri nella finanza personale
+  `/en`; record A e certificato su Vercel, `www` rimanda), DNSSEC attivo,
+  Search Console e Bing verificati, home già indicizzata da Google (30
+  settembre). Il nome BudgetBase lo usano anche altri nella finanza personale
   (budgetbase.eu, .org, thebudgetbase.com): l'utente lo tiene, senza marchio né
   domini extra. Passi suoi (Search Console, Bing, store, profili):
   `docs/google-e-ai.md`.
