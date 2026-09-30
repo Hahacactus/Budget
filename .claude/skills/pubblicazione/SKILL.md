@@ -49,11 +49,14 @@ ricontrollare ogni anno (scadenza 31 agosto). Età: Play Age Signals o USA esclu
 
 ## Dominio ed email (in sospeso, lato utente)
 
-- `budgetbase.it`, DNS su Cloudflare. ⚠️ Prima la zona su Cloudflare, poi i
-  nameserver dal registrar (sennò `pendingUpdate`, `dns-check.nic.it`).
-- 🔴 DNSSEC sui `.it` non con OVH né Gandi (guida ufficiale OVH): serve un
-  registrar che accetti le chiavi esterne, es. Register.it. Non è un requisito
-  per sito ed email.
+- `budgetbase.it` comprato su OVH con **i DNS di OVH** e il loro DNSSEC (incluso,
+  un interruttore). Niente Cloudflare: con DNS esterni OVH non accetta le chiavi
+  DNSSEC sui `.it`. Verifica: `dig +dnssec budgetbase.it` deve avere il flag `ad`.
+- Record nella zona OVH: `A @ 76.76.21.21` e `CNAME www cname.vercel-dns.com.`
+  (Vercel, dominio già nel progetto `budget`); per Resend (dominio già creato,
+  eu-west-1, tracciamenti spenti) i record li mostra `get-domain` dell'MCP Resend
+  o la dashboard, più `TXT _dmarc "v=DMARC1; p=none;"`. La casella Zimbra di OVH usa gli MX della radice,
+  Resend un sottodominio: convivono.
 - Email: **Resend** col dominio (SPF, DKIM, DMARC), poi SMTP personalizzato in
   Supabase e **conferma email riaccesa**. Resend gratis: 100 email/giorno,
   3.000/mese.

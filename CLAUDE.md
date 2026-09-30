@@ -48,6 +48,9 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   proporlo); ⛔ **accesso con Apple/Google fermato**, non riproporlo (la E2EE
   parte dalla password); **tre notifiche sole**; verifica dell'età solo quella di
   Apple, solo dove la legge la impone (USA).
+- **Come si presenta l'app** (sito, store, testi): la privacy è un punto di
+  forza da far vedere, ma non l'unico né sempre il primo; contano anche
+  semplicità, budget, report, scontrini, condivisione.
 - **Fine lavoro**: due hook di fine turno (agente Sonnet, `.claude/settings.json`)
   controllano che CLAUDE.md sia aggiornato (aggiunte **e** tolte) e che il
   messaggio finale dica se serve una build. Regole: skill `consegna`.
@@ -70,8 +73,9 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   `docs/mac-setup.md`).
 - **Email**: l'SMTP di Supabase manda 2 email/ora e 🔴 **solo agli indirizzi del
   team**: agli utenti non arrivano né la conferma (spenta) né il reset password.
-  Serve il dominio `budgetbase.it` con **Resend**. DNS su Cloudflare; DNSSEC sui
-  `.it` non con OVH (serve un registrar come Register.it). Skill `pubblicazione`.
+  `budgetbase.it` comprato (30 settembre) su OVH, con DNS e DNSSEC di OVH; già
+  aggiunto su Resend (eu-west-1) e su Vercel. Manca: i record nella zona OVH,
+  poi la chiave Resend nell'SMTP di Supabase. Skill `pubblicazione`.
 - **Nascoste, non cancellate** (`lib/features.ts`): investimenti (manca una fonte
   di prezzi con licenza) e import dagli estratti conto (tornerà rifatto).
 - Distribuzione in tutto il mondo tranne Cina, Regno Unito, Russia, Bielorussia,
@@ -86,6 +90,8 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 - ⬜ Obiettivi di risparmio e patrimonio nel tempo — **si parte chiedendo**.
 - ⬜ Qualche testo parla ancora di «un gruppo» al singolare.
 - ⬜ Aggiornamento automatico del Mac mai provato da una versione all'altra.
+- ⬜ Quando l'SMTP passa a Resend: Resend nella privacy e nel registro dei
+  trattamenti, poi riaccendere la conferma email.
 
 ## Architettura
 

@@ -196,11 +196,10 @@
     line-height: 1.75;
   }
   .legal-prose h2 {
-    font-family: var(--font-fraunces), Georgia, serif;
-    color: #161b2e;
-    font-size: 1.4rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+    color: #1c2336;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
     margin-top: 2.4rem;
     margin-bottom: 0.6rem;
   }
@@ -228,7 +227,7 @@
     margin: 0.35rem 0;
   }
   .legal-prose a {
-    color: #1f7a51;
+    color: #2b3f78;
     font-weight: 600;
     text-decoration: underline;
   }
@@ -271,7 +270,7 @@
     color: #e6ebf4;
   }
   .dark .legal-prose a {
-    color: #54d39a;
+    color: #8aa4f0;
   }
   .dark .legal-prose strong {
     color: #f1f4fb;
@@ -284,7 +283,7 @@
     border-color: rgba(255, 255, 255, 0.12);
   }
   .dark .legal-prose th {
-    background: #181d2c;
+    background: #1b1e24;
     color: #e6ebf4;
   }
 }

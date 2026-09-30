@@ -75,7 +75,10 @@ description: Trappole già pagate dell'interfaccia di BudgetBase — finestre e 
 - Colori: mai `color ?? "currentColor"` (in scuro diventa bianco):
   `pickColor(id, color ?? undefined)`. Colore del conto (`deriveAccountTheme`):
   contrasto con luminanza WCAG, si sposta la luminosità **mai la tinta**.
-- Il sito pubblico ha colori espliciti: ogni classe col suo `dark:`.
+- Il sito pubblico ha colori espliciti: ogni classe col suo `dark:`. Stile
+  sobrio, a righe sottili come un registro: scartati aloni sfumati, grana, schede
+  con icone e parola in corsivo colorato («fatto con l'AI»). Le schermate sono
+  vere (account demo) in `public/site/`, tolte dalle app da `build-native.mjs`.
 - Le icone dicono cosa la cosa È: niente stelline decorative.
 - **Benvenuto** (`onboarding/welcome-screen.tsx`): una frase grande su cos'è
   l'app, due frasi, il bottone. Scartati carosello con aloni («fatto con l'AI») e

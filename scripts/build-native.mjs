@@ -105,6 +105,11 @@ try {
 }
 
 if (code === 0) {
+  // Immagini del sito e pacchetti per computer stanno in public/ solo per il
+  // web: dentro le app sarebbero peso morto (il .dmg del Mac, decine di MB).
+  for (const dir of ["site", "download"]) {
+    rmSync(path.join(root, "out", dir), { recursive: true, force: true });
+  }
   console.log("\n[build-native] OK → bundle statico in out/ (webDir Capacitor)");
 }
 process.exit(code);
