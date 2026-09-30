@@ -62,6 +62,23 @@ ricontrollare ogni anno (scadenza 31 agosto). Età: Play Age Signals o USA esclu
   3.000/mese.
 - Con il sito sul dominio (opzione B): entitlements, AASA, redirect, poi una build.
 
+## Sito e ricerca (Google, Bing, Brave, AI)
+
+- Indirizzo ufficiale **`https://budgetbase.it`**: `www` ci rimanda (308, nel
+  middleware); il vecchio `budget-sooty-theta.vercel.app` NON si rimanda (lo usano
+  app, email, AASA, `download/`) ma ha il canonical verso budgetbase.it
+  (`metadataBase` nel layout pubblico).
+- Pagina principale a `/` (italiano) e `/en` (inglese, `x-fv-locale` dal
+  middleware), hreflang fra le due; `/scarica` rimanda a `/`.
+- `public/sitemap.xml` (a mano: aggiornarla se nasce una pagina pubblica),
+  `robots.txt` con la riga Sitemap, chiave IndexNow `public/<chiave>.txt`.
+- Dati strutturati (WebSite, Organization, SoftwareApplication) e domande
+  frequenti in `scarica/page.tsx`: aggiungere `sameAs` (profili) e i link degli
+  store quando esistono.
+- Dopo un cambio importante del sito: avviso IndexNow
+  (`POST https://api.indexnow.org/indexnow` con host, key, keyLocation, urlList).
+- Passi dell'utente (Search Console, Bing, store, profili): `docs/google-e-ai.md`.
+
 ## Vercel
 
 Progetto `budget`, team `hahacactus-projects`, funzioni a Francoforte

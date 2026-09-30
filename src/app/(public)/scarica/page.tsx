@@ -5,6 +5,7 @@ import { getPublicLocale } from "@/lib/i18n/server-locale";
 import type { Locale } from "@/lib/i18n/config";
 
 export function generateMetadata(): Metadata {
+  const locale = getPublicLocale();
   const meta = {
     it: {
       title: "BudgetBase — Il tuo budget personale, finalmente chiaro",
@@ -18,17 +19,26 @@ export function generateMetadata(): Metadata {
         "BudgetBase is the personal budget app for iPhone, iPad, Android and computers: income and expenses, budgets by category, receipts and reports. Free, no ads, with end-to-end encrypted data.",
       ogLocale: "en_US",
     },
-  }[getPublicLocale()];
+  }[locale];
+  const url = locale === "en" ? "/en" : "/";
   return {
     title: meta.title,
     description: meta.description,
+    // La pagina ha due indirizzi, uno per lingua: Google li collega così.
+    alternates: {
+      canonical: url,
+      languages: { it: "/", en: "/en", "x-default": "/" },
+    },
     openGraph: {
       title: meta.title,
       description: meta.description,
+      url,
       type: "website",
       locale: meta.ogLocale,
       siteName: "BudgetBase",
+      images: [{ url: "/icons/icon-512.png", width: 512, height: 512, alt: "BudgetBase" }],
     },
+    twitter: { card: "summary", title: meta.title, description: meta.description },
   };
 }
 
@@ -80,6 +90,14 @@ const COPY = {
       { name: "Mac", where: "Da questo sito" },
     ],
     soon: "Presto",
+    faqTitle: "Domande frequenti",
+    faq: [
+      { q: "Cos'è BudgetBase?", a: "BudgetBase è un'app italiana per il budget personale: registri entrate e uscite, dai un limite a ogni categoria, leggi gli scontrini con la fotocamera e guardi report chiari. Funziona su iPhone, iPad, Android, Windows e Mac. Il sito ufficiale è budgetbase.it." },
+      { q: "Quanto costa?", a: "Niente. È gratuita: niente abbonamenti, niente acquisti nell'app e nessuna pubblicità." },
+      { q: "Serve un account?", a: "No. Puoi usarla solo sul telefono, senza account. Con un account i dati si sincronizzano fra i tuoi dispositivi e puoi condividere un conto con chi vive con te." },
+      { q: "Chi può vedere i miei dati?", a: "Solo tu, e chi condivide un conto con te. Importi, nomi e note vengono cifrati sul tuo dispositivo prima di arrivare al server." },
+      { q: "Posso portare dentro i dati che ho già?", a: "Sì: importi lo storico da un file Excel, ed esporti tutto quando vuoi." },
+    ],
   },
   en: {
     heroTitle: "Your personal budget, finally clear.",
@@ -128,6 +146,14 @@ const COPY = {
       { name: "Mac", where: "From this website" },
     ],
     soon: "Soon",
+    faqTitle: "Frequently asked questions",
+    faq: [
+      { q: "What is BudgetBase?", a: "BudgetBase is an Italian personal budget app: log income and expenses, give every category a limit, read receipts with the camera and look at clear reports. It works on iPhone, iPad, Android, Windows and Mac. The official website is budgetbase.it." },
+      { q: "How much does it cost?", a: "Nothing. It's free: no subscriptions, no in-app purchases and no ads." },
+      { q: "Do I need an account?", a: "No. You can use it on your phone only, without an account. With an account your data syncs across your devices and you can share an account with the people you live with." },
+      { q: "Who can see my data?", a: "Only you, and whoever shares an account with you. Amounts, names and notes are encrypted on your device before they reach the server." },
+      { q: "Can I bring in the data I already have?", a: "Yes: import your history from an Excel file, and export everything whenever you like." },
+    ],
   },
 } as const;
 
@@ -144,6 +170,10 @@ export default function ScaricaPage() {
   const c = COPY[locale];
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(locale)) }}
+      />
       {/* ============================ HERO ============================ */}
       <section className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-16 pt-14 md:pt-20 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:pb-24">
         <div>
@@ -277,6 +307,25 @@ export default function ScaricaPage() {
         </div>
       </section>
 
+      {/* ========================= DOMANDE ========================= */}
+      <section id="domande" className="scroll-mt-20 border-t border-[#e3e6ee] dark:border-[#262a33]">
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 md:py-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
+          <h2 className={h2 + " lg:sticky lg:top-28 lg:self-start"}>{c.faqTitle}</h2>
+          <dl className="border-t border-[#d6dae4] dark:border-[#2e333d]">
+            {c.faq.map((f) => (
+              <div key={f.q} className="border-b border-[#e3e6ee] dark:border-[#262a33] py-6">
+                <dt className="text-[17px] font-semibold leading-7 text-[#1c2336] dark:text-[#eef1f6]">
+                  {f.q}
+                </dt>
+                <dd className="mt-1.5 text-[15px] leading-7 text-[#5d6679] dark:text-[#a3abba]">
+                  {f.a}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
       {/* ======================= DISPONIBILITÀ ======================= */}
       <section id="disponibilita" className="scroll-mt-20">
         <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 md:py-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
@@ -306,6 +355,52 @@ export default function ScaricaPage() {
       </section>
     </>
   );
+}
+
+// Dati strutturati per Google (nome del sito, chi è, che app è). I profili
+// social e i link degli store vanno in `sameAs` / `installUrl` quando esistono.
+function structuredData(locale: Locale) {
+  const site = "https://budgetbase.it/";
+  const description =
+    locale === "en"
+      ? "BudgetBase is an Italian personal budget app for iPhone, iPad, Android, Windows and Mac: income and expenses, budgets by category, receipts, reports and shared accounts. Free, no ads, with end-to-end encrypted data."
+      : "BudgetBase è un'app italiana per il budget personale su iPhone, iPad, Android, Windows e Mac: entrate e uscite, budget per categoria, scontrini, report e conti condivisi. Gratis, senza pubblicità, con i dati cifrati end-to-end.";
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": `${site}#website`,
+        name: "BudgetBase",
+        alternateName: "budgetbase.it",
+        url: site,
+        inLanguage: ["it", "en"],
+        publisher: { "@id": `${site}#organization` },
+      },
+      {
+        "@type": "Organization",
+        "@id": `${site}#organization`,
+        name: "BudgetBase",
+        url: site,
+        logo: `${site}icons/icon-512.png`,
+        description,
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": `${site}#app`,
+        name: "BudgetBase",
+        url: site,
+        description,
+        applicationCategory: "FinanceApplication",
+        operatingSystem: "iOS, iPadOS, Android, Windows, macOS",
+        inLanguage: ["it", "en"],
+        image: `${site}site/${locale}-1-dashboard.jpg`,
+        screenshot: [`${site}site/${locale}-1-dashboard.jpg`, `${site}site/${locale}-2-movimenti.jpg`],
+        offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+        publisher: { "@id": `${site}#organization` },
+      },
+    ],
+  };
 }
 
 // Due schermate vere dell'app (account demo), in una cornice da telefono.

@@ -1,10 +1,11 @@
 import * as React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LanguageToggle } from "@/components/landing/language-toggle";
 import { getPublicLocale } from "@/lib/i18n/server-locale";
 
-// Chrome (header + footer) per le pagine pubbliche: /scarica, /privacy,
+// Chrome (header + footer) per le pagine pubbliche: / (e /en), /privacy,
 // /cookie, /termini, /delete-account. Colori espliciti, gli stessi dell'app
 // (sfondo, blu primario, verde entrate), ognuno col suo `dark:`. NON monta
 // StoreProvider/Supabase (pagine no-auth). Bilingue IT/EN: lingua scelta lato
@@ -24,7 +25,7 @@ const COPY = {
     cookiePolicy: "Cookie",
     terms: "Termini",
     deleteAccount: "Elimina account",
-    copyright: "un progetto personale, senza scopo di lucro.",
+    copyright: "un progetto italiano, personale e senza scopo di lucro.",
   },
   en: {
     features: "Features",
@@ -34,14 +35,20 @@ const COPY = {
     cookiePolicy: "Cookies",
     terms: "Terms",
     deleteAccount: "Delete account",
-    copyright: "a personal, non-profit project.",
+    copyright: "an Italian, personal, non-profit project.",
   },
 } as const;
 
+// Indirizzo ufficiale del sito: canonical, hreflang e Open Graph si risolvono
+// da qui anche quando la pagina è aperta dal vecchio indirizzo di Vercel.
+export const metadata: Metadata = {
+  metadataBase: new URL("https://budgetbase.it"),
+};
+
 // `compact`: nell'header, sotto i 360 px il nome lascia spazio a lingua e tema.
-function Wordmark({ compact = false }: { compact?: boolean }) {
+function Wordmark({ home, compact = false }: { home: string; compact?: boolean }) {
   return (
-    <Link href="/scarica" className="flex items-center gap-2.5">
+    <Link href={home} className="flex items-center gap-2.5">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/icons/icon-mark.png"
@@ -64,20 +71,21 @@ export default function PublicLayout({
 }) {
   const locale = getPublicLocale();
   const c = COPY[locale];
+  const home = locale === "en" ? "/en" : "/";
   return (
     <div className="flex min-h-screen flex-col bg-[#f7f8fb] dark:bg-[#121418] text-[#1c2336] dark:text-[#eef1f6] antialiased">
       <header className="sticky top-0 z-40 border-b border-[#e3e6ee] dark:border-[#262a33] bg-[#f7f8fb]/90 dark:bg-[#121418]/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
-          <Wordmark compact />
+          <Wordmark home={home} compact />
 
           <nav className="hidden items-center gap-8 md:flex">
-            <a href="/scarica#funzioni" className={navLink}>
+            <a href={`${home}#funzioni`} className={navLink}>
               {c.features}
             </a>
-            <a href="/scarica#privacy" className={navLink}>
+            <a href={`${home}#privacy`} className={navLink}>
               {c.privacy}
             </a>
-            <a href="/scarica#disponibilita" className={navLink}>
+            <a href={`${home}#disponibilita`} className={navLink}>
               {c.availability}
             </a>
           </nav>
@@ -93,7 +101,7 @@ export default function PublicLayout({
 
       <footer className="border-t border-[#e3e6ee] dark:border-[#262a33]">
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 py-10 md:flex-row md:items-center md:justify-between">
-          <Wordmark />
+          <Wordmark home={home} />
           <nav className="flex flex-wrap gap-x-6 gap-y-2">
             <Link href="/privacy" className={footLink}>
               {c.privacyPolicy}
@@ -110,7 +118,7 @@ export default function PublicLayout({
           </nav>
         </div>
         <div className="mx-auto max-w-6xl px-5 pb-10 text-[13px] text-[#8a92a3] dark:text-[#7b8394]">
-          © {new Date().getFullYear()} BudgetBase — {c.copyright}
+          © {new Date().getFullYear()} BudgetBase (budgetbase.it) — {c.copyright}
         </div>
       </footer>
     </div>

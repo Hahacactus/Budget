@@ -14,6 +14,7 @@ import type { Locale } from "./config";
 // =============================================================================
 
 export function getPublicLocale(): Locale {
+  if (headers().get("x-fv-locale") === "en") return "en";
   const cookie = cookies().get("fv-locale")?.value;
   if (cookie === "en" || cookie === "it") return cookie;
   const al = (headers().get("accept-language") ?? "").toLowerCase();

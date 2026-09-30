@@ -11,6 +11,7 @@ import {
 export function generateMetadata(): Metadata {
   const en = getPublicLocale() === "en";
   return {
+    alternates: { canonical: "/termini" },
     title: en ? "Terms & Conditions — BudgetBase" : "Termini e Condizioni — BudgetBase",
     description: en
       ? "Terms and conditions of use for BudgetBase, a free app for personal budget management."

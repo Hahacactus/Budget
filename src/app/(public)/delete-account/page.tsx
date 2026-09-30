@@ -12,6 +12,7 @@ const EMAIL = "lollofilipetta@gmail.com";
 export function generateMetadata(): Metadata {
   const en = getPublicLocale() === "en";
   return {
+    alternates: { canonical: "/delete-account" },
     title: en
       ? "Delete your account — BudgetBase"
       : "Elimina il tuo account — BudgetBase",

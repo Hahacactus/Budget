@@ -58,7 +58,7 @@ La compilazione prova anche ad avviare l'app e controlla che resti aperta.
   per dispositivi palmari» — e un PC Windows non lo è.
 - **Classificazione per età**: questionario IARC, stesse risposte dell'App
   Store (nessun contenuto sensibile).
-- **Privacy**: `https://budget-sooty-theta.vercel.app/privacy`.
+- **Privacy**: `https://budgetbase.it/privacy`.
 - **Descrizione, parole chiave**: quelle di `docs/app-store-listing.md`.
 - **Screenshot**: almeno uno a 1366×768 o più; quelli dell'iPad in orizzontale
   vanno bene come base.

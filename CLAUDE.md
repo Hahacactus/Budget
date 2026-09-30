@@ -73,9 +73,13 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   `docs/mac-setup.md`).
 - **Email**: l'SMTP di Supabase manda 2 email/ora e 🔴 **solo agli indirizzi del
   team**: agli utenti non arrivano né la conferma (spenta) né il reset password.
-  `budgetbase.it` comprato (30 settembre) su OVH, con DNS e DNSSEC di OVH; già
-  aggiunto su Resend (eu-west-1) e su Vercel. Manca: i record nella zona OVH,
-  poi la chiave Resend nell'SMTP di Supabase. Skill `pubblicazione`.
+  `budgetbase.it` su OVH (DNS e DNSSEC di OVH), record di Resend inseriti;
+  manca la chiave Resend nell'SMTP di Supabase. Skill `pubblicazione`.
+- **Sito e ricerca**: indirizzo ufficiale `https://budgetbase.it` (`/` e `/en`).
+  Il nome BudgetBase lo usano anche altri nella finanza personale
+  (budgetbase.eu, .org, thebudgetbase.com): l'utente lo tiene, senza marchio né
+  domini extra. Passi suoi (Search Console, Bing, store, profili):
+  `docs/google-e-ai.md`.
 - **Nascoste, non cancellate** (`lib/features.ts`): investimenti (manca una fonte
   di prezzi con licenza) e import dagli estratti conto (tornerà rifatto).
 - Distribuzione in tutto il mondo tranne Cina, Regno Unito, Russia, Bielorussia,
@@ -99,9 +103,10 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   produce l'export statico `out/` (senza middleware, `/api`, sito pubblico);
   Capacitor lo copia nelle app, Tauri lo usa sul computer.
 - **Il web è chiuso**: `middleware.ts` lascia passare, a match esatto, il sito
-  pubblico (`/scarica`, `/privacy`, `/cookie`, `/termini`, `/delete-account`),
+  pubblico (`/` e `/en`, riscritti su `/scarica`; `/privacy`, `/cookie`,
+  `/termini`, `/delete-account`),
   `/login/reset` e `/login/confirmed` (dove atterrano i link delle email),
-  `/api/account/delete`, `/api/market/*`, `/download/`; il resto va a `/scarica`.
+  `/api/account/delete`, `/api/market/*`, `/download/`; il resto va a `/`.
   🔴 **Una route che l'app chiama sta nell'elenco** (l'app non ha cookie). CORS
   per l'app in `lib/cors.ts`.
 - **Piattaforme**: `isNative()` vero in app e sul computer; `isDesktop()` spegne
@@ -246,3 +251,4 @@ ios/ · android/ · src-tauri/ · scripts/ (test e strumenti) · supabase_*.sql
 | `docs/windows-store-setup.md` · `docs/mac-setup.md` | app per computer |
 | `docs/registro-trattamenti.md` | registro GDPR |
 | `docs/i18n.md` · `docs/supabase-email-setup.md` | traduzioni · email di Supabase |
+| `docs/google-e-ai.md` | farsi trovare su Google, Bing e nelle AI |

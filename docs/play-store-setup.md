@@ -118,7 +118,10 @@ cornice della finestra, stesso problema avuto su iOS).
 
 ## Fase 6 — Moduli della Console
 
-- **Privacy policy URL** → `/privacy` del sito, obbligatorio.
+- **Privacy policy URL** → `https://budgetbase.it/privacy`, obbligatorio.
+- **Sito web** (Scheda dello Store → Dettagli di contatto) →
+  `https://budgetbase.it`, ed eliminazione dell'account →
+  `https://budgetbase.it/delete-account`.
 - **Sicurezza dei dati** — dichiara: email e nome (account), dati finanziari
   inseriti dall'utente, foto (scontrini). Cifrati in transito, cancellabili
   dall'utente, **nessuna condivisione con terzi, nessun tracciamento

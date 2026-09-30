@@ -65,8 +65,9 @@ node scripts/seed-demo-account.mjs --delete  # elimina l'account
 | **Age rating** | 4+ | — |
 | **Disponibilità** | tutti i Paesi **tranne** Cina continentale, Regno Unito, Canada (per ora), Russia, Bielorussia, Turchia, Arabia Saudita, Vietnam, Indonesia — *Pricing and Availability → Country or Region Availability* | — |
 | **Copyright** | `2026 Lorenzo Filipetta` | — |
-| **Privacy Policy URL** | `https://budget-sooty-theta.vercel.app/privacy` | — |
-| **Support URL** ⚠️ | serve un URL (non un mailto): usa `https://budget-sooty-theta.vercel.app/scarica` | — |
+| **Privacy Policy URL** | `https://budgetbase.it/privacy` | — |
+| **Support URL** ⚠️ | serve un URL (non un mailto): usa `https://budgetbase.it` | — |
+| **Marketing URL** | `https://budgetbase.it` (è il link che più aiuta Google a riconoscere il sito) | — |
 | **Prezzo** | Gratis, nessun acquisto in-app | — |
 
 > **Età**: 4+ resta giusto, e il 18+ non servirebbe: non esonera dal Texas e
@@ -212,7 +213,7 @@ ACCOUNT DELETION (re: guideline 5.1.1(v))
 Settings → "Zona pericolosa" / "Danger zone" → Delete account. It requires
 typing a confirmation word and permanently deletes the account and all
 associated data. A public web page is also available at
-https://budget-sooty-theta.vercel.app/delete-account
+https://budgetbase.it/delete-account
 
 DATA / PERMISSIONS
 • Camera + photo library: only to capture receipts for the OCR feature.

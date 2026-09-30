@@ -24,7 +24,7 @@ export function LegalShell({
     <div>
       <article className="mx-auto max-w-3xl px-5 py-16 md:py-20">
         <Link
-          href="/scarica"
+          href={en ? "/en" : "/"}
           className="inline-flex items-center gap-1.5 text-sm font-medium text-[#5d6679] dark:text-[#a3abba] transition-colors hover:text-[#1c2336] dark:hover:text-[#eef1f6]"
         >
           <ArrowLeft className="h-4 w-4" /> {en ? "Back to home" : "Torna alla home"}

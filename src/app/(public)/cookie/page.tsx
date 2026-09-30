@@ -11,6 +11,7 @@ import {
 export function generateMetadata(): Metadata {
   const en = getPublicLocale() === "en";
   return {
+    alternates: { canonical: "/cookie" },
     title: "Cookie Policy — BudgetBase",
     description: en
       ? "How BudgetBase uses cookies and local storage."

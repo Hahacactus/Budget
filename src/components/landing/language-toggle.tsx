@@ -8,7 +8,8 @@ import type { Locale } from "@/lib/i18n/config";
 // Interruttore lingua per l'header pubblico (le pagine sono server-rendered).
 // Scrive il cookie `fv-locale` (letto lato server da getPublicLocale) e ANCHE
 // `localStorage.fv-locale` (così l'app client resta in sync), poi fa refresh
-// per ri-renderizzare la pagina nella lingua scelta.
+// per ri-renderizzare la pagina nella lingua scelta. La pagina principale ha un
+// indirizzo per lingua (`/` e `/en`, che vince sul cookie): lì si cambia pagina.
 export function LanguageToggle({ locale }: { locale: Locale }) {
   const router = useRouter();
 
@@ -19,6 +20,11 @@ export function LanguageToggle({ locale }: { locale: Locale }) {
       window.localStorage.setItem("fv-locale", l);
     } catch {
       /* incognito: ignora */
+    }
+    const path = window.location.pathname;
+    if (path === "/" || path === "/en") {
+      window.location.assign(l === "en" ? "/en" : "/");
+      return;
     }
     router.refresh();
   };
