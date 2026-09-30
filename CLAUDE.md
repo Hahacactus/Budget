@@ -75,8 +75,10 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   team**: agli utenti non arrivano né la conferma (spenta) né il reset password.
   `budgetbase.it` su OVH (DNS e DNSSEC di OVH), record di Resend inseriti;
   manca la chiave Resend nell'SMTP di Supabase. Skill `pubblicazione`.
-- **Sito e ricerca**: indirizzo ufficiale `https://budgetbase.it` (`/` e `/en`).
-  Il nome BudgetBase lo usano anche altri nella finanza personale
+- **Sito e ricerca**: `https://budgetbase.it` online dal 30 settembre (`/` e
+  `/en`; record A e certificato su Vercel, `www` rimanda). DNSSEC chiesto su OVH
+  il 30 settembre, attivo in circa 24 ore: da verificare (record DS presente,
+  flag `ad`). Il nome BudgetBase lo usano anche altri nella finanza personale
   (budgetbase.eu, .org, thebudgetbase.com): l'utente lo tiene, senza marchio né
   domini extra. Passi suoi (Search Console, Bing, store, profili):
   `docs/google-e-ai.md`.
