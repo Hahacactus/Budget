@@ -24,6 +24,7 @@ import { createClient } from "../supabase/client";
 import { runPasswordChange, type PasswordChangeResult } from "./password-change";
 import { isNative } from "../native";
 import { errorMessage } from "../utils";
+import { lastKnownUid } from "../onboarding/flags";
 
 /** Il SupabaseRepository sottostante, comunque sia configurato lo storage.
  *  Nel nativo è avvolto dal SyncRepository; in modalità locale non c'è. */
@@ -215,7 +216,13 @@ const MIGRATED_KEY = "familyvault.e2ee.migrated";
 
 async function alreadyMigrated(repo: SupabaseRepository): Promise<boolean> {
   try {
-    return localStorage.getItem(MIGRATED_KEY) === (await repo.userId());
+    const flag = localStorage.getItem(MIGRATED_KEY);
+    if (!flag) return false;
+    // ⚠️ Prima l'utente ricordato sul dispositivo, POI la sessione. Questa
+    // funzione sta davanti alla prima schermata a ogni avvio, e `getSession()`
+    // col token scaduto (dopo un'ora) lo rinnova in rete: era un'attesa a
+    // schermo nero a quasi ogni apertura dell'app.
+    return flag === ((await lastKnownUid()) ?? (await repo.userId()));
   } catch {
     return false;
   }

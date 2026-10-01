@@ -80,6 +80,11 @@ description: Trappole già pagate dell'interfaccia di BudgetBase — finestre e 
   con icone e parola in corsivo colorato («fatto con l'AI»). Le schermate sono
   vere (account demo) in `public/site/`, tolte dalle app da `build-native.mjs`.
 - Le icone dicono cosa la cosa È: niente stelline decorative.
+- **Avvio**: l'attesa di `AuthGate` mostra `public/splash.png`, la stessa
+  immagine dell'avvio nativo (`object-cover` = `scaleAspectFill`), e il WebView
+  parte nero (`backgroundColor` in `capacitor.config.ts`): nessun lampo. Finché
+  lo store non è `ready`, `KeysLockedGate` mostra `PageSkeleton` (le pagine non
+  guardano `ready`: da sole mostrerebbero saldi a zero).
 - **Benvenuto** (`onboarding/welcome-screen.tsx`): una frase grande su cos'è
   l'app, due frasi, il bottone. Scartati carosello con aloni («fatto con l'AI») e
   grafici da capire. 🔴 Il bottone principale resta visibile senza scorrere a

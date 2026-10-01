@@ -9,6 +9,7 @@ import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n/locale-context";
 import { isNative } from "@/lib/native";
 import { RecoveryCodeSetting } from "@/components/native/recovery-code-setting";
+import { PageSkeleton } from "@/components/layout/page-skeleton";
 
 // =============================================================================
 // keys-locked-gate.tsx — "i tuoi dati ci sono, manca la chiave"
@@ -30,13 +31,16 @@ import { RecoveryCodeSetting } from "@/components/native/recovery-code-setting";
 // =============================================================================
 
 export function KeysLockedGate({ children }: { children: React.ReactNode }) {
-  const { keysLocked } = useStore();
+  const { keysLocked, ready } = useStore();
   const t = useT();
   // Dopo il mount: `isNative()` guarda oggetti che sul server non esistono, e
   // leggerlo in fase di render darebbe markup diverso fra server e client.
   const [native, setNative] = React.useState(false);
   React.useEffect(() => setNative(isNative()), []);
 
+  // Prima che lo store abbia i dati, la sagoma che pulsa: le pagine non
+  // guardano `ready`, e da sole mostrerebbero saldi a zero e liste vuote.
+  if (!ready) return <PageSkeleton />;
   if (!keysLocked) return <>{children}</>;
 
   return (

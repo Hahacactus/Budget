@@ -57,6 +57,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = React.useCallback(async () => {
     setState(await materializeDue(repo, await repo.load()));
+    // Un caricamento riuscito vuol dire che le chiavi ci sono: chi era fermo su
+    // «chiavi bloccate» (es. dopo il codice di recupero) torna ai suoi dati
+    // senza dover chiudere e riaprire l'app.
+    setKeysLocked(false);
   }, [repo]);
 
   const defaultAccountId = React.useCallback(() => {

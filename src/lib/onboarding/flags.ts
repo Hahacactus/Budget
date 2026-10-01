@@ -95,6 +95,13 @@ async function currentUid(): Promise<string | null> {
 
 let uidInMemoria: string | null = null;
 
+/** L'ultimo utente visto su questo dispositivo, senza chiedere la sessione:
+ *  `getSession()` con il token scaduto lo rinnova in rete, e prima della prima
+ *  schermata quell'attesa non deve esserci. `null` se non è noto. */
+export async function lastKnownUid(): Promise<string | null> {
+  return uidInMemoria ?? (await readRaw(LAST_UID_KEY));
+}
+
 /** Da chiamare all'uscita: senza, i flag del prossimo utente su questo
  *  dispositivo si leggerebbero sotto la chiave del precedente. */
 export async function forgetLastUid(): Promise<void> {

@@ -15,6 +15,7 @@ import {
   hasRecoveryCode,
 } from "@/lib/storage/unlock";
 import { useT } from "@/lib/i18n/locale-context";
+import { useStore } from "@/lib/store";
 import { errorMessage } from "@/lib/utils";
 
 // =============================================================================
@@ -40,6 +41,7 @@ import { errorMessage } from "@/lib/utils";
 export function RecoveryCodeSetting() {
   const t = useT();
   const toast = useToast();
+  const { refresh } = useStore();
   const [code, setCode] = React.useState<string | null>(null);
   const [copied, setCopied] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
@@ -93,6 +95,9 @@ export function RecoveryCodeSetting() {
       setError(null);
       try {
         await redeemRecoveryCode(typed, password);
+        // Senza ricaricare, la schermata «chiavi bloccate» restava lì: i dati
+        // tornavano solo riaprendo l'app.
+        await refresh();
         setTyped("");
         setPassword("");
         setUnlocked(true);

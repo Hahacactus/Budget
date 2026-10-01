@@ -69,14 +69,17 @@ Prima di indagare un «non si cifra»: `user_keys` e `auth.users.last_sign_in_at
 
 1. `rewrapWithOldPassword` dal cambio password (chiede la vecchia anche a
    sessione attiva; due scritture con ripristino, `storage/password-change.ts`).
+   Anche `/login/reset` chiede per prima cosa «ricordi la vecchia password?»: col
+   sì passa da `changePassword`, col no mostra l'avviso rosso e la rete 2.
 2. `rewrapForNewPassword` in `/login/reset`, **prima** di `updateUser`: solo se
    l'app ha le chiavi (link aperto nell'app e chiave dal Portachiavi).
 3. `unlockWithRecoveryCode`: codice da 120 bit, facoltativo; usarlo ri-incarta
-   tutto sotto la password attuale.
+   tutto sotto la password attuale. Dopo, `refresh()` dello store toglie
+   «chiavi bloccate» (prima i dati tornavano solo riaprendo l'app). Il
+   percorso intero è in `test-crypto-session.sh`.
 
 Altrimenti il reset via email rende i dati illeggibili: lo dicono i Termini e la
-pagina di reset. ⚠️ Oggi le email agli utenti non partono (SMTP di Supabase):
-serve il dominio con Resend.
+pagina di reset.
 
 ## Link delle email dentro l'app
 
@@ -86,6 +89,11 @@ serve il dominio con Resend.
 all'avvio** (ad app chiusa `appUrlOpen` non arriva, e un link monouso si brucia).
 Diagnosi dai log auth: nessun `/verify` = il click non è partito; `/verify` con
 errore = token scaduto o già speso.
+
+🔴 **Una sessione nata da un link non è un accesso**: non apre le chiavi. Se
+l'`AuthGate` trova sessione senza marker e senza chiave sul dispositivo, esce e
+manda al login (prima si entrava in «chiavi bloccate» e i dati sembravano
+persi). Il reset ha anche «Non voglio cambiarla».
 
 ## Condivisione
 

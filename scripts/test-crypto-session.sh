@@ -19,7 +19,7 @@ OUT="$(mktemp -d "$PWD/.tmp-cs-XXXXXX")"
 trap 'rm -rf "$OUT"' EXIT
 node_modules/.bin/tsc --module commonjs --target es2022 --moduleResolution node \
   --esModuleInterop --skipLibCheck --outDir "$OUT" \
-  src/lib/crypto-session.ts
+  src/lib/crypto-session.ts src/lib/storage/key-ring.ts
 
 cat > "$OUT/run.cjs" <<'JS'
 const {
@@ -28,6 +28,7 @@ const {
   getKeySession, isUnlocked, canReceiveShares, lock,
 } = require("./crypto-session.js");
 const { encryptText, decryptText } = require("./crypto.js");
+const { createAccountKey, openAccountKey } = require("./storage/key-ring.js");
 
 let failures = 0;
 const eq = (label, got, want) => {
@@ -177,6 +178,44 @@ const throws = async (label, fn) => {
     () => unlockWithRecoveryCode(conRecupero, "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF"));
   await throws("nessun codice impostato → errore chiaro",
     () => unlockWithRecoveryCode(stored, rec.code));
+
+  // --- Il percorso completo di chi ha dimenticato la password ---------------
+  // Reset via email SENZA la vecchia password: cambia solo la password
+  // d'accesso, gli involucri restano chiusi con quella vecchia. Si rientra con
+  // la nuova, le chiavi non si aprono, si usa il codice: i dati devono tornare,
+  // e dal giorno dopo deve bastare la password nuova.
+  {
+    const P1 = "password-di-prima-1", P2 = "password-dopo-reset-2";
+    lock();
+    const reg = await provisionKeys(P1);
+    const conto = await createAccountKey(reg.session.personal);
+    const importo = await encryptText("-58,40", conto.key);
+    const nome = await encryptText("Esselunga", reg.session.personal);
+    const codice = await createRecoveryCode();
+    let riga = { ...reg.stored, ...codice.stored };
+
+    lock();
+    await throws("dopo il reset la password nuova non apre le chiavi",
+      () => unlockWithPassword(riga, P2));
+    await unlockWithRecoveryCode(riga, codice.code);
+    const nuovi = await rewrapForNewPassword(P2);
+    riga = { ...riga, ...nuovi };
+
+    lock();
+    const dopo = await unlockWithPassword(riga, P2);
+    const chiaveConto = await openAccountKey("conto-test", conto.wrapped, dopo.session.personal);
+    eq("col codice: il nome torna leggibile",
+       await decryptText(nome, dopo.session.personal), "Esselunga");
+    eq("col codice: l'importo del conto torna leggibile",
+       await decryptText(importo, chiaveConto), "-58,40");
+    eq("e la condivisione resta possibile", canReceiveShares(), true);
+    await throws("la vecchia password non apre piu'",
+      () => unlockWithPassword(riga, P1));
+    lock();
+    const ancora = await unlockWithRecoveryCode(riga, codice.code);
+    eq("il codice resta valido per la volta dopo",
+       await decryptText(nome, ancora.personal), "Esselunga");
+  }
 
   lock();
   await throws("bloccato → niente codice di recupero", () => createRecoveryCode());

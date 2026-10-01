@@ -369,15 +369,22 @@ const it: Dict = {
   "reset.warnTitle": "Attenzione: così puoi perdere i tuoi dati",
   "reset.warnBody":
     "I movimenti che hai già salvato si aprono soltanto con la password che stai per sostituire. Cambiandola da qui, l'app non riuscirà più a leggerli.",
-  "reset.warnRemember": "Ti ricordi la password attuale?",
-  "reset.warnRememberDo":
-    "Chiudi questa pagina e cambiala dall'app, in Impostazioni → Cambia password. È l'unica strada che tiene i dati leggibili su qualsiasi dispositivo.",
   "reset.warnCode": "Hai un codice di recupero?",
   "reset.warnCodeDo":
-    "Vai pure avanti. Dopo l'accesso lo userai nelle Impostazioni dell'app per riaprire i dati.",
-  "reset.warnNeither": "Non hai né l'una né l'altro?",
+    "Vai pure avanti. Dopo l'accesso l'app te lo chiederà per riaprire i dati.",
+  "reset.warnNeither": "Non hai nemmeno il codice?",
   "reset.warnNeitherDo":
     "Andando avanti entrerai nell'account, ma i movimenti salvati finora resteranno illeggibili per sempre. Non può recuperarli nessuno, nemmeno chi gestisce il servizio.",
+  "reset.askTitle": "Ti ricordi la vecchia password?",
+  "reset.askDesc":
+    "Se la ricordi, i movimenti che hai salvato restano leggibili su qualsiasi dispositivo.",
+  "reset.askYes": "Sì, la ricordo",
+  "reset.askNo": "No, non la ricordo",
+  "reset.askCancel": "Non voglio cambiarla",
+  "reset.oldPassword": "Vecchia password",
+  "reset.errWrongOld":
+    "La vecchia password non è giusta. Riprova, oppure torna indietro e scegli «No».",
+  "reset.back": "Indietro",
   "login.sub.signup": "Crea un account per iniziare a tracciare il tuo budget. I tuoi dati restano privati e isolati.",
   "login.pwdPlaceholder": "Almeno {n} caratteri",
   "login.pwdHint": "Almeno {n} caratteri. Usa una password diversa da quelle che usi altrove.",
@@ -1966,15 +1973,22 @@ const en: Dict = {
   "reset.warnTitle": "Careful: this can lose your data",
   "reset.warnBody":
     "The transactions you've already saved open only with the password you're about to replace. Change it here and the app won't be able to read them anymore.",
-  "reset.warnRemember": "Do you remember your current password?",
-  "reset.warnRememberDo":
-    "Close this page and change it from inside the app, under Settings → Change password. It's the only route that keeps your data readable on any device.",
   "reset.warnCode": "Do you have a recovery code?",
   "reset.warnCodeDo":
-    "Go ahead. After signing in you'll use it in the app's Settings to reopen your data.",
-  "reset.warnNeither": "Neither one?",
+    "Go ahead. After signing in, the app will ask for it to reopen your data.",
+  "reset.warnNeither": "No code either?",
   "reset.warnNeitherDo":
     "You can continue and you'll get into your account, but the transactions saved so far will stay unreadable forever. Nobody can recover them — not even whoever runs the service.",
+  "reset.askTitle": "Do you remember your old password?",
+  "reset.askDesc":
+    "If you do, the transactions you've saved stay readable on any device.",
+  "reset.askYes": "Yes, I remember it",
+  "reset.askNo": "No, I don't",
+  "reset.askCancel": "I don't want to change it",
+  "reset.oldPassword": "Old password",
+  "reset.errWrongOld":
+    "That old password isn't right. Try again, or go back and choose “No”.",
+  "reset.back": "Back",
   "login.sub.signup": "Create an account to start tracking your budget. Your data stays private and isolated.",
   "login.pwdPlaceholder": "At least {n} characters",
   "login.pwdHint": "At least {n} characters. Use a password you don't use anywhere else.",

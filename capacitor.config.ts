@@ -21,6 +21,10 @@ const config: CapacitorConfig = {
   appId: "app.iVault",
   appName: "BudgetBase",
   webDir: "out",
+  // Lo sfondo del WebView prima che la pagina disegni: nero come l'immagine
+  // d'avvio (e la schermata d'attesa di AuthGate), così non c'è nessun lampo
+  // di un altro colore fra l'una e l'altra.
+  backgroundColor: "#000000",
   ios: {
     // Il WebView gestisce lo scroll; niente bounce dell'intera shell.
     scrollEnabled: true,

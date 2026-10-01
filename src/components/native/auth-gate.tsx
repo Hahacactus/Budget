@@ -89,14 +89,27 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         } = await supabase.auth.getSession();
         if (cancelled) return;
         if (session) {
-          await setLoginMarker();
           if (!known) {
+            // Una sessione senza la chiave sul dispositivo non viene dalla
+            // password scritta qui: viene da un link della mail (reset non
+            // finito, conferma dell'account). Entrare così voleva dire «chiavi
+            // bloccate», cioè dati che sembravano persi (1° ottobre, dai log:
+            // /verify, app chiusa, riaperta senza dati). Si chiede la password,
+            // che apre le chiavi. Il replace anche qui: senza rete `signOut`
+            // non toglie la sessione e il SIGNED_OUT qui sotto non arriva.
+            if (!(await unlockKeysFromDevice())) {
+              await supabase.auth.signOut({ scope: "local" });
+              if (!cancelled) router.replace("/login");
+              return;
+            }
+            await setLoginMarker();
             // Primo accesso su questo dispositivo: qui l'attesa non si può
             // evitare, non c'è ancora niente di locale da mostrare.
-            await unlockKeysFromDevice();
             await resumePendingMigration();
             if (cancelled) return;
             setReady(true);
+          } else {
+            await setLoginMarker();
           }
           return;
         }
@@ -182,8 +195,16 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   }, []);
 
   if (!ready) {
-    // Splash minimale mentre decidiamo (evita flash della dashboard).
-    return <div className="min-h-dvh bg-background" aria-busy="true" />;
+    // La stessa immagine dell'avvio nativo (nero, logo al centro, riempie lo
+    // schermo come `scaleAspectFill`): il passaggio dall'una all'altra non si
+    // vede. Prima era un riquadro vuoto del colore del tema — in tema scuro,
+    // «qualche secondo di schermo nero» che sembrava un'app bloccata.
+    return (
+      <div className="fixed inset-0 bg-black" aria-busy="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/splash.png" alt="" className="h-full w-full object-cover" />
+      </div>
+    );
   }
   return <>{children}</>;
 }

@@ -63,8 +63,12 @@ conteggi per tabella.
   password (fail-open voluto; quella di Supabase resta spenta); header e CSP in
   `next.config.mjs`; `/api/account/delete` prende l'uid dal token, mai da un
   parametro.
-- Periodicamente: `npm audit`, policy attive, advisor (aperto: `unaccent_safe`
-  senza `search_path`, rischio basso), log Vercel.
+- Periodicamente: `npm audit`, policy attive, advisor, log Vercel. Advisor al
+  1° ottobre 2026 (`supabase_advisor_hardening.sql`): restano 34 avvisi VOLUTI,
+  le 32 `fv_*` che l'app chiama via RPC più `fv_is_group_member` (la usano le
+  policy) e la protezione password di Supabase (piano Pro, la facciamo noi).
+  Una funzione di controllo usata solo da altre `SECURITY DEFINER` non va
+  concessa ad `authenticated`.
 
 ## Auth e limiti
 

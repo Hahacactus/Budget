@@ -97,6 +97,9 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 - ⬜ Obiettivi di risparmio e patrimonio nel tempo — **si parte chiedendo**.
 - ⬜ Qualche testo parla ancora di «un gruppo» al singolare.
 - ⬜ Aggiornamento automatico del Mac mai provato da una versione all'altra.
+- ⬜ Avvio più veloce (1° ottobre: niente rete prima della prima schermata,
+  splash col logo, sagome di caricamento) e link di reset lasciato a metà
+  (deve portare al login, non a «chiavi bloccate»): da confermare sul telefono.
 
 ## Architettura
 
@@ -126,7 +129,10 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   - Foto degli scontrini **mai caricate**: restano sul dispositivo.
 - **Auth** (nativa, client-side, sessione nelle Preferences): `AuthGate` fa
   entrare chi ha già fatto l'accesso **senza aspettare la rete**, ma **aspetta la
-  chiave dal Portachiavi**. `userId()` usa `getSession()`, mai `getUser()`.
+  chiave dal Portachiavi**. 🔴 Prima della prima schermata niente
+  `getSession()`: col token scaduto lo rinnova in rete (uid da `lastKnownUid`).
+  `userId()` usa `getSession()`, mai `getUser()`. 🔴 Una sessione venuta da un
+  link della mail senza chiave sul dispositivo manda al login, non dentro.
   🔴 Il rinnovo del token si riaccende al ritorno in primo piano (iOS congela i
   timer). 🔴 **Il rate limit auth è per progetto**: un client che ritenta
   all'infinito blocca il login a tutti. Senza rete non si accede, e va detto
