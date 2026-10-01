@@ -214,16 +214,23 @@ function PrivacyIt() {
           nell’Unione Europea (Francoforte); può
           trattare dati tecnici quali l’indirizzo IP e i log di accesso.
         </li>
+        <li>
+          <strong>Resend</strong> — invio delle email di servizio (conferma
+          dell’account e reimpostazione della password) dall’indirizzo
+          noreply@budgetbase.it, tramite server nell’Unione Europea (Irlanda);
+          riceve l’indirizzo email del destinatario e il testo del messaggio.
+        </li>
       </ul>
 
       <h2>6. Trasferimenti di dati extra-UE</h2>
       <p>
         I dati dell’app risiedono nell’Unione Europea (Supabase). Alcuni
-        fornitori, come Vercel, possono avere sede negli Stati Uniti
+        fornitori, come Vercel e Resend, hanno sede negli Stati Uniti
         d’America: in tali casi il trasferimento
         avviene nel rispetto di garanzie adeguate previste dal GDPR, in
         particolare mediante le Clausole Contrattuali Standard (SCC) adottate
-        dalla Commissione europea. Chi usa l’app da fuori dall’Unione Europea sappia che i suoi dati sono
+        dalla Commissione europea e, per Resend, anche la sua adesione al Data
+        Privacy Framework UE-USA. Chi usa l’app da fuori dall’Unione Europea sappia che i suoi dati sono
         trasmessi e conservati nell’Unione Europea.
       </p>
 
@@ -607,14 +614,22 @@ function PrivacyEn() {
           in the European Union (Frankfurt); may
           process technical data such as the IP address and access logs.
         </li>
+        <li>
+          <strong>Resend</strong> — sending of service emails (account
+          confirmation and password reset) from the address
+          noreply@budgetbase.it, through servers in the European Union
+          (Ireland); receives the recipient’s email address and the text of the
+          message.
+        </li>
       </ul>
 
       <h2>6. Transfers of data outside the EU</h2>
       <p>
         The app’s data resides in the European Union (Supabase). Some providers,
-        such as Vercel, may be based in the United States: in such cases the transfer takes place under appropriate
+        such as Vercel and Resend, are based in the United States: in such cases the transfer takes place under appropriate
         safeguards provided by the GDPR, in particular the Standard Contractual
-        Clauses (SCC). If you use the app from outside the
+        Clauses (SCC) and, for Resend, also its participation in the EU-U.S.
+        Data Privacy Framework. If you use the app from outside the
         European Union, your data is transferred to and stored in the European
         Union.
       </p>

@@ -102,8 +102,9 @@ Vision, ML Kit, Apple Intelligence sul telefono).
 
 | Destinatario | Ruolo | Cosa riceve |
 |---|---|---|
-| **Supabase** | responsabile (art. 28) | database, autenticazione, invio delle email di servizio, realtime. Server a **Francoforte** (`eu-central-1`), piano gratuito |
+| **Supabase** | responsabile (art. 28) | database, autenticazione (le email di servizio partono tramite Resend), realtime. Server a **Francoforte** (`eu-central-1`), piano gratuito |
 | **Vercel** | responsabile (art. 28) | sito pubblico (solo documenti legali e informazioni sull'app) e funzioni server usate dall'app (eliminazione account; le quotazioni sono spente dal 27 settembre). Funzioni a **Francoforte** (`fra1`, `vercel.json`) dal primo deploy dopo il 27 settembre; prima a Washington (`iad1`). Tratta IP e log di accesso |
+| **Resend** | responsabile (art. 28) | invio delle email di servizio (conferma account, reset password) da `noreply@budgetbase.it`, SMTP collegato a Supabase dal 30 settembre 2026. Invio da **Irlanda** (`eu-west-1`), tracciamento di aperture e clic spento. Riceve email del destinatario e testo del messaggio |
 | Have I Been Pwned | destinatario | i primi 5 caratteri dell'hash SHA-1 della password, dal dispositivo, quando si imposta una password (k-anonymity). Né la password né l'email |
 | CDN pubbliche dei modelli OCR (`tessdata.projectnaptha.com`, `unpkg.com`) | nessun dato | scaricamento dei modelli, solo se la lettura del telefono non è disponibile. L'immagine non esce |
 | **Apple / Google** | titolari autonomi | distribuzione dell'app; i backup del dispositivo (iCloud) seguono le impostazioni dell'utente. Non ricevono dati dal Titolare |
@@ -114,10 +115,12 @@ Nessuna comunicazione a terzi per marketing, nessuna vendita di dati.
 ## F. Trasferimenti verso Paesi terzi
 
 Database e funzioni server risiedono nell'**Unione Europea** (Francoforte).
-Vercel è una società statunitense: il trasferimento eventuale avviene sulla
-base delle **Clausole Contrattuali Standard** incorporate nel suo DPA. I DPA di
-Supabase e Vercel sono stati accettati prima del primo invio ad Apple; le copie
-si scaricano dalle rispettive dashboard.
+Vercel e Resend sono società statunitensi: il trasferimento eventuale avviene
+sulla base delle **Clausole Contrattuali Standard** incorporate nei loro DPA
+(Resend aderisce anche al Data Privacy Framework UE-USA). I DPA di Supabase e
+Vercel sono stati accettati prima del primo invio ad Apple, quello di Resend è
+in vigore dall'apertura dell'account; le copie si scaricano dalle rispettive
+dashboard.
 
 ## G. Termini di conservazione
 

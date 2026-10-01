@@ -71,14 +71,15 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   dell'avvio), ma accesso e chiavi mai provati su un computer vero. Mancano gli
   account e i certificati dell'utente (`docs/windows-store-setup.md`,
   `docs/mac-setup.md`).
-- **Email**: l'SMTP di Supabase manda 2 email/ora e 🔴 **solo agli indirizzi del
-  team**: agli utenti non arrivano né la conferma (spenta) né il reset password.
-  `budgetbase.it` su OVH (DNS e DNSSEC di OVH), record di Resend inseriti;
-  manca la chiave Resend nell'SMTP di Supabase. Skill `pubblicazione`.
+- **Email**: da Resend col dominio `budgetbase.it` (SMTP di Supabase, mittente
+  `noreply@budgetbase.it`, 30/ora), reset arrivato davvero il 1° ottobre;
+  privacy e registro aggiornati. Resta all'utente: **Confirm email ON** in
+  Supabase (`docs/supabase-email-setup.md` §3). Skill `pubblicazione`.
 - **Sito e ricerca**: `https://budgetbase.it` online dal 30 settembre (`/` e
   `/en`; record A e certificato su Vercel, `www` rimanda), DNSSEC attivo,
   Search Console e Bing verificati, home già indicizzata da Google (30
-  settembre). Il nome BudgetBase lo usano anche altri nella finanza personale
+  settembre). Instagram `@budgetbase26` collegato (piè di pagina + `sameAs`,
+  profili in `(public)/social.ts`); gli altri si aggiungono lì. Il nome BudgetBase lo usano anche altri nella finanza personale
   (budgetbase.eu, .org, thebudgetbase.com): l'utente lo tiene, senza marchio né
   domini extra. Passi suoi (Search Console, Bing, store, profili):
   `docs/google-e-ai.md`.
@@ -96,8 +97,6 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 - ⬜ Obiettivi di risparmio e patrimonio nel tempo — **si parte chiedendo**.
 - ⬜ Qualche testo parla ancora di «un gruppo» al singolare.
 - ⬜ Aggiornamento automatico del Mac mai provato da una versione all'altra.
-- ⬜ Quando l'SMTP passa a Resend: Resend nella privacy e nel registro dei
-  trattamenti, poi riaccendere la conferma email.
 
 ## Architettura
 

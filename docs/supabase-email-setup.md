@@ -130,36 +130,22 @@ client di posta rovina l'ancora, e un link di conferma vale **una volta sola**.
 </div>
 ```
 
-## 3. SMTP proprio — SERVE PRIMA DI PUBBLICARE
+## 3. SMTP proprio con Resend (dominio `budgetbase.it`)
 
-> Non è più un abbellimento: senza, valgono le 2 email/ora del §0 e la terza
-> persona che si registra nella stessa ora **non riceve niente**. In più il
-> mittente resta `noreply@mail.app.supabase.io`, che i filtri antispam
-> trattano peggio di un dominio verificato.
+Il dominio è su Resend (regione `eu-west-1`, tracciamenti spenti) con i record
+DNS su OVH. Il mittente `noreply@budgetbase.it` non è una casella: lo
+autorizzano i record DKIM/SPF.
 
-**Prima ti serve il dominio.** Per un mittente su un tuo dominio (es.
-`noreply@budgetbase.it`) devi **possedere il dominio** e poter aggiungere record
-DNS: Resend verifica la proprietà così. Senza un dominio, Resend ti fa inviare
-solo email di test verso il tuo indirizzo di iscrizione → non usabile per utenti
-veri. Quindi: **compra prima il dominio** (vedi le opzioni nel messaggio /
-`CLAUDE.md`), poi torna qui.
-
-**NON serve creare una casella di posta.** L'indirizzo mittente
-(`noreply@<tuodominio>`) è solo un'intestazione "From": non deve essere una
-mailbox in cui accedi. Lo autorizzano i record DKIM/SPF. Una casella reale
-servirebbe solo per *ricevere* risposte — e per un `noreply@` non serve. Il tuo
-contatto legale/supporto resta `lollofilipetta@gmail.com` (Gmail vera), a parte.
-
-Quando hai il dominio: `Authentication → Emails → SMTP Settings` → **Enable
-Custom SMTP**. Consigliato [Resend](https://resend.com) (gratis 3.000 email/mese):
-
-1. Account Resend → **Add Domain** → inserisci il tuo dominio → Resend mostra
-   ~3 record DNS (SPF/DKIM/DMARC): incollali dal registrar del dominio →
-   attendi la verifica (di solito minuti).
-2. Crea una **API key** su Resend.
-3. In Supabase: Host `smtp.resend.com`, Port `465`, User `resend`,
-   Password = la API key di Resend, Sender email `noreply@<tuodominio>`,
-   **Sender name `BudgetBase`**.
+1. **Resend → API Keys → Create API Key**: nome `supabase`, permesso **Sending
+   access**, dominio **solo `budgetbase.it`**. Copiala subito: si vede una volta.
+2. **Supabase → Authentication → Emails → SMTP Settings → Enable Custom SMTP**:
+   - Sender email `noreply@budgetbase.it`, Sender name `BudgetBase`
+   - Host `smtp.resend.com`, Port `465`, Username `resend`
+   - Password = la chiave di Resend → Save.
+3. **Authentication → Rate Limits → «Rate limit for sending emails»**: `30` all'ora
+   (Resend gratis ne manda 100 al giorno e 3.000 al mese).
+4. Prova (§4). Solo se l'email arriva:
+   **Authentication → Sign In / Providers → Email → Confirm email ON**.
 
 ## 4. Verifica finale
 
