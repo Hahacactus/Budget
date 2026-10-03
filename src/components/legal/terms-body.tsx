@@ -157,8 +157,9 @@ function TermsIt() {
       <ul>
         <li>
           <strong>modificare la password dall’app</strong>, indicando anche
-          quella attuale: è l’unico modo che mantiene i dati leggibili su
-          qualunque dispositivo;
+          quella attuale (lo stesso vale se, reimpostandola dal link ricevuto
+          via email, indica quella vecchia): è l’unico modo che mantiene i dati
+          leggibili su qualunque dispositivo;
         </li>
         <li>
           <strong>generare un codice di recupero</strong> e conservarlo in luogo
@@ -168,8 +169,9 @@ function TermsIt() {
         </li>
       </ul>
       <p>
-        La reimpostazione della password tramite email cambia le credenziali di
-        accesso ma <strong>non</strong> apre i contenuti già cifrati: senza il
+        La reimpostazione della password tramite email senza indicare quella
+        vecchia cambia le credenziali di accesso ma <strong>non</strong> apre i
+        contenuti già cifrati: senza il
         codice di recupero, e senza un dispositivo su cui l’app sia ancora
         sbloccata, i dati diventano definitivamente illeggibili. È una
         conseguenza inevitabile della cifratura end-to-end, non un difetto del
@@ -538,8 +540,9 @@ function TermsEn() {
       <ul>
         <li>
           <strong>change your password from inside the app</strong>, providing
-          your current one as well: this is the only route that keeps your data
-          readable on any device;
+          your current one as well (the same applies if, when resetting it from
+          the link received by email, you provide the old one): this is the only
+          route that keeps your data readable on any device;
         </li>
         <li>
           <strong>generate a recovery code</strong> and keep it somewhere safe,
@@ -548,8 +551,8 @@ function TermsEn() {
         </li>
       </ul>
       <p>
-        Resetting your password by email changes your sign-in credentials but does{" "}
-        <strong>not</strong> open content that is already encrypted: without the
+        Resetting your password by email without providing the old one changes
+        your sign-in credentials but does <strong>not</strong> open content that is already encrypted: without the
         recovery code, and without a device where the app is still unlocked, your
         data becomes permanently unreadable. This is an unavoidable consequence
         of end-to-end encryption, not a defect of the Service.

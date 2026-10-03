@@ -195,16 +195,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   }, []);
 
   if (!ready) {
-    // La stessa immagine dell'avvio nativo (nero, logo al centro, riempie lo
-    // schermo come `scaleAspectFill`): il passaggio dall'una all'altra non si
-    // vede. Prima era un riquadro vuoto del colore del tema — in tema scuro,
-    // «qualche secondo di schermo nero» che sembrava un'app bloccata.
-    return (
-      <div className="fixed inset-0 bg-black" aria-busy="true">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/splash.png" alt="" className="h-full w-full object-cover" />
-      </div>
-    );
+    // Niente logo: si vedeva per un istante fra l'avvio di sistema e l'app, ed
+    // era peggio di niente. Lo sfondo del tema, come la schermata d'avvio.
+    return <div className="min-h-dvh bg-background" aria-busy="true" />;
   }
   return <>{children}</>;
 }

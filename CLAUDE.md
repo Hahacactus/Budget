@@ -55,15 +55,21 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   controllano che CLAUDE.md sia aggiornato (aggiunte **e** tolte) e che il
   messaggio finale dica se serve una build. Regole: skill `consegna`.
 
-## Stato (29 settembre 2026)
+## Stato (3 ottobre 2026)
 
 - **iOS**: da ricandidare con una build nuova (il Board ha chiuso la 5.6.4 il 18
   agosto; la submission ritirata si scioglie creandone una nuova). 🔴 **Mai il
   binario del 28 luglio** (la sua tempesta di refresh dei token bloccava il login
-  a tutti). Restano, lato utente: archivio con **Xcode 27.1 definitivo**
-  (ottobre; serve anche per l'iPhone Duo), build number sopra 36 in **entrambi i
-  target**; stato DSA «non operatore»; revisione dei testi legali; candidatura.
-  Tutto per la scheda in `docs/app-store-listing.md`.
+  a tutti). L'utente candida **senza aspettare Xcode 27.1 definitivo** (3
+  ottobre; all'uscita si fanno i controlli); stato DSA già sistemato. Restano:
+  build number sopra 36 in **entrambi i target** e candidatura. Scheda in
+  `docs/app-store-listing.md`.
+- **Account dell'utente ancora da fare**: Google Play e Microsoft. Se non sono
+  intestati come quello Apple (`LEGAL_PUBLISHER`), privacy e termini vanno
+  ritoccati.
+- **Email di contatto**: oggi `LEGAL_EMAIL` è la casella personale; quando esiste
+  quella su `budgetbase.it` (e riceve davvero) si cambia lì e in
+  `delete-account/page.tsx`, con la data dei testi legali.
 - **Android**: gira su un Galaxy A56 vero, mai pubblicata. Google Play:
   `docs/play-store-setup.md` (nome sviluppatore «BudgetBase»).
 - **Computer**: Windows per il Microsoft Store, Mac Intel con un `.dmg` dal sito
@@ -98,7 +104,7 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 - ⬜ Qualche testo parla ancora di «un gruppo» al singolare.
 - ⬜ Aggiornamento automatico del Mac mai provato da una versione all'altra.
 - ⬜ Avvio più veloce (1° ottobre: niente rete prima della prima schermata,
-  splash col logo, sagome di caricamento) e link di reset lasciato a metà
+  avvio senza logo, sagome di caricamento) e link di reset lasciato a metà
   (deve portare al login, non a «chiavi bloccate»): da confermare sul telefono.
 
 ## Architettura

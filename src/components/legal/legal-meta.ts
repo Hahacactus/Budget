@@ -39,8 +39,8 @@ export const LEGAL_PUBLISHER: string | null = "Alessio Filipetta";
 
 /** Data ultimo aggiornamento dei documenti. */
 export const LEGAL_UPDATED: Record<LegalLocale, string> = {
-  it: "30 settembre 2026",
-  en: "September 30, 2026",
+  it: "3 ottobre 2026",
+  en: "October 3, 2026",
 };
 
 /** Ultimo cambio IMPORTANTE di Termini o Privacy dopo la pubblicazione: dati
