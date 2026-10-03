@@ -12,12 +12,11 @@ export type LegalLocale = "it" | "en";
  *
  *  ⚠️ NON si puo' togliere: l'art. 13 GDPR impone i dati di contatto del
  *  Titolare, e i diritti degli artt. 15-22 devono essere esercitabili da
- *  qualche parte. Quello che si puo' fare e' NON usare la propria casella
- *  personale: metti qui un indirizzo dedicato (es. privacy@<dominio>), cosi'
- *  le richieste arrivano dove le leggi quando vuoi tu e la posta di tutti i
- *  giorni resta pulita. Cambiando questa costante cambiano tutti e tre i
- *  documenti in una volta. */
-export const LEGAL_EMAIL = "lollofilipetta@gmail.com";
+ *  qualche parte. Dal 3 ottobre 2026 e' un indirizzo del dominio (inoltro OVH
+ *  verso la casella del Titolare, risposte da Gmail via SMTP di Resend), non
+ *  piu' la casella personale. Cambiando questa costante cambiano tutti e tre i
+ *  documenti in una volta; la pagina di eliminazione ha la sua copia. */
+export const LEGAL_EMAIL = "support@budgetbase.it";
 
 /** Titolare del trattamento (persona fisica residente in Italia).
  *  E' un ruolo di FATTO, non una scelta redazionale: e' Titolare chi decide

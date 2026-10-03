@@ -67,9 +67,10 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 - **Account dell'utente ancora da fare**: Google Play e Microsoft. Se non sono
   intestati come quello Apple (`LEGAL_PUBLISHER`), privacy e termini vanno
   ritoccati.
-- **Email di contatto**: oggi `LEGAL_EMAIL` è la casella personale; quando esiste
-  quella su `budgetbase.it` (e riceve davvero) si cambia lì e in
-  `delete-account/page.tsx`, con la data dei testi legali.
+- **Email di contatto**: `support@budgetbase.it` (3 ottobre: inoltro OVH verso la
+  Gmail dell'utente, risposte da Gmail via SMTP di Resend). Sta in
+  `LEGAL_EMAIL` e in `delete-account/page.tsx`; sul sito dal 3 ottobre, nelle
+  app dalla prossima build.
 - **Android**: gira su un Galaxy A56 vero, mai pubblicata. Google Play:
   `docs/play-store-setup.md` (nome sviluppatore «BudgetBase»).
 - **Computer**: Windows per il Microsoft Store, Mac Intel con un `.dmg` dal sito

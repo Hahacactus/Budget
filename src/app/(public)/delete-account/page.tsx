@@ -7,7 +7,7 @@ import { getPublicLocale } from "@/lib/i18n/server-locale";
 // eliminato e come farlo in-app. L'eliminazione vera avviene in Impostazioni →
 // Zona pericolosa (autenticata) via POST /api/account/delete.
 
-const EMAIL = "lollofilipetta@gmail.com";
+const EMAIL = "support@budgetbase.it";
 
 export function generateMetadata(): Metadata {
   const en = getPublicLocale() === "en";

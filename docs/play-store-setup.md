@@ -32,8 +32,8 @@ una società vera: per una persona fisica non è una strada.
    legare per sempre a questa app, scegli **account personale**, paga i 25 $.
 3. **Verifica identità**: documento + indirizzo. Richiede da poche ore a
    qualche giorno. Finché non passa non si pubblica niente.
-4. **Email di contatto pubblica**: compare sulla scheda. Usane una dedicata, non
-   quella personale.
+4. **Email di contatto pubblica**: compare sulla scheda. Metti
+   `support@budgetbase.it` (arriva nella tua Gmail), mai quella personale.
 
 ## Fase 2 — Chiave di firma (30 minuti, la fai TU)
 

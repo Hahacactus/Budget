@@ -65,6 +65,10 @@ ricontrollare ogni anno (scadenza 31 agosto). Età: Play Age Signals o USA esclu
 - Email: **Resend** col dominio (SPF, DKIM, DMARC), poi SMTP personalizzato in
   Supabase e **conferma email riaccesa**. Resend gratis: 100 email/giorno,
   3.000/mese.
+- Contatto **`support@budgetbase.it`**: inoltro OVH (senza copia) verso la Gmail
+  dell'utente, che risponde come alias via `smtp.resend.com:465`, utente
+  `resend`, chiave API «Sending access» creata dall'utente. Va nelle schede
+  degli store; nei testi sta in `LEGAL_EMAIL`.
 - Con il sito sul dominio (opzione B): entitlements, AASA, redirect, poi una build.
 
 ## Sito e ricerca (Google, Bing, Brave, AI)

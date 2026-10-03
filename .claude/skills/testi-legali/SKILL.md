@@ -16,6 +16,13 @@ description: Privacy, Cookie, Termini e registro dei trattamenti di BudgetBase �
 - Testi di consenso: la riga sotto i bottoni del benvenuto
   (`onboarding.welcome.consent*` nei dizionari).
 - `docs/registro-trattamenti.md`: registro art. 30 GDPR e delle violazioni.
+- `BudgetBase-Policy-TXT/` (fuori da git, per l'utente, con una **seconda copia in
+  `~/Desktop/BudgetBase-Policy-TXT/`**, che è quella che guarda: aggiornarle tutte e due): copia in testo semplice
+  di privacy, termini, cookie ed eliminazione account, IT ed EN. **Va
+  rigenerata a ogni modifica dei testi**: `npm run build`, `next start`, si
+  scarica ogni pagina con il cookie `fv-locale=it|en` e si estrae l'`<article>`
+  (titoli e paragrafi separati da una riga vuota, voci con «- », tabelle con
+  «| »); data in `LEGGIMI.txt`.
 
 ## Quando
 
