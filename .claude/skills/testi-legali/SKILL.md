@@ -24,6 +24,16 @@ description: Privacy, Cookie, Termini e registro dei trattamenti di BudgetBase �
   (titoli e paragrafi separati da una riga vuota, voci con «- », tabelle con
   «| »); data in `LEGGIMI.txt`.
 
+- **Licenze open source**: `public/licenses.txt`, generato da
+  `scripts/build-licenses.mjs` (dipendenze npm di produzione + elenco a mano di
+  font, modelli OCR, ML Kit, AndroidX, Rust; testo OFL in `scripts/OFL-1.1.txt`),
+  mostrato in Impostazioni › Info e legale › Licenze open source. Rilanciarlo
+  quando cambiano le dipendenze o i componenti nativi.
+- **Ogni destinazione di rete sta nella privacy** (§ 2, 4, 5, 6): oggi Supabase,
+  Vercel, Resend, Have I Been Pwned, jsDelivr (Tesseract), Google ML Kit
+  (telemetria non disattivabile), OVH e Gmail per l'assistenza. Un servizio
+  nuovo che l'app o il sito contattano va aggiunto lì e nel registro.
+
 ## Quando
 
 Allinearli **senza aspettare che l'utente lo chieda**, e dirlo, se il lavoro

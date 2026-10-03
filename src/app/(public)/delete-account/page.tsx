@@ -38,11 +38,23 @@ function DeleteEn() {
         <li>
           All your accounts, transactions, categories, vendors and budgets.
         </li>
-        <li>Any receipt images and app preferences.</li>
+        <li>
+          Your username, profile photo, encryption keys and memberships of
+          shared groups.
+        </li>
+        <li>
+          The groups you created: they are deleted for all members, who keep
+          their own data.
+        </li>
+        <li>
+          On the device: receipt images (which never leave it) and app
+          preferences.
+        </li>
       </ul>
       <p>
         Deletion is immediate and <strong>irreversible</strong>: the data cannot
-        be recovered.
+        be recovered. It may remain in automatic backups for up to 7 days, after
+        which they are overwritten.
       </p>
 
       <h2>How to delete your account (in the app)</h2>
@@ -79,11 +91,23 @@ function DeleteIt() {
         <li>
           Tutti i tuoi conti, movimenti, categorie, fornitori e budget.
         </li>
-        <li>Eventuali immagini degli scontrini e le preferenze dell&apos;app.</li>
+        <li>
+          Nome utente, foto profilo, chiavi di cifratura e appartenenza ai
+          gruppi condivisi.
+        </li>
+        <li>
+          I gruppi che hai creato: vengono eliminati per tutti i membri, che
+          conservano i propri dati.
+        </li>
+        <li>
+          Sul dispositivo: le immagini degli scontrini (che non ne escono mai) e
+          le preferenze dell&apos;app.
+        </li>
       </ul>
       <p>
         L&apos;eliminazione è immediata e <strong>irreversibile</strong>: i dati
-        non possono essere recuperati.
+        non possono essere recuperati. Possono restare nei backup automatici
+        fino a 7 giorni, dopo i quali vengono sovrascritti.
       </p>
 
       <h2>Come eliminare l&apos;account (nell&apos;app)</h2>

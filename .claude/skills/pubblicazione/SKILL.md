@@ -32,7 +32,8 @@ description: Pubblicare BudgetBase sugli store e sul sito — App Store (revisio
 
 `docs/play-store-setup.md`: account (prima quello gratuito a distribuzione
 limitata, poi a pagamento), chiave di release creata dall'utente, AAB, moduli,
-test chiuso 12 tester × 14 giorni. Nome sviluppatore: «BudgetBase»; Play mostra
+test chiuso 12 tester × 14 giorni. Account intestato ad Alessio Filipetta come
+quello Apple (anche Microsoft). Nome sviluppatore: «BudgetBase»; Play mostra
 comunque nome legale, paese ed email dello sviluppatore. `targetSdk` da
 ricontrollare ogni anno (scadenza 31 agosto). Età: Play Age Signals o USA esclusi.
 

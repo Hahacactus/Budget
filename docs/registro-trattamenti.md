@@ -4,7 +4,7 @@
 > **Non si invia a nessuno**: si esibisce se il Garante lo chiede (art. 30 par. 4).
 > Va aggiornato quando cambia una finalità, un fornitore o una categoria di dati.
 >
-> Ultimo aggiornamento: **27 settembre 2026**
+> Ultimo aggiornamento: **3 ottobre 2026**
 
 ## Perché è obbligatorio qui
 
@@ -96,7 +96,8 @@ operativo; l'app riceve solo l'esito.
 
 **Solo sul dispositivo, mai trasmessi**: sintesi per i widget iOS, notifiche
 programmate (il testo si compone sul telefono), lettura dello scontrino (Apple
-Vision, ML Kit, Apple Intelligence sul telefono).
+Vision, ML Kit, Apple Intelligence sul telefono; ML Kit manda però a Google
+dati di diagnostica, vedi E).
 
 ## E. Categorie di destinatari
 
@@ -106,8 +107,11 @@ Vision, ML Kit, Apple Intelligence sul telefono).
 | **Vercel** | responsabile (art. 28) | sito pubblico (solo documenti legali e informazioni sull'app) e funzioni server usate dall'app (eliminazione account; le quotazioni sono spente dal 27 settembre). Funzioni a **Francoforte** (`fra1`, `vercel.json`) dal primo deploy dopo il 27 settembre; prima a Washington (`iad1`). Tratta IP e log di accesso |
 | **Resend** | responsabile (art. 28) | invio delle email di servizio (conferma account, reset password) da `noreply@budgetbase.it`, SMTP collegato a Supabase dal 30 settembre 2026. Invio da **Irlanda** (`eu-west-1`), tracciamento di aperture e clic spento. Riceve email del destinatario e testo del messaggio |
 | Have I Been Pwned | destinatario | i primi 5 caratteri dell'hash SHA-1 della password, dal dispositivo, quando si imposta una password (k-anonymity). Né la password né l'email |
-| CDN pubbliche dei modelli OCR (`tessdata.projectnaptha.com`, `unpkg.com`) | nessun dato | scaricamento dei modelli, solo se la lettura del telefono non è disponibile. L'immagine non esce |
-| **Apple / Google** | titolari autonomi | distribuzione dell'app; i backup del dispositivo (iCloud) seguono le impostazioni dell'utente. Non ricevono dati dal Titolare |
+| jsDelivr (`cdn.jsdelivr.net`) | destinatario, solo dati tecnici | file di Tesseract (motore e modelli `ita`/`eng`): sempre nell'app per computer, sul telefono solo se l'OCR nativo fallisce. Riceve IP e user agent; l'immagine non esce |
+| **Google (ML Kit)** | titolare autonomo, solo dati tecnici | su Android ML Kit invia a Google dispositivo, app, identificativo per installazione e prestazioni, per diagnostica; non disattivabile. Mai immagini né testo |
+| **OVH** | responsabile (art. 28) | dominio e DNS; inoltro di `support@budgetbase.it` senza copia |
+| **Google (Gmail)** | responsabile (art. 28) | casella del Titolare dove arrivano e restano le richieste di assistenza; le risposte partono via SMTP di Resend |
+| **Apple / Google** | titolari autonomi | distribuzione dell'app; i backup del dispositivo (iCloud) seguono le impostazioni dell'utente |
 
 Nessun servizio di analisi, crash reporting, monitoraggio o pubblicità.
 Nessuna comunicazione a terzi per marketing, nessuna vendita di dati.
@@ -115,9 +119,10 @@ Nessuna comunicazione a terzi per marketing, nessuna vendita di dati.
 ## F. Trasferimenti verso Paesi terzi
 
 Database e funzioni server risiedono nell'**Unione Europea** (Francoforte).
-Vercel e Resend sono società statunitensi: il trasferimento eventuale avviene
-sulla base delle **Clausole Contrattuali Standard** incorporate nei loro DPA
-(Resend aderisce anche al Data Privacy Framework UE-USA). I DPA di Supabase e
+Supabase, Vercel, Resend e Google sono società statunitensi: il trasferimento
+eventuale (accessi e sub-responsabili fuori dall'UE) avviene sulla base delle
+**Clausole Contrattuali Standard** incorporate nei loro DPA (Resend e Google
+aderiscono anche al Data Privacy Framework UE-USA). I DPA di Supabase e
 Vercel sono stati accettati prima del primo invio ad Apple, quello di Resend è
 in vigore dall'apertura dell'account; le copie si scaricano dalle rispettive
 dashboard.
@@ -130,8 +135,11 @@ dashboard.
 | Dopo la cancellazione dell'account | eliminati subito, in cascata (`ON DELETE CASCADE` sulle FK a `auth.users`); le immagini rimaste nel bucket si cancellano nella stessa richiesta |
 | Copie su altri dispositivi | alla successiva connessione la sessione risulta revocata e l'app cancella la copia locale (così è scritto il codice; non ancora provato); un dispositivo che non si ricollega la conserva |
 | Dati inseriti da altri membri nei conti altrui | appartengono al titolare del conto e restano con lui |
-| Backup del fornitore | piano gratuito di Supabase: nessun backup scaricabile; ritenzione tecnica del fornitore |
-| Log tecnici | secondo la ritenzione del piano di Supabase e di Vercel |
+| Gruppi creati da chi elimina l'account | eliminati per tutti i membri (`groups.created_by` in cascata), che conservano i propri dati; verificato il 3 ottobre con una cancellazione simulata e annullata |
+| Backup del fornitore | Supabase tiene fino a 7 backup giornalieri anche sul piano gratuito (non scaricabili): un dato cancellato può restarvi fino a 7 giorni |
+| Log tecnici | Supabase 1 giorno (piano Free), Vercel 1 ora (Hobby) |
+| Registri di invio delle email (Resend) | fino a 30 giorni |
+| Richieste di assistenza | il tempo di gestirle, poi cancellate entro 12 mesi dalla chiusura |
 | Account inattivi | nessun termine: restano finché l'utente non li elimina |
 | Dati sul dispositivo | fino all'uscita dall'account (che li cancella) o alla disinstallazione; su iOS possono entrare nei backup iCloud dell'utente, su Android il backup è escluso, su Windows e Mac (app per computer) restano nella cartella dell'utente |
 

@@ -34,7 +34,9 @@ import {
 import { WelcomeGate } from "@/components/onboarding/welcome-gate";
 import { createClient } from "@/lib/supabase/client";
 import { codeForSupabaseError } from "@/lib/auth-errors";
-import { useT } from "@/lib/i18n/locale-context";
+import { useLocale, useT } from "@/lib/i18n/locale-context";
+import { LegalModal } from "@/components/legal/legal-modal";
+import type { LegalDoc } from "@/components/legal/legal-meta";
 import { setStorageMode, resetRepository } from "@/lib/storage";
 import {
   setUpKeysForNewUser,
@@ -98,6 +100,8 @@ function messageForError(code: string | null): string | null {
 function LoginPageInner() {
   const params = useSearchParams();
   const t = useT();
+  const locale = useLocale().locale === "en" ? "en" : "it";
+  const [legalDoc, setLegalDoc] = React.useState<LegalDoc | null>(null);
   const router = useRouter();
   // SEC: validiamo `next` per prevenire open-redirect. Accettiamo SOLO path
   // interni che iniziano con "/" e non "//..." (protocol-relative URL).
@@ -693,6 +697,31 @@ function LoginPageInner() {
             )}
           </Button>
         </form>
+
+        {/* Il rimando all'informativa sta dove si danno i dati, non solo nel
+            benvenuto: quello si vede una volta per dispositivo. */}
+        {mode === "signup" && !forgot && (
+          <p className="mt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+            {t("login.consentPre")}{" "}
+            <button
+              type="button"
+              onClick={() => setLegalDoc("termini")}
+              className="underline underline-offset-2"
+            >
+              {t("onboarding.welcome.terms")}
+            </button>
+            {t("login.consentMid")}{" "}
+            <button
+              type="button"
+              onClick={() => setLegalDoc("privacy")}
+              className="underline underline-offset-2"
+            >
+              {t("login.consentPrivacy")}
+            </button>
+            .
+          </p>
+        )}
+        <LegalModal doc={legalDoc} locale={locale} onClose={() => setLegalDoc(null)} />
 
         <p
           className={cn(

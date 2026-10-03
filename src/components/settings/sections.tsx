@@ -563,11 +563,12 @@ function GuideSection() {
 
 function LegalSection() {
   const t = useT();
-  // Tre righe che PORTANO VIA, non tre bottoni che aprono un riquadro sopra.
+  // Righe che PORTANO VIA, non tre bottoni che aprono un riquadro sopra.
   const voci: Array<{ href: string; label: string }> = [
     { href: "/settings/legale/privacy", label: t("settings.privacy") },
     { href: "/settings/legale/cookie", label: t("settings.cookie") },
     { href: "/settings/legale/termini", label: t("settings.terms") },
+    { href: "/settings/legale/licenze", label: t("settings.licenses") },
   ];
   return (
     <>
@@ -581,7 +582,7 @@ function LegalSection() {
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
                 <FileText className="h-4 w-4" />
               </span>
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">
+              <span className="min-w-0 flex-1 break-words text-sm font-medium">
                 {v.label}
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -743,7 +744,8 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     items: [
       { titleKey: "settings.privacy", keywords: ["privacy", "dati personali", "gdpr", "informativa"] },
       { titleKey: "settings.cookie", keywords: ["cookie", "tracciamento"] },
-      { titleKey: "settings.terms", keywords: ["termini", "condizioni", "terms", "licenza"] },
+      { titleKey: "settings.terms", keywords: ["termini", "condizioni", "terms"] },
+      { titleKey: "settings.licenses", keywords: ["licenze", "licenza", "open source", "licenses", "copyright"] },
     ],
   },
 ];

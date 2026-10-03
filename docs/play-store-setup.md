@@ -26,8 +26,9 @@ una società vera: per una persona fisica non è una strada.
 
 ## Fase 1 — Account (giorno 1)
 
-1. **Decidi l'intestatario.** Non deve essere lo stesso di Apple. Il nome dello
-   sviluppatore **è pubblico** sulla scheda Play.
+1. **Intestatario: Alessio Filipetta**, come l'account Apple (deciso il 3
+   ottobre): così privacy e termini restano giusti senza ritocchi. Il nome
+   dello sviluppatore **è pubblico** sulla scheda Play.
 2. Vai su `play.google.com/console`, accedi con l'account Google che vuoi
    legare per sempre a questa app, scegli **account personale**, paga i 25 $.
 3. **Verifica identità**: documento + indirizzo. Richiede da poche ore a
@@ -122,10 +123,32 @@ cornice della finestra, stesso problema avuto su iOS).
 - **Sito web** (Scheda dello Store → Dettagli di contatto) →
   `https://budgetbase.it`, ed eliminazione dell'account →
   `https://budgetbase.it/delete-account`.
-- **Sicurezza dei dati** — dichiara: email e nome (account), dati finanziari
-  inseriti dall'utente, foto (scontrini). Cifrati in transito, cancellabili
-  dall'utente, **nessuna condivisione con terzi, nessun tracciamento
-  pubblicitario**. Deve combaciare con la privacy policy.
+- **Sicurezza dei dati** — deve combaciare con la privacy policy. Risposte
+  (aggiornate il 3 ottobre 2026):
+  - *L'app raccoglie o condivide dati?* **Sì**. *Cifrati in transito?* **Sì**.
+    *L'utente può chiederne l'eliminazione?* **Sì** (in app e da
+    `https://budgetbase.it/delete-account`).
+  - **Informazioni personali → Indirizzo email**: raccolto, non condiviso,
+    obbligatorio per l'account; scopo *Funzionalità dell'app* e *Gestione
+    dell'account*.
+  - **Informazioni personali → ID utente**: raccolto (identificativo
+    dell'account e nome utente facoltativo, visibile ai membri dei gruppi);
+    stessi scopi.
+  - **Informazioni finanziarie → Altre informazioni finanziarie**: raccolte
+    (importi e movimenti, cifrati end-to-end); scopo *Funzionalità
+    dell'app*.
+  - **Foto e video → Foto**: raccolte **solo** per la foto profilo
+    facoltativa (cifrata end-to-end); scopo *Funzionalità dell'app*. ⚠️ Le
+    foto degli **scontrini non escono dal telefono** dall'8 agosto: non vanno
+    dichiarate.
+  - **Info e prestazioni dell'app → Diagnostica** e **Dispositivo o altri ID**:
+    raccolti da **Google ML Kit** (la lettura degli scontrini) per diagnostica e
+    statistiche; non condivisi, non disattivabili. Lo dice la [pagina di
+    Google](https://developers.google.com/ml-kit/android-data-disclosure) e
+    la privacy § 2.
+  - **Nessuna condivisione con terzi, nessuna pubblicità, nessun
+    tracciamento.** Non dichiarare posizione, contatti, cronologia, messaggi,
+    audio, salute, file.
 - **Classificazione contenuti** — questionario IARC, si compila in 5 minuti.
 - **Pubblico di destinazione** — adulti. Non selezionare fasce di età infantili
   o scattano le regole Families, molto più severe.

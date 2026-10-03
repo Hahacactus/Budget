@@ -25,7 +25,7 @@ import { recordConsent, setWelcomeSeen } from "@/lib/onboarding/flags";
 import { t } from "@/lib/i18n/dictionaries";
 import { getLocale } from "@/lib/i18n/runtime";
 import { LegalModal } from "@/components/legal/legal-modal";
-import type { LegalDoc } from "@/components/legal/legal-meta";
+import { LEGAL_UPDATED, type LegalDoc } from "@/components/legal/legal-meta";
 
 const enter = "motion-reduce:animate-none animate-[fv-fade-up_.5s_ease-out_both]";
 
@@ -44,7 +44,9 @@ export function WelcomeScreen({
     // ⚠️ `onDone` va chiamato SEMPRE, anche se scrivere i flag fallisce: se
     // no il bottone non fa niente e si resta qui senza una via d'uscita.
     try {
-      await recordConsent({ terms: "v1", cookie: "v1" });
+      // La versione è la data dei documenti mostrati: con una costante fissa
+      // non si saprebbe quale testo è stato accettato.
+      await recordConsent({ terms: LEGAL_UPDATED.it, cookie: LEGAL_UPDATED.it });
       await setWelcomeSeen();
     } catch {
       // Flag non scritti: al prossimo avvio si rivede il benvenuto.
@@ -121,7 +123,7 @@ export function WelcomeScreen({
             >
               {t("onboarding.welcome.terms")}
             </button>{" "}
-            {t("common.and")}{" "}
+            {t("onboarding.welcome.consentMid")}{" "}
             <button
               type="button"
               onClick={() => setLegalDoc("privacy")}

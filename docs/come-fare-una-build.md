@@ -101,8 +101,9 @@ open -a /Applications/Xcode.app /Users/lollo/Desktop/Budget_Famiglia/ios/App/App
    (`ITMS-90473`) quando ormai stai aspettando.
 
 **Il Build va alzato a ogni caricamento, sempre.** È l'unico modo che ha App
-Store Connect di distinguere due pacchetti. Ora è `35` in entrambi i target,
-quindi la prossima è `36`.
+Store Connect di distinguere due pacchetti. L'ultimo caricato è il `36`; il
+`37` è già impostato in entrambi i target (3 ottobre), quindi per questo
+caricamento non serve toccarlo. Dal prossimo si riparte da `38`.
 
 ---
 

@@ -74,9 +74,18 @@ function PrivacyIt() {
         tramite Apple Vision su iPhone e iPad e ML Kit di Google su Android, che
         funzionano sul dispositivo; se non sono disponibili (come nell’app per
         computer), tramite un motore
-        OCR incluso nell’app, i cui modelli sono scaricati da CDN pubbliche come
-        file statici. L’immagine dello scontrino <strong>non</strong> viene
-        trasmessa a server di terzi per l’elaborazione del testo. Sugli iPhone
+        OCR incluso nell’app (Tesseract), i cui file — il motore e i modelli
+        delle lingue — sono scaricati come file statici dalla rete pubblica{" "}
+        <strong>jsDelivr</strong>, che riceve soltanto i dati tecnici di ogni
+        collegamento (come l’indirizzo IP). L’immagine dello scontrino{" "}
+        <strong>non</strong> viene trasmessa a server di terzi per
+        l’elaborazione del testo. Su Android, <strong>ML Kit invia a
+        Google</strong> dati tecnici di diagnostica e d’uso della funzione:
+        modello e sistema operativo del dispositivo, nome e versione dell’app,
+        un identificativo per installazione (non legato alla persona) e misure
+        di prestazione. Lo prevedono le condizioni di Google e non si può
+        disattivare; <strong>non</strong> comprende le immagini né il testo
+        degli scontrini. Sugli iPhone
         con Apple Intelligence, il nome del negozio e il tipo di spesa si
         ricavano anche con il modello linguistico di Apple che funziona{" "}
         <strong>sul dispositivo</strong>: anche il testo dello scontrino resta
@@ -184,6 +193,16 @@ function PrivacyIt() {
         protezione locale dell’accesso.
       </p>
       <p>
+        <strong>Controllo delle password violate.</strong> Quando l’utente crea,
+        cambia o reimposta la password, l’app verifica che non compaia tra
+        quelle già finite in violazioni note, tramite il servizio{" "}
+        <strong>Have I Been Pwned</strong> (Pwned Passwords). Al servizio
+        vengono inviati soltanto i <strong>primi 5 caratteri
+        dell’impronta</strong> (hash SHA-1) della password: mai la password, né
+        l’impronta intera, né l’indirizzo email. Il servizio riceve anche
+        l’indirizzo IP, come ogni collegamento.
+      </p>
+      <p>
         <strong>Cifratura end-to-end.</strong> Con un account, i contenuti
         vengono cifrati <strong>sul dispositivo</strong> prima di essere
         trasmessi, con chiavi legate alla password dell’utente che il Titolare
@@ -219,27 +238,54 @@ function PrivacyIt() {
           dell’account e reimpostazione della password) dall’indirizzo
           noreply@budgetbase.it, tramite server nell’Unione Europea (Irlanda);
           riceve l’indirizzo email del destinatario e il testo del messaggio.
+          Tramite Resend partono anche le risposte alle richieste di assistenza.
+        </li>
+        <li>
+          <strong>OVH</strong> — registrazione del dominio budgetbase.it e
+          inoltro dei messaggi scritti a {LEGAL_EMAIL}, senza conservarne
+          copia.
+        </li>
+        <li>
+          <strong>Google (Gmail)</strong> — casella di posta del Titolare in cui
+          arrivano e restano le richieste di assistenza: riceve l’indirizzo
+          email del mittente e il contenuto del messaggio.
         </li>
       </ul>
+      <p>
+        Ricevono inoltre soltanto dati tecnici, nei casi descritti al § 2 e al §
+        4: <strong>Have I Been Pwned</strong> (controllo delle password
+        violate), <strong>jsDelivr</strong> (file del motore OCR nell’app per
+        computer) e <strong>Google</strong> (dati di diagnostica di ML Kit su
+        Android).
+      </p>
 
       <h2>6. Trasferimenti di dati extra-UE</h2>
       <p>
-        I dati dell’app risiedono nell’Unione Europea (Supabase). Alcuni
-        fornitori, come Vercel e Resend, hanno sede negli Stati Uniti
-        d’America: in tali casi il trasferimento
-        avviene nel rispetto di garanzie adeguate previste dal GDPR, in
-        particolare mediante le Clausole Contrattuali Standard (SCC) adottate
-        dalla Commissione europea e, per Resend, anche la sua adesione al Data
-        Privacy Framework UE-USA. Chi usa l’app da fuori dall’Unione Europea sappia che i suoi dati sono
+        I dati dell’app sono conservati nell’Unione Europea (Supabase,
+        Francoforte). Supabase, Vercel, Resend e Google hanno sede negli Stati
+        Uniti d’America e possono accedere ai dati, anche tramite i propri
+        sub-responsabili, da fuori dall’Unione Europea: in tali casi il
+        trasferimento avviene nel rispetto di garanzie adeguate previste dal
+        GDPR, in particolare mediante le Clausole Contrattuali Standard (SCC)
+        adottate dalla Commissione europea e, per Resend e Google, anche la loro
+        adesione al Data Privacy Framework UE-USA. Have I Been Pwned e jsDelivr
+        rispondono tramite reti di distribuzione presenti in tutto il mondo.
+        Chi usa l’app da fuori dall’Unione Europea sappia che i suoi dati sono
         trasmessi e conservati nell’Unione Europea.
       </p>
 
       <h2>7. Periodo di conservazione</h2>
       <p>
         I dati sono conservati per il tempo in cui l’account risulta attivo. In
-        caso di cancellazione dell’account, i dati associati vengono eliminati,
-        fatto salvo il breve periodo tecnico di conservazione nei backup
-        automatici e il rispetto di eventuali obblighi di legge.
+        caso di cancellazione dell’account, i dati associati vengono eliminati
+        subito dal database; possono restare nei <strong>backup automatici
+        fino a 7 giorni</strong>, dopo i quali vengono sovrascritti, fatto
+        salvo il rispetto di eventuali obblighi di legge. I log tecnici
+        dell’infrastruttura si cancellano da soli dopo poco tempo (da un’ora a
+        un giorno); i registri di invio delle email di servizio, che contengono
+        l’indirizzo del destinatario, fino a 30 giorni. Le richieste di
+        assistenza sono conservate per il tempo necessario a gestirle e
+        cancellate <strong>entro 12 mesi</strong> dalla loro chiusura.
       </p>
 
       <h2>8. Condivisione tra utenti (funzione «Condivisione»)</h2>
@@ -266,7 +312,18 @@ function PrivacyIt() {
       <p>
         <strong>Il nome del gruppo non è cifrato</strong>: lo vedono tutti i
         membri ed è leggibile sui server. Si consiglia di non inserirvi
-        informazioni personali o delicate.
+        informazioni personali o delicate. I membri di un gruppo vedono
+        l’indirizzo email degli altri membri, oltre al nome utente e alla foto
+        profilo se scelti.
+      </p>
+      <p>
+        <strong>Se un membro elimina il proprio account</strong>, le sue
+        condivisioni cessano per tutti. Se quel membro aveva{" "}
+        <strong>creato il gruppo</strong>, il gruppo viene eliminato per tutti i
+        membri: ciascuno conserva i propri dati, ma le condivisioni fatte in
+        quel gruppo terminano. I dati condivisi da altri non vengono salvati in
+        modo permanente nell’app dei membri; resta soltanto ciò che un membro
+        abbia esportato o copiato per conto suo.
       </p>
 
       <h2>9. App nativa, archiviazione locale e sincronizzazione</h2>
@@ -483,10 +540,17 @@ function PrivacyEn() {
         happens <strong>entirely on your device</strong> — via Apple Vision on
         iPhone and iPad and Google’s ML Kit on Android, both running on the
         device; if they are not available (as in the computer app), via an OCR
-        engine included in the app,
-        whose models are downloaded from public CDNs as static files. The receipt
-        image is <strong>not</strong> transmitted to any third-party server for
-        text processing. On iPhones with Apple Intelligence, the shop name and
+        engine included in the app (Tesseract), whose files — the engine and
+        the language models — are downloaded as static files from the public{" "}
+        <strong>jsDelivr</strong> network, which receives only the technical
+        data of each connection (such as the IP address). The receipt image is{" "}
+        <strong>not</strong> transmitted to any third-party server for text
+        processing. On Android, <strong>ML Kit sends Google</strong> technical
+        diagnostic and usage data about the feature: device model and operating
+        system, app name and version, a per-installation identifier (not tied
+        to the person) and performance measurements. Google’s terms provide for
+        it and it cannot be turned off; it does <strong>not</strong> include
+        receipt images or text. On iPhones with Apple Intelligence, the shop name and
         the kind of expense are also derived with Apple’s language model that
         runs <strong>on the device</strong>: the receipt text stays on the phone
         too. You can turn this off in Settings › Receipt scanning. To pre-fill
@@ -584,6 +648,16 @@ function PrivacyEn() {
         further local access protection.
       </p>
       <p>
+        <strong>Breached-password check.</strong> When you create, change or
+        reset your password, the app checks that it does not appear among
+        passwords exposed in known breaches, using the{" "}
+        <strong>Have I Been Pwned</strong> service (Pwned Passwords). Only the{" "}
+        <strong>first 5 characters of the password’s fingerprint</strong>{" "}
+        (SHA-1 hash) are sent: never the password, the full fingerprint or your
+        email address. Like any connection, the service also receives the IP
+        address.
+      </p>
+      <p>
         <strong>End-to-end encryption.</strong> With an account, your content
         is encrypted <strong>on your device</strong> before it is transmitted,
         with keys tied to your password that the Owner does not hold: names of
@@ -619,26 +693,51 @@ function PrivacyEn() {
           confirmation and password reset) from the address
           noreply@budgetbase.it, through servers in the European Union
           (Ireland); receives the recipient’s email address and the text of the
-          message.
+          message. Replies to support requests are also sent through Resend.
+        </li>
+        <li>
+          <strong>OVH</strong> — registration of the budgetbase.it domain and
+          forwarding of messages written to {LEGAL_EMAIL}, without keeping a
+          copy.
+        </li>
+        <li>
+          <strong>Google (Gmail)</strong> — the Controller’s mailbox where
+          support requests arrive and are kept: receives the sender’s email
+          address and the content of the message.
         </li>
       </ul>
+      <p>
+        The following receive only technical data, in the cases described in §
+        2 and § 4: <strong>Have I Been Pwned</strong> (breached-password
+        check), <strong>jsDelivr</strong> (OCR engine files in the computer
+        app) and <strong>Google</strong> (ML Kit diagnostic data on Android).
+      </p>
 
       <h2>6. Transfers of data outside the EU</h2>
       <p>
-        The app’s data resides in the European Union (Supabase). Some providers,
-        such as Vercel and Resend, are based in the United States: in such cases the transfer takes place under appropriate
-        safeguards provided by the GDPR, in particular the Standard Contractual
-        Clauses (SCC) and, for Resend, also its participation in the EU-U.S.
-        Data Privacy Framework. If you use the app from outside the
-        European Union, your data is transferred to and stored in the European
-        Union.
+        The app’s data is stored in the European Union (Supabase, Frankfurt).
+        Supabase, Vercel, Resend and Google are based in the United States and
+        may access data, also through their own sub-processors, from outside
+        the European Union: in such cases the transfer takes place under
+        appropriate safeguards provided by the GDPR, in particular the Standard
+        Contractual Clauses (SCC) and, for Resend and Google, also their
+        participation in the EU-U.S. Data Privacy Framework. Have I Been Pwned
+        and jsDelivr respond through worldwide delivery networks. If you use
+        the app from outside the European Union, your data is transferred to
+        and stored in the European Union.
       </p>
 
       <h2>7. Retention period</h2>
       <p>
         Data is retained for as long as the account is active. If the account is
-        deleted, the associated data is removed, subject to a short technical
-        retention period in automatic backups and to any legal obligations.
+        deleted, the associated data is removed from the database immediately;
+        it may remain in <strong>automatic backups for up to 7 days</strong>,
+        after which it is overwritten, subject to any legal obligations. The
+        infrastructure’s technical logs delete themselves after a short time
+        (from one hour to one day); the delivery records of service emails,
+        which contain the recipient’s address, for up to 30 days. Support
+        requests are kept for as long as needed to handle them and deleted{" "}
+        <strong>within 12 months</strong> of being closed.
       </p>
 
       <h2>8. Sharing between users (the “Sharing” feature)</h2>
@@ -664,7 +763,16 @@ function PrivacyEn() {
       <p>
         <strong>The group name is not encrypted</strong>: all members see it
         and it is readable on the servers. Avoid putting personal or sensitive
-        information in it.
+        information in it. Group members see the other members’ email
+        addresses, as well as their username and profile photo if chosen.
+      </p>
+      <p>
+        <strong>If a member deletes their account</strong>, their shares end
+        for everyone. If that member had <strong>created the group</strong>,
+        the group is deleted for all members: everyone keeps their own data,
+        but the shares made in that group end. Data shared by others is not
+        stored permanently in members’ apps; only what a member has exported or
+        copied on their own remains.
       </p>
 
       <h2>9. Native app, local storage and synchronization</h2>

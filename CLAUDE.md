@@ -61,12 +61,12 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   agosto; la submission ritirata si scioglie creandone una nuova). 🔴 **Mai il
   binario del 28 luglio** (la sua tempesta di refresh dei token bloccava il login
   a tutti). L'utente candida **senza aspettare Xcode 27.1 definitivo** (3
-  ottobre; all'uscita si fanno i controlli); stato DSA già sistemato. Restano:
-  build number sopra 36 in **entrambi i target** e candidatura. Scheda in
-  `docs/app-store-listing.md`.
-- **Account dell'utente ancora da fare**: Google Play e Microsoft. Se non sono
-  intestati come quello Apple (`LEGAL_PUBLISHER`), privacy e termini vanno
-  ritoccati.
+  ottobre; all'uscita si fanno i controlli); stato DSA già sistemato. Build
+  number già a **37 in entrambi i target** (3 ottobre): resta la candidatura.
+  Scheda in `docs/app-store-listing.md`.
+- **Account dell'utente ancora da fare**: Google Play e Microsoft, intestati
+  ad **Alessio Filipetta** come quello Apple (`LEGAL_PUBLISHER`, deciso il 3
+  ottobre): privacy e termini restano giusti così.
 - **Email di contatto**: `support@budgetbase.it` (3 ottobre: inoltro OVH verso la
   Gmail dell'utente, risposte da Gmail via SMTP di Resend). Sta in
   `LEGAL_EMAIL` e in `delete-account/page.tsx`; sul sito dal 3 ottobre, nelle
@@ -97,6 +97,14 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   GBP (`lib/i18n/config.ts`). iOS minimo 17.
 
 ### Coda di lavoro aperta
+
+- ⬜ Revisione legale esterna (3 ottobre): risposte in
+  `BudgetBase-Policy-TXT/risposte-al-revisore.md` (anche sulla Scrivania); le
+  discrepanze trovate sono corrette. Aperti, in attesa del parere: età minima
+  14 o 18 in Italia/UE (l'utente vuole riparlarne: il 4+ di Apple è la
+  classificazione dei contenuti, non l'età d'uso), licenziante della EULA
+  standard Apple (Alessio) rispetto ai Termini § 11 (Lorenzo), nome utente e
+  foto profilo in App Privacy di Apple.
 
 - ⬜ Revisione della pagina Budget.
 - ⬜ Consigliare da qualche parte di generare il codice di recupero.
@@ -210,6 +218,7 @@ node_modules/.bin/tsc --noEmit -p .
 npm run build:native                 # export statico in out/
 npx cap sync ios                     # obbligatorio dopo build:native
 npm run apk                          # APK Android sul Desktop
+node scripts/build-licenses.mjs      # public/licenses.txt, quando cambiano le dipendenze
 ```
 
 Swift: compilare sempre con `xcodebuild` (skill `ios`). Test: skill `test`.

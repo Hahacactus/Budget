@@ -307,6 +307,12 @@ function TermsIt() {
         risponde dell’uso che questi facciano delle informazioni ricevute.
       </p>
       <p>
+        Se un membro elimina il proprio account, le sue condivisioni cessano
+        per tutti; se quel membro aveva <strong>creato il gruppo</strong>, il
+        gruppo viene eliminato per tutti i membri, che conservano comunque i
+        propri dati.
+      </p>
+      <p>
         <strong>La revoca non ha effetto retroattivo.</strong> I contenuti sono
         cifrati end-to-end: condividere significa consegnare a un altro membro
         la chiave con cui aprirli. Revocando la condivisione quel membro smette
@@ -341,6 +347,13 @@ function TermsIt() {
         non sublicenziabile e revocabile, limitata all’accesso e all’utilizzo del
         Servizio per le finalità previste dai presenti Termini.
       </p>
+      <p>
+        L’app include componenti di terzi distribuiti con licenze open source
+        (per esempio MIT, Apache 2.0, SIL Open Font License), che restano dei
+        rispettivi autori e sono regolati dalle proprie licenze. L’elenco
+        completo, con i relativi avvisi di copyright, si trova nell’app in
+        Impostazioni › Info e legale › Licenze open source.
+      </p>
 
       <h2>12. Limitazione di responsabilità</h2>
       <p>
@@ -374,7 +387,7 @@ function TermsIt() {
         Il Titolare può aggiornare i presenti Termini. Le modifiche saranno
         pubblicate con la nuova data di aggiornamento indicata in cima al
         documento. In caso di modifiche sostanziali, il Titolare si adopererà per
-        informare gli utenti con un avviso nell’app. L’uso continuato del
+        informare gli utenti, per esempio con un avviso nell’app o sul sito. L’uso continuato del
         Servizio dopo la pubblicazione delle modifiche costituisce accettazione
         dei nuovi Termini; l’utente che non intenda accettarle può cessare
         l’utilizzo ed eliminare il proprio account.
@@ -675,6 +688,11 @@ function TermsEn() {
         and is not liable for the use they make of the information they receive.
       </p>
       <p>
+        If a member deletes their account, their shares end for everyone; if
+        that member had <strong>created the group</strong>, the group is deleted
+        for all members, who nonetheless keep their own data.
+      </p>
+      <p>
         <strong>Revoking access is not retroactive.</strong> Content is
         end-to-end encrypted: sharing means handing another member the key that
         opens it. Revoking a share stops that member from receiving further
@@ -708,6 +726,13 @@ function TermsEn() {
         limited to accessing and using the Service for the purposes set out in
         these Terms.
       </p>
+      <p>
+        The app includes third-party components distributed under open-source
+        licences (for example MIT, Apache 2.0, SIL Open Font License), which
+        remain the property of their respective authors and are governed by
+        their own licences. The full list, with the related copyright notices,
+        is available in the app under Settings › Info and legal › Open-source licences.
+      </p>
 
       <h2>12. Limitation of liability</h2>
       <p>
@@ -740,7 +765,8 @@ function TermsEn() {
       <p>
         The Owner may update these Terms. Changes will be published with the new
         update date shown at the top of the document. For material changes, the
-        Owner will endeavour to inform users with a notice in the app. Continued
+        Owner will endeavour to inform users, for example with a notice in the
+        app or on the website. Continued
         use of the Service after the changes are published constitutes acceptance
         of the new Terms; if you do not wish to accept them, you may stop using
         the Service and delete your account.
