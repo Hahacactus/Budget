@@ -108,12 +108,11 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   nei gruppi, ML Kit col consenso, licenze MPL e Rust. Aperti:
   - **trasloco su Cloudflare** (4 ottobre): codice pronto e provato in locale
     (sito statico, Worker, blocco del download Mac, account eliminato dal
-    database, app su `budgetbase.it`), online su Vercel dal 4 ottobre. Il
-    Worker non è ancora pubblicato: il segreto `CLOUDFLARE_API_TOKEN` su
-    GitHub ha un formato sbagliato (errore 6111), l'utente lo rimette e si
-    rilancia «Sito». Passi aperti in `docs/cloudflare.md`: URL Configuration
-    in Supabase (da confermare), dominio su Cloudflare (il login nel browser
-    di Claude non passa la verifica: lo fa l'utente), DNSSEC e DNS su OVH; poi Claude
+    database, app su `budgetbase.it`), online su Vercel dal 4 ottobre; il
+    Worker è pubblicato e provato su `budgetbase.lollofilipetta.workers.dev`.
+    Fatti dall'utente: URL e template in Supabase, segreti su GitHub, dominio
+    aggiunto a Cloudflare; DNSSEC su OVH in spegnimento (4 ottobre). Restano
+    (`docs/cloudflare.md`): nameserver su OVH quando il DS è sparito; poi Claude
     attacca i domini al Worker e aggiorna privacy, cookie e registro
     (Cloudflare al posto di Vercel), e si tolgono middleware, `src/app/api` e
     `vercel.json`;

@@ -74,18 +74,20 @@ cambi funzionano da subito.
    passo D.
 6. 👤 Cloudflare mostra **due nameserver** (tipo `xxx.ns.cloudflare.com`):
    tienili, servono al passo C.
-7. 👤 **Spegni tre cose** che toccherebbero il sito (zona budgetbase.it):
-   - **Scrape Shield → Email Address Obfuscation**: Off (riscriverebbe
-     `support@budgetbase.it` nelle pagine legali).
-   - **Analytics & Logs → Web Analytics**: se è attivo, spegnilo (aggiunge
-     uno script di statistiche che la Cookie Policy non prevede).
-   - **Security → Bots → Bot Fight Mode**: Off (metterebbe un cookie).
+7. Niente da spegnere a mano: il Worker manda `Cache-Control: no-transform`,
+   e Cloudflare non modifica le pagine (non nasconde `support@budgetbase.it`,
+   non aggiunge script di statistiche). Unico controllo: **Security →
+   Settings**, **Bot Fight Mode** deve restare **Off** (lo è di partenza;
+   acceso metterebbe un cookie).
 
 ## C. OVH (due momenti)
 
 1. 👤 **Prima**: OVH → Domini → `budgetbase.it` → scheda **DNSSEC** →
    **disattiva**. Il DNSSEC firmato da OVH non vale più quando i DNS passano a
-   Cloudflare: lasciato acceso, il dominio smetterebbe di funzionare.
+   Cloudflare: lasciato acceso, il dominio smetterebbe di funzionare. Si
+   riaccende al passo D4 con la firma di Cloudflare: resta spento solo per il
+   passaggio (tenerlo sempre acceso richiederebbe che OVH accettasse anche le
+   chiavi di Cloudflare nella sua zona, e OVH non lo prevede).
 2. 👤 **Aspetta che sparisca**: apri
    `https://dns.google/resolve?name=budgetbase.it&type=DS` — quando non c'è
    più la parola `"Answer"`, aspetta ancora **un'ora**.

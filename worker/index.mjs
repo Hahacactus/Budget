@@ -103,5 +103,10 @@ function withHeaders(res, path, vary) {
     headers.set("Cache-Control", "public, max-age=0, must-revalidate");
     headers.set("Service-Worker-Allowed", "/");
   }
+  // no-transform: Cloudflare non tocca le pagine (niente email «protette» al
+  // posto di support@budgetbase.it, niente script aggiunti). Vale qualunque
+  // cosa dicano le impostazioni della zona.
+  const cache = headers.get("Cache-Control");
+  headers.set("Cache-Control", cache ? `${cache}, no-transform` : "no-transform");
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
