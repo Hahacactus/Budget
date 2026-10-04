@@ -1,5 +1,5 @@
 import { registerPlugin } from "@capacitor/core";
-import { isIos, isDesktop, isNative } from "../native";
+import { isAndroid, isIos, isDesktop, isNative } from "../native";
 import { reconstructText, type OcrWord } from "./layout";
 
 // Bridge verso l'OCR NATIVO: Apple Vision su iOS (VisionOcrPlugin.swift) e
@@ -51,6 +51,8 @@ export async function nativeRecognize(
   dataUrl: string
 ): Promise<NativeOcrResult | null> {
   if (!isNative() || isDesktop()) return null;
+  // Android: ML Kit solo col consenso (vedi `mlkitChoice`); senza, Tesseract.
+  if (isAndroid() && mlkitChoice() !== "yes") return null;
   try {
     const { text, lines, lineGrouped } = await VisionOcr.recognize({
       image: dataUrl,
@@ -108,6 +110,30 @@ export type ReceiptAiStatus = "available" | "notEligible" | "notEnabled" | "notR
 export interface AiReading {
   vendor: string | null;
   kind: string | null;
+}
+
+// ML Kit (Android) manda a Google un codice per installazione e dati d'uso:
+// non serve alla lettura, quindi ci vuole il consenso (art. 122 Codice
+// Privacy, ePrivacy 5.3). Si chiede alla prima scansione e si cambia nelle
+// Impostazioni; per dispositivo, come il codice che ML Kit crea. `null` = mai
+// chiesto: quella scansione va con Tesseract e si richiede alla prossima.
+const MLKIT_KEY = "familyvault.scan.mlkit";
+
+export function mlkitChoice(): "yes" | "no" | null {
+  try {
+    const v = localStorage.getItem(MLKIT_KEY);
+    return v === "yes" || v === "no" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setMlkitChoice(v: "yes" | "no"): void {
+  try {
+    localStorage.setItem(MLKIT_KEY, v);
+  } catch {
+    // Senza storage si richiede alla prossima scansione.
+  }
 }
 
 const AI_KEY = "familyvault.scan.ai";

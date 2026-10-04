@@ -56,6 +56,15 @@ description: Condivisione fra account in BudgetBase — gruppi, gruppo attivo, c
 - `GroupKeyPendingError`: la chiave la incarta un altro membro quando apre
   l'app; il bottone si spegne col motivo invece di dire «riprova».
 
+## Segnalazioni (App Store 1.2)
+
+Bandierina accanto a ogni altro membro e «Segnala nome o foto del gruppo»
+nella scheda: `fv_report_content` (solo membri, massimo 10 al giorno) scrive
+in `content_reports`, che l'app non legge. Il trigger `fv_notify_report` manda
+l'email al Titolare via `pg_net` + Resend, **solo se** c'è il segreto
+`resend_api_key` nel Vault (lo mette l'utente). Gestione entro 24 ore:
+`docs/procedure-privacy.md`.
+
 ## Inviti
 
 Scadono dopo 7 giorni (default sulla colonna, esplicito nella rigenerazione);

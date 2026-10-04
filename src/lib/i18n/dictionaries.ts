@@ -118,6 +118,14 @@ const it: Dict = {
   "sharing.confirmRemoveMember":
     "Rimuovere {email} dal gruppo? Non vedrà più i dati condivisi.",
   "sharing.leave": "Esci dal gruppo",
+  "sharing.reportMember": "Segnala nome o foto",
+  "sharing.confirmReportMember":
+    "Segnalare il nome utente o la foto di {name}? Ce ne occupiamo entro 24 ore. Intanto, se vuoi, puoi uscire dal gruppo.",
+  "sharing.reportGroup": "Segnala nome o foto del gruppo",
+  "sharing.confirmReportGroup":
+    "Segnalare il nome o la foto di questo gruppo? Ce ne occupiamo entro 24 ore. Intanto, se vuoi, puoi uscire dal gruppo.",
+  "sharing.reportConfirm": "Segnala",
+  "sharing.reported": "Segnalazione inviata",
   "sharing.copyCode": "Copia il codice",
   "sharing.codeCopied": "Codice copiato",
   "sharing.copyLink": "Copia il link d'invito",
@@ -405,9 +413,18 @@ const it: Dict = {
   "login.creating": "Creazione…",
   "login.noAccount": "Non hai ancora un account?",
   "login.hasAccount": "Hai già un account?",
-  "login.consentPre": "Creando l’account accetti i",
-  "login.consentMid": "; come trattiamo i tuoi dati lo spiega",
+  "login.privacyPre": "Come trattiamo i tuoi dati lo spiega",
   "login.consentPrivacy": "l’informativa privacy",
+  "login.mustAccept": "Per creare l’account spunta le due caselle.",
+  "legal.ageTerms": "Ho almeno 18 anni e accetto i",
+  "legal.clauses":
+    "Approvo specificamente, ai sensi degli artt. 1341 e 1342 del Codice civile, le clausole dei Termini su sospensione e chiusura dell’account, perdita dei dati, limiti di responsabilità, cessazione del servizio e modifiche dei Termini (§§ 6, 8, 12, 13, 14).",
+  "legal.update.title": "Abbiamo aggiornato i Termini",
+  "legal.update.body":
+    "Per continuare a usare il tuo account leggi i Termini aggiornati e accettali. Se non li accetti puoi uscire dall’account.",
+  "legal.update.accept": "Accetto e continuo",
+  "legal.update.signOut": "Esci dall’account",
+  "legal.update.error": "Risposta non salvata: controlla la connessione e riprova.",
   "login.localOnly.cta": "Usa senza account",
   "login.localOnly.hint":
     "I dati restano solo su questo dispositivo: niente da registrare, niente sincronizzazione con altri dispositivi.",
@@ -475,7 +492,16 @@ const it: Dict = {
   "settings.sec.notifications": "Notifiche",
   "settings.sec.notificationsDesc": "Promemoria e avvisi di budget",
   "settings.sec.scan": "Scansione scontrini",
-  "settings.sec.scanDesc": "Apple Intelligence",
+  "settings.sec.scanDesc": "Come si leggono gli scontrini",
+  "scanMlkit.ask":
+    "Per leggere gli scontrini possiamo usare ML Kit di Google, che lavora sul telefono: foto e testo non escono. ML Kit però invia a Google alcuni dati tecnici (modello del telefono, versione dell’app, un codice di questa installazione, tempi di lettura) per statistiche e diagnostica. Lo usiamo?",
+  "scanMlkit.yes": "Usa ML Kit",
+  "scanMlkit.no": "Senza Google",
+  "scanMlkit.title": "ML Kit di Google",
+  "scanMlkit.desc":
+    "Legge gli scontrini meglio del lettore incluso nell’app. Foto e testo restano sul telefono; a Google vanno solo dati tecnici: modello del telefono, versione dell’app, un codice di questa installazione e tempi di lettura.",
+  "scanMlkit.use": "Usa ML Kit",
+  "scanMlkit.useDesc": "Spento, legge il lettore incluso nell’app: niente Google, ma è meno preciso.",
   "scanAi.title": "Apple Intelligence",
   "scanAi.desc":
     "Legge dallo scontrino il nome del negozio e il tipo di spesa, e propone la categoria quando le regole dell'app non la trovano. Lavora sul telefono: il testo dello scontrino non esce dall'iPhone. Importo e data restano alla lettura di sempre.",
@@ -618,8 +644,6 @@ const it: Dict = {
   "settings.deleteDone": "Account eliminato",
   "settings.deleteDoneDesc": "Il tuo account e i tuoi dati sono stati eliminati.",
   "settings.deleteFailed": "Eliminazione non riuscita",
-  "settings.deleteNotConfigured":
-    "Funzione non ancora configurata sul server (manca la chiave service_role).",
 
   // --- plurali comuni ------------------------------------------------------
   "common.account_one": "conto",
@@ -1578,9 +1602,9 @@ const it: Dict = {
   "onboarding.welcome.title": "Gestire i soldi, finalmente semplice.",
   "onboarding.welcome.body": "Segni entrate e spese in un attimo, anche fotografando lo scontrino, e vedi subito quanto ti resta ogni mese.",
   "onboarding.welcome.trust": "Gratis e senza pubblicità. I tuoi importi sono cifrati: nemmeno noi possiamo vederli.",
-  "onboarding.welcome.consentPre": "Continuando accetti i",
+  "onboarding.welcome.consentPre": "Continuando confermi di avere almeno 18 anni, accetti i",
   "onboarding.welcome.terms": "Termini",
-  "onboarding.welcome.consentMid": "e confermi di aver letto",
+  "onboarding.welcome.consentMid": "e dichiari di aver letto",
   "onboarding.welcome.privacy": "l’informativa privacy e cookie",
   "onboarding.welcome.createAccount": "Crea un account gratuito",
   "onboarding.welcome.haveAccount": "Ho già un account",
@@ -1733,6 +1757,14 @@ const en: Dict = {
   "sharing.confirmRemoveMember":
     "Remove {email} from the group? They will no longer see the shared data.",
   "sharing.leave": "Leave group",
+  "sharing.reportMember": "Report name or photo",
+  "sharing.confirmReportMember":
+    "Report the username or photo of {name}? We deal with it within 24 hours. Meanwhile, you can leave the group if you like.",
+  "sharing.reportGroup": "Report the group’s name or photo",
+  "sharing.confirmReportGroup":
+    "Report this group’s name or photo? We deal with it within 24 hours. Meanwhile, you can leave the group if you like.",
+  "sharing.reportConfirm": "Report",
+  "sharing.reported": "Report sent",
   "sharing.copyCode": "Copy code",
   "sharing.codeCopied": "Code copied",
   "sharing.copyLink": "Copy invite link",
@@ -2016,9 +2048,18 @@ const en: Dict = {
   "login.creating": "Creating…",
   "login.noAccount": "Don't have an account yet?",
   "login.hasAccount": "Already have an account?",
-  "login.consentPre": "By creating an account you accept the",
-  "login.consentMid": "; how we handle your data is explained in the",
+  "login.privacyPre": "How we handle your data is explained in the",
   "login.consentPrivacy": "Privacy Policy",
+  "login.mustAccept": "To create the account, tick both boxes.",
+  "legal.ageTerms": "I am at least 18 and I accept the",
+  "legal.clauses":
+    "Under Articles 1341 and 1342 of the Italian Civil Code, I specifically approve the clauses of the Terms on suspension and closure of the account, data loss, limitation of liability, discontinuation of the service and changes to the Terms (§§ 6, 8, 12, 13, 14).",
+  "legal.update.title": "We have updated the Terms",
+  "legal.update.body":
+    "To keep using your account, read the updated Terms and accept them. If you don’t accept them, you can sign out.",
+  "legal.update.accept": "Accept and continue",
+  "legal.update.signOut": "Sign out",
+  "legal.update.error": "Answer not saved: check your connection and try again.",
   "login.localOnly.cta": "Use without an account",
   "login.localOnly.hint":
     "Your data stays on this device only: nothing to sign up for, no syncing across devices.",
@@ -2086,7 +2127,16 @@ const en: Dict = {
   "settings.sec.notifications": "Notifications",
   "settings.sec.notificationsDesc": "Reminders and budget alerts",
   "settings.sec.scan": "Receipt scanning",
-  "settings.sec.scanDesc": "Apple Intelligence",
+  "settings.sec.scanDesc": "How receipts are read",
+  "scanMlkit.ask":
+    "We can read receipts with Google ML Kit, which runs on the phone: photos and text never leave it. ML Kit does send Google some technical data (phone model, app version, an ID for this installation, reading times) for statistics and diagnostics. Shall we use it?",
+  "scanMlkit.yes": "Use ML Kit",
+  "scanMlkit.no": "Without Google",
+  "scanMlkit.title": "Google ML Kit",
+  "scanMlkit.desc":
+    "Reads receipts better than the reader built into the app. Photos and text stay on the phone; Google only gets technical data: phone model, app version, an ID for this installation and reading times.",
+  "scanMlkit.use": "Use ML Kit",
+  "scanMlkit.useDesc": "When off, the built-in reader is used: no Google, but less accurate.",
   "scanAi.title": "Apple Intelligence",
   "scanAi.desc":
     "Reads the shop name and the kind of expense from the receipt, and suggests the category when the app's rules can't find one. It runs on the phone: the receipt text never leaves your iPhone. Amount and date are still read the usual way.",
@@ -2228,8 +2278,6 @@ const en: Dict = {
   "settings.deleteDone": "Account deleted",
   "settings.deleteDoneDesc": "Your account and data have been deleted.",
   "settings.deleteFailed": "Deletion failed",
-  "settings.deleteNotConfigured":
-    "Feature not configured on the server yet (missing service_role key).",
 
   // --- common plurals ------------------------------------------------------
   "common.account_one": "account",
@@ -3163,9 +3211,9 @@ const en: Dict = {
   "onboarding.welcome.title": "Managing money, finally simple.",
   "onboarding.welcome.body": "Log income and spending in seconds, even by snapping a receipt, and see what's left each month.",
   "onboarding.welcome.trust": "Free, with no ads. Your amounts are encrypted: not even we can see them.",
-  "onboarding.welcome.consentPre": "By continuing you accept the",
+  "onboarding.welcome.consentPre": "By continuing you confirm you are at least 18, accept the",
   "onboarding.welcome.terms": "Terms",
-  "onboarding.welcome.consentMid": "and confirm you have read the",
+  "onboarding.welcome.consentMid": "and acknowledge you have read the",
   "onboarding.welcome.privacy": "Privacy & Cookie Policy",
   "onboarding.welcome.createAccount": "Create a free account",
   "onboarding.welcome.haveAccount": "I already have an account",

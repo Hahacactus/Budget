@@ -37,6 +37,11 @@ jobs:
         with:
           workspaces: src-tauri
 
+      # Licenze dei crate Rust in coda a quelle dell'app (Impostazioni ›
+      # Licenze open source): servono cargo e il bundle già in out/.
+      - name: Licenze dei crate Rust
+        run: node scripts/rust-licenses.mjs out/licenses.txt
+
       - name: Icone (Windows e Store) dall'icona dell'app
         run: npx --yes @tauri-apps/cli@2 icon ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
 

@@ -2,12 +2,12 @@
 // native.ts — helper per la build nativa (Capacitor iOS/Android)
 // =============================================================================
 // L'app ha DUE build target dallo stesso codebase:
-//  - web   : Next.js su Vercel (SSR + middleware + API routes) — invariata
+//  - web   : il sito budgetbase.it (pubblico, link delle email)
 //  - native: `npm run build:native` → output "export" statico impacchettato
 //            nella shell Capacitor. Niente middleware, niente API routes:
-//            l'auth è client-side (supabase-js) e le API server necessarie
-//            (/api/market/*, /api/account/delete) vengono chiamate sul
-//            deployment web remoto via URL assoluto (vedi apiUrl()).
+//            l'auth è client-side (supabase-js); l'eliminazione dell'account
+//            è una funzione del database. Dal sito servono solo le pagine dove
+//            atterrano i link delle email (REMOTE_BASE).
 // =============================================================================
 
 import { Capacitor } from "@capacitor/core";
@@ -38,6 +38,11 @@ export function isIos(): boolean {
   return isNative() && Capacitor.getPlatform() === "ios";
 }
 
+/** true solo nell'app Android (ML Kit, per esempio). */
+export function isAndroid(): boolean {
+  return isNative() && Capacitor.getPlatform() === "android";
+}
+
 /**
  * true SOLO nel bundle prodotto da `npm run build:native`. A differenza di
  * isNative() (runtime), è una costante DI BUILD: identica tra il pre-render
@@ -50,12 +55,12 @@ export const IS_NATIVE_BUILD =
   process.env.NEXT_PUBLIC_BUILD_TARGET === "native";
 
 /**
- * Base URL del deployment web per le API server-only chiamate dal nativo.
- * La chiave Twelve Data e la service_role vivono SOLO su Vercel: l'app
- * nativa non contiene segreti (solo la anon key Supabase, pubblica by design).
+ * Indirizzo del sito: lì atterrano i link delle email (/login/confirmed,
+ * /login/reset) e lì puntano gli Associated Domains di iOS. L'app non contiene
+ * segreti (solo la anon key Supabase, pubblica by design).
  */
 export const REMOTE_BASE =
-  process.env.NEXT_PUBLIC_REMOTE_BASE ?? "https://budget-sooty-theta.vercel.app";
+  process.env.NEXT_PUBLIC_REMOTE_BASE ?? "https://budgetbase.it";
 
 /** Prefissa i path /api/* con la base remota quando siamo nel nativo. */
 export function apiUrl(path: string): string {

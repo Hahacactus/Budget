@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "build:native": "node scripts/build-native.mjs",
+    "build:site": "node scripts/build-native.mjs site",
     "sync:ios": "npm run build:native && npx cap sync ios",
     "sync:android": "npm run build:native && npx cap sync android",
     "sync:native": "npm run build:native && npx cap sync",

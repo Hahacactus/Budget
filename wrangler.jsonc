@@ -1,0 +1,19 @@
+// Il sito budgetbase.it su Cloudflare Workers (piano gratuito). Si pubblica
+// da GitHub Actions (.github/workflows/site.yml) a ogni push su main.
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "budgetbase",
+  "main": "worker/index.mjs",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": ".site-out",
+    "binding": "ASSETS",
+    // Tutto passa dal Worker (regole in worker/index.mjs) tranne i file con
+    // l'hash nel nome, che Cloudflare serve da sé.
+    "run_worker_first": ["/*", "!/_next/static/*"]
+  },
+  // Niente registri delle richieste: il sito non ne ha bisogno (Privacy § 5).
+  "observability": { "enabled": false },
+  "workers_dev": true,
+  "preview_urls": false
+}

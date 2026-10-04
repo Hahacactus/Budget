@@ -7,6 +7,7 @@ import { KeysLockedGate } from "@/components/native/keys-locked-gate";
 import { NotificationScheduler } from "@/components/native/notification-scheduler";
 import { WidgetSync } from "@/components/native/widget-sync";
 import { SiriInboxHandler } from "@/components/native/siri-inbox-handler";
+import { TermsGate } from "@/components/legal/terms-consent";
 import { StoreProvider } from "@/lib/store";
 import { SharedScopeProvider } from "@/lib/groups/scope-context";
 import { AccountProvider } from "@/lib/account-context";
@@ -48,6 +49,9 @@ export default function MainLayout({
                 lingua e valuta, che il runtime i18n conosce solo da qui in giù. */}
             <WidgetSync />
             <SiriInboxHandler />
+            {/* Termini da riaccettare (account nati prima, o cambio
+                sostanziale): dopo lo sblocco, mai prima della prima schermata. */}
+            <TermsGate />
             <div className="min-h-dvh flex nav-r:flex-row-reverse bg-background text-foreground">
               <Sidebar />
               <div className="flex-1 flex flex-col min-w-0">

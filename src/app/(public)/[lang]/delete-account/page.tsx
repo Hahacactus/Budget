@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalShell } from "@/components/landing/legal-shell";
-import { getPublicLocale } from "@/lib/i18n/server-locale";
+import type { LangParams } from "@/lib/i18n/public-locale";
 
 // Pagina pubblica di richiesta eliminazione account. Serve come URL web di
 // cancellazione richiesto da Google Play (e utile per Apple): spiega cosa viene
 // eliminato e come farlo in-app. L'eliminazione vera avviene in Impostazioni →
-// Zona pericolosa (autenticata) via POST /api/account/delete.
+// Zona pericolosa (autenticata), con la funzione fv_delete_my_account del
+// database.
 
 const EMAIL = "support@budgetbase.it";
 
-export function generateMetadata(): Metadata {
-  const en = getPublicLocale() === "en";
+export function generateMetadata({ params }: LangParams): Metadata {
+  const en = params.lang === "en";
   return {
     alternates: { canonical: "/delete-account" },
     title: en
@@ -22,13 +24,14 @@ export function generateMetadata(): Metadata {
   };
 }
 
-export default function DeleteAccountPage() {
-  return getPublicLocale() === "en" ? <DeleteEn /> : <DeleteIt />;
+export default function DeleteAccountPage({ params }: LangParams) {
+  return params.lang === "en" ? <DeleteEn /> : <DeleteIt />;
 }
 
 function DeleteEn() {
   return (
     <LegalShell
+      locale="en"
       title="Delete your account"
       intro="You can permanently delete your BudgetBase account and all associated data at any time, directly in the app."
     >
@@ -39,8 +42,9 @@ function DeleteEn() {
           All your accounts, transactions, categories, vendors and budgets.
         </li>
         <li>
-          Your username, profile photo, encryption keys and memberships of
-          shared groups.
+          Your username, profile photo, encryption keys, memberships of shared
+          groups, reports you made or received and the record of your
+          acceptance of the Terms.
         </li>
         <li>
           The groups you created: they are deleted for all members, who keep
@@ -52,9 +56,14 @@ function DeleteEn() {
         </li>
       </ul>
       <p>
-        Deletion is immediate and <strong>irreversible</strong>: the data cannot
-        be recovered. It may remain in automatic backups for up to 7 days, after
-        which they are overwritten.
+        Your account and the app data are deleted <strong>immediately</strong>{" "}
+        and <strong>irreversibly</strong>: they cannot be recovered, and the
+        database keeps no backups of them. Only the following remain, for a
+        limited time: technical logs (up to one day), records of the emails we
+        sent you (up to 30 days) and any emails you wrote to support (deleted
+        within 12 months). What another group member has exported or copied
+        on their own stays with them: we have no way of deleting it. Details in
+        the <Link href="/privacy">Privacy Policy</Link> (§ 7).
       </p>
 
       <h2>How to delete your account (in the app)</h2>
@@ -82,6 +91,7 @@ function DeleteEn() {
 function DeleteIt() {
   return (
     <LegalShell
+      locale="it"
       title="Elimina il tuo account"
       intro="Puoi eliminare in modo permanente il tuo account BudgetBase e tutti i dati associati in qualsiasi momento, direttamente nell'app."
     >
@@ -92,8 +102,9 @@ function DeleteIt() {
           Tutti i tuoi conti, movimenti, categorie, fornitori e budget.
         </li>
         <li>
-          Nome utente, foto profilo, chiavi di cifratura e appartenenza ai
-          gruppi condivisi.
+          Nome utente, foto profilo, chiavi di cifratura, appartenenza ai gruppi
+          condivisi, segnalazioni fatte o ricevute e la registrazione
+          dell&apos;accettazione dei Termini.
         </li>
         <li>
           I gruppi che hai creato: vengono eliminati per tutti i membri, che
@@ -105,9 +116,15 @@ function DeleteIt() {
         </li>
       </ul>
       <p>
-        L&apos;eliminazione è immediata e <strong>irreversibile</strong>: i dati
-        non possono essere recuperati. Possono restare nei backup automatici
-        fino a 7 giorni, dopo i quali vengono sovrascritti.
+        Account e dati dell&apos;app vengono eliminati{" "}
+        <strong>subito</strong> e in modo <strong>irreversibile</strong>: non si
+        possono recuperare, e il database non ne conserva copie di sicurezza.
+        Restano soltanto, per un tempo limitato: i log tecnici (fino a un
+        giorno), i registri delle email che ti abbiamo inviato (fino a 30
+        giorni) e le eventuali email che hai scritto all&apos;assistenza
+        (cancellate entro 12 mesi). Ciò che un altro membro di un gruppo ha
+        esportato o copiato per conto suo resta in suo possesso: non abbiamo modo di
+        cancellarlo. Dettagli nella <Link href="/privacy">Privacy Policy</Link> (§ 7).
       </p>
 
       <h2>Come eliminare l&apos;account (nell&apos;app)</h2>

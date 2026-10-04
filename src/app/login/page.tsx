@@ -34,9 +34,9 @@ import {
 import { WelcomeGate } from "@/components/onboarding/welcome-gate";
 import { createClient } from "@/lib/supabase/client";
 import { codeForSupabaseError } from "@/lib/auth-errors";
-import { useLocale, useT } from "@/lib/i18n/locale-context";
-import { LegalModal } from "@/components/legal/legal-modal";
-import type { LegalDoc } from "@/components/legal/legal-meta";
+import { useT } from "@/lib/i18n/locale-context";
+import { TERMS_VERSION } from "@/components/legal/legal-meta";
+import { TermsConsentFields } from "@/components/legal/terms-consent";
 import { setStorageMode, resetRepository } from "@/lib/storage";
 import {
   setUpKeysForNewUser,
@@ -100,8 +100,9 @@ function messageForError(code: string | null): string | null {
 function LoginPageInner() {
   const params = useSearchParams();
   const t = useT();
-  const locale = useLocale().locale === "en" ? "en" : "it";
-  const [legalDoc, setLegalDoc] = React.useState<LegalDoc | null>(null);
+  // Le due caselle della registrazione (terms-consent.tsx).
+  const [termsOk, setTermsOk] = React.useState(false);
+  const [clausesOk, setClausesOk] = React.useState(false);
   const router = useRouter();
   // SEC: validiamo `next` per prevenire open-redirect. Accettiamo SOLO path
   // interni che iniziano con "/" e non "//..." (protocol-relative URL).
@@ -296,6 +297,11 @@ function LoginPageInner() {
             setSubmitting(false);
             return;
           }
+          if (!termsOk || !clausesOk) {
+            setError("login.mustAccept");
+            setSubmitting(false);
+            return;
+          }
           if (await isPasswordPwned(password)) {
             setError(messageForError("pwned"));
             setSubmitting(false);
@@ -309,6 +315,10 @@ function LoginPageInner() {
               //    Site URL del progetto: la mail portava sul sito e non c'era
               //    modo di aprire l'app.
               emailRedirectTo: `${REMOTE_BASE}/login/confirmed`,
+              // 3) La prova dell'accettazione: il trigger
+              //    `fv_record_signup_terms` la scrive in `terms_acceptances`
+              //    con l'ora del server, anche senza sessione.
+              data: { terms_version: TERMS_VERSION, clauses_approved: true },
             },
           });
           if (err) {
@@ -661,6 +671,18 @@ function LoginPageInner() {
             ) : null}
           </div>
 
+          {/* Le caselle stanno PRIMA del bottone: chi tocca «Crea account»
+              le ha già viste. Il rimando all'informativa è qui e non solo nel
+              benvenuto, che si vede una volta per dispositivo. */}
+          {mode === "signup" && !forgot ? (
+            <TermsConsentFields
+              terms={termsOk}
+              clauses={clausesOk}
+              onTerms={setTermsOk}
+              onClauses={setClausesOk}
+            />
+          ) : null}
+
           {error ? (
             <div
               role="alert"
@@ -682,7 +704,8 @@ function LoginPageInner() {
               submitting ||
               !email.trim() ||
               !password ||
-              (mode === "signup" && password.length < MIN_PASSWORD_LENGTH)
+              (mode === "signup" &&
+                (password.length < MIN_PASSWORD_LENGTH || !termsOk || !clausesOk))
             }
           >
             {submitting ? (
@@ -698,30 +721,6 @@ function LoginPageInner() {
           </Button>
         </form>
 
-        {/* Il rimando all'informativa sta dove si danno i dati, non solo nel
-            benvenuto: quello si vede una volta per dispositivo. */}
-        {mode === "signup" && !forgot && (
-          <p className="mt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
-            {t("login.consentPre")}{" "}
-            <button
-              type="button"
-              onClick={() => setLegalDoc("termini")}
-              className="underline underline-offset-2"
-            >
-              {t("onboarding.welcome.terms")}
-            </button>
-            {t("login.consentMid")}{" "}
-            <button
-              type="button"
-              onClick={() => setLegalDoc("privacy")}
-              className="underline underline-offset-2"
-            >
-              {t("login.consentPrivacy")}
-            </button>
-            .
-          </p>
-        )}
-        <LegalModal doc={legalDoc} locale={locale} onClose={() => setLegalDoc(null)} />
 
         <p
           className={cn(

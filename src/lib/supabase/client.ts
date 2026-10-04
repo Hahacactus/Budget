@@ -48,7 +48,13 @@ export function createClient(): SupabaseClient {
       },
     });
   } else {
-    _client = createBrowserClient(url, anon);
+    // Sul web la sessione serve solo alle pagine dove atterrano i link delle
+    // email (reimpostazione, conferma), e si chiude a operazione finita. Se
+    // la si abbandona a metà il cookie scade da sé dopo un'ora invece dei 400
+    // giorni di serie: è la durata scritta nella Cookie Policy.
+    _client = createBrowserClient(url, anon, {
+      cookieOptions: { maxAge: 60 * 60 },
+    });
   }
   return _client;
 }

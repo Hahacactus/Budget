@@ -1,6 +1,8 @@
 // =============================================================================
 // cors.ts — CORS per l'app NATIVA (Capacitor) verso le API su Vercel
 // =============================================================================
+// Serve solo finché il sito sta su Vercel (le build vecchie eliminano
+// l'account da lì): su Cloudflare il sito non ha API.
 // La shell Capacitor serve il bundle da un'origin locale propria
 // (capacitor://localhost su iOS, http(s)://localhost su Android). Le fetch
 // verso https://budget-sooty-theta.vercel.app/api/* sono quindi cross-origin:

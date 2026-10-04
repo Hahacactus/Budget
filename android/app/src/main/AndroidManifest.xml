@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!--
       allowBackup / dataExtractionRules = false: senza, Android copierebbe
@@ -46,6 +47,18 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
+
+        <!--
+          ML Kit si avvia DA SOLO all'apertura dell'app con questo provider, e
+          da lì può preparare la telemetria che manda a Google (codice per
+          installazione, dati d'uso). Serve il consenso (art. 122 Codice
+          Privacy): lo togliamo e lo avvia MlKitOcrPlugin, solo dopo il sì
+          dell'utente alla prima scansione (src/lib/ocr/native-ocr.ts).
+        -->
+        <provider
+            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+            android:authorities="${applicationId}.mlkitinitprovider"
+            tools:node="remove" />
     </application>
 
     <!-- Permissions -->

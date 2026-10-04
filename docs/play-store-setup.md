@@ -137,21 +137,26 @@ cornice della finestra, stesso problema avuto su iOS).
   - **Informazioni finanziarie → Altre informazioni finanziarie**: raccolte
     (importi e movimenti, cifrati end-to-end); scopo *Funzionalità
     dell'app*.
-  - **Foto e video → Foto**: raccolte **solo** per la foto profilo
-    facoltativa (cifrata end-to-end); scopo *Funzionalità dell'app*. ⚠️ Le
+  - **Foto e video → Foto**: raccolte **solo** per la foto profilo e la foto
+    del gruppo facoltative (cifrate end-to-end); scopo *Funzionalità dell'app*. ⚠️ Le
     foto degli **scontrini non escono dal telefono** dall'8 agosto: non vanno
     dichiarate.
   - **Info e prestazioni dell'app → Diagnostica** e **Dispositivo o altri ID**:
     raccolti da **Google ML Kit** (la lettura degli scontrini) per diagnostica e
-    statistiche; non condivisi, non disattivabili. Lo dice la [pagina di
+    statistiche; non condivisi; **raccolta facoltativa** (dal 3 ottobre ML Kit
+    parte solo se l'utente lo accetta alla prima scansione). Lo dice la [pagina di
     Google](https://developers.google.com/ml-kit/android-data-disclosure) e
     la privacy § 2.
+  - **App → Altri contenuti generati dagli utenti**: descrizioni e note dei
+    movimenti, nomi di categorie, fornitori e gruppi; scopo *Funzionalità
+    dell'app*.
   - **Nessuna condivisione con terzi, nessuna pubblicità, nessun
     tracciamento.** Non dichiarare posizione, contatti, cronologia, messaggi,
     audio, salute, file.
 - **Classificazione contenuti** — questionario IARC, si compila in 5 minuti.
-- **Pubblico di destinazione** — adulti. Non selezionare fasce di età infantili
-  o scattano le regole Families, molto più severe.
+- **Pubblico di destinazione** — **solo 18+** (i Termini chiedono 18 anni dal
+  3 ottobre 2026). Non selezionare fasce di età infantili o scattano le regole
+  Families, molto più severe.
 - **Funzionalità finanziarie** — ⚠️ modulo dedicato. BudgetBase **non** presta
   denaro, non muove fondi, non tratta cripto: dichiara *nessuna funzionalità
   finanziaria*. Dichiararlo a caso attiva verifiche pesanti.

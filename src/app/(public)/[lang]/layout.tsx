@@ -3,14 +3,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LanguageToggle } from "@/components/landing/language-toggle";
-import { getPublicLocale } from "@/lib/i18n/server-locale";
-import { SOCIAL } from "./social";
+import { PUBLIC_LANGS, type LangParams } from "@/lib/i18n/public-locale";
+import { SOCIAL } from "../social";
 
 // Chrome (header + footer) per le pagine pubbliche: / (e /en), /privacy,
 // /cookie, /termini, /delete-account. Colori espliciti, gli stessi dell'app
 // (sfondo, blu primario, verde entrate), ognuno col suo `dark:`. NON monta
-// StoreProvider/Supabase (pagine no-auth). Bilingue IT/EN: lingua scelta lato
-// server (cookie fv-locale + Accept-Language) — vedi getPublicLocale.
+// StoreProvider/Supabase (pagine no-auth). Bilingue IT/EN: ogni pagina esiste
+// già pronta in tutte e due le lingue, la copia la sceglie chi serve il sito —
+// vedi src/lib/i18n/public-locale.ts.
 
 const navLink =
   "text-[14px] text-[#5d6679] dark:text-[#a3abba] transition-colors hover:text-[#1c2336] dark:hover:text-[#eef1f6]";
@@ -65,12 +66,17 @@ function Wordmark({ home, compact = false }: { home: string; compact?: boolean }
   );
 }
 
+// Solo le due copie costruite qui: un'altra «lingua» nell'indirizzo non esiste.
+export const dynamicParams = false;
+export function generateStaticParams() {
+  return PUBLIC_LANGS.map((lang) => ({ lang }));
+}
+
 export default function PublicLayout({
   children,
-}: {
-  children: React.ReactNode;
-}) {
-  const locale = getPublicLocale();
+  params,
+}: { children: React.ReactNode } & LangParams) {
+  const locale = params.lang;
   const c = COPY[locale];
   const home = locale === "en" ? "/en" : "/";
   return (

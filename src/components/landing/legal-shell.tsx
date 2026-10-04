@@ -1,7 +1,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { getPublicLocale } from "@/lib/i18n/server-locale";
+import type { Locale } from "@/lib/i18n/config";
 
 // Wrapper condiviso per le pagine legali (/privacy, /cookie, /termini).
 // Fornisce titolo, data di aggiornamento e un contenitore
@@ -9,17 +9,19 @@ import { getPublicLocale } from "@/lib/i18n/server-locale";
 // legali passano il contenuto (già nella lingua giusta); qui si localizzano
 // solo le due etichette di chrome ("Torna alla home" / "Ultimo aggiornamento").
 export function LegalShell({
+  locale,
   title,
   updated,
   intro,
   children,
 }: {
+  locale: Locale;
   title: string;
   updated?: string;
   intro?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const en = getPublicLocale() === "en";
+  const en = locale === "en";
   return (
     <div>
       <article className="mx-auto max-w-3xl px-5 py-16 md:py-20">

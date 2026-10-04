@@ -13,6 +13,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.mlkit.common.MlKit;
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.text.Text;
 import com.google.mlkit.vision.text.TextRecognition;
@@ -106,6 +107,10 @@ public class MlKitOcrPlugin extends Plugin {
             return;
         }
 
+        // Il provider che avviava ML Kit all'apertura è tolto dal manifest: si
+        // avvia qui, e il JS ci arriva solo col consenso dell'utente. Chiamarlo
+        // più volte è innocuo (restituisce l'istanza già creata).
+        MlKit.initialize(getContext());
         InputImage input = InputImage.fromBitmap(bitmap, rotation);
         TextRecognizer recognizer =
                 TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);

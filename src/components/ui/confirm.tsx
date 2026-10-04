@@ -20,6 +20,10 @@ interface Question {
   confirmLabel?: string;
   /** Presente = serve una risposta scritta, come in window.prompt. */
   initial?: string;
+  /** Solo per `askChoice`: due risposte vere, nessuna delle due distruttiva.
+   *  Chiudere la finestra resta «non ho deciso» (null). */
+  cancelLabel?: string;
+  choice?: boolean;
   answer: (value: string | null) => void;
 }
 
@@ -50,6 +54,22 @@ export async function askConfirm(
   confirmLabel?: string
 ): Promise<boolean> {
   return (await question({ message, confirmLabel })) !== null;
+}
+
+/** Una domanda con due risposte (per esempio un consenso): true, false, o
+ *  null se si chiude la finestra senza scegliere. */
+export async function askChoice(
+  message: string,
+  yesLabel: string,
+  noLabel: string
+): Promise<boolean | null> {
+  const v = await question({
+    message,
+    confirmLabel: yesLabel,
+    cancelLabel: noLabel,
+    choice: true,
+  });
+  return v === null ? null : v === "";
 }
 
 /** Come window.prompt: il testo scritto, o null se si annulla. */
@@ -113,10 +133,17 @@ export function ConfirmHost() {
           {/* Affiancati e larghi uguali, dove arriva il pollice. «Annulla»
               prima: è lui a prendere il focus, e Invio non elimina niente. */}
           <div className="grid grid-cols-2 gap-2">
-            <Button type="button" variant="outline" onClick={() => reply(null)}>
-              {t("common.cancel")}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => reply(shown?.choice ? "no" : null)}
+            >
+              {shown?.cancelLabel ?? t("common.cancel")}
             </Button>
-            <Button type="submit" variant={isText ? "default" : "destructive"}>
+            <Button
+              type="submit"
+              variant={isText || shown?.choice ? "default" : "destructive"}
+            >
               {isText
                 ? t("common.save")
                 : (shown?.confirmLabel ?? t("common.delete"))}

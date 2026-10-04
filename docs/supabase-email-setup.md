@@ -45,10 +45,10 @@ chiavi E2EE subito invece di rimandarle al primo accesso.
 
 `Authentication → URL Configuration`:
 
-- **Site URL**: `https://budget-sooty-theta.vercel.app`
+- **Site URL**: `https://budgetbase.it`
 - **Redirect URLs** — aggiungi:
-  - `https://budget-sooty-theta.vercel.app/login/confirmed`
-  - `https://budget-sooty-theta.vercel.app/login/reset`
+  - `https://budgetbase.it/login/confirmed`
+  - `https://budgetbase.it/login/reset`
 
 Se il redirect non è in allowlist GoTrue ripiega sul Site URL: per la
 conferma account l'utente finirebbe sulla landing invece che su "Email
@@ -78,14 +78,14 @@ ma è meglio non doverci contare.
     indirizzo email con il bottone qui sotto.
   </p>
   <p style="margin: 0 0 24px;">
-    <a href="https://budget-sooty-theta.vercel.app/login/confirmed?token_hash={{ .TokenHash }}&amp;type=signup"
+    <a href="https://budgetbase.it/login/confirmed?token_hash={{ .TokenHash }}&amp;type=signup"
        style="display: inline-block; background: #3b82f6; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 28px; border-radius: 12px;">
       Conferma l'email
     </a>
   </p>
   <p style="font-size: 13px; line-height: 1.6; color: #6b7280; margin: 0 0 24px;">
     Se il bottone non funziona, copia e incolla questo indirizzo nel browser:<br>
-    <span style="word-break: break-all; color: #3b82f6;">https://budget-sooty-theta.vercel.app/login/confirmed?token_hash={{ .TokenHash }}&amp;type=signup</span>
+    <span style="word-break: break-all; color: #3b82f6;">https://budgetbase.it/login/confirmed?token_hash={{ .TokenHash }}&amp;type=signup</span>
   </p>
   <p style="font-size: 13px; line-height: 1.6; color: #6b7280; margin: 0;">
     Se non hai creato tu questo account puoi ignorare questa email:

@@ -45,5 +45,8 @@ description: Lavorare sull'app Android di BudgetBase (Capacitor 8, Gradle, JDK 2
   `git show af9373f:android/app/src/main/java/app/budgetbase/CrashReport.java`
   (e `CrashCatcher.java`). Mai una traccia lato JS: `localStorage` si perde.
 - OCR: ML Kit incluso (offline); il plugin JS si chiama `VisionOcr` anche qui.
+  🔴 Parte solo col consenso: `MlKitInitProvider` è tolto dal manifest
+  (`tools:node="remove"`) e `MlKit.initialize` sta nel plugin, che il JS chiama
+  solo dopo il sì (`mlkitChoice()`); senza, Tesseract.
 - Da provare su telefono vero: fotocamera dal vivo, biometrico, share sheet,
   tastiera nelle finestre, margini di `SystemBars`.

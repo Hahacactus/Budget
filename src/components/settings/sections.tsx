@@ -57,12 +57,12 @@ import { useStore } from "@/lib/store";
 import { useToast } from "@/components/ui/toaster";
 import { exportWorkbook } from "@/lib/export";
 import { createClient } from "@/lib/supabase/client";
-import { apiUrl, clearLoginMarker, isNative } from "@/lib/native";
+import { clearLoginMarker, isNative } from "@/lib/native";
 import { removeSharedCredential } from "@/lib/native-credentials";
 import { useSyncStatus, syncNow } from "@/lib/use-sync-status";
 import { AppLockSetting } from "@/components/native/app-lock-setting";
 import { NotificationSetting } from "@/components/native/notification-setting";
-import { ReceiptAiSetting } from "@/components/native/receipt-ai-setting";
+import { ScanSettings } from "@/components/native/receipt-ai-setting";
 import { EncryptionSetting } from "@/components/native/encryption-setting";
 import { ChangePasswordSetting } from "@/components/native/change-password-setting";
 import { RecoveryCodeSetting } from "@/components/native/recovery-code-setting";
@@ -125,27 +125,18 @@ function AccountSection() {
   const handleDeleteAccount = async () => {
     setDeleting(true);
     try {
-      // NATIVO (Capacitor): la route vive sul deployment web → URL assoluto +
-      // Bearer token (i cookie non attraversano l'origin capacitor://).
-      // WEB: same-origin coi cookie di sessione, come prima.
-      const headers: Record<string, string> = {};
-      let sessionEmail: string | null = null;
-      if (isNative()) {
-        const {
-          data: { session },
-        } = await createClient().auth.getSession();
-        if (session?.access_token) {
-          headers.Authorization = `Bearer ${session.access_token}`;
-        }
-        // Serve DOPO l'eliminazione (la sessione non ci sarà più) per togliere
-        // la password dal gestore di sistema.
-        sessionEmail = session?.user?.email ?? null;
-      }
-      const res = await fetch(apiUrl("/api/account/delete"), {
-        method: "POST",
-        headers,
-      });
-      if (res.ok) {
+      // L'elimina il database (fv_delete_my_account, supabase_delete_account.sql):
+      // solo l'utente della sessione, i dati vanno via in cascata. Prima era
+      // una route su Vercel con la chiave service_role.
+      const supabase = createClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      // Serve DOPO l'eliminazione (la sessione non ci sarà più) per togliere
+      // la password dal gestore di sistema.
+      const sessionEmail = session?.user?.email ?? null;
+      const { error } = await supabase.rpc("fv_delete_my_account");
+      if (!error) {
         toast.success(t("settings.deleteDone"), t("settings.deleteDoneDesc"));
         if (isNative()) {
           // Pulizia locale: dati+coda (SEC multi-tenant), sessione in
@@ -164,19 +155,14 @@ function AccountSection() {
           window.location.assign("/");
           return;
         }
-        // Navigazione piena: pulisce lo state in memoria; la sessione è già
-        // stata invalidata lato server.
+        // Navigazione piena: pulisce lo state in memoria e i cookie.
+        try {
+          await supabase.auth.signOut({ scope: "local" });
+        } catch {}
         window.location.assign("/scarica");
         return;
       }
-      if (res.status === 501) {
-        toast.error(
-          t("settings.deleteFailed"),
-          t("settings.deleteNotConfigured")
-        );
-      } else {
-        toast.error(t("settings.deleteFailed"));
-      }
+      toast.error(t("settings.deleteFailed"), error.message);
     } catch (e) {
       toast.error(t("settings.deleteFailed"), errorMessage(e));
     } finally {
@@ -619,8 +605,6 @@ export interface SettingsSectionDef {
    *  «Conti» va su `/accounts`, e una pagina intermedia con dentro un solo
    *  bottone «vai ai conti» sarebbe un passaggio in più per niente. */
   href?: string;
-  /** Sezione che esiste solo nell'app iPhone: altrove sarebbe una pagina vuota. */
-  iosOnly?: boolean;
   /** Sezione che sul computer non esiste (notifiche programmate). */
   phoneOnly?: boolean;
   /** Sezione che sul computer, senza account, resterebbe vuota (Sicurezza:
@@ -682,10 +666,12 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     icon: ScanLine,
     titleKey: "settings.sec.scan",
     descKey: "settings.sec.scanDesc",
-    Body: ReceiptAiSetting,
-    iosOnly: true,
+    Body: ScanSettings,
+    // iPhone: Apple Intelligence; Android: il consenso a ML Kit.
+    phoneOnly: true,
     items: [
       { titleKey: "scanAi.title", keywords: ["apple intelligence", "intelligenza artificiale", "ai", "ia", "scontrini", "scansione", "ocr", "receipt", "scan", "modello"] },
+      { titleKey: "scanMlkit.title", keywords: ["ml kit", "google", "android", "scontrini", "scansione", "ocr", "receipt", "scan", "consenso", "telemetria"] },
     ],
   },
   {

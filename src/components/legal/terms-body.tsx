@@ -14,7 +14,10 @@ import {
 // resta in piedi. Una limitazione piu' aggressiva non protegge di piu': fa
 // cadere la clausola e lascia in piedi l'obbligo. Lo stesso vale per l'art. 1229
 // c.c., che rende nulla qualunque esclusione di responsabilita' per dolo o
-// colpa grave. Il testo qui sotto sta gia' vicino al massimo opponibile.
+// colpa grave. Revisione legale del 3 ottobre 2026: motivi di sospensione
+// elencati, preavviso di cessazione, modifiche sostanziali riaccettate, foro
+// neutro. 🔴 I numeri del § 16 sono gemelli della frase `legal.clauses` dei
+// dizionari (la seconda casella della registrazione): si cambiano insieme.
 export function TermsBody({ locale }: { locale: LegalLocale }) {
   return locale === "en" ? <TermsEn /> : <TermsIt />;
 }
@@ -30,17 +33,22 @@ function TermsIt() {
         Servizio»), un’app per la gestione del budget personale distribuita
         tramite gli store digitali (App Store, Google Play e Microsoft Store) e, per
         i Mac, anche dal sito. Il sito pubblico di BudgetBase ospita soltanto le
-        informazioni sull’app, i documenti legali e il file d’installazione per Mac: non è una versione del Servizio. Utilizzando il
-        Servizio, l’utente dichiara di aver
-        letto, compreso e accettato integralmente i presenti Termini. Se l’utente
-        non accetta i Termini, è tenuto a non utilizzare il Servizio.
+        informazioni sull’app, i documenti legali e il file d’installazione per
+        Mac: non è una versione del Servizio.
       </p>
       <p>
-        <strong>Età minima.</strong> Per scaricare e usare l’app occorre avere
-        almeno 14 anni; negli Stati Uniti d’America e in India, almeno 18.
-        Accettando i presenti Termini l’utente dichiara di avere l’età richiesta
-        nel Paese in cui si trova. Negli Stati degli USA in cui la legge obbliga
-        le app a verificare l’età, l’app chiede ad Apple la fascia d’età
+        <strong>Come si accettano.</strong> Chi crea un account accetta i Termini
+        spuntando le apposite caselle del modulo di registrazione: l’accettazione,
+        con la versione dei Termini e l’ora, è registrata sui server del
+        Servizio. Chi usa l’app senza account li accetta proseguendo dalla
+        schermata di benvenuto, e l’accettazione resta registrata sul
+        dispositivo. Chi non accetta i Termini non può utilizzare il Servizio.
+      </p>
+      <p>
+        <strong>Età minima.</strong> Per usare l’app occorre avere almeno{" "}
+        <strong>18 anni</strong>, in qualunque Paese. Accettando i Termini
+        l’utente dichiara di averli. Negli Stati degli USA in cui la legge obbliga
+        le app a verificare l’età, l’app chiede inoltre ad Apple la fascia d’età
         dell’utente e non si apre a chi ha meno di 18 anni.
       </p>
 
@@ -48,19 +56,22 @@ function TermsIt() {
       <p>
         Il Servizio è realizzato e gestito da{" "}
         <strong>{LEGAL_CONTROLLER}</strong>, persona fisica residente in Italia
-        («il Titolare»), che è anche Titolare del trattamento dei dati personali
-        ai sensi del Regolamento (UE) 2016/679. Il Titolare è il solo referente
-        per qualsiasi questione relativa al Servizio e ai dati: {mail}.
+        («il Titolare»), che è autore e titolare dei diritti sul software e
+        Titolare del trattamento dei dati personali ai sensi del Regolamento
+        (UE) 2016/679. Il Titolare è il solo referente per qualsiasi questione
+        relativa al Servizio e ai dati: {mail}.
       </p>
       {LEGAL_PUBLISHER && (
         <p>
-          L’app è distribuita sugli store digitali attraverso l’account
-          sviluppatore intestato a <strong>{LEGAL_PUBLISHER}</strong>, che ne è
-          l’intestatario ai soli fini della pubblicazione e del rapporto
-          contrattuale con il gestore dello store.{" "}
+          L’app è pubblicata sugli store digitali attraverso l’account
+          sviluppatore intestato a <strong>{LEGAL_PUBLISHER}</strong>, che la
+          distribuisce su autorizzazione del Titolare. Nei rapporti con gli store
+          l’intestatario è il fornitore dell’app (per l’App Store, l’«Application
+          Provider») e concede, per conto del Titolare, la licenza d’uso dell’app
+          descritta al § 11.{" "}
           <strong>
-            L’intestatario dell’account non partecipa allo sviluppo né alla
-            gestione del Servizio e non tratta i dati personali degli utenti
+            Non partecipa allo sviluppo né alla gestione del Servizio e non
+            tratta i dati personali degli utenti
           </strong>
           : ogni comunicazione va indirizzata al Titolare.
         </p>
@@ -80,9 +91,7 @@ function TermsIt() {
         Titolare non garantisce la continuità del Servizio, l’assenza di errori o
         l’idoneità a scopi specifici dell’utente. L’app nativa può funzionare
         offline salvando i dati sul dispositivo e sincronizzandoli con il cloud
-        quando torna la connessione. Trattandosi di una prestazione gratuita, il
-        grado di diligenza esigibile è valutato con minor rigore, nei limiti
-        dell’art. 1229 c.c.
+        quando torna la connessione.
       </p>
       <p>
         <strong>Due modalità d’uso.</strong> L’app nativa può essere usata{" "}
@@ -104,13 +113,12 @@ function TermsIt() {
 
       <h2>4. Ambito territoriale</h2>
       <p>
-        Il Servizio è erogato dall’Italia ed è distribuito, tramite gli store
-        digitali, nei Paesi in cui il Titolare sceglie di renderlo disponibile.
-        Il Titolare può non offrirlo, o ritirarlo, in singoli Paesi, anche per
-        rispettare normative locali. Chi usa il Servizio fuori dall’Italia è
-        responsabile del rispetto delle norme locali che riguardano il proprio
-        utilizzo; restano in ogni caso salve le tutele inderogabili che la legge
-        del Paese di residenza riconosce al consumatore (vedi § 15).
+        Il Servizio è erogato dall’Italia ed è disponibile soltanto nei Paesi in
+        cui il Titolare lo rende disponibile, sugli store digitali o dal sito. Il
+        Titolare può non offrirlo, o ritirarlo, in singoli Paesi, anche per
+        rispettare normative locali. La scelta della legge italiana (§ 15) vale
+        nei limiti consentiti e non priva l’utente delle tutele inderogabili che
+        gli riconosce la legge del Paese in cui risiede.
       </p>
 
       <h2>5. Account e credenziali</h2>
@@ -120,8 +128,11 @@ function TermsIt() {
       </p>
       <ul>
         <li>
-          è responsabile della riservatezza delle proprie credenziali e di tutte
-          le attività svolte tramite il proprio account;
+          è responsabile della riservatezza delle proprie credenziali e delle
+          attività svolte tramite il proprio account che gli siano imputabili,
+          per esempio per aver comunicato le credenziali o averle custodite con
+          negligenza; resta ferma la responsabilità del Titolare per gli accessi
+          dovuti a difetti di sicurezza del Servizio, nei limiti del § 12;
         </li>
         <li>
           si impegna a scegliere una password robusta, a non riutilizzarla su
@@ -178,7 +189,7 @@ function TermsIt() {
         Servizio.
       </p>
 
-      <h2>6. Uso consentito</h2>
+      <h2>6. Uso consentito, segnalazioni e sospensione</h2>
       <p>
         L’utente si impegna a utilizzare il Servizio in modo lecito e per
         finalità personali. In particolare, è vietato:
@@ -207,24 +218,36 @@ function TermsIt() {
           categorie particolari di dati ai sensi dell’art. 9 GDPR;
         </li>
         <li>
-          scegliere un <strong>nome utente</strong> o una{" "}
-          <strong>foto profilo</strong> offensivi, ingannevoli sull’identità di
-          chi li usa, o tali da far credere a un collegamento con il Titolare o
-          con l’assistenza del Servizio. Il Titolare può rimuovere un nome
-          utente o una foto che violino questa regola; il nome torna così
-          disponibile per altri utenti.
+          scegliere un <strong>nome utente</strong>, una{" "}
+          <strong>foto profilo</strong> o un nome o una foto di un gruppo
+          offensivi, ingannevoli sull’identità di chi li usa, o tali da far
+          credere a un collegamento con il Titolare o con l’assistenza del
+          Servizio.
         </li>
       </ul>
       <p>
-        In caso di violazione, il Titolare può sospendere o chiudere l’account,
-        dandone comunicazione all’utente quando ciò sia possibile e non
-        pregiudichi la sicurezza del Servizio o di altri utenti.
+        <strong>Segnalazioni.</strong> Nome utente, foto profilo, nome e foto dei
+        gruppi sono visibili agli altri membri del gruppo. Chi li ritiene
+        contrari ai presenti Termini può segnalarli dall’app (scheda del
+        gruppo, «Segnala») o scrivendo a {mail}. Il Titolare esamina le
+        segnalazioni tempestivamente, di norma entro 24 ore, e può rimuovere il
+        nome o la foto; un nome utente rimosso torna disponibile per altri
+        utenti. Chi ha creato un gruppo può inoltre rimuoverne un membro, e ogni
+        membro può uscire da un gruppo in qualsiasi momento.
+      </p>
+      <p>
+        <strong>Sospensione e chiusura dell’account.</strong> Il Titolare può
+        sospendere o chiudere un account soltanto in caso di: a) violazione grave
+        o ripetuta dei presenti Termini; b) abuso del Servizio, o pericolo per la
+        sua sicurezza o per quella di altri utenti; c) richiesta di un’autorità o
+        obbligo di legge. Salvo urgenza o divieto di legge, lo comunica prima
+        all’utente indicandone il motivo e, quando il motivo lo consente, gli
+        lascia il tempo di esportare i propri dati.
       </p>
 
       <h2>7. Responsabilità dell’utente</h2>
       <p>
-        L’utente è l’unico responsabile, nei limiti consentiti dalla legge
-        applicabile:
+        L’utente risponde, nei limiti consentiti dalla legge applicabile:
       </p>
       <ul>
         <li>
@@ -257,9 +280,10 @@ function TermsIt() {
         </li>
       </ul>
       <p>
-        L’utente tiene indenne il Titolare da pretese di terzi derivanti da un
-        proprio uso del Servizio in violazione dei presenti Termini o della
-        legge, nei limiti in cui tale manleva sia validamente opponibile.
+        L’utente tiene indenne il Titolare dalle pretese di terzi causate
+        direttamente da una propria condotta illecita o colpevole in violazione
+        dei presenti Termini o della legge, nei limiti consentiti dalla legge
+        applicabile.
       </p>
 
       <h2>8. Dati e contenuti dell’utente</h2>
@@ -274,9 +298,10 @@ function TermsIt() {
         Si raccomanda all’utente di effettuare esportazioni e backup periodici
         dei propri dati tramite la funzione di export Excel disponibile nell’app.{" "}
         <strong>Il Servizio non costituisce un sistema di archiviazione
-        garantita</strong>: nei limiti consentiti dalla legge, il Titolare non
-        risponde della perdita di dati derivante da malfunzionamenti tecnici,
-        cessazione del Servizio o altri eventi al di fuori del suo controllo.
+        garantita</strong>: nei limiti consentiti dalla legge, e salvo quanto
+        previsto al § 12, il Titolare non risponde della perdita di dati
+        derivante da malfunzionamenti tecnici, cessazione del Servizio o altri
+        eventi al di fuori del suo controllo.
       </p>
 
       <h2>9. Condivisione tra utenti (funzione «Condivisione»)</h2>
@@ -304,7 +329,8 @@ function TermsIt() {
       </p>
       <p>
         Il Titolare non interviene nei rapporti tra i membri di un gruppo e non
-        risponde dell’uso che questi facciano delle informazioni ricevute.
+        risponde dell’uso che questi facciano delle informazioni ricevute, salvo
+        quanto previsto al § 6 per le segnalazioni.
       </p>
       <p>
         Se un membro elimina il proprio account, le sue condivisioni cessano
@@ -338,29 +364,42 @@ function TermsIt() {
         professionisti qualificati.
       </p>
 
-      <h2>11. Proprietà intellettuale</h2>
+      <h2>11. Proprietà intellettuale e licenza d’uso</h2>
       <p>
         Il software, il nome «BudgetBase», il logo e gli elementi grafici
-        dell’applicazione sono di proprietà del Titolare. L’uso del Servizio non
-        trasferisce all’utente alcun diritto di proprietà intellettuale: è
-        concessa una licenza d’uso personale, non esclusiva, non trasferibile,
-        non sublicenziabile e revocabile, limitata all’accesso e all’utilizzo del
-        Servizio per le finalità previste dai presenti Termini.
+        dell’applicazione sono del Titolare. All’utente è concessa una licenza
+        d’uso personale, non esclusiva, non trasferibile, non sublicenziabile e
+        revocabile, limitata all’uso dell’app e del Servizio per le finalità
+        previste dai presenti Termini; nessun altro diritto di proprietà
+        intellettuale gli è trasferito.
+      </p>
+      <p>
+        <strong>App scaricata da uno store.</strong> In questo caso la licenza
+        d’uso dell’app è concessa da chi la pubblica sullo store (§ 2), per conto
+        e su autorizzazione del Titolare, alle condizioni dello store: per l’App
+        Store, il contratto di licenza standard di Apple (<em>Licensed
+        Application End User License Agreement</em>). Quelle condizioni regolano
+        l’app installata; i presenti Termini regolano il Servizio (account,
+        sincronizzazione, condivisione), erogato dal Titolare, e le integrano
+        dove queste lo consentono. I gestori degli store non sono parte dei
+        presenti Termini e non rispondono del Servizio.
       </p>
       <p>
         L’app include componenti di terzi distribuiti con licenze open source
-        (per esempio MIT, Apache 2.0, SIL Open Font License), che restano dei
-        rispettivi autori e sono regolati dalle proprie licenze. L’elenco
-        completo, con i relativi avvisi di copyright, si trova nell’app in
-        Impostazioni › Info e legale › Licenze open source.
+        (per esempio MIT, Apache 2.0, Mozilla Public License 2.0, SIL Open Font
+        License), che restano dei rispettivi autori e sono regolati dalle
+        proprie licenze. L’elenco completo, con gli avvisi di copyright e
+        l’indirizzo da cui ottenere il codice sorgente dei componenti con
+        licenza MPL, si trova nell’app in Impostazioni › Info e legale › Licenze
+        open source.
       </p>
 
       <h2>12. Limitazione di responsabilità</h2>
       <p>
-        Nei limiti massimi consentiti dalla legge applicabile, il Titolare non è
-        responsabile per perdita di dati, mancato guadagno, interruzione
-        dell’attività o danni indiretti, incidentali o consequenziali derivanti
-        dall’uso o dall’impossibilità di usare il Servizio.
+        Nei limiti consentiti dalla legge applicabile, il Titolare non risponde
+        di perdita di dati, mancato guadagno, interruzione dell’attività o danni
+        indiretti, incidentali o consequenziali derivanti dall’uso o
+        dall’impossibilità di usare il Servizio.
       </p>
       <p>
         <strong>Cosa significa in concreto.</strong> Alcune responsabilità non
@@ -372,49 +411,74 @@ function TermsIt() {
         consente, prevale la legge e il resto dei Termini resta valido.
       </p>
 
-      <h2>13. Modifiche, sospensione e cessazione</h2>
+      <h2>13. Modifiche, sospensione e cessazione del Servizio</h2>
       <p>
-        Il Titolare si riserva il diritto di modificare, sospendere o cessare il
-        Servizio, in tutto o in parte, in qualsiasi momento, adoperandosi per
-        fornire un ragionevole preavviso quando ciò sia ragionevolmente
-        possibile, così da consentire all’utente di esportare i propri dati.
-        L’utente può cessare l’utilizzo del Servizio ed eliminare il proprio
-        account in qualsiasi momento dalle impostazioni dell’app.
+        Il Titolare può modificare le funzioni del Servizio e sospenderlo
+        temporaneamente per manutenzione, sicurezza o cause tecniche. Può
+        cessarlo, in tutto o in parte, per ragioni tecniche, economiche o di
+        legge, o per la chiusura del progetto: in tal caso lo annuncia nell’app o
+        sul sito con almeno 30 giorni di preavviso, salvo forza maggiore o
+        obblighi di legge che lo impediscano, così che l’utente possa esportare i
+        propri dati. L’utente può cessare l’utilizzo del Servizio ed eliminare il
+        proprio account in qualsiasi momento dalle impostazioni dell’app.
       </p>
 
       <h2>14. Modifiche ai Termini</h2>
       <p>
-        Il Titolare può aggiornare i presenti Termini. Le modifiche saranno
-        pubblicate con la nuova data di aggiornamento indicata in cima al
-        documento. In caso di modifiche sostanziali, il Titolare si adopererà per
-        informare gli utenti, per esempio con un avviso nell’app o sul sito. L’uso continuato del
-        Servizio dopo la pubblicazione delle modifiche costituisce accettazione
-        dei nuovi Termini; l’utente che non intenda accettarle può cessare
-        l’utilizzo ed eliminare il proprio account.
+        Il Titolare può aggiornare i presenti Termini per adeguarli a cambi di
+        legge, del Servizio o tecnici. La nuova versione è pubblicata con la data
+        di aggiornamento in cima al documento.
       </p>
+      <ul>
+        <li>
+          Le modifiche di forma, o che non riducono i diritti dell’utente,
+          valgono dalla pubblicazione.
+        </li>
+        <li>
+          Le <strong>modifiche sostanziali</strong>, cioè quelle che toccano
+          diritti, obblighi o responsabilità dell’utente, sono presentate
+          nell’app, e chi ha un account deve accettarle per continuare a usarlo.
+          Chi non le accetta può non proseguire: può chiedere a {mail}{" "}
+          l’esportazione dei propri dati e l’eliminazione dell’account.
+        </li>
+      </ul>
 
       <h2>15. Legge applicabile e foro competente</h2>
       <p>
-        I presenti Termini sono regolati dalla legge italiana. Per qualsiasi
-        controversia sarà competente il Tribunale del luogo di residenza o
-        domicilio del Titolare, fatti salvi i fori inderogabili previsti a tutela
-        dei consumatori — in particolare il foro del luogo di residenza o
-        domicilio elettivo del consumatore, ai sensi degli artt. 33 e ss. del
-        Codice del Consumo (d.lgs. 206/2005).
+        I presenti Termini sono regolati dalla legge italiana, nei limiti
+        consentiti: la scelta non priva il consumatore della protezione delle
+        norme inderogabili del Paese in cui risiede abitualmente (per chi
+        risiede nell’Unione europea, art. 6 del Regolamento (CE) 593/2008,
+        «Roma I»), né esclude le norme imperative di altri Paesi quando la legge
+        ne prevede l’applicazione.
       </p>
       <p>
-        Il consumatore residente in un altro Stato conserva in ogni caso la
-        protezione delle disposizioni inderogabili del proprio Paese di residenza
-        abituale, ai sensi dell’art. 6 del Regolamento (CE) 593/2008 («Roma I»).
+        Per le controversie con un consumatore restano fermi i fori che la legge
+        gli riserva, in particolare quello del luogo in cui risiede o ha
+        domicilio (art. 66‑bis del Codice del Consumo, d.lgs. 206/2005; per chi
+        risiede nell’Unione europea, art. 18 del Regolamento (UE) 1215/2012).
+        Negli altri casi è competente il giudice individuato dalla legge
+        applicabile.
+      </p>
+      <p>
         I presenti Termini sono pubblicati in italiano e in inglese; in caso di
-        discrepanza prevale la versione italiana.
-      </p>
-      <p>
-        Se una clausola dei presenti Termini risultasse nulla o inefficace, le
-        restanti clausole conservano piena validità.
+        discrepanza prevale la versione italiana. Se una clausola risultasse
+        nulla o inefficace, le restanti conservano piena validità.
       </p>
 
-      <h2>16. Contatti</h2>
+      <h2>16. Approvazione specifica delle clausole</h2>
+      <p>
+        Ai sensi degli artt. 1341 e 1342 del Codice civile l’utente, con una
+        casella apposita del modulo di registrazione (o della richiesta di
+        accettare i Termini aggiornati), approva specificamente le seguenti
+        clausole: § 6 (sospensione e chiusura dell’account), § 8 (limiti alla
+        responsabilità per la perdita dei dati), § 12 (limitazione di
+        responsabilità), § 13 (modifica, sospensione e cessazione del Servizio)
+        e § 14 (modifiche ai Termini). L’approvazione non toglie al consumatore
+        nessuna delle tutele che gli spettano per legge.
+      </p>
+
+      <h2>17. Contatti</h2>
       <p>
         Per qualsiasi comunicazione relativa ai presenti Termini: {mail}.
       </p>
@@ -432,35 +496,43 @@ function TermsEn() {
         digital stores (App Store, Google Play and Microsoft Store) and, for Macs, also
         from the website. The BudgetBase public website only hosts information about
         the app, the legal documents and the Mac installer: it is not a
-        version of the Service. By using the Service, you declare that you have read,
-        understood and fully accepted these Terms. If you do not accept the Terms,
-        you must not use the Service.
+        version of the Service.
       </p>
       <p>
-        <strong>Minimum age.</strong> You must be at least 14 years old to
-        download and use the app; in the United States of America and in India,
-        at least 18. By accepting these Terms you declare that you meet the age
-        required where you are. In U.S. states whose laws require apps to verify
-        age, the app asks Apple for your age range and does not open for anyone
-        under 18.
+        <strong>How they are accepted.</strong> If you create an account, you
+        accept the Terms by ticking the boxes in the sign-up form: your
+        acceptance, with the version of the Terms and the time, is recorded on
+        the Service’s servers. If you use the app without an account, you accept
+        them by continuing from the welcome screen, and your acceptance is
+        recorded on the device. If you do not accept the Terms, you may not use
+        the Service.
+      </p>
+      <p>
+        <strong>Minimum age.</strong> You must be at least{" "}
+        <strong>18 years old</strong> to use the app, in every country. By
+        accepting the Terms you declare that you are. In U.S. states whose laws
+        require apps to verify age, the app also asks Apple for your age range
+        and does not open for anyone under 18.
       </p>
 
       <h2>2. Who provides the Service</h2>
       <p>
         The Service is built and operated by <strong>{LEGAL_CONTROLLER}</strong>,
-        a natural person resident in Italy (the “Owner”), who is also the data
-        controller under Regulation (EU) 2016/679. The Owner is the sole point of
-        contact for any matter concerning the Service and your data: {mail}.
+        a natural person resident in Italy (the “Owner”), who is the author and
+        rights holder of the software and the data controller under Regulation
+        (EU) 2016/679. The Owner is the sole point of contact for any matter
+        concerning the Service and your data: {mail}.
       </p>
       {LEGAL_PUBLISHER && (
         <p>
-          The app is distributed on digital stores through the developer account
-          held by <strong>{LEGAL_PUBLISHER}</strong>, who holds it solely for the
-          purposes of publication and of the contractual relationship with the
-          store operator.{" "}
+          The app is published on digital stores through the developer account
+          held by <strong>{LEGAL_PUBLISHER}</strong>, who distributes it with
+          the Owner’s authorisation. Towards the stores, the account holder is
+          the provider of the app (for the App Store, the “Application Provider”) and grants, on the
+          Owner’s behalf, the app licence described in § 11.{" "}
           <strong>
-            The account holder takes no part in the development or operation of
-            the Service and does not process users’ personal data
+            The account holder takes no part in the development or operation
+            of the Service and does not process users’ personal data
           </strong>
           : all communications should be addressed to the Owner.
         </p>
@@ -479,10 +551,7 @@ function TermsEn() {
         permitted by applicable law, the Owner does not guarantee the continuity
         of the Service, the absence of errors, or its fitness for your specific
         purposes. The native app can work offline by storing data on the device
-        and syncing it with the cloud when a connection is available. As the
-        Service is provided free of charge, the standard of diligence required of
-        the Owner is assessed less strictly, within the limits of Article 1229 of
-        the Italian Civil Code.
+        and syncing it with the cloud when a connection is available.
       </p>
       <p>
         <strong>Two ways to use it.</strong> The native app can be used{" "}
@@ -503,14 +572,13 @@ function TermsEn() {
 
       <h2>4. Territorial scope</h2>
       <p>
-        The Service is operated from Italy and is distributed, through digital
-        stores, in the countries where the Owner chooses to make it available.
-        The Owner may decide not to offer it, or to withdraw it, in individual
-        countries, including to comply with local regulations. If you use the
-        Service outside Italy, you are responsible for complying with the local
-        rules that apply to your use; in any case, the mandatory protections
-        granted to consumers by the law of your country of residence remain
-        unaffected (see § 15).
+        The Service is operated from Italy and is available only in the
+        countries where the Owner makes it available, on digital stores or from
+        the website. The Owner may decide not to offer it, or to withdraw it, in
+        individual countries, including to comply with local regulations. The
+        choice of Italian law (§ 15) applies to the extent permitted and does not
+        deprive you of the mandatory protections granted by the law of the
+        country where you live.
       </p>
 
       <h2>5. Account and credentials</h2>
@@ -520,8 +588,11 @@ function TermsEn() {
       </p>
       <ul>
         <li>
-          are responsible for keeping your credentials confidential and for all
-          activity carried out through your account;
+          are responsible for keeping your credentials confidential and for the
+          activity carried out through your account that is attributable to you,
+          for example because you disclosed your credentials or kept them
+          carelessly; the Owner remains liable for access caused by security
+          flaws of the Service, within the limits of § 12;
         </li>
         <li>
           agree to choose a strong password, not to reuse it on other services and
@@ -571,7 +642,7 @@ function TermsEn() {
         of end-to-end encryption, not a defect of the Service.
       </p>
 
-      <h2>6. Permitted use</h2>
+      <h2>6. Permitted use, reports and suspension</h2>
       <p>
         You agree to use the Service lawfully and for personal purposes. In
         particular, it is prohibited to:
@@ -593,24 +664,34 @@ function TermsEn() {
           special categories of data within the meaning of Article 9 GDPR;
         </li>
         <li>
-          choose a <strong>username</strong> or a{" "}
-          <strong>profile photo</strong> that is offensive, misleading as to who
-          is using it, or liable to suggest a connection with the Owner or with
-          the Service’s support. The Owner may remove a username or photo that
-          breaches this rule; the name then becomes available to other users
-          again.
+          choose a <strong>username</strong>, a <strong>profile photo</strong>{" "}
+          or a group name or photo that is offensive, misleading as to who is
+          using it, or liable to suggest a connection with the Owner or with the
+          Service’s support.
         </li>
       </ul>
       <p>
-        In the event of a breach, the Owner may suspend or close your account,
-        notifying you where this is possible and does not prejudice the security
-        of the Service or of other users.
+        <strong>Reports.</strong> Usernames, profile photos and group names and
+        photos are visible to the other members of the group. If you believe
+        they breach these Terms, you can report them from the app (group page,
+        “Report”) or by writing to {mail}. The Owner reviews reports promptly,
+        normally within 24 hours, and may remove the name or photo; a removed
+        username becomes available to other users again. Whoever created a
+        group can also remove a member from it, and every member can leave a
+        group at any time.
+      </p>
+      <p>
+        <strong>Suspension and closure of the account.</strong> The Owner may
+        suspend or close an account only in case of: a) serious or repeated
+        breach of these Terms; b) abuse of the Service, or a threat to its
+        security or that of other users; c) a request from an authority or a
+        legal obligation. Unless urgent or prohibited by law, the Owner notifies
+        you in advance with the reason and, where the reason allows, gives you
+        time to export your data.
       </p>
 
       <h2>7. Your responsibilities</h2>
-      <p>
-        To the extent permitted by applicable law, you are solely responsible:
-      </p>
+      <p>To the extent permitted by applicable law, you are responsible:</p>
       <ul>
         <li>
           <strong>for the data you enter</strong> and its accuracy: the Service
@@ -642,9 +723,9 @@ function TermsEn() {
         </li>
       </ul>
       <p>
-        You will hold the Owner harmless from third-party claims arising from your
-        use of the Service in breach of these Terms or of the law, to the extent
-        such an indemnity is validly enforceable.
+        You will hold the Owner harmless from third-party claims directly caused
+        by your own unlawful or culpable conduct in breach of these Terms or of
+        the law, to the extent permitted by applicable law.
       </p>
 
       <h2>8. User data and content</h2>
@@ -658,9 +739,9 @@ function TermsEn() {
         You are encouraged to export and back up your data periodically using the
         Excel export feature.{" "}
         <strong>The Service is not a guaranteed storage system</strong>: to the
-        extent permitted by law, the Owner is not liable for data loss resulting
-        from technical malfunctions, discontinuation of the Service, or other
-        events beyond its control.
+        extent permitted by law, and subject to § 12, the Owner is not liable for
+        data loss resulting from technical malfunctions, discontinuation of the
+        Service, or other events beyond its control.
       </p>
 
       <h2>9. Sharing between users (the “Sharing” feature)</h2>
@@ -685,7 +766,8 @@ function TermsEn() {
       </p>
       <p>
         The Owner does not intervene in the relationships between group members
-        and is not liable for the use they make of the information they receive.
+        and is not liable for the use they make of the information they receive,
+        except as provided in § 6 for reports.
       </p>
       <p>
         If a member deletes their account, their shares end for everyone; if
@@ -717,29 +799,41 @@ function TermsEn() {
         For significant financial decisions, consult qualified professionals.
       </p>
 
-      <h2>11. Intellectual property</h2>
+      <h2>11. Intellectual property and licence</h2>
       <p>
-        The software, the name “BudgetBase”, the logo and the graphic elements of the
-        application are the property of the Owner. Use of the Service transfers no
-        intellectual property rights to you: you are granted a personal,
-        non-exclusive, non-transferable, non-sublicensable and revocable licence,
-        limited to accessing and using the Service for the purposes set out in
-        these Terms.
+        The software, the name “BudgetBase”, the logo and the graphic elements of
+        the application belong to the Owner. You are granted a personal,
+        non-exclusive, non-transferable, non-sublicensable and revocable
+        licence, limited to using the app and the Service for the purposes set
+        out in these Terms; no other intellectual property right is transferred
+        to you.
+      </p>
+      <p>
+        <strong>App downloaded from a store.</strong> In this case the licence
+        to use the app is granted by whoever publishes it on the store (§ 2), on
+        the Owner’s behalf and with the Owner’s authorisation, under the store’s
+        terms: for the App Store, Apple’s standard Licensed Application End User
+        License Agreement. Those terms govern the installed app; these Terms
+        govern the Service (account, sync, sharing), which the Owner provides,
+        and supplement the store’s terms where these allow it. Store operators
+        are not parties to these Terms and are not responsible for the Service.
       </p>
       <p>
         The app includes third-party components distributed under open-source
-        licences (for example MIT, Apache 2.0, SIL Open Font License), which
-        remain the property of their respective authors and are governed by
-        their own licences. The full list, with the related copyright notices,
-        is available in the app under Settings › Info and legal › Open-source licences.
+        licences (for example MIT, Apache 2.0, Mozilla Public License 2.0, SIL
+        Open Font License), which remain the property of their respective
+        authors and are governed by their own licences. The full list, with the
+        copyright notices and where to obtain the source code of the
+        MPL-licensed components, is available in the app under Settings › Info
+        and legal › Open-source licences.
       </p>
 
       <h2>12. Limitation of liability</h2>
       <p>
-        To the maximum extent permitted by applicable law, the Owner is not liable
-        for loss of data, loss of profit, business interruption, or indirect,
-        incidental or consequential damages arising from the use of, or inability
-        to use, the Service.
+        To the extent permitted by applicable law, the Owner is not liable for
+        loss of data, loss of profit, business interruption, or indirect,
+        incidental or consequential damages arising from the use of, or
+        inability to use, the Service.
       </p>
       <p>
         <strong>What this means in practice.</strong> Some liabilities cannot be
@@ -752,48 +846,74 @@ function TermsEn() {
         force.
       </p>
 
-      <h2>13. Changes, suspension and termination</h2>
+      <h2>13. Changes, suspension and discontinuation of the Service</h2>
       <p>
-        The Owner reserves the right to modify, suspend or discontinue the
-        Service, in whole or in part, at any time, endeavouring to give reasonable
-        notice where reasonably possible, so that you can export your data. You
-        may stop using the Service and delete your account at any time from the
-        app settings.
+        The Owner may change the features of the Service and suspend it
+        temporarily for maintenance, security or technical reasons. The Owner
+        may discontinue it, in whole or in part, for technical, economic or legal
+        reasons, or because the project ends: in that case the Owner announces it
+        in the app or on the website at least 30 days in advance, unless force
+        majeure or legal obligations prevent it, so that you can export your
+        data. You may stop using the Service and delete your account at any time
+        from the app settings.
       </p>
 
       <h2>14. Changes to the Terms</h2>
       <p>
-        The Owner may update these Terms. Changes will be published with the new
-        update date shown at the top of the document. For material changes, the
-        Owner will endeavour to inform users, for example with a notice in the
-        app or on the website. Continued
-        use of the Service after the changes are published constitutes acceptance
-        of the new Terms; if you do not wish to accept them, you may stop using
-        the Service and delete your account.
+        The Owner may update these Terms to reflect changes in the law, in the
+        Service or in technology. The new version is published with the update
+        date shown at the top of the document.
       </p>
+      <ul>
+        <li>
+          Editorial changes, or changes that do not reduce your rights, apply
+          from publication.
+        </li>
+        <li>
+          <strong>Material changes</strong>, meaning those affecting your
+          rights, obligations or liability, are presented in the app, and if you
+          have an account you must accept them to keep using it. If you do not
+          accept them you may stop there: you can ask {mail} to export your data
+          and delete your account.
+        </li>
+      </ul>
 
       <h2>15. Governing law and jurisdiction</h2>
       <p>
-        These Terms are governed by Italian law. Any dispute shall be subject to
-        the jurisdiction of the court of the Owner’s place of residence or
-        domicile, without prejudice to the mandatory venues provided by
-        consumer-protection law — in particular the court of the consumer’s place
-        of residence or elected domicile (Articles 33 et seq. of the Italian
-        Consumer Code, Legislative Decree 206/2005).
+        These Terms are governed by Italian law, to the extent permitted: this
+        choice does not deprive consumers of the protection of the mandatory
+        rules of their country of habitual residence (for residents of the
+        European Union, Article 6 of Regulation (EC) 593/2008, “Rome I”), nor
+        does it exclude the overriding mandatory rules of other countries where
+        the law provides for their application.
       </p>
       <p>
-        Consumers resident in another State retain in any case the protection of
-        the mandatory provisions of their country of habitual residence, pursuant
-        to Article 6 of Regulation (EC) 593/2008 (“Rome I”). These Terms are
-        published in Italian and English; in case of any discrepancy, the Italian
-        version prevails.
+        For disputes with a consumer, the courts that the law reserves to the
+        consumer remain available, in particular those of the place where the
+        consumer lives or is domiciled (Article 66-bis of the Italian Consumer
+        Code, Legislative Decree 206/2005; for residents of the European Union,
+        Article 18 of Regulation (EU) 1215/2012). In all other cases, the court
+        designated by the applicable law has jurisdiction.
       </p>
       <p>
-        If any provision of these Terms is held void or unenforceable, the
-        remaining provisions shall remain in full force and effect.
+        These Terms are published in Italian and English; in case of any
+        discrepancy, the Italian version prevails. If any provision is held void
+        or unenforceable, the remaining provisions stay in full force and
+        effect.
       </p>
 
-      <h2>16. Contact</h2>
+      <h2>16. Specific approval of clauses</h2>
+      <p>
+        Under Articles 1341 and 1342 of the Italian Civil Code, by ticking a
+        dedicated box in the sign-up form (or in the request to accept updated
+        Terms) you specifically approve the following clauses: § 6 (suspension
+        and closure of the account), § 8 (limits on liability for data loss),
+        § 12 (limitation of liability), § 13 (changes, suspension and
+        discontinuation of the Service) and § 14 (changes to the Terms). This
+        approval does not take away any protection that consumers enjoy by law.
+      </p>
+
+      <h2>17. Contact</h2>
       <p>For any communication relating to these Terms: {mail}.</p>
     </>
   );

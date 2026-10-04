@@ -25,6 +25,7 @@ import {
   Crown,
   Eye,
   EyeOff,
+  Flag,
   Link as LinkIcon,
   Loader2,
   LogOut,
@@ -38,7 +39,12 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toaster";
 import { useT, useLocale } from "@/lib/i18n/locale-context";
 import { Avatar } from "@/components/profile/avatar";
-import { leaveGroup, removeMember, regenerateInvite } from "@/lib/groups/client";
+import {
+  leaveGroup,
+  removeMember,
+  regenerateInvite,
+  reportContent,
+} from "@/lib/groups/client";
 import { useSharedScope } from "@/lib/groups/scope-context";
 import { useStore } from "@/lib/store";
 import { ShareConfig } from "@/components/sharing/share-config";
@@ -134,6 +140,25 @@ export default function GroupDetailPage() {
       // Uscito: qui non c'è più niente da mostrare.
       router.replace("/sharing");
     }, t("sharing.left"));
+  };
+
+  // Segnalazione (App Store 1.2): nome utente e foto di un membro, oppure
+  // nome e foto del gruppo (`null`), che può cambiare qualunque membro.
+  const handleReport = async (userId: string | null, name?: string) => {
+    const msg =
+      userId === null
+        ? t("sharing.confirmReportGroup")
+        : t("sharing.confirmReportMember", { name: name ?? "" });
+    if (!(await askConfirm(msg, t("sharing.reportConfirm")))) return;
+    setBusy(true);
+    try {
+      await reportContent(group.id, userId);
+      toast.success(t("sharing.reported"));
+    } catch (e) {
+      mostraErrore(e);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -286,6 +311,20 @@ export default function GroupDetailPage() {
                         <Crown className="h-4 w-4 text-warn" />
                       </span>
                     ) : null}
+                    {m.user_id !== myUid ? (
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        title={t("sharing.reportMember")}
+                        aria-label={t("sharing.reportMember")}
+                        onClick={() =>
+                          void handleReport(m.user_id, m.username ?? m.email ?? "")
+                        }
+                        disabled={busy}
+                      >
+                        <Flag className="h-4 w-4 text-muted-foreground" />
+                      </Button>
+                    ) : null}
                     {isOwner && m.user_id !== myUid ? (
                       <Button
                         size="icon"
@@ -312,10 +351,18 @@ export default function GroupDetailPage() {
               </ul>
             </div>
 
-            <div className="mt-5">
+            <div className="mt-5 flex flex-wrap items-center gap-2">
               <Button variant="outline" onClick={handleLeave} disabled={busy}>
                 <LogOut className="h-4 w-4" />
                 {t("sharing.leave")}
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => void handleReport(null)}
+                disabled={busy}
+              >
+                <Flag className="h-4 w-4" />
+                {t("sharing.reportGroup")}
               </Button>
             </div>
           </CardContent>

@@ -1,0 +1,43 @@
+# Il sito budgetbase.it su Cloudflare (wrangler.jsonc, worker/index.mjs): a ogni
+# push su main si ricostruisce l'export statico e si pubblica.
+#
+# Segreti del repo, creati dall'utente (docs/cloudflare.md):
+#   CLOUDFLARE_API_TOKEN (modello «Edit Cloudflare Workers»),
+#   CLOUDFLARE_ACCOUNT_ID.
+# Senza il token si ferma prima di pubblicare, senza errore.
+name: Sito
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: site
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Sito statico
+        run: npm run build:site
+
+      - name: Pubblica su Cloudflare
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npx --yes wrangler@4 deploy

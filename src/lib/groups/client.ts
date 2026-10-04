@@ -124,6 +124,19 @@ export async function removeMember(
   if (error) throw new Error(error.message);
 }
 
+/** Segnalo il nome o la foto di un membro (`userId`) o del gruppo (`null`).
+ *  Arriva per email al Titolare (supabase_legal_records.sql): App Store 1.2. */
+export async function reportContent(
+  groupId: string,
+  userId: string | null
+): Promise<void> {
+  const { error } = await client().rpc("fv_report_content", {
+    p_group_id: groupId,
+    p_user: userId,
+  });
+  if (error) throw new Error(error.message);
+}
+
 /** (Owner) Rigenero il codice invito (invalida il precedente). Ritorna il nuovo. */
 export async function regenerateInvite(groupId: string): Promise<string> {
   const { data, error } = await client().rpc("fv_regenerate_invite", {

@@ -61,8 +61,10 @@ conteggi per tabella.
   istanza: non ferma un attacco distribuito, `lib/rate-limit.ts`); password
   compromesse via HaveIBeenPwned in k-anonymity nei tre punti dove si imposta una
   password (fail-open voluto; quella di Supabase resta spenta); header e CSP in
-  `next.config.mjs`; `/api/account/delete` prende l'uid dal token, mai da un
-  parametro.
+  `security-headers.mjs`; l'account si elimina con `fv_delete_my_account()`
+  (`supabase_delete_account.sql`): uid da `auth.uid()`, mai da un parametro,
+  il resto va via in cascata (ogni FK verso `auth.users` è `on delete cascade`:
+  una tabella nuova che non lo fosse bloccherebbe l'eliminazione).
 - Periodicamente: `npm audit`, policy attive, advisor, log Vercel. Advisor al
   1° ottobre 2026 (`supabase_advisor_hardening.sql`): restano 34 avvisi VOLUTI,
   le 32 `fv_*` che l'app chiama via RPC più `fv_is_group_member` (la usano le
@@ -82,9 +84,10 @@ conteggi per tabella.
 
 ## Variabili d'ambiente
 
-`.env.local` e Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-(la *publishable*), `SUPABASE_SERVICE_ROLE_KEY` (la *secret*, solo server:
-elimina account; senza, `/api/account/delete` risponde 501),
+`.env.local` e segreti di GitHub: `NEXT_PUBLIC_SUPABASE_URL`,
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` (la *publishable*). `SUPABASE_SERVICE_ROLE_KEY`
+(la *secret*) serve solo alla vecchia route su Vercel finché resta accesa: il
+sito su Cloudflare non ha chiavi segrete;
 `TWELVE_DATA_API_KEY` / `EODHD_API_KEY` (inutili finché gli investimenti sono
 spenti). 🔴 **Mai il prefisso `NEXT_PUBLIC_` sulle chiavi server.** Le chiavi
 segrete le crea l'utente.

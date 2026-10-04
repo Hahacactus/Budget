@@ -19,10 +19,10 @@
 	     link continua ad aprire Safari. -->
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>webcredentials:budget-sooty-theta.vercel.app</string>
-		<string>webcredentials:budget-sooty-theta.vercel.app?mode=developer</string>
-		<string>applinks:budget-sooty-theta.vercel.app</string>
-		<string>applinks:budget-sooty-theta.vercel.app?mode=developer</string>
+		<string>webcredentials:budgetbase.it</string>
+		<string>webcredentials:budgetbase.it?mode=developer</string>
+		<string>applinks:budgetbase.it</string>
+		<string>applinks:budgetbase.it?mode=developer</string>
 	</array>
 	<!-- App Group: l'unico terreno comune fra l'app e l'estensione widget, che
 	     sono processi separati. Ci passano la "fotografia" dei dati (numeri già

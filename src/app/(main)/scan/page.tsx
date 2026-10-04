@@ -40,8 +40,12 @@ import {
   type ReceiptSuggestion,
 } from "@/lib/ocr";
 import { compressReceiptImage } from "@/lib/ocr/preprocess";
+import { isAndroid } from "@/lib/native";
+import { askChoice } from "@/components/ui/confirm";
 import {
   cameraDenied,
+  mlkitChoice,
+  setMlkitChoice,
   openAppSettings,
   prewarmReceiptAi,
   readReceiptWithAi,
@@ -134,6 +138,15 @@ export default function ScanPage() {
     setRunning(true);
     setError(null);
     try {
+      // Android: ML Kit solo col consenso, chiesto qui la prima volta.
+      if (isAndroid() && mlkitChoice() === null) {
+        const yes = await askChoice(
+          t("scanMlkit.ask"),
+          t("scanMlkit.yes"),
+          t("scanMlkit.no")
+        );
+        if (yes !== null) setMlkitChoice(yes ? "yes" : "no");
+      }
       const result = await runOcr(imageData);
       let ai: AiReading | null = null;
       if (aiReady) {

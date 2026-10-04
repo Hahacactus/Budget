@@ -1,12 +1,12 @@
 import * as React from "react";
 import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
-import { getPublicLocale } from "@/lib/i18n/server-locale";
+import type { LangParams } from "@/lib/i18n/public-locale";
 import type { Locale } from "@/lib/i18n/config";
 import { SOCIAL } from "@/app/(public)/social";
 
-export function generateMetadata(): Metadata {
-  const locale = getPublicLocale();
+export function generateMetadata({ params }: LangParams): Metadata {
+  const locale = params.lang;
   const meta = {
     it: {
       title: "BudgetBase — Il tuo budget personale, finalmente chiaro",
@@ -166,8 +166,8 @@ const kicker =
 const h2 =
   "text-balance text-[clamp(1.75rem,3.4vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.025em] text-[#1c2336] dark:text-[#eef1f6]";
 
-export default function ScaricaPage() {
-  const locale = getPublicLocale();
+export default function ScaricaPage({ params }: LangParams) {
+  const locale = params.lang;
   const c = COPY[locale];
   return (
     <>

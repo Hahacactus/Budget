@@ -11,6 +11,11 @@
 // avviene all'avvio della successiva.
 //
 // Output: cartella `out/` (webDir di Capacitor).
+//
+// `node scripts/build-native.mjs site` (npm run build:site) fa lo stesso per il
+// sito su Cloudflare: tiene le pagine pubbliche e mette il risultato in
+// `.site-out/`, che worker/index.mjs serve. Mai in `out/`: un `cap sync` dopo
+// la build del sito impacchetterebbe il sito nell'app.
 // =============================================================================
 
 import { existsSync, renameSync, mkdirSync, rmSync } from "node:fs";
@@ -21,12 +26,17 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const HOLD = path.join(root, ".native-hold");
 
-// [percorso in src, nome nel parcheggio]
+const SITE = process.argv[2] === "site";
+const OUT = SITE ? ".site-out" : "out";
+
+// [percorso in src, nome nel parcheggio]. Il sito tiene le pagine pubbliche;
+// quelle dell'app ci finiscono anche (servono al controllo dei tipi), ma
+// worker/index.mjs non le serve.
 const MOVES = [
   ["src/middleware.ts", "middleware.ts"],
   ["src/app/api", "app-api"],
-  ["src/app/(public)", "app-public"],
   ["src/app/auth", "app-auth"],
+  ...(SITE ? [] : [["src/app/(public)", "app-public"]]),
 ];
 
 const abs = (p) => path.join(root, p);
@@ -85,26 +95,32 @@ process.on("exit", safeRestore);
 let code = 1;
 try {
   rmSync(path.join(root, "out"), { recursive: true, force: true });
+  rmSync(path.join(root, OUT), { recursive: true, force: true });
   const res = spawnSync("npx", ["next", "build"], {
     cwd: root,
     stdio: "inherit",
     // Su Windows (la compilazione dell'app per il Microsoft Store) `npx` è un
     // .cmd e senza shell non parte.
     shell: process.platform === "win32",
-    env: {
-      ...process.env,
-      BUILD_TARGET: "native",
-      // Inlined nel bundle client: costante di build per i gate hydration-safe
-      // (vedi IS_NATIVE_BUILD in src/lib/native.ts).
-      NEXT_PUBLIC_BUILD_TARGET: "native",
-    },
+    env: SITE
+      ? { ...process.env, BUILD_TARGET: "site" }
+      : {
+          ...process.env,
+          BUILD_TARGET: "native",
+          // Inlined nel bundle client: costante di build per i gate
+          // hydration-safe (vedi IS_NATIVE_BUILD in src/lib/native.ts).
+          NEXT_PUBLIC_BUILD_TARGET: "native",
+        },
   });
   code = res.status ?? 1;
 } finally {
   safeRestore();
 }
 
-if (code === 0) {
+if (code === 0 && SITE) {
+  renameSync(path.join(root, "out"), path.join(root, OUT));
+  console.log(`\n[build-native] OK → sito statico in ${OUT}/ (worker/index.mjs)`);
+} else if (code === 0) {
   // Immagini del sito e pacchetti per computer stanno in public/ solo per il
   // web: dentro le app sarebbero peso morto (il .dmg del Mac, decine di MB).
   for (const dir of ["site", "download"]) {

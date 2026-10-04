@@ -44,6 +44,11 @@ jobs:
         with:
           workspaces: src-tauri
 
+      # Licenze dei crate Rust in coda a quelle dell'app (Impostazioni ›
+      # Licenze open source): servono cargo e il bundle già in out/.
+      - name: Licenze dei crate Rust
+        run: node scripts/rust-licenses.mjs out/licenses.txt
+
       - name: Icone dall'icona dell'app
         run: npx --yes @tauri-apps/cli@2 icon ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
 
@@ -89,7 +94,7 @@ jobs:
             echo "Aggiornamenti: chiave DI PROVA, da non pubblicare"
           fi
           { echo "TAURI_SIGNING_PRIVATE_KEY=$key"; echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$UKEY_PW"; } >> "$GITHUB_ENV"
-          jq -n --arg pub "$UPUB" '{bundle:{createUpdaterArtifacts:true},plugins:{updater:{pubkey:$pub,endpoints:["https://budget-sooty-theta.vercel.app/download/mac/latest.json"]}}}' > "$RUNNER_TEMP/updater.json"
+          jq -n --arg pub "$UPUB" '{bundle:{createUpdaterArtifacts:true},plugins:{updater:{pubkey:$pub,endpoints:["https://budgetbase.it/download/mac/latest.json"]}}}' > "$RUNNER_TEMP/updater.json"
 
       - name: Compila (universale, Intel e chip Apple)
         run: npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles app,dmg --config "$RUNNER_TEMP/updater.json"
@@ -102,7 +107,7 @@ jobs:
           mkdir -p mac
           cp $b/dmg/*.dmg mac/BudgetBase.dmg
           cp $b/macos/BudgetBase.app.tar.gz mac/
-          url=https://budget-sooty-theta.vercel.app/download/mac/BudgetBase.app.tar.gz
+          url=https://budgetbase.it/download/mac/BudgetBase.app.tar.gz
           jq -n --arg v "$(jq -r .version src-tauri/tauri.conf.json)" \
                 --arg sig "$(cat $b/macos/BudgetBase.app.tar.gz.sig)" \
                 --arg url "$url" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \

@@ -3,6 +3,9 @@ import { LEGAL_EMAIL, type LegalLocale } from "./legal-meta";
 
 // Corpo della Cookie Policy, condiviso tra pagina web pubblica e viewer in-app.
 // Il Servizio è solo l'app: il sito pubblico ospita i documenti legali e basta.
+// Sito e app stanno in sezioni separate (revisione legale del 3 ottobre 2026):
+// l'eccezione dell'art. 122 per gli strumenti tecnici vale per il sito; nell'app
+// ML Kit su Android NON è tecnico (statistiche di Google) e va col consenso.
 export function CookieBody({ locale }: { locale: LegalLocale }) {
   return locale === "en" ? <CookieEn /> : <CookieIt />;
 }
@@ -14,58 +17,17 @@ function CookieIt() {
     <>
       <h2>1. In sintesi</h2>
       <p>
-        L’app BudgetBase <strong>non usa cookie</strong>. Conserva sul
-        dispositivo soltanto le informazioni che le servono per funzionare, e
-        nessuna di queste serve a tracciare l’utente. Il sito pubblico, che
-        ospita le informazioni sull’app e i documenti legali, usa soltanto
-        cookie tecnici: uno per ricordare la lingua scelta e, per il solo tempo
-        di reimpostare la password o confermare l’email, uno di sessione.
+        Il <strong>sito pubblico</strong>, che ospita le informazioni sull’app e
+        i documenti legali, usa soltanto cookie tecnici: uno per ricordare la
+        lingua scelta e, per il solo tempo di reimpostare la password o
+        confermare l’email, uno di sessione. L’<strong>app</strong> non usa
+        cookie: conserva sul dispositivo soltanto le informazioni che le
+        servono per funzionare. L’unica eccezione è ML Kit di Google su Android,
+        che salva un identificativo e manda dati d’uso a Google: per questo si
+        usa solo con il consenso (§ 3).
       </p>
 
-      <h2>2. Cosa conserva l’app sul dispositivo</h2>
-      <p>
-        Queste informazioni non sono cookie e restano{" "}
-        <strong>sul dispositivo</strong>; ciò che si sincronizza con il cloud è
-        descritto nella Privacy Policy.
-      </p>
-      <ul>
-        <li>
-          le preferenze: tema, lingua, valuta, conto attivo, stato
-          dell’interfaccia e dei filtri;
-        </li>
-        <li>
-          lo stato del benvenuto e del tutorial, e la data in cui sono stati
-          accettati i Termini;
-        </li>
-        <li>
-          con un account: il marcatore di accesso, che permette di aprire l’app
-          anche senza rete, e una copia dei dati per il funzionamento offline;
-        </li>
-        <li>
-          senza account: tutti i dati inseriti, che non lasciano mai il
-          dispositivo;
-        </li>
-        <li>
-          le chiavi che aprono i dati cifrati, nell’archivio protetto del
-          sistema (Portachiavi su iPhone, iPad e Mac, Keystore su Android, Gestione
-          credenziali su Windows);
-        </li>
-        <li>
-          le fotografie degli scontrini, come file nell’area dati dell’app;
-        </li>
-        <li>
-          su iPhone e iPad, la sintesi mostrata dai widget (vedi la Privacy
-          Policy);
-        </li>
-        <li>la preferenza del blocco biometrico, se attivato.</li>
-      </ul>
-      <p>
-        Uscendo dall’account si cancellano dal dispositivo i dati, le chiavi, le
-        fotografie degli scontrini e la sintesi dei widget; disinstallando l’app
-        o cancellandone i dati si cancella tutto.
-      </p>
-
-      <h2>3. Il sito pubblico</h2>
+      <h2>2. Il sito pubblico</h2>
       <table>
         <thead>
           <tr>
@@ -98,7 +60,7 @@ function CookieIt() {
             </td>
             <td>
               Cancellato appena l’operazione è completata; se la si
-              interrompe, si cancella dalle impostazioni del browser.
+              interrompe, scade da sé dopo un’ora.
             </td>
             <td>Tecnico / necessario</td>
           </tr>
@@ -110,35 +72,97 @@ function CookieIt() {
         sul dispositivo e non viene trasmessa.
       </p>
 
-      <h2>4. Cosa non usiamo</h2>
-      <p>BudgetBase <strong>non utilizza</strong>, né nell’app né nel sito:</p>
+      <h2>3. Cosa conserva l’app sul dispositivo</h2>
+      <p>
+        Queste informazioni non sono cookie e restano{" "}
+        <strong>sul dispositivo</strong>; ciò che si sincronizza con il cloud è
+        descritto nella Privacy Policy.
+      </p>
       <ul>
-        <li>cookie o strumenti analitici (es. Google Analytics o equivalenti);</li>
-        <li>cookie o strumenti di profilazione;</li>
-        <li>cookie o strumenti pubblicitari;</li>
-        <li>cookie o strumenti di tracciamento di terze parti.</li>
+        <li>
+          le preferenze: tema, lingua, valuta, conto attivo, stato
+          dell’interfaccia e dei filtri;
+        </li>
+        <li>
+          lo stato del benvenuto e del tutorial, e la versione e la data dei
+          Termini accettati;
+        </li>
+        <li>
+          con un account: il marcatore di accesso, che permette di aprire l’app
+          anche senza rete, e una copia dei dati per il funzionamento offline;
+        </li>
+        <li>
+          senza account: tutti i dati inseriti, che non lasciano mai il
+          dispositivo;
+        </li>
+        <li>
+          le chiavi che aprono i dati cifrati, nell’archivio protetto del
+          sistema (Portachiavi su iPhone, iPad e Mac, Keystore su Android, Gestione
+          credenziali su Windows);
+        </li>
+        <li>
+          le fotografie degli scontrini, come file nell’area dati dell’app;
+        </li>
+        <li>
+          su iPhone e iPad, la sintesi mostrata dai widget (vedi la Privacy
+          Policy);
+        </li>
+        <li>
+          la preferenza del blocco biometrico, se attivato, e su Android la
+          scelta su ML Kit.
+        </li>
       </ul>
+      <p>
+        <strong>ML Kit su Android (componente di Google).</strong> Se alla prima
+        scansione l’utente accetta di usarlo, ML Kit salva sul telefono un
+        identificativo per installazione e legge le caratteristiche del
+        dispositivo (produttore, modello, sistema), che invia a Google con dati
+        d’uso e di prestazione della lettura, per statistiche e diagnostica di
+        Google. Non è necessario a leggere lo scontrino: per questo si chiede il
+        consenso, e senza ML Kit non si avvia. Foto e testo degli scontrini non
+        vengono inviati. Dettagli nella Privacy Policy (§ 2).
+      </p>
+      <p>
+        Uscendo dall’account si cancellano dal dispositivo i dati, le chiavi, le
+        fotografie degli scontrini e la sintesi dei widget; disinstallando l’app
+        o cancellandone i dati si cancella tutto.
+      </p>
+
+      <h2>4. Cosa non usiamo</h2>
+      <p>
+        BudgetBase <strong>non utilizza</strong>, né nell’app né nel sito,
+        cookie o strumenti pubblicitari, di profilazione o di tracciamento fra
+        app e siti diversi. Nel sito non ci sono strumenti analitici (come
+        Google Analytics). Nell’app l’unico strumento che raccoglie dati d’uso
+        è ML Kit su Android, solo con il consenso (§ 3).
+      </p>
 
       <h2>5. Consenso</h2>
       <p>
-        Poiché BudgetBase utilizza esclusivamente strumenti tecnici necessari al
-        funzionamento, esenti dall’obbligo di consenso preventivo ai sensi delle
-        Linee guida del Garante e della Direttiva ePrivacy 2002/58/CE (art. 122
-        del d.lgs. 196/2003 e successive modifiche), non è mostrato un banner di
+        <strong>Sito.</strong> Usa esclusivamente strumenti tecnici necessari
+        al funzionamento, esenti dall’obbligo di consenso preventivo ai sensi
+        dell’art. 122 del d.lgs. 196/2003, delle Linee guida del Garante e della
+        Direttiva ePrivacy 2002/58/CE: per questo non è mostrato un banner di
         consenso.
+      </p>
+      <p>
+        <strong>App.</strong> Ciò che conserva sul dispositivo è necessario al
+        servizio richiesto, tranne ML Kit su Android: il consenso si chiede
+        alla prima scansione, prima che ML Kit si avvii, e si ritira in qualsiasi
+        momento in Impostazioni › Scansione scontrini.
       </p>
 
       <h2>6. Come gestirli</h2>
       <p>
-        <strong>Nell’app</strong>: uscendo dall’account, disinstallando l’app o
-        cancellandone i dati dalle impostazioni del telefono.{" "}
-        <strong>Nel sito</strong>: dalle impostazioni del browser —{" "}
-        <strong>Chrome</strong> (Privacy e sicurezza → Cookie e altri dati dei
-        siti), <strong>Safari</strong> (Privacy → Gestisci dati dei siti web),{" "}
-        <strong>Edge</strong> (Cookie e autorizzazioni del sito),{" "}
-        <strong>Firefox</strong> (Privacy e sicurezza → Cookie e dati dei siti
-        web). Senza il cookie della lingua, il sito si mostra nella lingua del
-        browser.
+        <strong>Nell’app</strong>: ML Kit da Impostazioni › Scansione scontrini;
+        il resto uscendo dall’account, disinstallando l’app o cancellandone i
+        dati dalle impostazioni del telefono. <strong>Nel sito</strong>: dalle
+        impostazioni del browser — <strong>Chrome</strong> (Privacy e sicurezza →
+        Cookie e altri dati dei siti), <strong>Safari</strong> (Privacy →
+        Gestisci dati dei siti web), <strong>Edge</strong> (Cookie e
+        autorizzazioni del sito), <strong>Firefox</strong> (Privacy e sicurezza
+        → Cookie e dati dei siti web). Senza il cookie della lingua, il sito si
+        mostra nella lingua del browser.
       </p>
 
       <h2>7. Aggiornamenti e contatti</h2>
@@ -162,50 +186,17 @@ function CookieEn() {
     <>
       <h2>1. In short</h2>
       <p>
-        The BudgetBase app <strong>does not use cookies</strong>. It keeps on
-        your device only the information it needs to work, and none of it is
-        used to track you. The public website, which hosts information about the
-        app and the legal documents, uses only technical cookies: one to remember
-        the chosen language and, only while you reset your password or confirm
-        your email, a session cookie.
+        The <strong>public website</strong>, which hosts information about the
+        app and the legal documents, uses only technical cookies: one to
+        remember the chosen language and, only while you reset your password or
+        confirm your email, a session cookie. The <strong>app</strong> does not
+        use cookies: it keeps on your device only the information it needs to
+        work. The one exception is Google’s ML Kit on Android, which stores an
+        identifier and sends usage data to Google: that is why it is used only
+        with your consent (§ 3).
       </p>
 
-      <h2>2. What the app keeps on your device</h2>
-      <p>
-        This information is not a cookie and stays{" "}
-        <strong>on your device</strong>; what syncs with the cloud is described
-        in the Privacy Policy.
-      </p>
-      <ul>
-        <li>
-          preferences: theme, language, currency, active account, interface and
-          filter state;
-        </li>
-        <li>
-          the welcome and tutorial state, and the date on which the Terms were
-          accepted;
-        </li>
-        <li>
-          with an account: the sign-in marker, which lets the app open without a
-          connection, and a copy of your data for offline use;
-        </li>
-        <li>without an account: all the data you enter, which never leaves the device;</li>
-        <li>
-          the keys that open your encrypted data, in the system’s protected
-          store (Keychain on iPhone, iPad and Mac, Keystore on Android, Credential
-          Manager on Windows);
-        </li>
-        <li>receipt photos, as files in the app’s data area;</li>
-        <li>on iPhone and iPad, the summary shown by widgets (see the Privacy Policy);</li>
-        <li>the biometric-lock preference, if enabled.</li>
-      </ul>
-      <p>
-        Signing out removes from the device your data, keys, receipt photos and
-        the widget summary; uninstalling the app or clearing its data removes
-        everything.
-      </p>
-
-      <h2>3. The public website</h2>
+      <h2>2. The public website</h2>
       <table>
         <thead>
           <tr>
@@ -238,7 +229,7 @@ function CookieEn() {
             </td>
             <td>
               Deleted as soon as the operation is complete; if you stop midway,
-              you can delete it from your browser settings.
+              it expires by itself after one hour.
             </td>
             <td>Technical / strictly necessary</td>
           </tr>
@@ -250,33 +241,88 @@ function CookieEn() {
         your device and is not transmitted.
       </p>
 
-      <h2>4. What we do not use</h2>
-      <p>BudgetBase <strong>does not use</strong>, in the app or on the website:</p>
+      <h2>3. What the app keeps on your device</h2>
+      <p>
+        This information is not a cookie and stays{" "}
+        <strong>on your device</strong>; what syncs with the cloud is described
+        in the Privacy Policy.
+      </p>
       <ul>
-        <li>analytics cookies or tools (e.g. Google Analytics or equivalents);</li>
-        <li>profiling cookies or tools;</li>
-        <li>advertising cookies or tools;</li>
-        <li>third-party tracking cookies or tools.</li>
+        <li>
+          preferences: theme, language, currency, active account, interface and
+          filter state;
+        </li>
+        <li>
+          the welcome and tutorial state, and the version and date of the Terms
+          you accepted;
+        </li>
+        <li>
+          with an account: the sign-in marker, which lets the app open without a
+          connection, and a copy of your data for offline use;
+        </li>
+        <li>without an account: all the data you enter, which never leaves the device;</li>
+        <li>
+          the keys that open your encrypted data, in the system’s protected
+          store (Keychain on iPhone, iPad and Mac, Keystore on Android, Credential
+          Manager on Windows);
+        </li>
+        <li>receipt photos, as files in the app’s data area;</li>
+        <li>on iPhone and iPad, the summary shown by widgets (see the Privacy Policy);</li>
+        <li>
+          the biometric-lock preference, if enabled, and on Android your choice
+          about ML Kit.
+        </li>
       </ul>
+      <p>
+        <strong>ML Kit on Android (a Google component).</strong> If you agree to
+        use it on your first scan, ML Kit stores a per-installation identifier on
+        the phone and reads the device’s characteristics (manufacturer, model,
+        system), which it sends to Google together with usage and performance
+        data about reading, for Google’s statistics and diagnostics. It is not
+        needed to read the receipt: that is why consent is asked, and without it
+        ML Kit does not start. Receipt photos and text are not sent. Details in
+        the Privacy Policy (§ 2).
+      </p>
+      <p>
+        Signing out removes from the device your data, keys, receipt photos and
+        the widget summary; uninstalling the app or clearing its data removes
+        everything.
+      </p>
+
+      <h2>4. What we do not use</h2>
+      <p>
+        BudgetBase <strong>does not use</strong>, in the app or on the website,
+        advertising, profiling or cross-app and cross-site tracking cookies or
+        tools. The website has no analytics tools (such as Google Analytics). In
+        the app, the only tool that collects usage data is ML Kit on Android,
+        only with your consent (§ 3).
+      </p>
 
       <h2>5. Consent</h2>
       <p>
-        Because BudgetBase uses only technical tools needed for it to work —
-        exempt from the prior-consent requirement under the Italian DPA’s
-        Guidelines and the ePrivacy Directive 2002/58/EC (Art. 122 of Legislative
-        Decree 196/2003 as amended) — no consent banner is shown.
+        <strong>Website.</strong> It uses only technical tools needed for it to
+        work, exempt from the prior-consent requirement under Art. 122 of
+        Legislative Decree 196/2003, the Italian DPA’s Guidelines and the
+        ePrivacy Directive 2002/58/EC: that is why no consent banner is shown.
+      </p>
+      <p>
+        <strong>App.</strong> What it keeps on the device is needed for the
+        service you request, except ML Kit on Android: consent is asked on your
+        first scan, before ML Kit starts, and can be withdrawn at any time in
+        Settings › Receipt scanning.
       </p>
 
       <h2>6. How to manage them</h2>
       <p>
-        <strong>In the app</strong>: by signing out, uninstalling the app or
-        clearing its data from the phone’s settings. <strong>On the website</strong>:
-        from your browser settings — <strong>Chrome</strong> (Privacy and security
-        → Cookies and other site data), <strong>Safari</strong> (Privacy → Manage
-        Website Data), <strong>Edge</strong> (Cookies and site permissions),{" "}
-        <strong>Firefox</strong> (Privacy &amp; Security → Cookies and Site Data).
-        Without the language cookie, the website is shown in your browser’s
-        language.
+        <strong>In the app</strong>: ML Kit from Settings › Receipt scanning;
+        the rest by signing out, uninstalling the app or clearing its data from
+        the phone’s settings. <strong>On the website</strong>: from your browser
+        settings — <strong>Chrome</strong> (Privacy and security → Cookies and
+        other site data), <strong>Safari</strong> (Privacy → Manage Website
+        Data), <strong>Edge</strong> (Cookies and site permissions),{" "}
+        <strong>Firefox</strong> (Privacy &amp; Security → Cookies and Site
+        Data). Without the language cookie, the website is shown in your
+        browser’s language.
       </p>
 
       <h2>7. Updates and contact</h2>

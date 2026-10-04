@@ -21,7 +21,7 @@ import { SETTINGS_SECTIONS } from "@/components/settings/sections";
 import { Avatar } from "@/components/profile/avatar";
 import { useMyProfile } from "@/lib/profile/use-profile";
 import { isLocalOnly } from "@/lib/storage/mode";
-import { isDesktop, isIos } from "@/lib/native";
+import { isDesktop } from "@/lib/native";
 import { searchSettings, type SearchableEntry } from "@/lib/settings/search";
 import { useT } from "@/lib/i18n/locale-context";
 
@@ -35,11 +35,9 @@ export default function SettingsPage() {
   const [query, setQuery] = React.useState("");
   // Dopo il montaggio: la pagina è pre-renderizzata statica, e leggere la
   // piattaforma nel render darebbe un hydration mismatch.
-  const [ios, setIos] = React.useState(false);
   const [desktop, setDesktop] = React.useState(false);
   const [localOnly, setLocalOnly] = React.useState(false);
   React.useEffect(() => {
-    setIos(isIos());
     setDesktop(isDesktop());
     setLocalOnly(isLocalOnly());
   }, []);
@@ -47,10 +45,9 @@ export default function SettingsPage() {
     () =>
       SETTINGS_SECTIONS.filter(
         (s) =>
-          (!s.iosOnly || ios) &&
           (!desktop || (!s.phoneOnly && !(s.needsAccountOnDesktop && localOnly)))
       ),
-    [ios, desktop, localOnly]
+    [desktop, localOnly]
   );
 
   const voci = React.useMemo<SearchableEntry[]>(

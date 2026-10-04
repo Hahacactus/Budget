@@ -62,7 +62,7 @@ node scripts/seed-demo-account.mjs --delete  # elimina l'account
 | **Subtitle (EN)** | `Expenses, budget, receipts` | 30 |
 | **Categoria primaria** | Finanza / Finance | — |
 | **Categoria secondaria** | Produttività / Productivity | — |
-| **Age rating** | 4+ | — |
+| **Age rating** | **18+** (questionario, poi *Age Rating Override* → 18+) | — |
 | **Disponibilità** | tutti i Paesi **tranne** Cina continentale, Regno Unito, Canada (per ora), Russia, Bielorussia, Turchia, Arabia Saudita, Vietnam, Indonesia — *Pricing and Availability → Country or Region Availability* | — |
 | **Copyright** | `2026 Lorenzo Filipetta` | — |
 | **Privacy Policy URL** | `https://budgetbase.it/privacy` | — |
@@ -70,12 +70,15 @@ node scripts/seed-demo-account.mjs --delete  # elimina l'account
 | **Marketing URL** | `https://budgetbase.it` (è il link che più aiuta Google a riconoscere il sito) | — |
 | **Prezzo** | Gratis, nessun acquisto in-app | — |
 
-> **Età**: 4+ resta giusto, e il 18+ non servirebbe: non esonera dal Texas e
-> altrove farebbe verificare l'età agli adulti. Le leggi USA sull'età (Texas
-> SB2420 e seguenti) le copre `AgeRangePlugin.swift` con la Declared Age Range di
-> Apple; nei Termini l'età minima è 14 anni, 18 negli Stati Uniti e in India. La
-> capability **Declared Age Range** va attiva sul target App (con la firma
-> automatica la aggiunge Xcode).
+> **Età (cambiata il 3 ottobre 2026)**: i Termini chiedono **18 anni ovunque**
+> e Apple vuole che, se la EULA ha un'età minima più alta della classificazione
+> calcolata, la classificazione la rifletta: il questionario dà 4+, quindi si usa
+> l'*override* a 18+. Il prezzo: in alcuni Paesi Apple può chiedere agli adulti
+> di confermare l'età prima di scaricare un'app 18+. Il 18+ non esonera dal
+> Texas: le leggi USA sull'età (SB2420 e seguenti) le copre ancora
+> `AgeRangePlugin.swift` con la Declared Age Range di Apple. La capability
+> **Declared Age Range** va attiva sul target App (con la firma automatica la
+> aggiunge Xcode).
 
 ### Keywords (100 caratteri, senza spazi dopo le virgole)
 
@@ -209,6 +212,22 @@ This is not a website wrapper. The app is fully functional offline:
 • Native file export (Excel) through the system document picker.
 • Native camera and photo library capture for receipts.
 
+USER-GENERATED CONTENT (re: guideline 1.2)
+The only content other users can see is a username, a profile photo and a
+group name/photo, and only inside private groups that people join with an
+invite code. On the group page every member has a "Report" (flag) button and
+there is "Report the group's name or photo". Reports reach the developer by
+email at once and are handled within 24 hours (the name or photo is removed,
+abusive accounts are suspended). The group creator can remove members, anyone
+can leave a group, and offensive usernames are filtered when chosen. Contact:
+support@budgetbase.it.
+
+TERMS AND AGE
+Users must be 18+. On sign-up two boxes must be ticked (age + Terms, and the
+specific approval of some clauses required by Italian law). On first sign-in
+with the demo account the app asks to accept the current Terms: tick both
+boxes and tap "Accept and continue".
+
 ACCOUNT DELETION (re: guideline 5.1.1(v))
 Settings → "Zona pericolosa" / "Danger zone" → Delete account. It requires
 typing a confirmation word and permanently deletes the account and all
@@ -243,16 +262,18 @@ Alla domanda iniziale rispondi **"Yes, we collect data from this app"**, poi:
 |---|---|---|---|---|
 | Contact Info | **Email Address** | ✅ Sì | ❌ No | App Functionality |
 | Financial Info | **Other Financial Info** | ✅ Sì | ❌ No | App Functionality |
-| Identifiers | **User ID** | ✅ Sì | ❌ No | App Functionality |
+| Identifiers | **User ID** (comprende il nome utente) | ✅ Sì | ❌ No | App Functionality |
+| User Content | **Photos or Videos** (foto profilo e del gruppo, cifrate) | ✅ Sì | ❌ No | App Functionality |
+| User Content | **Other User Content** (note, descrizioni, nomi di categorie, fornitori e gruppi) | ✅ Sì | ❌ No | App Functionality |
 
 **NON** spuntare: Location, Contacts, Health, Browsing History, Search History,
 Purchases, Usage Data, Diagnostics, Advertising Data, Sensitive Info.
 
-⚠️ **«Photos or Videos» NON va più spuntato.** Per Apple un dato è *collected*
-solo se **trasmesso fuori dal dispositivo**: le foto degli scontrini non
-lasciano più il telefono (OCR on-device, upload sul bucket rimosso). Tolto
-anche da `PrivacyInfo.xcprivacy`. Se un giorno l'upload torna — anche cifrato
-end-to-end — va rimesso in **entrambi** i posti.
+⚠️ **«Photos or Videos» va spuntato per la foto profilo e la foto del gruppo**
+(revisione legale del 3 ottobre 2026): per Apple un dato è *collected* se
+**esce dal dispositivo**, e la cifratura end-to-end non cambia la risposta. Le
+foto degli **scontrini** invece non escono e non contano. Stessa cosa in
+`PrivacyInfo.xcprivacy`: le due dichiarazioni devono combaciare.
 
 **Tracking**: alla domanda "Do you or your partners use data for tracking?" →
 **No**. (Nessun ATT prompt necessario.)

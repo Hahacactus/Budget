@@ -43,13 +43,17 @@ Google ML Kit Text Recognition (app Android) — Copyright Google LLC.
 Librerie AndroidX (appcompat, coordinatorlayout, core-splashscreen)
   — Copyright The Android Open Source Project. Licenza: Apache License 2.0.
 
-Tauri 2 e plugin tauri-plugin-updater (app per computer)
-  — Copyright The Tauri Programme within The Commons Conservancy.
-  Licenza: MIT oppure Apache License 2.0, a scelta.
-Crate Rust usati dall'app per computer: keyring, rfd, open, serde,
-  serde_json, base64 — ciascuno con licenza MIT oppure Apache-2.0 / MIT;
-  le loro dipendenze sono distribuite in prevalenza con licenza MIT o
-  Apache-2.0. Gli avvisi completi sono nei rispettivi pacchetti su crates.io.
+Tauri 2 e i crate Rust dell'app per computer: l'elenco completo, con gli
+  avvisi di ciascuno, è in fondo a questo file nell'app per Windows e Mac
+  (scripts/rust-licenses.mjs, alla compilazione).
+
+Codice sorgente dei componenti con licenza MPL-2.0. La MPL chiede che chi
+  riceve il programma sappia dove trovarne il sorgente. Nessuno è stato
+  modificato: @capgo/capacitor-native-biometric (versione indicata sotto)
+  sta su https://github.com/Cap-go/capacitor-native-biometric e su
+  https://www.npmjs.com/package/@capgo/capacitor-native-biometric; i crate
+  Rust MPL hanno il loro indirizzo accanto al nome. Su richiesta a
+  support@budgetbase.it ne inviamo una copia.
 `;
 
 const LICENSE_FILE = /^(licen[cs]e|copying|notice)(\.|-|$)/i;

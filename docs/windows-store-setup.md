@@ -25,7 +25,9 @@ dello Store.
 ## Fase 2 — Dire a GitHub l'identità (una volta)
 
 Su GitHub, repo `Budget` → **Settings → Secrets and variables → Actions →
-Variables** → tre variabili:
+scheda Variables** (non «Secrets»: questi valori non sono segreti, finiscono
+scritti nel pacchetto) → **New repository variable** (non «environment»: il
+workflow non usa ambienti), tre volte:
 
 | Nome | Valore |
 |---|---|
@@ -77,5 +79,5 @@ La compilazione prova anche ad avviare l'app e controlla che resti aperta.
 - Spente (`isDesktop()`): notifiche programmate, Face ID, widget, Siri, password
   salvate dell'iPhone. La scansione degli scontrini legge il testo col motore
   incluso nell'app (Tesseract), come faceva il sito.
-- Il server accetta le chiamate dall'origine `http://tauri.localhost`
-  (`src/lib/cors.ts`): serve all'eliminazione dell'account.
+- L'account si elimina con una funzione del database
+  (`fv_delete_my_account`), come sul telefono: il sito non serve.

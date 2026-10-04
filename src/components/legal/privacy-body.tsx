@@ -29,7 +29,8 @@ function PrivacyIt() {
         <p>
           L’app è pubblicata sugli store digitali tramite l’account sviluppatore
           intestato a <strong>{LEGAL_PUBLISHER}</strong>, che compare come
-          distributore sulla scheda dello store.{" "}
+          distributore sulla scheda dello store e concede, per conto del
+          Titolare, la licenza d’uso dell’app (Termini, § 11).{" "}
           <strong>
             L’intestatario dell’account non è Titolare del trattamento, non
             accede ai dati degli utenti e non ne determina finalità o mezzi
@@ -48,8 +49,8 @@ function PrivacyIt() {
         </li>
         <li>
           <strong>Dati inseriti dall’utente nell’app:</strong> conti, categorie,
-          fornitori, movimenti (importi, date, descrizioni e note), budget
-          pianificati ed eventuali immagini di scontrini caricate o scansionate.
+          fornitori, movimenti (importi, date, descrizioni e note) e budget
+          pianificati. Le immagini degli scontrini restano sul dispositivo (§ 9).
         </li>
         <li>
           <strong>Dati di condivisione (funzione «Condivisione»):</strong> se
@@ -64,6 +65,17 @@ function PrivacyIt() {
           funzionamento del servizio.
         </li>
         <li>
+          <strong>Richieste di assistenza e segnalazioni:</strong> se scrivi a{" "}
+          {mail}, l’indirizzo da cui scrivi e il contenuto del messaggio; se
+          segnali un nome o una foto in un gruppo, chi segnala, chi è segnalato,
+          il gruppo e l’ora (§ 8).
+        </li>
+        <li>
+          <strong>Accettazione dei Termini:</strong> per chi ha un account, la
+          versione dei Termini accettata, l’ora e se l’accettazione è avvenuta
+          alla registrazione o dopo un aggiornamento.
+        </li>
+        <li>
           <strong>Cookie tecnici e archiviazione locale:</strong> come descritto
           nella Cookie Policy.
         </li>
@@ -71,21 +83,33 @@ function PrivacyIt() {
       <p>
         <strong>Scansione scontrini (OCR):</strong> il riconoscimento ottico del
         testo avviene <strong>interamente sul dispositivo</strong> dell’utente —
-        tramite Apple Vision su iPhone e iPad e ML Kit di Google su Android, che
-        funzionano sul dispositivo; se non sono disponibili (come nell’app per
-        computer), tramite un motore
-        OCR incluso nell’app (Tesseract), i cui file — il motore e i modelli
-        delle lingue — sono scaricati come file statici dalla rete pubblica{" "}
-        <strong>jsDelivr</strong>, che riceve soltanto i dati tecnici di ogni
-        collegamento (come l’indirizzo IP). L’immagine dello scontrino{" "}
-        <strong>non</strong> viene trasmessa a server di terzi per
-        l’elaborazione del testo. Su Android, <strong>ML Kit invia a
-        Google</strong> dati tecnici di diagnostica e d’uso della funzione:
-        modello e sistema operativo del dispositivo, nome e versione dell’app,
-        un identificativo per installazione (non legato alla persona) e misure
-        di prestazione. Lo prevedono le condizioni di Google e non si può
-        disattivare; <strong>non</strong> comprende le immagini né il testo
-        degli scontrini. Sugli iPhone
+        tramite Apple Vision su iPhone e iPad e, su Android, ML Kit di Google se
+        l’utente lo accetta; altrimenti (e sempre nell’app per computer) tramite
+        un motore OCR incluso nell’app (Tesseract), i cui file — il motore e i
+        modelli delle lingue — sono scaricati come file statici dalla rete
+        pubblica <strong>jsDelivr</strong>, che riceve i dati tecnici della
+        richiesta (per esempio indirizzo IP, browser o sistema, file richiesto e
+        ora) e li tratta secondo la propria informativa. L’immagine dello
+        scontrino <strong>non</strong> viene trasmessa a server di terzi per
+        l’elaborazione del testo.
+      </p>
+      <p>
+        <strong>ML Kit su Android, solo con il consenso.</strong> Alla prima
+        scansione l’app chiede se usare ML Kit; la scelta si cambia in
+        Impostazioni › Scansione scontrini. Se l’utente accetta, ML Kit salva sul
+        telefono un identificativo per installazione e{" "}
+        <strong>invia a Google</strong> dati tecnici di diagnostica e d’uso
+        della funzione: produttore, modello e sistema operativo del dispositivo,
+        nome e versione dell’app, l’identificativo per installazione (non
+        pensato per riconoscere la persona o il dispositivo), configurazione e
+        misure di prestazione. <strong>Non</strong> comprende le immagini né il
+        testo degli scontrini. Google li tratta come titolare autonomo, per
+        misurare, mantenere e migliorare ML Kit e prevenirne gli abusi, secondo
+        le proprie condizioni. Senza consenso ML Kit non si avvia e la lettura
+        la fa Tesseract.
+      </p>
+      <p>
+        <strong>Apple Intelligence.</strong> Sugli iPhone
         con Apple Intelligence, il nome del negozio e il tipo di spesa si
         ricavano anche con il modello linguistico di Apple che funziona{" "}
         <strong>sul dispositivo</strong>: anche il testo dello scontrino resta
@@ -161,19 +185,45 @@ function PrivacyIt() {
           <strong>Erogazione del servizio</strong> (creazione account,
           salvataggio e visualizzazione dei dati, sincronizzazione tra i
           dispositivi dell’utente, condivisione con un gruppo quando richiesta
-          dall’utente): esecuzione del servizio richiesto / misure
-          precontrattuali (art. 6, par. 1, lett. b GDPR).
+          dall’utente, email di servizio): esecuzione del servizio richiesto /
+          misure precontrattuali (art. 6, par. 1, lett. b GDPR).
         </li>
         <li>
-          <strong>Sicurezza, prevenzione di abusi e frodi</strong> e corretto
-          funzionamento tecnico (log di sistema): legittimo interesse del
-          Titolare (art. 6, par. 1, lett. f GDPR).
+          <strong>Assistenza</strong> (risposta alle richieste scritte a{" "}
+          {mail}): esecuzione del servizio (lett. b) e, per le richieste
+          sull’esercizio dei diritti, obbligo di legge (lett. c).
+        </li>
+        <li>
+          <strong>Sicurezza e prevenzione degli abusi</strong> (log di sistema,
+          controllo delle password violate, limiti alle richieste): legittimo
+          interesse del Titolare (lett. f) a proteggere gli account e i dati
+          degli utenti, a impedire accessi illeciti e abusi e a mantenere il
+          Servizio funzionante.
+        </li>
+        <li>
+          <strong>Gestione delle segnalazioni</strong> nei gruppi: legittimo
+          interesse (lett. f) a tenere il Servizio libero da contenuti offensivi
+          o ingannevoli e a rispettare le regole degli store.
+        </li>
+        <li>
+          <strong>Prova dell’accettazione dei Termini:</strong> legittimo
+          interesse (lett. f) a poter dimostrare la conclusione del contratto e
+          la versione accettata.
+        </li>
+        <li>
+          <strong>Telemetria di ML Kit su Android:</strong> consenso
+          dell’utente (lett. a, e art. 122 del Codice Privacy), revocabile in
+          qualsiasi momento dalle Impostazioni.
         </li>
         <li>
           <strong>Adempimento di obblighi di legge</strong> eventualmente
           applicabili: art. 6, par. 1, lett. c GDPR.
         </li>
       </ul>
+      <p>
+        Ci si può opporre in ogni momento ai trattamenti basati sul legittimo
+        interesse, scrivendo a {mail} (§ 10).
+      </p>
       <p>
         <strong>
           Nessun dato viene trattato per finalità di marketing, pubblicità o
@@ -199,8 +249,10 @@ function PrivacyIt() {
         <strong>Have I Been Pwned</strong> (Pwned Passwords). Al servizio
         vengono inviati soltanto i <strong>primi 5 caratteri
         dell’impronta</strong> (hash SHA-1) della password: mai la password, né
-        l’impronta intera, né l’indirizzo email. Il servizio riceve anche
-        l’indirizzo IP, come ogni collegamento.
+        l’impronta intera, né l’indirizzo email. Il servizio, gestito da
+        Superlative Enterprises Pty Ltd (Australia), riceve anche i dati
+        tecnici di ogni collegamento (indirizzo IP e user agent), che conserva
+        nei propri registri fino a 31 giorni.
       </p>
       <p>
         <strong>Cifratura end-to-end.</strong> Con un account, i contenuti
@@ -216,76 +268,129 @@ function PrivacyIt() {
         tecnici.
       </p>
 
-      <h2>5. Luogo del trattamento e responsabili del trattamento</h2>
+      <h2>5. Fornitori e destinatari dei dati</h2>
       <p>
-        I dati sono trattati tramite i seguenti fornitori, che agiscono in
-        qualità di responsabili o destinatari ai sensi dell’art. 28 GDPR:
+        <strong>Responsabili del trattamento.</strong> Trattano i dati per conto
+        del Titolare, sulla base di un accordo ai sensi dell’art. 28 GDPR:
       </p>
       <ul>
         <li>
-          <strong>Supabase</strong> — database, autenticazione, archiviazione e
-          sincronizzazione in tempo reale dei dati dell’app, con server ubicati
-          nell’Unione Europea.
+          <strong>Supabase</strong> (Supabase Pte. Ltd., Singapore) — database,
+          autenticazione, archiviazione e sincronizzazione in tempo reale dei
+          dati dell’app; il progetto è ospitato nell’Unione Europea
+          (Francoforte).
         </li>
         <li>
-          <strong>Vercel</strong> — hosting del sito pubblico e delle funzioni
-          server usate dall’app (eliminazione dell’account), eseguite
-          nell’Unione Europea (Francoforte); può
-          trattare dati tecnici quali l’indirizzo IP e i log di accesso.
+          <strong>Resend</strong> (Plus Five Five, Inc., USA) — invio, da
+          noreply@budgetbase.it e tramite server nell’Unione Europea (Irlanda),
+          delle email di servizio (conferma dell’account e reimpostazione della
+          password), delle risposte alle richieste di assistenza e degli avvisi
+          di segnalazione al Titolare; riceve l’indirizzo del destinatario e il
+          testo del messaggio.
         </li>
         <li>
-          <strong>Resend</strong> — invio delle email di servizio (conferma
-          dell’account e reimpostazione della password) dall’indirizzo
-          noreply@budgetbase.it, tramite server nell’Unione Europea (Irlanda);
-          riceve l’indirizzo email del destinatario e il testo del messaggio.
-          Tramite Resend partono anche le risposte alle richieste di assistenza.
-        </li>
-        <li>
-          <strong>OVH</strong> — registrazione del dominio budgetbase.it e
-          inoltro dei messaggi scritti a {LEGAL_EMAIL}, senza conservarne
-          copia.
-        </li>
-        <li>
-          <strong>Google (Gmail)</strong> — casella di posta del Titolare in cui
-          arrivano e restano le richieste di assistenza: riceve l’indirizzo
-          email del mittente e il contenuto del messaggio.
+          <strong>OVH</strong> (OVH SAS, Francia) — dominio budgetbase.it, DNS e
+          inoltro dei messaggi scritti a {LEGAL_EMAIL}, senza conservarne copia.
         </li>
       </ul>
       <p>
-        Ricevono inoltre soltanto dati tecnici, nei casi descritti al § 2 e al §
-        4: <strong>Have I Been Pwned</strong> (controllo delle password
-        violate), <strong>jsDelivr</strong> (file del motore OCR nell’app per
-        computer) e <strong>Google</strong> (dati di diagnostica di ML Kit su
-        Android).
+        <strong>Hosting del sito.</strong> <strong>Vercel</strong> (Vercel Inc.,
+        USA) ospita il sito pubblico e le funzioni server usate dall’app
+        (eliminazione dell’account, pagine dove arrivano i link delle email,
+        aggiornamenti dell’app per Mac), eseguite nell’Unione Europea
+        (Francoforte), e tratta per conto del Titolare dati tecnici quali
+        l’indirizzo IP, i log di accesso e, nelle richieste di eliminazione,
+        il token della sessione. Il rapporto è regolato dalle condizioni di
+        servizio di Vercel.
+      </p>
+      <p>
+        <strong>Casella dell’assistenza.</strong> I messaggi scritti a{" "}
+        {LEGAL_EMAIL} arrivano in una casella <strong>Gmail</strong> del
+        Titolare, dove restano per i tempi del § 7: Google li tratta secondo le
+        condizioni e l’informativa del servizio Gmail.
+      </p>
+      <p>
+        <strong>Titolari autonomi.</strong> Ricevono dati tecnici per finalità
+        proprie, secondo le rispettive informative: <strong>Have I Been
+        Pwned</strong> (controllo delle password violate, § 4),{" "}
+        <strong>jsDelivr</strong> (file del motore OCR, § 2),{" "}
+        <strong>Google</strong> per ML Kit su Android, solo con il consenso (§
+        2), e <strong>Apple, Google e Microsoft</strong> come gestori degli
+        store, per lo scaricamento dell’app e i dati del loro account.
       </p>
 
       <h2>6. Trasferimenti di dati extra-UE</h2>
       <p>
         I dati dell’app sono conservati nell’Unione Europea (Supabase,
-        Francoforte). Supabase, Vercel, Resend e Google hanno sede negli Stati
-        Uniti d’America e possono accedere ai dati, anche tramite i propri
-        sub-responsabili, da fuori dall’Unione Europea: in tali casi il
-        trasferimento avviene nel rispetto di garanzie adeguate previste dal
-        GDPR, in particolare mediante le Clausole Contrattuali Standard (SCC)
-        adottate dalla Commissione europea e, per Resend e Google, anche la loro
-        adesione al Data Privacy Framework UE-USA. Have I Been Pwned e jsDelivr
-        rispondono tramite reti di distribuzione presenti in tutto il mondo.
-        Chi usa l’app da fuori dall’Unione Europea sappia che i suoi dati sono
-        trasmessi e conservati nell’Unione Europea.
+        Francoforte), ma alcuni fornitori hanno sede fuori dall’Unione e possono
+        accedervi, anche tramite i propri sub-responsabili:
+      </p>
+      <ul>
+        <li>
+          <strong>Supabase</strong> (Singapore) e i suoi sub-responsabili:
+          Clausole Contrattuali Standard (SCC) della Commissione europea,
+          incluse nel suo accordo sul trattamento dei dati;
+        </li>
+        <li>
+          <strong>Resend</strong> (USA): Clausole Contrattuali Standard e
+          adesione al Data Privacy Framework UE-USA;
+        </li>
+        <li>
+          <strong>Vercel</strong> (USA): le funzioni girano a Francoforte, ma il
+          sito è servito anche dalla rete mondiale di Vercel;
+        </li>
+        <li>
+          <strong>Google</strong> (Gmail; ML Kit su Android): le garanzie
+          indicate nelle condizioni di Google, che aderisce al Data Privacy
+          Framework UE-USA;
+        </li>
+        <li>
+          <strong>Have I Been Pwned</strong> (Australia, con server negli USA) e{" "}
+          <strong>jsDelivr</strong> (rete mondiale): ricevono soltanto i dati
+          tecnici delle richieste.
+        </li>
+      </ul>
+      <p>
+        Una copia delle garanzie si può chiedere a {mail}. Chi usa l’app da
+        fuori dall’Unione Europea sappia che i suoi dati sono trasmessi e
+        conservati nell’Unione Europea.
       </p>
 
       <h2>7. Periodo di conservazione</h2>
       <p>
-        I dati sono conservati per il tempo in cui l’account risulta attivo. In
-        caso di cancellazione dell’account, i dati associati vengono eliminati
-        subito dal database; possono restare nei <strong>backup automatici
-        fino a 7 giorni</strong>, dopo i quali vengono sovrascritti, fatto
-        salvo il rispetto di eventuali obblighi di legge. I log tecnici
-        dell’infrastruttura si cancellano da soli dopo poco tempo (da un’ora a
-        un giorno); i registri di invio delle email di servizio, che contengono
-        l’indirizzo del destinatario, fino a 30 giorni. Le richieste di
-        assistenza sono conservate per il tempo necessario a gestirle e
-        cancellate <strong>entro 12 mesi</strong> dalla loro chiusura.
+        I dati dell’account sono conservati finché l’account esiste.
+        Eliminandolo, i dati vengono cancellati <strong>subito</strong> dal
+        database: il piano attuale del database non prevede copie di sicurezza
+        automatiche, quindi non ne restano copie in backup gestiti dal Titolare.
+        Restano per un tempo limitato:
+      </p>
+      <ul>
+        <li>
+          i <strong>log tecnici</strong> dell’infrastruttura, che si cancellano
+          da soli: dopo un giorno (Supabase) e dopo un’ora (Vercel);
+        </li>
+        <li>
+          i <strong>registri di invio delle email</strong> (destinatario, testo
+          ed esito): fino a 30 giorni (Resend);
+        </li>
+        <li>
+          le <strong>richieste di assistenza</strong>: il tempo necessario a
+          gestirle, poi cancellate entro 12 mesi dalla chiusura;
+        </li>
+        <li>
+          le <strong>segnalazioni</strong>: cancellate entro 12 mesi dalla loro
+          gestione, e subito se chi segnala o chi è segnalato elimina l’account;
+        </li>
+        <li>
+          la <strong>registrazione dell’accettazione dei Termini</strong>:
+          finché esiste l’account.
+        </li>
+      </ul>
+      <p>
+        Questi sono i tempi che il Titolare imposta o conosce. I fornitori che
+        trattano dati come titolari autonomi (§ 5) li conservano secondo le
+        proprie politiche: per esempio Have I Been Pwned, fino a 31 giorni.
+        Restano salvi eventuali obblighi di legge.
       </p>
 
       <h2>8. Condivisione tra utenti (funzione «Condivisione»)</h2>
@@ -317,6 +422,14 @@ function PrivacyIt() {
         profilo se scelti.
       </p>
       <p>
+        <strong>Segnalazioni.</strong> Ogni membro può segnalare dall’app il
+        nome utente o la foto di un altro membro, o il nome o la foto del
+        gruppo (Termini, § 6). La segnalazione registra chi segnala, chi è
+        segnalato, il gruppo e l’ora; il Titolare ne riceve avviso per email,
+        con il nome utente e il nome del gruppo, che sono già leggibili sui
+        server. Chi viene segnalato non è informato di chi l’ha segnalato.
+      </p>
+      <p>
         <strong>Se un membro elimina il proprio account</strong>, le sue
         condivisioni cessano per tutti. Se quel membro aveva{" "}
         <strong>creato il gruppo</strong>, il gruppo viene eliminato per tutti i
@@ -330,14 +443,17 @@ function PrivacyIt() {
       <p>
         <strong>Modalità «solo su questo dispositivo».</strong> All’avvio l’app
         nativa permette di scegliere di usarla <strong>senza creare un
-        account</strong>. In questa modalità <strong>nessun dato lascia il
-        dispositivo</strong>: non viene raccolto alcun indirizzo email, non
-        viene creato alcun account e il Titolare non riceve, non conserva e non
-        può vedere nulla di ciò che l’utente inserisce. Non essendoci alcun
-        trattamento di dati personali da parte del Titolare, in questa modalità
-        le sezioni precedenti relative ai dati dell’app non trovano
-        applicazione. Restano validi soltanto i paragrafi su OCR e sblocco
-        biometrico.
+        account</strong>. In questa modalità <strong>i dati che l’utente
+        inserisce non lasciano il dispositivo</strong>: non viene raccolto alcun
+        indirizzo email, non viene creato alcun account e il Titolare non
+        riceve, non conserva e non può vedere nulla di ciò che l’utente
+        inserisce. Restano soltanto le comunicazioni tecniche descritte negli
+        altri paragrafi, che non contengono quei dati: lo scaricamento dei file
+        di Tesseract da jsDelivr, la telemetria di ML Kit su Android se
+        accettata e, nell’app per Mac scaricata dal sito, la richiesta degli
+        aggiornamenti. Per i dati dell’app le sezioni precedenti non trovano
+        applicazione; restano validi i paragrafi su OCR, sblocco biometrico e
+        comunicazioni tecniche.
       </p>
       <p>
         La contropartita è che i dati esistono in una sola copia: non si
@@ -416,8 +532,11 @@ function PrivacyIt() {
       <p>
         Molti di questi diritti sono esercitabili direttamente nell’app: è
         possibile modificare ed eliminare i propri dati, esportarli in formato
-        Excel e cancellare l’account dalle impostazioni. Per qualsiasi altra
-        richiesta scrivere a {mail}.
+        Excel e cancellare l’account dalle impostazioni; il consenso a ML Kit
+        si revoca in Impostazioni › Scansione scontrini. Per qualsiasi altra
+        richiesta scrivere a {mail}: per verificare l’identità, il Titolare può
+        chiedere di scrivere dall’indirizzo associato all’account. La risposta
+        arriva entro un mese, prorogabile nei casi previsti dall’art. 12 GDPR.
       </p>
       <p>
         <strong>Utenti fuori dall’Unione Europea.</strong> Il GDPR si applica a
@@ -442,13 +561,11 @@ function PrivacyIt() {
 
       <h2>12. Minori</h2>
       <p>
-        Per scaricare e usare l’app occorre avere almeno 14 anni, età del
-        consenso digitale in Italia ai sensi dell’art. 2‑quinquies del Codice
-        Privacy (d.lgs. 196/2003, come modificato dal d.lgs. 101/2018); negli
-        Stati Uniti d’America e in India, almeno 18. Accettando i Termini
-        l’utente dichiara di avere l’età richiesta nel Paese in cui si trova. Il
-        Titolare non raccoglie consapevolmente dati di minori di tale età;
-        qualora ne venisse a conoscenza, procederà alla tempestiva cancellazione.
+        Per usare l’app occorre avere almeno <strong>18 anni</strong>, in
+        qualunque Paese (Termini, § 1): l’utente lo dichiara accettando i
+        Termini. Il Titolare non raccoglie consapevolmente dati di minori; se
+        viene a sapere che un account appartiene a un minore, lo elimina con i
+        relativi dati.
       </p>
       <p>
         <strong>Verifica dell’età tramite Apple.</strong> Negli Stati degli USA
@@ -497,7 +614,8 @@ function PrivacyEn() {
         <p>
           The app is published on digital stores through the developer account
           held by <strong>{LEGAL_PUBLISHER}</strong>, who appears as the
-          distributor on the store listing.{" "}
+          distributor on the store listing and grants, on the Controller’s
+          behalf, the licence to use the app (Terms, § 11).{" "}
           <strong>
             The account holder is not the data controller, does not access users’
             data and does not determine the purposes or means of processing
@@ -516,8 +634,8 @@ function PrivacyEn() {
         </li>
         <li>
           <strong>Data you enter in the app:</strong> accounts, categories,
-          vendors, transactions (amounts, dates, descriptions and notes),
-          planned budgets and any receipt images.
+          vendors, transactions (amounts, dates, descriptions and notes) and
+          planned budgets. Receipt images stay on the device (§ 9).
         </li>
         <li>
           <strong>Sharing data (“Sharing” feature):</strong> if you create or
@@ -531,6 +649,17 @@ function PrivacyEn() {
           purposes.
         </li>
         <li>
+          <strong>Support requests and reports:</strong> if you write to{" "}
+          {mail}, the address you write from and the content of the message;
+          if you report a name or photo in a group, who reports, who is
+          reported, the group and the time (§ 8).
+        </li>
+        <li>
+          <strong>Acceptance of the Terms:</strong> for account holders, the
+          version of the Terms accepted, the time, and whether it happened at
+          sign-up or after an update.
+        </li>
+        <li>
           <strong>Essential technical cookies and local storage:</strong> as
           described in the Cookie Policy.
         </li>
@@ -538,19 +667,32 @@ function PrivacyEn() {
       <p>
         <strong>Receipt scanning (OCR):</strong> optical text recognition
         happens <strong>entirely on your device</strong> — via Apple Vision on
-        iPhone and iPad and Google’s ML Kit on Android, both running on the
-        device; if they are not available (as in the computer app), via an OCR
-        engine included in the app (Tesseract), whose files — the engine and
-        the language models — are downloaded as static files from the public{" "}
-        <strong>jsDelivr</strong> network, which receives only the technical
-        data of each connection (such as the IP address). The receipt image is{" "}
-        <strong>not</strong> transmitted to any third-party server for text
-        processing. On Android, <strong>ML Kit sends Google</strong> technical
-        diagnostic and usage data about the feature: device model and operating
-        system, app name and version, a per-installation identifier (not tied
-        to the person) and performance measurements. Google’s terms provide for
-        it and it cannot be turned off; it does <strong>not</strong> include
-        receipt images or text. On iPhones with Apple Intelligence, the shop name and
+        iPhone and iPad and, on Android, Google’s ML Kit if you accept it;
+        otherwise (and always in the computer app) via an OCR engine included
+        in the app (Tesseract), whose files — the engine and the language
+        models — are downloaded as static files from the public{" "}
+        <strong>jsDelivr</strong> network, which receives the technical data of
+        the request (for example IP address, browser or system, requested file
+        and time) and processes it under its own privacy policy. The receipt
+        image is <strong>not</strong> transmitted to any third-party server for
+        text processing.
+      </p>
+      <p>
+        <strong>ML Kit on Android, only with your consent.</strong> On your
+        first scan the app asks whether to use ML Kit; you can change your
+        choice in Settings › Receipt scanning. If you accept, ML Kit stores a
+        per-installation identifier on the phone and{" "}
+        <strong>sends Google</strong> technical diagnostic and usage data about
+        the feature: device manufacturer, model and operating system, app name
+        and version, the per-installation identifier (not intended to identify
+        the person or the device), configuration and performance measurements.
+        It does <strong>not</strong> include receipt images or text. Google
+        processes this data as an independent controller, to measure, maintain
+        and improve ML Kit and to prevent abuse, under its own terms. Without
+        consent ML Kit does not start and Tesseract reads the receipt.
+      </p>
+      <p>
+        <strong>Apple Intelligence.</strong> On iPhones with Apple Intelligence, the shop name and
         the kind of expense are also derived with Apple’s language model that
         runs <strong>on the device</strong>: the receipt text stays on the phone
         too. You can turn this off in Settings › Receipt scanning. To pre-fill
@@ -616,20 +758,45 @@ function PrivacyEn() {
       <ul>
         <li>
           <strong>Providing the service</strong> (account creation, saving and
-          displaying data, syncing across your devices, and sharing with a group
-          when you request it): performance of the service requested /
-          pre-contractual measures (Art. 6(1)(b) GDPR).
+          displaying data, syncing across your devices, sharing with a group
+          when you request it, service emails): performance of the service
+          requested / pre-contractual measures (Art. 6(1)(b) GDPR).
         </li>
         <li>
-          <strong>Security, prevention of abuse and fraud</strong>, and proper
-          technical operation (system logs): the Controller’s legitimate
-          interest (Art. 6(1)(f) GDPR).
+          <strong>Support</strong> (answering requests sent to {mail}):
+          performance of the service (Art. 6(1)(b)) and, for requests to
+          exercise your rights, legal obligation (Art. 6(1)(c)).
+        </li>
+        <li>
+          <strong>Security and abuse prevention</strong> (system logs,
+          breached-password check, request limits): the Controller’s legitimate
+          interest (Art. 6(1)(f)) in protecting users’ accounts and data,
+          preventing unlawful access and abuse, and keeping the Service working.
+        </li>
+        <li>
+          <strong>Handling reports</strong> in groups: legitimate interest
+          (Art. 6(1)(f)) in keeping the Service free of offensive or misleading
+          content and complying with store rules.
+        </li>
+        <li>
+          <strong>Proof of acceptance of the Terms:</strong> legitimate
+          interest (Art. 6(1)(f)) in being able to prove that the contract was
+          concluded and which version was accepted.
+        </li>
+        <li>
+          <strong>ML Kit telemetry on Android:</strong> your consent (Art.
+          6(1)(a), and Art. 122 of the Italian Privacy Code), which you can
+          withdraw at any time in Settings.
         </li>
         <li>
           <strong>Compliance with any applicable legal obligations:</strong>{" "}
           Art. 6(1)(c) GDPR.
         </li>
       </ul>
+      <p>
+        You can object at any time to processing based on legitimate interest
+        by writing to {mail} (§ 10).
+      </p>
       <p>
         <strong>
           No data is processed for marketing, advertising or commercial
@@ -654,8 +821,9 @@ function PrivacyEn() {
         <strong>Have I Been Pwned</strong> service (Pwned Passwords). Only the{" "}
         <strong>first 5 characters of the password’s fingerprint</strong>{" "}
         (SHA-1 hash) are sent: never the password, the full fingerprint or your
-        email address. Like any connection, the service also receives the IP
-        address.
+        email address. The service, run by Superlative Enterprises Pty Ltd
+        (Australia), also receives the technical data of each connection (IP
+        address and user agent), which it keeps in its logs for up to 31 days.
       </p>
       <p>
         <strong>End-to-end encryption.</strong> With an account, your content
@@ -671,73 +839,129 @@ function PrivacyEn() {
         membership and permissions, and technical logs.
       </p>
 
-      <h2>5. Place of processing and data processors</h2>
+      <h2>5. Providers and recipients of data</h2>
       <p>
-        Data is processed through the following providers, acting as processors
-        or recipients pursuant to Article 28 GDPR:
+        <strong>Processors.</strong> They process data on the Controller’s
+        behalf, under an agreement pursuant to Article 28 GDPR:
       </p>
       <ul>
         <li>
-          <strong>Supabase</strong> — database, authentication, storage and
-          real-time synchronization of the app’s data, with servers located in
-          the European Union.
+          <strong>Supabase</strong> (Supabase Pte. Ltd., Singapore) — database,
+          authentication, storage and real-time synchronization of the app’s
+          data; the project is hosted in the European Union (Frankfurt).
         </li>
         <li>
-          <strong>Vercel</strong> — hosting of the public website and of the
-          server functions used by the app (account deletion), which run
-          in the European Union (Frankfurt); may
-          process technical data such as the IP address and access logs.
+          <strong>Resend</strong> (Plus Five Five, Inc., USA) — sending, from
+          noreply@budgetbase.it and through servers in the European Union
+          (Ireland), of service emails (account confirmation and password
+          reset), replies to support requests and report notices to the
+          Controller; receives the recipient’s address and the text of the
+          message.
         </li>
         <li>
-          <strong>Resend</strong> — sending of service emails (account
-          confirmation and password reset) from the address
-          noreply@budgetbase.it, through servers in the European Union
-          (Ireland); receives the recipient’s email address and the text of the
-          message. Replies to support requests are also sent through Resend.
-        </li>
-        <li>
-          <strong>OVH</strong> — registration of the budgetbase.it domain and
-          forwarding of messages written to {LEGAL_EMAIL}, without keeping a
-          copy.
-        </li>
-        <li>
-          <strong>Google (Gmail)</strong> — the Controller’s mailbox where
-          support requests arrive and are kept: receives the sender’s email
-          address and the content of the message.
+          <strong>OVH</strong> (OVH SAS, France) — the budgetbase.it domain, DNS
+          and forwarding of messages written to {LEGAL_EMAIL}, without keeping
+          a copy.
         </li>
       </ul>
       <p>
-        The following receive only technical data, in the cases described in §
-        2 and § 4: <strong>Have I Been Pwned</strong> (breached-password
-        check), <strong>jsDelivr</strong> (OCR engine files in the computer
-        app) and <strong>Google</strong> (ML Kit diagnostic data on Android).
+        <strong>Website hosting.</strong> <strong>Vercel</strong> (Vercel Inc.,
+        USA) hosts the public website and the server functions used by the app
+        (account deletion, the pages where email links land, updates of the Mac
+        app), which run in the European Union (Frankfurt), and processes on the
+        Controller’s behalf technical data such as the IP address, access logs
+        and, in deletion requests, the session token. The relationship is
+        governed by Vercel’s terms of service.
+      </p>
+      <p>
+        <strong>Support mailbox.</strong> Messages written to {LEGAL_EMAIL}{" "}
+        arrive in a <strong>Gmail</strong> mailbox of the Controller, where they
+        are kept for the periods in § 7: Google processes them under the Gmail
+        terms and privacy policy.
+      </p>
+      <p>
+        <strong>Independent controllers.</strong> They receive technical data
+        for their own purposes, under their own privacy policies:{" "}
+        <strong>Have I Been Pwned</strong> (breached-password check, § 4),{" "}
+        <strong>jsDelivr</strong> (OCR engine files, § 2),{" "}
+        <strong>Google</strong> for ML Kit on Android, only with your consent
+        (§ 2), and <strong>Apple, Google and Microsoft</strong> as store
+        operators, for downloading the app and their own account data.
       </p>
 
       <h2>6. Transfers of data outside the EU</h2>
       <p>
-        The app’s data is stored in the European Union (Supabase, Frankfurt).
-        Supabase, Vercel, Resend and Google are based in the United States and
-        may access data, also through their own sub-processors, from outside
-        the European Union: in such cases the transfer takes place under
-        appropriate safeguards provided by the GDPR, in particular the Standard
-        Contractual Clauses (SCC) and, for Resend and Google, also their
-        participation in the EU-U.S. Data Privacy Framework. Have I Been Pwned
-        and jsDelivr respond through worldwide delivery networks. If you use
-        the app from outside the European Union, your data is transferred to
-        and stored in the European Union.
+        The app’s data is stored in the European Union (Supabase, Frankfurt),
+        but some providers are based outside the Union and may access it, also
+        through their own sub-processors:
+      </p>
+      <ul>
+        <li>
+          <strong>Supabase</strong> (Singapore) and its sub-processors: the
+          European Commission’s Standard Contractual Clauses (SCC), included in
+          its data processing agreement;
+        </li>
+        <li>
+          <strong>Resend</strong> (USA): Standard Contractual Clauses and
+          participation in the EU-U.S. Data Privacy Framework;
+        </li>
+        <li>
+          <strong>Vercel</strong> (USA): the functions run in Frankfurt, but the
+          website is also served from Vercel’s worldwide network;
+        </li>
+        <li>
+          <strong>Google</strong> (Gmail; ML Kit on Android): the safeguards set
+          out in Google’s terms; Google participates in the EU-U.S. Data
+          Privacy Framework;
+        </li>
+        <li>
+          <strong>Have I Been Pwned</strong> (Australia, with servers in the
+          USA) and <strong>jsDelivr</strong> (worldwide network): they receive
+          only the technical data of requests.
+        </li>
+      </ul>
+      <p>
+        A copy of the safeguards can be requested at {mail}. If you use the app
+        from outside the European Union, your data is transferred to and stored
+        in the European Union.
       </p>
 
       <h2>7. Retention period</h2>
       <p>
-        Data is retained for as long as the account is active. If the account is
-        deleted, the associated data is removed from the database immediately;
-        it may remain in <strong>automatic backups for up to 7 days</strong>,
-        after which it is overwritten, subject to any legal obligations. The
-        infrastructure’s technical logs delete themselves after a short time
-        (from one hour to one day); the delivery records of service emails,
-        which contain the recipient’s address, for up to 30 days. Support
-        requests are kept for as long as needed to handle them and deleted{" "}
-        <strong>within 12 months</strong> of being closed.
+        Account data is kept for as long as the account exists. When you delete
+        it, the data is removed from the database <strong>immediately</strong>:
+        the current database plan has no automatic backups, so no copies remain
+        in backups managed by the Controller. The following remain for a
+        limited time:
+      </p>
+      <ul>
+        <li>
+          the infrastructure’s <strong>technical logs</strong>, which delete
+          themselves: after one day (Supabase) and after one hour (Vercel);
+        </li>
+        <li>
+          <strong>email delivery records</strong> (recipient, text and outcome):
+          up to 30 days (Resend);
+        </li>
+        <li>
+          <strong>support requests</strong>: as long as needed to handle them,
+          then deleted within 12 months of being closed;
+        </li>
+        <li>
+          <strong>reports</strong>: deleted within 12 months of being handled,
+          and immediately if the reporter or the reported member deletes their
+          account;
+        </li>
+        <li>
+          the <strong>record of acceptance of the Terms</strong>: as long as the
+          account exists.
+        </li>
+      </ul>
+      <p>
+        These are the periods the Controller sets or knows. Providers acting as
+        independent controllers (§ 5) keep data under their own policies: for
+        example Have I Been Pwned, up to 31 days. Any legal obligations remain
+        unaffected.
       </p>
 
       <h2>8. Sharing between users (the “Sharing” feature)</h2>
@@ -767,6 +991,14 @@ function PrivacyEn() {
         addresses, as well as their username and profile photo if chosen.
       </p>
       <p>
+        <strong>Reports.</strong> Any member can report from the app another
+        member’s username or photo, or the group’s name or photo (Terms, § 6).
+        The report records who reports, who is reported, the group and the
+        time; the Controller is notified by email, with the username and the
+        group name, which are already readable on the servers. The reported
+        member is not told who reported them.
+      </p>
+      <p>
         <strong>If a member deletes their account</strong>, their shares end
         for everyone. If that member had <strong>created the group</strong>,
         the group is deleted for all members: everyone keeps their own data,
@@ -779,12 +1011,15 @@ function PrivacyEn() {
       <p>
         <strong>“This device only” mode.</strong> On first launch the native app
         lets you choose to use it <strong>without creating an account</strong>.
-        In this mode <strong>no data leaves your device</strong>: no email
-        address is collected, no account is created, and the Owner does not
-        receive, store or have any way of seeing anything you enter. As there is
-        no processing of personal data by the Owner, the preceding sections
-        about app data do not apply in this mode. Only the paragraphs on OCR and
-        biometric unlock remain relevant.
+        In this mode <strong>the data you enter never leaves your
+        device</strong>: no email address is collected, no account is created,
+        and the Owner does not receive, store or have any way of seeing anything
+        you enter. Only the technical communications described elsewhere remain,
+        and they do not contain that data: downloading the Tesseract files from
+        jsDelivr, ML Kit telemetry on Android if you accepted it and, in the
+        Mac app downloaded from the website, the update check. For app data the
+        preceding sections do not apply; the paragraphs on OCR, biometric
+        unlock and technical communications remain relevant.
       </p>
       <p>
         The trade-off is that your data exists in a single copy: it does not
@@ -856,7 +1091,11 @@ function PrivacyEn() {
       <p>
         Many of these rights can be exercised directly in the app: you can edit
         and delete your data, export it to Excel, and delete your account from
-        the settings. For any other request, write to {mail}.
+        the settings; consent to ML Kit is withdrawn in Settings › Receipt
+        scanning. For any other request, write to {mail}: to verify your
+        identity, the Controller may ask you to write from the address linked to
+        your account. You will get an answer within one month, extendable in the
+        cases provided by Article 12 GDPR.
       </p>
       <p>
         <strong>Users outside the European Union.</strong> The GDPR applies to
@@ -882,14 +1121,10 @@ function PrivacyEn() {
 
       <h2>12. Minors</h2>
       <p>
-        You must be at least 14 years old to download and use the app, the age
-        of digital consent in Italy (Art. 2-quinquies of the Italian Privacy
-        Code, Legislative Decree 196/2003 as amended by Legislative Decree
-        101/2018); in the United States of America and in India, at least 18. By
-        accepting the Terms you declare that you meet the age required where you
-        are. The Controller does not knowingly collect data from children below
-        that age; should it become aware of any, it will promptly delete the
-        data.
+        You must be at least <strong>18 years old</strong> to use the app, in
+        every country (Terms, § 1): you declare it by accepting the Terms. The
+        Controller does not knowingly collect data from minors; on learning that
+        an account belongs to a minor, it deletes the account and its data.
       </p>
       <p>
         <strong>Age check through Apple.</strong> In U.S. states whose laws

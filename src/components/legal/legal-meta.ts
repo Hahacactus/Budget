@@ -42,6 +42,13 @@ export const LEGAL_UPDATED: Record<LegalLocale, string> = {
   en: "October 3, 2026",
 };
 
+/** Versione dei Termini che chi ha un account deve aver ACCETTATO, registrata
+ *  sul server (`terms_acceptances`): alla registrazione col modulo, dopo con
+ *  `TermsGate`. Si cambia SOLO per un cambio sostanziale dei Termini (diritti,
+ *  obblighi, responsabilità, età): ogni account se li vede riproporre una
+ *  volta, con le due caselle. Una correzione di forma non la tocca. */
+export const TERMS_VERSION = "2026-10-03";
+
 /** Ultimo cambio IMPORTANTE di Termini o Privacy dopo la pubblicazione: dati
  *  raccolti o loro uso, classificazione per età, funzioni nuove, pubblicità o
  *  pagamenti (Texas SB2420 §121.053(b)). Cambiando `id` e le due frasi, dove una
@@ -77,7 +84,7 @@ export const LEGAL_INTRO: Record<LegalDoc, Record<LegalLocale, string>> = {
     en: "This Cookie Policy explains which cookies and local-storage technologies BudgetBase uses and why.",
   },
   termini: {
-    it: "I presenti Termini regolano l'uso dell'app e del sito BudgetBase. Utilizzando il servizio accetti questi Termini.",
-    en: "These Terms govern the use of the BudgetBase app and website. By using the service you accept these Terms.",
+    it: "I presenti Termini regolano l'uso dell'app BudgetBase e del servizio collegato. Come si accettano è spiegato al § 1.",
+    en: "These Terms govern the use of the BudgetBase app and the related service. How they are accepted is explained in § 1.",
   },
 };

@@ -1,6 +1,6 @@
 ---
 name: pubblicazione
-description: Pubblicare BudgetBase sugli store e sul sito — App Store (revisione, scheda, account demo), Google Play, Microsoft Store, Mac dal sito, dominio ed email con Resend, Vercel. Usala quando si prepara una candidatura, si risponde ad Apple o Google, si pubblica un pacchetto per computer o si collega il dominio.
+description: Pubblicare BudgetBase sugli store e sul sito — App Store (revisione, scheda, account demo), Google Play, Microsoft Store, Mac dal sito, dominio ed email con Resend, Cloudflare (sito) e Vercel. Usala quando si prepara una candidatura, si risponde ad Apple o Google, si pubblica un pacchetto per computer o si collega il dominio.
 ---
 
 # Pubblicazione
@@ -70,16 +70,18 @@ ricontrollare ogni anno (scadenza 31 agosto). Età: Play Age Signals o USA esclu
   dell'utente, che risponde come alias via `smtp.resend.com:465`, utente
   `resend`, chiave API «Sending access» creata dall'utente. Va nelle schede
   degli store; nei testi sta in `LEGAL_EMAIL`.
-- Con il sito sul dominio (opzione B): entitlements, AASA, redirect, poi una build.
+- Dal 4 ottobre l'app usa solo `budgetbase.it` (entitlements, `REMOTE_BASE`,
+  aggiornamenti del Mac); `vercel.app` resta per le build vecchie.
 
 ## Sito e ricerca (Google, Bing, Brave, AI)
 
-- Indirizzo ufficiale **`https://budgetbase.it`**: `www` ci rimanda (308, nel
-  middleware); il vecchio `budget-sooty-theta.vercel.app` NON si rimanda (lo usano
-  app, email, AASA, `download/`) ma ha il canonical verso budgetbase.it
+- Indirizzo ufficiale **`https://budgetbase.it`**: `www` ci rimanda (308); il
+  vecchio `budget-sooty-theta.vercel.app` ha il canonical verso budgetbase.it
   (`metadataBase` nel layout pubblico).
-- Pagina principale a `/` (italiano) e `/en` (inglese, `x-fv-locale` dal
-  middleware), hreflang fra le due; `/scarica` rimanda a `/`.
+- Pagine pubbliche in `(public)/[lang]/`, già pronte per lingua: l'indirizzo
+  resta senza lingua e la copia la sceglie `pickPublicLocale` (cookie, poi
+  browser) nel Worker o nel middleware. `/` e `/en` sono la pagina principale,
+  hreflang fra le due; `/scarica` rimanda a `/`.
 - `public/sitemap.xml` (a mano: aggiornarla se nasce una pagina pubblica),
   `robots.txt` con la riga Sitemap, chiave IndexNow `public/<chiave>.txt`.
 - Dati strutturati (WebSite, Organization, SoftwareApplication) e domande
@@ -90,9 +92,23 @@ ricontrollare ogni anno (scadenza 31 agosto). Età: Play Age Signals o USA esclu
   (`POST https://api.indexnow.org/indexnow` con host, key, keyLocation, urlList).
 - Passi dell'utente (Search Console, Bing, store, profili): `docs/google-e-ai.md`.
 
-## Vercel
+## Cloudflare (al posto di Vercel)
 
-Progetto `budget`, team `hahacactus-projects`, funzioni a Francoforte
-(`vercel.json`). Pubblica da solo al push su `main`. Se non parte:
-`vercel link --yes --project budget --scope hahacactus-projects` poi
-`vercel --prod --yes` (la CLI funziona solo in primo piano).
+Passi e stato in `docs/cloudflare.md`. Worker `budgetbase` (`wrangler.jsonc`,
+`worker/index.mjs`) con i file di `npm run build:site` (`.site-out/`); pubblica
+GitHub Actions «Sito» a ogni push su `main` (segreti `CLOUDFLARE_API_TOKEN`,
+`CLOUDFLARE_ACCOUNT_ID`). Prova in locale: `npm run build:site` e
+`npx wrangler@4 dev`.
+- 🔴 Le regole del sito (pagine aperte, lingua, `www`, blocco download) stanno
+  in `worker/index.mjs` **e**, finché Vercel serve il dominio, in
+  `src/middleware.ts`: una regola nuova va in tutti e due.
+- 🔴 Piano gratuito: 10 ms di CPU per richiesta. Il Worker non calcola pagine,
+  serve file: mai rendering lato server lì dentro.
+- Header di sicurezza in `security-headers.mjs`, l'unico posto.
+
+## Vercel (fino al trasloco)
+
+Progetto `budget`, team `hahacactus-projects` (`vercel.json`). Pubblica da solo
+al push su `main`. Dopo il trasloco va **in pausa, non cancellato** (il nome
+`budget-sooty-theta` resterebbe libero per altri, e le build vecchie lo usano
+come dominio delle password).

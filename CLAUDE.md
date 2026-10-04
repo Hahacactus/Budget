@@ -24,9 +24,12 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 - Cartella `/Volumes/SamsungT9/Progetti/Budget_Famiglia` su disco esterno:
   ⚠️ **mai rinominarla** (si scollega il worktree git). DerivedData e simulatori
   sul disco interno, quasi pieno.
-- Hosting **Vercel** (auto-deploy al push su `main`,
-  `budget-sooty-theta.vercel.app`) · DB/Auth **Supabase** (progetto
-  `beuixaqvebnnpeeplymx`). Non è FaceUnlockAI.
+- Sito **budgetbase.it**: in trasloco da **Vercel** (Hobby, senza DPA; l'utente
+  **non paga**) a **Cloudflare** Workers gratis (`docs/cloudflare.md`, skill
+  `pubblicazione`); pubblicano tutti e due al push su `main`. Il vecchio
+  `budget-sooty-theta.vercel.app` resta solo per le build vecchie, poi in pausa
+  (mai cancellato) · DB/Auth **Supabase** (progetto `beuixaqvebnnpeeplymx`).
+  Non è FaceUnlockAI.
 
 ## Come lavorare con l'utente
 
@@ -47,7 +50,8 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 - Decisioni ferme: il **blocco con Face ID** resta com'è (non accenderlo, non
   proporlo); ⛔ **accesso con Apple/Google fermato**, non riproporlo (la E2EE
   parte dalla password); **tre notifiche sole**; verifica dell'età solo quella di
-  Apple, solo dove la legge la impone (USA).
+  Apple, solo dove la legge la impone (USA); **età minima 18 ovunque** (3
+  ottobre, parere legale).
 - **Come si presenta l'app** (sito, store, testi): la privacy è un punto di
   forza da far vedere, ma non l'unico né sempre il primo; contano anche
   semplicità, budget, report, scontrini, condivisione.
@@ -98,13 +102,27 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 
 ### Coda di lavoro aperta
 
-- ⬜ Revisione legale esterna (3 ottobre): risposte in
-  `BudgetBase-Policy-TXT/risposte-al-revisore.md` (anche sulla Scrivania); le
-  discrepanze trovate sono corrette. Aperti, in attesa del parere: età minima
-  14 o 18 in Italia/UE (l'utente vuole riparlarne: il 4+ di Apple è la
-  classificazione dei contenuti, non l'età d'uso), licenziante della EULA
-  standard Apple (Alessio) rispetto ai Termini § 11 (Lorenzo), nome utente e
-  foto profilo in App Privacy di Apple.
+- ⬜ Dopo l'audit legale (3 ottobre; fatto e aperto in
+  `BudgetBase-Policy-TXT/seguito-revisione.md`, anche sulla Scrivania). Fatti:
+  testi, 18+, caselle e registro delle accettazioni sul server, segnalazioni
+  nei gruppi, ML Kit col consenso, licenze MPL e Rust. Aperti:
+  - **trasloco su Cloudflare** (4 ottobre): codice pronto e provato in locale
+    (sito statico, Worker, blocco del download Mac, account eliminato dal
+    database, app su `budgetbase.it`). Fatti dall'utente: template della
+    conferma, segreti Cloudflare su GitHub. Passi aperti in
+    `docs/cloudflare.md`: URL Configuration in Supabase (da confermare),
+    dominio su Cloudflare, DNSSEC e DNS su OVH; poi Claude
+    attacca i domini al Worker e aggiorna privacy, cookie e registro
+    (Cloudflare al posto di Vercel), e si tolgono middleware, `src/app/api` e
+    `vercel.json`;
+  - all'utente: App Store
+    18+ con override e App Privacy con foto e «Other User Content», accordo
+    Lorenzo/Alessio da firmare, casella dell'assistenza su OVH invece di Gmail;
+  - dal revisore: matrice dei Paesi (ha offerto di farla); India (DPDP) da
+    rivedere prima di maggio 2027;
+  - ML Kit col consenso da provare sul Galaxy (APK del 3 ottobre);
+  - più avanti: email nascosta nei gruppi (basta il nome utente), limiti alla
+    ricerca dei nomi utente.
 
 - ⬜ Revisione della pagina Budget.
 - ⬜ Consigliare da qualche parte di generare il codice di recupero.
@@ -120,14 +138,16 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 
 - **Un solo codice** per web, iOS, Android e computer. `npm run build:native`
   produce l'export statico `out/` (senza middleware, `/api`, sito pubblico);
-  Capacitor lo copia nelle app, Tauri lo usa sul computer.
-- **Il web è chiuso**: `middleware.ts` lascia passare, a match esatto, il sito
-  pubblico (`/` e `/en`, riscritti su `/scarica`; `/privacy`, `/cookie`,
-  `/termini`, `/delete-account`),
-  `/login/reset` e `/login/confirmed` (dove atterrano i link delle email),
-  `/api/account/delete`, `/api/market/*`, `/download/`; il resto va a `/`.
-  🔴 **Una route che l'app chiama sta nell'elenco** (l'app non ha cookie). CORS
-  per l'app in `lib/cors.ts`.
+  Capacitor lo copia nelle app, Tauri lo usa sul computer. `npm run build:site`
+  fa lo stesso per il sito, in `.site-out/` (con le pagine pubbliche).
+- **Il web è chiuso**: `worker/index.mjs` (Cloudflare) e, finché Vercel serve
+  il dominio, `middleware.ts` lasciano passare, a match esatto, il sito
+  pubblico (`/` e `/en`; `/privacy`, `/cookie`, `/termini`, `/delete-account`,
+  ognuna già pronta per lingua in `(public)/[lang]/`), `/login/reset` e
+  `/login/confirmed` (dove atterrano i link delle email) e i file statici
+  (`download/` col blocco per Paese); il resto va a `/`. L'app non chiama
+  route del sito: l'account si elimina con `fv_delete_my_account()` nel
+  database.
 - **Piattaforme**: `isNative()` vero in app e sul computer; `isDesktop()` spegne
   ciò che un computer non ha (`lib/desktop.ts`, piattaforma Capacitor `desktop`).
   Plugin nativi nostri registrati a mano (skill `ios`, `android`).
@@ -179,7 +199,7 @@ RSA; incartate dalla password (PBKDF2 600k).
 
 - **Conti**: ogni movimento ha un conto; `defaultAccountId()` = il primo dello
   stato, mai un uuid fisso. `store.deleteAccount` elimina un **conto**, non
-  l'utente (quello è `POST /api/account/delete`).
+  l'utente (quello è `fv_delete_my_account()`).
 - **Categorie**: due livelli (`parent_id`), `income | expense`; eliminando un
   padre i figli salgono.
 - **Fornitori**: nome unico per utente; «Sconosciuto» di sistema
@@ -216,6 +236,7 @@ npm run dev                          # http://localhost:3000
 npm run build                        # produzione, con lint (gate di Vercel)
 node_modules/.bin/tsc --noEmit -p .
 npm run build:native                 # export statico in out/
+npm run build:site                   # il sito per Cloudflare in .site-out/
 npx cap sync ios                     # obbligatorio dopo build:native
 npm run apk                          # APK Android sul Desktop
 node scripts/build-licenses.mjs      # public/licenses.txt, quando cambiano le dipendenze
@@ -229,9 +250,9 @@ Swift: compilare sempre con `xcodebuild` (skill `ios`). Test: skill `test`.
 src/
 ├── app/(main)/        pagine dell'app: dashboard, accounts, budget, categories,
 │                      import, reports, scan, settings, sharing, transactions, vendors
-├── app/(public)/      sito pubblico bilingue: scarica, privacy, cookie, termini,
-│                      delete-account
-├── app/api/           account/delete (service role), market/* (spento)
+├── app/(public)/[lang]/ sito pubblico, una copia per lingua: scarica, privacy,
+│                      cookie, termini, delete-account
+├── app/api/           solo Vercel: account/delete (build vecchie), market/* (spento)
 ├── app/login/         login, reset, confirmed
 ├── components/        ui/, settings/, legal/, onboarding/, native/, sharing/, …
 ├── lib/
@@ -245,7 +266,8 @@ src/
 │   ├── features.ts    interruttori delle funzioni nascoste
 │   ├── desktop.ts     app per computer (Tauri)
 │   └── types.ts
-├── middleware.ts      chiude il web
+├── middleware.ts      chiude il web su Vercel
+worker/index.mjs       chiude il web su Cloudflare (wrangler.jsonc)
 ios/ · android/ · src-tauri/ · scripts/ (test e strumenti) · supabase_*.sql
 ```
 
@@ -272,6 +294,8 @@ ios/ · android/ · src-tauri/ · scripts/ (test e strumenti) · supabase_*.sql
 | `docs/play-store-setup.md` | Google Play |
 | `docs/android-sul-tuo-telefono.md` | APK su un proprio telefono |
 | `docs/windows-store-setup.md` · `docs/mac-setup.md` | app per computer |
-| `docs/registro-trattamenti.md` | registro GDPR |
+| `docs/registro-trattamenti.md` | registro GDPR, con la matrice dei fornitori |
+| `docs/procedure-privacy.md` | segnalazioni, richieste degli utenti, violazioni, pulizie |
+| `docs/cloudflare.md` | il sito su Cloudflare: passi del trasloco |
 | `docs/i18n.md` · `docs/supabase-email-setup.md` | traduzioni · email di Supabase |
 | `docs/google-e-ai.md` | farsi trovare su Google, Bing e nelle AI |

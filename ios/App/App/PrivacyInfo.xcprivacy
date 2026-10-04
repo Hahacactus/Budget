@@ -10,7 +10,7 @@
 
 	<!-- Dati raccolti (coerenti con le "App Privacy labels" da compilare su App
 	     Store Connect): email per l'autenticazione, dati finanziari inseriti
-	     dall'utente, immagini scontrino. Tutti LEGATI all'utente, per il solo
+	     dall'utente, foto profilo e contenuti scritti dall'utente. Tutti LEGATI all'utente, per il solo
 	     funzionamento dell'app, MAI per tracciamento. -->
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
@@ -50,15 +50,37 @@
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
 			</array>
 		</dict>
-		<!-- "Photos or Videos" NON e' piu' dichiarato, di proposito.
-		     Per Apple un dato e' "collected" solo se viene TRASMESSO fuori dal
-		     dispositivo. Le foto degli scontrini non lasciano piu' il telefono:
-		     l'OCR gira on-device (Apple Vision) e l'upload sul bucket e' stato
-		     rimosso, quindi restano nel filesystem dell'app. Dato che non esce,
-		     dato che non si dichiara.
-		     ⚠️ Se un giorno torna l'upload (anche cifrato E2E) questa voce va
-		     rimessa QUI e sulle App Privacy labels in App Store Connect: le due
-		     dichiarazioni devono combaciare o la build viene contestata. -->
+		<!-- Foto profilo e foto del gruppo: escono dal telefono (cifrate end-to-end),
+		     quindi per Apple sono "collected" anche se nessuno le vede in chiaro
+		     (revisione legale del 3 ottobre 2026). Le foto degli SCONTRINI no:
+		     restano nel filesystem dell'app e non contano. -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypePhotosorVideos</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<!-- Note, descrizioni, nomi di categorie, fornitori e gruppi. -->
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<!-- ⚠️ Queste voci devono combaciare con le App Privacy labels di App Store
+		     Connect (docs/app-store-listing.md § 5). -->
 	</array>
 
 	<!-- "Required Reason" API: Capacitor usa UserDefaults (plugin Preferences) e
