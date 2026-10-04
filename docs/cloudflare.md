@@ -34,8 +34,10 @@ cambi funzionano da subito.
    Cloudflare Workers»** → *Use template*.
    - *Account Resources*: Include → il tuo account.
    - *Zone Resources*: Include → **All zones**.
-   - **Continue to summary** → **Create Token** → copia il token (si vede una
-     volta sola).
+   - **Continue to summary** → **Create Token** → copia il token col
+     pulsante di copia accanto (si vede una volta sola): è **una sola riga**
+     di una quarantina di lettere e numeri. Non copiare il comando `curl` di
+     prova che Cloudflare mostra sotto, né la parola `Bearer`.
 3. 👤 **GitHub** → repository `Hahacactus/Budget` → **Settings** → **Secrets
    and variables** → **Actions** → **New repository secret**, due volte:
    - Nome `CLOUDFLARE_API_TOKEN`, valore: il token del punto 2.
