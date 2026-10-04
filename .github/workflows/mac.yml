@@ -24,9 +24,9 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -114,7 +114,7 @@ jobs:
             '{version:$v,pub_date:$date,platforms:{"darwin-x86_64":{signature:$sig,url:$url},"darwin-aarch64":{signature:$sig,url:$url}}}' > mac/latest.json
           cat mac/latest.json
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: BudgetBase-Mac
           path: mac/
@@ -124,7 +124,7 @@ jobs:
     needs: build
     runs-on: macos-15-intel
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: BudgetBase-Mac
 
@@ -141,7 +141,7 @@ jobs:
           screencapture -x avvio-mac-intel.png
           kill $pid
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: BudgetBase-Mac-avvio
           path: avvio-mac-intel.png
