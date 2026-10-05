@@ -14,6 +14,13 @@
   },
   // Niente registri delle richieste: il sito non ne ha bisogno (Privacy § 5).
   "observability": { "enabled": false },
-  "workers_dev": true,
+  // Il Worker è il sito: Cloudflare crea da sé i record DNS e i certificati.
+  // www lo rimanda a budgetbase.it worker/index.mjs.
+  "routes": [
+    { "pattern": "budgetbase.it", "custom_domain": true },
+    { "pattern": "www.budgetbase.it", "custom_domain": true }
+  ],
+  // Niente copia del sito su *.workers.dev: un indirizzo solo per Google.
+  "workers_dev": false,
   "preview_urls": false
 }
