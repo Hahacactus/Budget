@@ -38,8 +38,9 @@ const NO_DOWNLOAD = new Set(["CN", "GB", "RU", "BY", "TR", "SA", "VN", "ID", "CA
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    // Un indirizzo solo per Google: www rimanda per sempre a budgetbase.it.
-    if (url.hostname === `www.${CANONICAL_HOST}`) {
+    // Un indirizzo solo per Google: www e http rimandano per sempre a
+    // https://budgetbase.it (in prova locale, su 127.0.0.1, niente).
+    if (url.hostname === `www.${CANONICAL_HOST}` || (url.protocol === "http:" && url.hostname === CANONICAL_HOST)) {
       url.protocol = "https:";
       url.hostname = CANONICAL_HOST;
       return Response.redirect(url.toString(), 308);
