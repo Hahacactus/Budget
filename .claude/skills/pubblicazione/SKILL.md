@@ -100,7 +100,7 @@ GitHub Actions «Sito» a ogni push su `main` (segreti `CLOUDFLARE_API_TOKEN`,
 `CLOUDFLARE_ACCOUNT_ID`). Prova in locale: `npm run build:site` e
 `npx wrangler@4 dev`.
 - 🔴 Le regole del sito (pagine aperte, lingua, `www`, blocco download) stanno
-  in `worker/index.mjs` **e**, finché Vercel serve il dominio, in
+  in `worker/index.mjs` **e**, finché Vercel resta acceso, in
   `src/middleware.ts`: una regola nuova va in tutti e due.
 - 🔴 Piano gratuito: 10 ms di CPU per richiesta. Il Worker non calcola pagine,
   serve file: mai rendering lato server lì dentro.

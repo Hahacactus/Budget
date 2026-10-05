@@ -83,7 +83,8 @@ pubblico, un fornitore che comunica un incidente.
   delete from public.content_reports where handled_at < now() - interval '12 months';
   ```
 - Gmail: cancellare le richieste di assistenza chiuse da oltre 12 mesi.
-- Resend, Supabase e Vercel si puliscono da soli (registri e log).
+- Resend e Supabase si puliscono da soli (registri e log); sul sito
+  (Cloudflare) non ci sono registri.
 
 ## 5. Revisione dei fornitori (una volta l'anno, e a ogni fornitore nuovo)
 

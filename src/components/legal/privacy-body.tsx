@@ -289,19 +289,24 @@ function PrivacyIt() {
           testo del messaggio.
         </li>
         <li>
-          <strong>OVH</strong> (OVH SAS, Francia) — dominio budgetbase.it, DNS e
-          inoltro dei messaggi scritti a {LEGAL_EMAIL}, senza conservarne copia.
+          <strong>Cloudflare</strong> (Cloudflare, Inc., USA) — ospita il sito
+          budgetbase.it (pagine pubbliche, pagine dove arrivano i link delle
+          email, aggiornamenti dell’app per Mac) e ne gestisce i DNS; tratta
+          l’indirizzo IP e i dati tecnici delle richieste. Il Titolare non
+          attiva registri delle richieste.
+        </li>
+        <li>
+          <strong>OVH</strong> (OVH SAS, Francia) — registrazione del dominio
+          budgetbase.it e inoltro dei messaggi scritti a {LEGAL_EMAIL}, senza
+          conservarne copia.
         </li>
       </ul>
       <p>
-        <strong>Hosting del sito.</strong> <strong>Vercel</strong> (Vercel Inc.,
-        USA) ospita il sito pubblico e le funzioni server usate dall’app
-        (eliminazione dell’account, pagine dove arrivano i link delle email,
-        aggiornamenti dell’app per Mac), eseguite nell’Unione Europea
-        (Francoforte), e tratta per conto del Titolare dati tecnici quali
-        l’indirizzo IP, i log di accesso e, nelle richieste di eliminazione,
-        il token della sessione. Il rapporto è regolato dalle condizioni di
-        servizio di Vercel.
+        <strong>Vecchio indirizzo del sito.</strong> Fino alla sua chiusura,
+        budget-sooty-theta.vercel.app resta su <strong>Vercel</strong> (Vercel
+        Inc., USA) solo per le versioni di prova precedenti dell’app, che lo
+        usano per eliminare l’account; il rapporto è regolato dalle condizioni
+        di servizio di Vercel.
       </p>
       <p>
         <strong>Casella dell’assistenza.</strong> I messaggi scritti a{" "}
@@ -336,8 +341,9 @@ function PrivacyIt() {
           adesione al Data Privacy Framework UE-USA;
         </li>
         <li>
-          <strong>Vercel</strong> (USA): le funzioni girano a Francoforte, ma il
-          sito è servito anche dalla rete mondiale di Vercel;
+          <strong>Cloudflare</strong> (USA): il sito è servito dalla sua rete
+          mondiale; Clausole Contrattuali Standard incluse nel suo accordo sul
+          trattamento dei dati e Data Privacy Framework UE-USA;
         </li>
         <li>
           <strong>Google</strong> (Gmail; ML Kit su Android): le garanzie
@@ -367,7 +373,7 @@ function PrivacyIt() {
       <ul>
         <li>
           i <strong>log tecnici</strong> dell’infrastruttura, che si cancellano
-          da soli: dopo un giorno (Supabase) e dopo un’ora (Vercel);
+          da soli dopo un giorno (Supabase);
         </li>
         <li>
           i <strong>registri di invio delle email</strong> (destinatario, testo
@@ -859,19 +865,24 @@ function PrivacyEn() {
           message.
         </li>
         <li>
-          <strong>OVH</strong> (OVH SAS, France) — the budgetbase.it domain, DNS
-          and forwarding of messages written to {LEGAL_EMAIL}, without keeping
-          a copy.
+          <strong>Cloudflare</strong> (Cloudflare, Inc., USA) — hosts the
+          budgetbase.it website (public pages, the pages where email links
+          land, updates of the Mac app) and runs its DNS; processes the IP
+          address and the technical data of requests. The Controller does not
+          enable request logs.
+        </li>
+        <li>
+          <strong>OVH</strong> (OVH SAS, France) — registration of the
+          budgetbase.it domain and forwarding of messages written to{" "}
+          {LEGAL_EMAIL}, without keeping a copy.
         </li>
       </ul>
       <p>
-        <strong>Website hosting.</strong> <strong>Vercel</strong> (Vercel Inc.,
-        USA) hosts the public website and the server functions used by the app
-        (account deletion, the pages where email links land, updates of the Mac
-        app), which run in the European Union (Frankfurt), and processes on the
-        Controller’s behalf technical data such as the IP address, access logs
-        and, in deletion requests, the session token. The relationship is
-        governed by Vercel’s terms of service.
+        <strong>Old website address.</strong> Until it is closed,
+        budget-sooty-theta.vercel.app stays on <strong>Vercel</strong> (Vercel
+        Inc., USA) only for earlier test versions of the app, which use it to
+        delete the account; the relationship is governed by Vercel’s terms of
+        service.
       </p>
       <p>
         <strong>Support mailbox.</strong> Messages written to {LEGAL_EMAIL}{" "}
@@ -906,8 +917,9 @@ function PrivacyEn() {
           participation in the EU-U.S. Data Privacy Framework;
         </li>
         <li>
-          <strong>Vercel</strong> (USA): the functions run in Frankfurt, but the
-          website is also served from Vercel’s worldwide network;
+          <strong>Cloudflare</strong> (USA): the website is served from its
+          worldwide network; Standard Contractual Clauses included in its data
+          processing agreement and the EU-U.S. Data Privacy Framework;
         </li>
         <li>
           <strong>Google</strong> (Gmail; ML Kit on Android): the safeguards set
@@ -937,7 +949,7 @@ function PrivacyEn() {
       <ul>
         <li>
           the infrastructure’s <strong>technical logs</strong>, which delete
-          themselves: after one day (Supabase) and after one hour (Vercel);
+          themselves after one day (Supabase);
         </li>
         <li>
           <strong>email delivery records</strong> (recipient, text and outcome):

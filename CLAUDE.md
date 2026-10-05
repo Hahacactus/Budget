@@ -24,11 +24,11 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 - Cartella `/Volumes/SamsungT9/Progetti/Budget_Famiglia` su disco esterno:
   ⚠️ **mai rinominarla** (si scollega il worktree git). DerivedData e simulatori
   sul disco interno, quasi pieno.
-- Sito **budgetbase.it**: in trasloco da **Vercel** (Hobby, senza DPA; l'utente
-  **non paga**) a **Cloudflare** Workers gratis (`docs/cloudflare.md`, skill
-  `pubblicazione`); pubblicano tutti e due al push su `main`. Il vecchio
-  `budget-sooty-theta.vercel.app` resta solo per le build vecchie, poi in pausa
-  (mai cancellato) · DB/Auth **Supabase** (progetto `beuixaqvebnnpeeplymx`).
+- Sito **budgetbase.it** su **Cloudflare** Workers gratis (DNS compresi; OVH
+  resta registrar e inoltro di `support@`), pubblicato da GitHub Actions al push
+  su `main` (`docs/cloudflare.md`, skill `pubblicazione`). L'utente **non paga**.
+  Il vecchio `budget-sooty-theta.vercel.app` (Vercel Hobby, senza DPA) resta
+  solo per le build di prova vecchie, poi in pausa (mai cancellato) · DB/Auth **Supabase** (progetto `beuixaqvebnnpeeplymx`).
   Non è FaceUnlockAI.
 
 ## Come lavorare con l'utente
@@ -106,16 +106,14 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   `BudgetBase-Policy-TXT/seguito-revisione.md`, anche sulla Scrivania). Fatti:
   testi, 18+, caselle e registro delle accettazioni sul server, segnalazioni
   nei gruppi, ML Kit col consenso, licenze MPL e Rust. Aperti:
-  - **trasloco su Cloudflare** (4 ottobre): codice pronto e provato in locale
-    (sito statico, Worker, blocco del download Mac, account eliminato dal
-    database, app su `budgetbase.it`), online su Vercel dal 4 ottobre; il
-    Worker è pubblicato e provato su `budgetbase.lollofilipetta.workers.dev`.
-    Fatti dall'utente: URL e template in Supabase, segreti su GitHub, dominio
-    aggiunto a Cloudflare; DNSSEC su OVH in spegnimento (4 ottobre). Restano
-    (`docs/cloudflare.md`): nameserver su OVH quando il DS è sparito; poi Claude
-    attacca i domini al Worker e aggiorna privacy, cookie e registro
-    (Cloudflare al posto di Vercel), e si tolgono middleware, `src/app/api` e
-    `vercel.json`;
+  - **sito su Cloudflare dal 5 ottobre** (Worker sui domini, provato:
+    pagine, lingua, `www`/`http` → `https://budgetbase.it`, AASA, link delle
+    email; privacy e registro aggiornati). Restano: 👤 DNSSEC da riaccendere
+    (Cloudflare DNS → Settings → DNSSEC, poi il DS su OVH), Vercel in pausa (mai
+    cancellato) quando le build di prova vecchie non servono più; 🤖 poi via
+    middleware, `src/app/api`, `lib/cors.ts`, `vercel.json` e la frase su Vercel
+    in privacy e registro. Blocco del download Mac per Paese mai provato
+    dall'estero;
   - all'utente: App Store
     18+ con override e App Privacy con foto e «Other User Content», accordo
     Lorenzo/Alessio da firmare, casella dell'assistenza su OVH invece di Gmail;
@@ -141,8 +139,8 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   produce l'export statico `out/` (senza middleware, `/api`, sito pubblico);
   Capacitor lo copia nelle app, Tauri lo usa sul computer. `npm run build:site`
   fa lo stesso per il sito, in `.site-out/` (con le pagine pubbliche).
-- **Il web è chiuso**: `worker/index.mjs` (Cloudflare) e, finché Vercel serve
-  il dominio, `middleware.ts` lasciano passare, a match esatto, il sito
+- **Il web è chiuso**: `worker/index.mjs` (Cloudflare) e, sul vecchio
+  indirizzo di Vercel finché resta acceso, `middleware.ts` lasciano passare, a match esatto, il sito
   pubblico (`/` e `/en`; `/privacy`, `/cookie`, `/termini`, `/delete-account`,
   ognuna già pronta per lingua in `(public)/[lang]/`), `/login/reset` e
   `/login/confirmed` (dove atterrano i link delle email) e i file statici

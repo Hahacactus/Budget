@@ -31,8 +31,8 @@ description: Privacy, Cookie, Termini e registro dei trattamenti di BudgetBase �
   quando cambiano le dipendenze o i componenti nativi.
 - **Ogni destinazione di rete sta nella privacy** (§ 2, 4, 5, 6) **col suo
   ruolo**: responsabili ex art. 28 solo con un DPA che copre il piano usato
-  (Supabase, Resend, OVH); Vercel senza (Hobby: il DPA vale da Pro, trasloco su
-  Cloudflare deciso); titolari autonomi (HIBP, jsDelivr, ML Kit, store); Gmail
+  (Supabase, Resend, OVH, Cloudflare per il sito); Vercel senza (Hobby), solo
+  per il vecchio indirizzo finché non va in pausa; titolari autonomi (HIBP, jsDelivr, ML Kit, store); Gmail
   consumer per l'assistenza. Un servizio nuovo va aggiunto lì e nella matrice
   del registro (§ E). Mai «nessun dato lascia il dispositivo» in assoluto.
 - **Procedure** (segnalazioni entro 24 ore, richieste degli interessati,
