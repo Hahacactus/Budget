@@ -87,8 +87,8 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   privacy e registro aggiornati. Resta all'utente: **Confirm email ON** in
   Supabase (`docs/supabase-email-setup.md` §3). Skill `pubblicazione`.
 - **Sito e ricerca**: `https://budgetbase.it` online dal 30 settembre (`/` e
-  `/en`; record A e certificato su Vercel, `www` rimanda), DNSSEC attivo,
-  Search Console e Bing verificati, home già indicizzata da Google (30
+  `/en`; su Cloudflare dal 5 ottobre, `www` e `http` rimandano; DNSSEC da
+  riaccendere, vedi coda), Search Console e Bing verificati, home già indicizzata da Google (30
   settembre). Instagram `@budgetbase26` collegato (piè di pagina + `sameAs`,
   profili in `(public)/social.ts`); gli altri si aggiungono lì. Il nome BudgetBase lo usano anche altri nella finanza personale
   (budgetbase.eu, .org, thebudgetbase.com): l'utente lo tiene, senza marchio né
