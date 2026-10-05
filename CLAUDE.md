@@ -27,8 +27,8 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 - Sito **budgetbase.it** su **Cloudflare** Workers gratis (DNS compresi; OVH
   resta registrar e inoltro di `support@`), pubblicato da GitHub Actions al push
   su `main` (`docs/cloudflare.md`, skill `pubblicazione`). L'utente **non paga**.
-  Il vecchio `budget-sooty-theta.vercel.app` (Vercel Hobby, senza DPA) resta
-  solo per le build di prova vecchie, poi in pausa (mai cancellato) · DB/Auth **Supabase** (progetto `beuixaqvebnnpeeplymx`).
+  Vercel (`budget-sooty-theta.vercel.app`) **in pausa** dal 5 ottobre, mai
+  cancellarlo (il nome resterebbe libero per altri) · DB/Auth **Supabase** (progetto `beuixaqvebnnpeeplymx`).
   Non è FaceUnlockAI.
 
 ## Come lavorare con l'utente
@@ -106,14 +106,12 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   `BudgetBase-Policy-TXT/seguito-revisione.md`, anche sulla Scrivania). Fatti:
   testi, 18+, caselle e registro delle accettazioni sul server, segnalazioni
   nei gruppi, ML Kit col consenso, licenze MPL e Rust. Aperti:
-  - **sito su Cloudflare dal 5 ottobre** (Worker sui domini, provato:
-    pagine, lingua, `www`/`http` → `https://budgetbase.it`, AASA, link delle
-    email; privacy e registro aggiornati). Restano: 👤 DNSSEC da riaccendere
-    (Cloudflare DNS → Settings → DNSSEC, poi il DS su OVH), Vercel in pausa (mai
-    cancellato) quando le build di prova vecchie non servono più; 🤖 poi via
-    middleware, `src/app/api`, `lib/cors.ts`, `vercel.json` e la frase su Vercel
-    in privacy e registro. Blocco del download Mac per Paese mai provato
-    dall'estero;
+  - **sito su Cloudflare dal 5 ottobre**, Vercel in pausa e il suo codice
+    tolto (middleware, route di login web e di eliminazione). DNSSEC
+    riacceso dall'utente il 5 ottobre: il DS su `.it` non era ancora arrivato,
+    da ricontrollare (`dns.google/resolve?name=budgetbase.it&type=DS`). Blocco
+    del download Mac per Paese mai provato dall'estero. Redirect URLs di
+    `vercel.app` in Supabase da togliere quando la build nuova è sugli store;
   - all'utente: App Store
     18+ con override e App Privacy con foto e «Other User Content», accordo
     Lorenzo/Alessio da firmare, casella dell'assistenza su OVH invece di Gmail;
@@ -136,11 +134,11 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 ## Architettura
 
 - **Un solo codice** per web, iOS, Android e computer. `npm run build:native`
-  produce l'export statico `out/` (senza middleware, `/api`, sito pubblico);
+  produce l'export statico `out/` (senza `/api` e sito pubblico);
   Capacitor lo copia nelle app, Tauri lo usa sul computer. `npm run build:site`
   fa lo stesso per il sito, in `.site-out/` (con le pagine pubbliche).
-- **Il web è chiuso**: `worker/index.mjs` (Cloudflare) e, sul vecchio
-  indirizzo di Vercel finché resta acceso, `middleware.ts` lasciano passare, a match esatto, il sito
+- **Il web è chiuso**: `worker/index.mjs` (Cloudflare) lascia passare, a
+  match esatto, il sito
   pubblico (`/` e `/en`; `/privacy`, `/cookie`, `/termini`, `/delete-account`,
   ognuna già pronta per lingua in `(public)/[lang]/`), `/login/reset` e
   `/login/confirmed` (dove atterrano i link delle email) e i file statici
@@ -232,7 +230,7 @@ RSA; incartate dalla password (PBKDF2 600k).
 
 ```bash
 npm run dev                          # http://localhost:3000
-npm run build                        # produzione, con lint (gate di Vercel)
+npm run build                        # controllo completo con lint, prima del push
 node_modules/.bin/tsc --noEmit -p .
 npm run build:native                 # export statico in out/
 npm run build:site                   # il sito per Cloudflare in .site-out/
@@ -251,7 +249,7 @@ src/
 │                      import, reports, scan, settings, sharing, transactions, vendors
 ├── app/(public)/[lang]/ sito pubblico, una copia per lingua: scarica, privacy,
 │                      cookie, termini, delete-account
-├── app/api/           solo Vercel: account/delete (build vecchie), market/* (spento)
+├── app/api/           market/* (prezzi, spento: tornando, va su un Worker)
 ├── app/login/         login, reset, confirmed
 ├── components/        ui/, settings/, legal/, onboarding/, native/, sharing/, …
 ├── lib/
@@ -265,7 +263,6 @@ src/
 │   ├── features.ts    interruttori delle funzioni nascoste
 │   ├── desktop.ts     app per computer (Tauri)
 │   └── types.ts
-├── middleware.ts      chiude il web su Vercel
 worker/index.mjs       chiude il web su Cloudflare (wrangler.jsonc)
 ios/ · android/ · src-tauri/ · scripts/ (test e strumenti) · supabase_*.sql
 ```

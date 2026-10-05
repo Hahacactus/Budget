@@ -129,7 +129,6 @@ Google dati di diagnostica, vedi E).
 | **Resend** (Plus Five Five, Inc., USA) | responsabile | email destinatario, testo | 1, 6, 7 (avvisi segnalazioni) | DPA con l'accettazione dei termini (SCC modulo 2) + DPF | invio da Irlanda (`eu-west-1`); sub-responsabili USA | registri 30 giorni (piano Free) |
 | **Cloudflare** (Cloudflare, Inc., USA) | responsabile | IP e dati tecnici delle richieste al sito, URL dei link email; DNS del dominio | 1, 5 | DPA self-serve, valido anche sul piano gratuito (SCC + DPF) | rete mondiale; sito statico, nessuna funzione con dati | nessun registro delle richieste attivato (dal 5 ottobre) |
 | **OVH** (OVH SAS, Francia) | responsabile | registrazione del dominio, inoltro di `support@` | 6 | DPA nelle condizioni OVHcloud (da verificare nel pannello) | UE | nessuna copia dei messaggi |
-| **Vercel** (Vercel Inc., USA) | responsabile **di fatto**, solo `budget-sooty-theta.vercel.app` | IP, log, token di sessione nelle eliminazioni dalle build di prova vecchie | 1 | 🟡 nessun DPA (Hobby): da mettere **in pausa** appena le build vecchie non servono | Francoforte (`fra1`) | log 1 ora (Hobby) |
 | **Google (Gmail)** | fornitore della casella; termini consumer | email e testo delle richieste | 6 | 🟡 account Gmail personale: nessun accordo di trattamento. Valutare una casella OVH sul dominio | USA/mondo | entro 12 mesi dalla chiusura |
 | **Have I Been Pwned** (Superlative Enterprises Pty Ltd, Australia) | titolare autonomo | 5 caratteri dell'hash, IP, user agent | 5 | nessuno (servizio pubblico) | Australia, server Azure USA | i suoi log fino a 31 giorni |
 | **jsDelivr** (CDN) | titolare autonomo | dati tecnici della richiesta | 2 (file di Tesseract) | nessuno | rete mondiale | secondo la sua informativa |
@@ -146,7 +145,7 @@ fornitore nuovo (`docs/procedure-privacy.md`).
 Database e funzioni risiedono nell'**Unione Europea** (Francoforte). Le
 garanzie per gli accessi da fuori: Supabase (Singapore) e i suoi sub-responsabili,
 **SCC** del suo DPA; Resend, **SCC + Data Privacy Framework**; Google, DPF e i
-suoi termini; Cloudflare, **SCC + DPF** del suo DPA; Vercel (solo il vecchio indirizzo), nessun DPA (vedi E). HIBP e jsDelivr ricevono
+suoi termini; Cloudflare, **SCC + DPF** del suo DPA. Vercel (il sito fino al 5 ottobre) è in pausa e non riceve più richieste. HIBP e jsDelivr ricevono
 solo dati tecnici. Le copie dei DPA si scaricano dalle dashboard dei fornitori.
 
 ## G. Termini di conservazione
@@ -159,7 +158,7 @@ solo dati tecnici. Le copie dei DPA si scaricano dalle dashboard dei fornitori.
 | Copie su altri dispositivi | alla successiva connessione la sessione risulta revocata e l'app cancella la copia locale (così è scritto il codice; non ancora provato); un dispositivo che non si ricollega la conserva |
 | Dati inseriti da altri membri nei conti altrui | appartengono al titolare del conto e restano con lui |
 | Gruppi creati da chi elimina l'account | eliminati per tutti i membri (`groups.created_by` in cascata), che conservano i propri dati; verificato il 3 ottobre con una cancellazione simulata e annullata |
-| Log tecnici | Supabase 1 giorno (piano Free); sito su Cloudflare senza registri; Vercel 1 ora finché resta acceso |
+| Log tecnici | Supabase 1 giorno (piano Free); sito su Cloudflare senza registri |
 | Registri di invio delle email (Resend) | fino a 30 giorni |
 | Richieste di assistenza | il tempo di gestirle, poi cancellate entro 12 mesi dalla chiusura |
 | Segnalazioni | entro 12 mesi dalla gestione (pulizia in `docs/procedure-privacy.md`) |

@@ -302,13 +302,6 @@ function PrivacyIt() {
         </li>
       </ul>
       <p>
-        <strong>Vecchio indirizzo del sito.</strong> Fino alla sua chiusura,
-        budget-sooty-theta.vercel.app resta su <strong>Vercel</strong> (Vercel
-        Inc., USA) solo per le versioni di prova precedenti dell’app, che lo
-        usano per eliminare l’account; il rapporto è regolato dalle condizioni
-        di servizio di Vercel.
-      </p>
-      <p>
         <strong>Casella dell’assistenza.</strong> I messaggi scritti a{" "}
         {LEGAL_EMAIL} arrivano in una casella <strong>Gmail</strong> del
         Titolare, dove restano per i tempi del § 7: Google li tratta secondo le
@@ -877,13 +870,6 @@ function PrivacyEn() {
           {LEGAL_EMAIL}, without keeping a copy.
         </li>
       </ul>
-      <p>
-        <strong>Old website address.</strong> Until it is closed,
-        budget-sooty-theta.vercel.app stays on <strong>Vercel</strong> (Vercel
-        Inc., USA) only for earlier test versions of the app, which use it to
-        delete the account; the relationship is governed by Vercel’s terms of
-        service.
-      </p>
       <p>
         <strong>Support mailbox.</strong> Messages written to {LEGAL_EMAIL}{" "}
         arrive in a <strong>Gmail</strong> mailbox of the Controller, where they

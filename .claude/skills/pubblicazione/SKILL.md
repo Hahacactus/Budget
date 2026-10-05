@@ -80,7 +80,7 @@ ricontrollare ogni anno (scadenza 31 agosto). Età: Play Age Signals o USA esclu
   (`metadataBase` nel layout pubblico).
 - Pagine pubbliche in `(public)/[lang]/`, già pronte per lingua: l'indirizzo
   resta senza lingua e la copia la sceglie `pickPublicLocale` (cookie, poi
-  browser) nel Worker o nel middleware. `/` e `/en` sono la pagina principale,
+  browser) nel Worker. `/` e `/en` sono la pagina principale,
   hreflang fra le due; `/scarica` rimanda a `/`.
 - `public/sitemap.xml` (a mano: aggiornarla se nasce una pagina pubblica),
   `robots.txt` con la riga Sitemap, chiave IndexNow `public/<chiave>.txt`.
@@ -99,16 +99,14 @@ Passi e stato in `docs/cloudflare.md`. Worker `budgetbase` (`wrangler.jsonc`,
 GitHub Actions «Sito» a ogni push su `main` (segreti `CLOUDFLARE_API_TOKEN`,
 `CLOUDFLARE_ACCOUNT_ID`). Prova in locale: `npm run build:site` e
 `npx wrangler@4 dev`.
-- 🔴 Le regole del sito (pagine aperte, lingua, `www`, blocco download) stanno
-  in `worker/index.mjs` **e**, finché Vercel resta acceso, in
-  `src/middleware.ts`: una regola nuova va in tutti e due.
+- Le regole del sito (pagine aperte, lingua, `www`/`http`, blocco download)
+  stanno solo in `worker/index.mjs`.
 - 🔴 Piano gratuito: 10 ms di CPU per richiesta. Il Worker non calcola pagine,
   serve file: mai rendering lato server lì dentro.
 - Header di sicurezza in `security-headers.mjs`, l'unico posto.
 
-## Vercel (fino al trasloco)
+## Vercel (in pausa)
 
-Progetto `budget`, team `hahacactus-projects` (`vercel.json`). Pubblica da solo
-al push su `main`. Dopo il trasloco va **in pausa, non cancellato** (il nome
-`budget-sooty-theta` resterebbe libero per altri, e le build vecchie lo usano
-come dominio delle password).
+Progetto `budget`, team `hahacactus-projects`: **in pausa** dal 5 ottobre, non
+cancellato (il nome `budget-sooty-theta` resterebbe libero per altri, e le
+build vecchie lo usano come dominio delle password).

@@ -85,9 +85,8 @@ conteggi per tabella.
 ## Variabili d'ambiente
 
 `.env.local` e segreti di GitHub: `NEXT_PUBLIC_SUPABASE_URL`,
-`NEXT_PUBLIC_SUPABASE_ANON_KEY` (la *publishable*). `SUPABASE_SERVICE_ROLE_KEY`
-(la *secret*) serve solo alla vecchia route su Vercel finché resta accesa: il
-sito su Cloudflare non ha chiavi segrete;
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` (la *publishable*). Nessuna chiave segreta
+fuori da Supabase: il sito su Cloudflare è statico;
 `TWELVE_DATA_API_KEY` / `EODHD_API_KEY` (inutili finché gli investimenti sono
 spenti). 🔴 **Mai il prefisso `NEXT_PUBLIC_` sulle chiavi server.** Le chiavi
 segrete le crea l'utente.

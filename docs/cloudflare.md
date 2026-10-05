@@ -125,11 +125,10 @@ in Cloudflare puntano ancora lì.
 - 👤 **AI e motori di ricerca**: Cloudflare → `budgetbase.it` → **AI Crawl
   Control** (o Security → Settings → «Block AI bots»): deve essere **non
   bloccare**, altrimenti le AI non leggono il sito (`docs/google-e-ai.md`).
-- 👤 Vercel → progetto `budget` → **Settings → Domains**: togli
-  `budgetbase.it` e `www`. Poi **mettilo in pausa** (Settings → General →
-  *Pause*), non cancellarlo: `budget-sooty-theta.vercel.app` resta così
-  nostro e nessuno può riprenderlo. Le build vecchie dell'app lo usano ancora
-  per eliminare l'account finché non arriva la nuova.
+- ✅ Vercel **in pausa** (5 ottobre), il suo codice tolto. Non cancellarlo
+  mai: `budget-sooty-theta.vercel.app` resta così nostro e nessuno può
+  riprenderlo. Le build di prova vecchie non possono più eliminare l'account
+  (lo fanno le nuove, dal database).
 - 👤 Supabase → URL Configuration: togli le due Redirect URLs di `vercel.app`
   quando la nuova build è sugli store.
 

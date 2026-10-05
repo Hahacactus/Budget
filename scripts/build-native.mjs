@@ -2,9 +2,9 @@
 // =============================================================================
 // build-native.mjs — build del target NATIVO (Capacitor)
 // =============================================================================
-// `output: "export"` non supporta middleware, API routes e pagine dynamic
-// (le (public) leggono i cookie per la lingua). Nel nativo questi pezzi NON
-// servono (auth client-side, API remote su Vercel — vedi src/lib/native.ts),
+// `output: "export"` non supporta API routes e pagine dynamic
+// (il proxy dei prezzi, spento) e il sito pubblico. Nel nativo questi pezzi NON
+// servono (auth client-side, account eliminato dal database — src/lib/native.ts),
 // quindi lo script li sposta temporaneamente fuori da src/, esegue
 // `next build` con BUILD_TARGET=native e li RIPRISTINA SEMPRE (anche su
 // errore o Ctrl-C). Se una run precedente è crashata a metà, il ripristino
@@ -33,9 +33,7 @@ const OUT = SITE ? ".site-out" : "out";
 // quelle dell'app ci finiscono anche (servono al controllo dei tipi), ma
 // worker/index.mjs non le serve.
 const MOVES = [
-  ["src/middleware.ts", "middleware.ts"],
   ["src/app/api", "app-api"],
-  ["src/app/auth", "app-auth"],
   ...(SITE ? [] : [["src/app/(public)", "app-public"]]),
 ];
 

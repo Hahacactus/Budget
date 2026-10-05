@@ -265,7 +265,7 @@ plugin nuovo, un permesso, una modifica al manifest → serve comunque il giro
 completo con `assembleDebug`.
 
 ⚠️ **Non è l'app vera.** In questa modalità gira il server di sviluppo
-completo — con middleware e rotte `/api` — mentre il bundle nativo li esclude.
+completo — con le rotte `/api` — mentre il bundle nativo le esclude.
 Ottimo per lavorare su schermate e grafica; **inaffidabile per provare accesso,
 cifratura e notifiche**, che vanno verificate su un APK vero.
 

@@ -16,7 +16,7 @@ Si decide dai file toccati nel turno:
 | Toccato | Xcode / iPhone | TestFlight | Android | Computer | Sito |
 |---|---|---|---|---|---|
 | `src/` (app) | sì | sì se si vede o si sente | sì | sì, da GitHub Actions | sì, col push |
-| `src/app/(public)`, `middleware.ts`, `api/` | no | no | no | no | sì, col push |
+| `src/app/(public)`, `worker/`, `wrangler.jsonc` | no | no | no | no | sì, col push |
 | `ios/` | sì | sì se si vede | no | no | no |
 | `android/` | no | no | sì | no | no |
 | `src-tauri/`, `.github/workflows/` | no | no | no | sì | no |
@@ -32,7 +32,7 @@ Formato, righe secche:
   `grep CURRENT_PROJECT_VERSION ios/App/App.xcodeproj/project.pbxproj`.
 - **Android**: `npm run apk` (lascia `.apk` + `.apk.zip` sul Desktop).
 - **Computer**: GitHub → Actions → Windows / Mac → Run workflow.
-- **Sito**: Vercel lo pubblica da solo al push su `main`.
+- **Sito**: GitHub Actions («Sito») lo pubblica su Cloudflare al push su `main`.
 
 Un turno senza modifiche ai file chiude con «Build: no».
 

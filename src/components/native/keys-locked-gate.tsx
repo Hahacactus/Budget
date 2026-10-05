@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n/locale-context";
 import { isNative } from "@/lib/native";
+import { useSignOut } from "@/components/layout/nav-common";
 import { RecoveryCodeSetting } from "@/components/native/recovery-code-setting";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
 
@@ -36,6 +37,7 @@ export function KeysLockedGate({ children }: { children: React.ReactNode }) {
   // Dopo il mount: `isNative()` guarda oggetti che sul server non esistono, e
   // leggerlo in fase di render darebbe markup diverso fra server e client.
   const [native, setNative] = React.useState(false);
+  const { signingOut, signOut } = useSignOut();
   React.useEffect(() => setNative(isNative()), []);
 
   // Prima che lo store abbia i dati, la sagoma che pulsa: le pagine non
@@ -59,15 +61,11 @@ export function KeysLockedGate({ children }: { children: React.ReactNode }) {
             </p>
           </div>
           {native ? (
-            // ⚠️ Un FORM, non un link. `/auth/signout` accetta solo POST: in
-            // GET Next risponde 405 e il browser si ritrova una risposta che
-            // non sa mostrare — Safari la scarica come un file di nome
-            // «signout» e l'utente resta dentro. Successo il 9 agosto.
-            <form action="/auth/signout" method="post" className="w-full">
-              <Button type="submit" className="w-full" size="lg">
-                <LogOut className="h-4 w-4" /> {t("locked.signOut")}
-              </Button>
-            </form>
+            // Il logout dell'app (supabase-js), come in Impostazioni: nell'app
+            // non esiste nessuna route server da chiamare.
+            <Button className="w-full" size="lg" onClick={signOut} disabled={signingOut}>
+              <LogOut className="h-4 w-4" /> {t("locked.signOut")}
+            </Button>
           ) : (
             // Sul web non c'è nessun «riprova»: la chiave non esiste qui e non
             // può esistere. Mandare a fare logout sarebbe un giro a vuoto.
