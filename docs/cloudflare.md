@@ -101,7 +101,7 @@ cambi funzionano da subito.
 Durante l'attesa il sito resta su Vercel e funziona sempre: i record copiati
 in Cloudflare puntano ancora lì.
 
-## D. Il trasloco vero (🤖, pochi secondi di pausa)
+## D. Il trasloco vero — ✅ fatto il 5 ottobre (manca solo il DNSSEC, punto 4)
 
 1. 👤 In Cloudflare → DNS → Records: **elimina** l'`A budgetbase.it` e il
    `CNAME www` (i due di Vercel).
@@ -121,8 +121,10 @@ in Cloudflare puntano ancora lì.
 
 ## E. Dopo (🤖 + 👤)
 
-- 🤖 Privacy, Cookie Policy e registro: «Cloudflare, Inc.» al posto di Vercel
-  (con DPA, trasferimenti SCC + DPF).
+- ✅ Privacy e registro: «Cloudflare, Inc.» al posto di Vercel (5 ottobre).
+- 👤 **AI e motori di ricerca**: Cloudflare → `budgetbase.it` → **AI Crawl
+  Control** (o Security → Settings → «Block AI bots»): deve essere **non
+  bloccare**, altrimenti le AI non leggono il sito (`docs/google-e-ai.md`).
 - 👤 Vercel → progetto `budget` → **Settings → Domains**: togli
   `budgetbase.it` e `www`. Poi **mettilo in pausa** (Settings → General →
   *Pause*), non cancellarlo: `budget-sooty-theta.vercel.app` resta così
