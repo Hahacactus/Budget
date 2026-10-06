@@ -66,7 +66,7 @@ struct SnapshotProvider: TimelineProvider {
 // telefono. Sono sei stringhe che si leggono una volta sola, quando si sceglie
 // il widget.
 
-private let isItalian = Locale.current.identifier.hasPrefix("it")
+private let isItalian = DeviceLanguage.isItalian
 
 private enum Gallery {
     static let monthName = isItalian ? "Budget del mese" : "This month"

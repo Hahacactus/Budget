@@ -75,8 +75,7 @@ extension WidgetLabels {
     /// nell'app. Due lingue scritte a mano invece di un impianto di
     /// localizzazione, perché sono nove parole che si vedono per pochi secondi.
     static var fallback: WidgetLabels {
-        let italian = Locale.current.identifier.hasPrefix("it")
-        return italian
+        return DeviceLanguage.isItalian
             ? WidgetLabels(
                 spent: "Speso questo mese", budget: "Budget", left: "rimasti",
                 perDay: "al giorno", balance: "Saldo", recent: "Ultimi movimenti",
@@ -90,9 +89,19 @@ extension WidgetLabels {
 
     /// L'invito ad aprire l'app, quando non c'è ancora niente da mostrare.
     static var openApp: String {
-        Locale.current.identifier.hasPrefix("it")
-            ? "Apri BudgetBase" : "Open BudgetBase"
+        DeviceLanguage.isItalian ? "Apri BudgetBase" : "Open BudgetBase"
     }
+}
+
+/// La lingua del telefono, per quando la fotografia non c'è.
+///
+/// 🔴 Non `Locale.current`: l'estensione è dichiarata solo in inglese
+/// (`CFBundleDevelopmentRegion` en, nessuna traduzione nel bundle), e iOS le
+/// dà quindi `en_IT` anche su un iPhone in italiano. Le lingue scelte
+/// dall'utente nelle Impostazioni stanno in `preferredLanguages`.
+enum DeviceLanguage {
+    static var identifier: String { Locale.preferredLanguages.first ?? "en" }
+    static var isItalian: Bool { identifier.hasPrefix("it") }
 }
 
 struct WidgetSnapshot: Codable, Hashable {
@@ -129,7 +138,7 @@ struct WidgetSnapshot: Codable, Hashable {
         WidgetSnapshot(
             v: supportedVersion,
             updatedAt: ISO8601DateFormatter().string(from: Date()),
-            locale: Locale.current.identifier,
+            locale: DeviceLanguage.identifier,
             currency: "EUR",
             month: WidgetMonth(key: "2026-08", spent: 842, income: 2100, budget: 1200, budgetSpent: 960),
             balance: WidgetBalance(total: 4210, accounts: [

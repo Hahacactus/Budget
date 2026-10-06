@@ -87,8 +87,8 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   privacy e registro aggiornati. Resta all'utente: **Confirm email ON** in
   Supabase (`docs/supabase-email-setup.md` §3). Skill `pubblicazione`.
 - **Sito e ricerca**: `https://budgetbase.it` online dal 30 settembre (`/` e
-  `/en`; su Cloudflare dal 5 ottobre, `www` e `http` rimandano; DNSSEC da
-  riaccendere, vedi coda), Search Console e Bing verificati, home già indicizzata da Google (30
+  `/en`; su Cloudflare dal 5 ottobre, `www` e `http` rimandano; DNSSEC di
+  Cloudflare attivo dal 6 ottobre), Search Console e Bing verificati, home già indicizzata da Google (30
   settembre). Instagram `@budgetbase26` collegato (piè di pagina + `sameAs`,
   profili in `(public)/social.ts`); gli altri si aggiungono lì. Il nome BudgetBase lo usano anche altri nella finanza personale
   (budgetbase.eu, .org, thebudgetbase.com): l'utente lo tiene, senza marchio né
@@ -107,9 +107,7 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   testi, 18+, caselle e registro delle accettazioni sul server, segnalazioni
   nei gruppi, ML Kit col consenso, licenze MPL e Rust. Aperti:
   - **sito su Cloudflare dal 5 ottobre**, Vercel in pausa e il suo codice
-    tolto (middleware, route di login web e di eliminazione). DNSSEC
-    riacceso dall'utente il 5 ottobre: il DS su `.it` non era ancora arrivato,
-    da ricontrollare (`dns.google/resolve?name=budgetbase.it&type=DS`). Blocco
+    tolto (middleware, route di login web e di eliminazione). Blocco
     del download Mac per Paese mai provato dall'estero. Redirect URLs di
     `vercel.app` in Supabase da togliere quando la build nuova è sugli store;
   - all'utente: App Store

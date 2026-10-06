@@ -46,6 +46,12 @@ description: Lavorare sull'app iOS di BudgetBase (Capacitor, Swift, Xcode 27) �
 
 ## Trappole verificate
 
+- 🔴 **Nel widget la lingua del telefono è `Locale.preferredLanguages`, mai
+  `Locale.current`**: l'estensione è dichiarata solo in inglese e iOS le dà
+  `en_IT` anche su un iPhone in italiano (galleria dei widget in inglese, 6
+  ottobre). Helper `DeviceLanguage` in `WidgetSnapshotModel.swift`; con la
+  fotografia si usa `snapshot.locale`, la lingua dell'app.
+
 - 🔴 **Ciclo di vita a scene obbligatorio dall'SDK 27** (senza: SIGTRAP
   all'avvio). `SceneDelegate.swift` crea la finestra con `MainViewController()`
   (è lui che registra i plugin locali). I link arrivano nello SceneDelegate:

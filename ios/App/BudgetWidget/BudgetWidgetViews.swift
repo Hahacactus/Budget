@@ -299,7 +299,8 @@ struct MonthWidgetView: View {
     }
 
     private var daysCaption: String {
-        Locale.current.identifier.hasPrefix("it") ? "giorni" : "days"
+        // La lingua dell'app, come le altre etichette del widget.
+        snapshot.locale.hasPrefix("it") ? "giorni" : "days"
     }
 
     private var perDay: Double {
