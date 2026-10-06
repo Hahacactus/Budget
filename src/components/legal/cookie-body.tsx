@@ -71,14 +71,20 @@ function CookieIt() {
         nella memoria locale del browser (<code>localStorage</code>), che resta
         sul dispositivo e non viene trasmessa. Queste due voci non scadono da
         sole: restano finché l’utente non cambia la scelta o non cancella i dati
-        del sito dal browser (§ 6).
+        del sito dal browser (§ 6). Cloudflare, che ospita il sito, nelle
+        visite normali non imposta altri cookie; solo se rilevasse traffico
+        sospetto potrebbe impostarne uno tecnico di sicurezza (per esempio{" "}
+        <code>__cf_bm</code>), necessario a proteggere il sito.
       </p>
 
       <h2>3. Cosa conserva l’app sul dispositivo</h2>
       <p>
-        Queste informazioni non sono cookie e BudgetBase{" "}
-        <strong>non le trasmette</strong>: restano sul dispositivo; ciò che si
-        sincronizza con il cloud è descritto nella Privacy Policy. Su iPhone e
+        Queste informazioni non sono cookie. Quelle che servono solo al
+        dispositivo (preferenze, stato dell’interfaccia, chiavi, foto degli
+        scontrini, sintesi dei widget e, senza account, tutti i dati) BudgetBase{" "}
+        <strong>non le trasmette</strong>. Con un account, invece, la copia dei
+        dati sul dispositivo è la stessa che si sincronizza con il cloud, come
+        descritto nella Privacy Policy. Su iPhone e
         iPad possono finire nei backup del sistema (iCloud o computer), se
         l’utente li ha attivati.
       </p>
@@ -245,14 +251,20 @@ function CookieEn() {
         the browser’s local storage (<code>localStorage</code>), which stays on
         your device and is not transmitted. These two entries do not expire on
         their own: they stay until you change your choice or clear the site’s
-        data from your browser (§ 6).
+        data from your browser (§ 6). Cloudflare, which hosts the website,
+        sets no other cookies on normal visits; only if it detected suspicious
+        traffic might it set a technical security cookie (for example{" "}
+        <code>__cf_bm</code>), needed to protect the website.
       </p>
 
       <h2>3. What the app keeps on your device</h2>
       <p>
-        This information is not a cookie and BudgetBase{" "}
-        <strong>does not transmit it</strong>: it stays on your device; what
-        syncs with the cloud is described in the Privacy Policy. On iPhone and
+        This information is not a cookie. What only serves the device
+        (preferences, interface state, keys, receipt photos, the widget
+        summary and, without an account, all your data) BudgetBase{" "}
+        <strong>does not transmit</strong>. With an account, instead, the copy
+        of your data on the device is the same one that syncs with the cloud,
+        as described in the Privacy Policy. On iPhone and
         iPad it may end up in system backups (iCloud or a computer), if you
         have turned them on.
       </p>

@@ -37,9 +37,10 @@ function PrivacyIt() {
             accede ai dati inseriti nell’app e non ne determina finalità o
             mezzi
           </strong>
-          . Su incarico scritto del Titolare, come persona autorizzata al
-          trattamento (art. 29 GDPR), gestisce le richieste sui dati personali
-          (§ 10); il Titolare resta responsabile della risposta.
+          . Gestisce però, come responsabile del trattamento per conto del
+          Titolare (art. 28 GDPR, con un accordo scritto), le richieste sui
+          dati personali che il Titolare gli inoltra (§ 10); il Titolare resta
+          responsabile della risposta.
         </p>
       )}
 
@@ -159,12 +160,12 @@ function PrivacyIt() {
         <strong>nome utente è conservato in chiaro</strong> sui server del
         responsabile (Supabase) e il Titolare può quindi leggerlo: è l’unico
         modo di verificare che nessun altro utente stia già usando lo stesso
-        nome, che è la garanzia di unicità richiesta dalla funzione. Fuori dai
-        tuoi gruppi nessuno può risalire a te dal nome utente: la verifica usata
-        mentre lo si sceglie dice soltanto se un nome è libero o occupato, non
-        a chi appartiene, ed è limitata a 30 prove l’ora; non esiste alcuna
-        funzione che permetta di ottenere l’elenco dei nomi utente
-        registrati. La{" "}
+        nome, che è la garanzia di unicità richiesta dalla funzione. Non esiste
+        una ricerca dei profili né un elenco dei nomi utente, e la tua email non
+        compare a nessuno. L’unica verifica possibile è quella usata mentre si
+        sceglie il nome: dice se un nome è libero o occupato, non a chi
+        appartiene né altro, ed è limitata a 30 prove l’ora; chi conosce già un
+        nome può quindi sapere soltanto che è in uso. La{" "}
         <strong>foto profilo è cifrata end-to-end sul tuo dispositivo</strong>{" "}
         prima di essere trasmessa: possono aprirla soltanto i membri dei gruppi
         di cui fai parte, e <strong>né il Titolare né il responsabile
@@ -268,12 +269,14 @@ function PrivacyIt() {
         vengono inviati soltanto i <strong>primi 5 caratteri
         dell’impronta</strong> (hash SHA-1) della password: mai la password, né
         l’impronta intera, né l’indirizzo email. La richiesta passa dal sito di
-        BudgetBase (Cloudflare, § 5), che la inoltra a nome proprio: il
-        servizio, gestito da Superlative Enterprises Pty Ltd (Australia),{" "}
-        <strong>non riceve l’indirizzo IP né altri dati del dispositivo
-        dell’utente</strong>, e quei 5 caratteri, comuni a centinaia di
-        password diverse, non permettono di risalire né alla password né alla
-        persona.
+        BudgetBase (Cloudflare, § 5), che la rifà a nome proprio: il servizio,
+        gestito da Superlative Enterprises Pty Ltd (Australia), vede arrivare
+        la richiesta dalla rete di Cloudflare, con l’indicazione che viene dal
+        sito di BudgetBase, e{" "}
+        <strong>non riceve l’indirizzo IP, il browser né altre informazioni
+        del dispositivo dell’utente</strong>, che il sito non inoltra e non
+        registra. Quei 5 caratteri, comuni a centinaia di password diverse,
+        non permettono di risalire né alla password né alla persona.
       </p>
       <p>
         <strong>Cifratura end-to-end.</strong> Con un account, i contenuti
@@ -307,8 +310,11 @@ function PrivacyIt() {
           noreply@budgetbase.it e tramite server nell’Unione Europea (Irlanda),
           delle email di servizio (conferma dell’account e reimpostazione della
           password), delle risposte alle richieste di assistenza e degli avvisi
-          di segnalazione al Titolare; riceve l’indirizzo del destinatario e il
-          testo del messaggio.
+          di segnalazione al Titolare; riceve l’indirizzo del destinatario, il
+          testo del messaggio e gli eventuali allegati (la copia di una foto
+          segnalata, § 8). L’invio parte dall’Irlanda, ma Resend{" "}
+          <strong>conserva negli USA</strong> il contenuto dei messaggi e i
+          registri di invio, per i tempi del § 7.
         </li>
         <li>
           <strong>Cloudflare</strong> (Cloudflare, Inc., USA) — ospita il sito
@@ -329,7 +335,7 @@ function PrivacyIt() {
         {LEGAL_EMAIL} arrivano in una casella <strong>Gmail</strong> del
         Titolare, dove restano per i tempi del § 7.{" "}
         {LEGAL_PUBLISHER
-          ? `Il Titolare inoltra le richieste sui dati personali ad ${LEGAL_PUBLISHER}, che le gestisce (§ 1) e le conserva nella propria casella email per gli stessi tempi. `
+          ? `Il Titolare inoltra le richieste sui dati personali ad ${LEGAL_PUBLISHER}, che le gestisce come responsabile del trattamento (§ 1) e le conserva nella propria casella email per gli stessi tempi. `
           : null}
         Gmail è un servizio per
         privati, senza un accordo ai sensi dell’art. 28 GDPR: Google non è un
@@ -360,8 +366,9 @@ function PrivacyIt() {
           incluse nel suo accordo sul trattamento dei dati;
         </li>
         <li>
-          <strong>Resend</strong> (USA): Clausole Contrattuali Standard e
-          adesione al Data Privacy Framework UE-USA;
+          <strong>Resend</strong> (USA, dove conserva messaggi e registri):
+          Clausole Contrattuali Standard e adesione al Data Privacy Framework
+          UE-USA;
         </li>
         <li>
           <strong>Cloudflare</strong> (USA): il sito è servito dalla sua rete
@@ -390,12 +397,14 @@ function PrivacyIt() {
       <p>
         I dati dell’account sono conservati finché l’account esiste.
         Eliminandolo, i dati vengono cancellati <strong>subito</strong> dal
-        database. Il Titolare non dispone di copie di sicurezza ripristinabili,
-        ma Supabase può conservare per proprie esigenze tecniche fino a{" "}
-        <strong>sette copie giornaliere</strong> del database, a cui il
-        Titolare non ha accesso e che vengono sostituite giorno per giorno: i
-        dati eliminati ne escono di norma entro 7 giorni. Restano inoltre per
-        un tempo limitato:
+        database. Supabase, però, può conservare fino a{" "}
+        <strong>sette copie giornaliere</strong> del database, che possono
+        quindi contenere ancora per qualche giorno i dati eliminati. Con il
+        piano attuale il Titolare non può consultarle né usarle per
+        ripristinare dati (lo potrebbe fare solo passando a un piano a
+        pagamento). Per quanto restano esattamente fa fede l’accordo sul
+        trattamento dei dati di Supabase. Restano inoltre per un tempo
+        limitato:
       </p>
       <ul>
         <li>
@@ -404,9 +413,9 @@ function PrivacyIt() {
           secondo il proprio accordo sul trattamento dei dati;
         </li>
         <li>
-          i <strong>registri di invio delle email</strong> (destinatario, testo
-          ed esito): fino a 30 giorni, più fino a 7 giorni nelle copie di
-          sicurezza (Resend);
+          le <strong>email inviate e i loro registri</strong> (destinatario,
+          testo, allegati ed esito): fino a 30 giorni, più fino a 7 giorni
+          nelle copie di sicurezza, presso Resend negli USA;
         </li>
         <li>
           i <strong>dati tecnici delle richieste al sito</strong> (Cloudflare):
@@ -416,7 +425,8 @@ function PrivacyIt() {
         </li>
         <li>
           le <strong>richieste di assistenza</strong>: il tempo necessario a
-          gestirle, poi cancellate entro 12 mesi dalla chiusura;
+          gestirle, poi cancellate entro 12 mesi dalla chiusura, anche dalla
+          casella di chi le ha gestite per conto del Titolare (§ 5);
         </li>
         <li>
           le <strong>segnalazioni</strong>: cancellate entro 12 mesi dalla loro
@@ -477,9 +487,11 @@ function PrivacyIt() {
         Titolare non può vederle. Per questo, quando si segnala una foto,
         l’app di chi segnala, che la vede già, ne invia una copia insieme alla
         segnalazione, come chiarisce il messaggio di conferma. La copia
-        viaggia soltanto come allegato dell’email al Titolare (tramite Resend,
-        § 5): non viene salvata nel database, la legge solo il Titolare e
-        l’email è cancellata alla chiusura della segnalazione. Base giuridica:
+        viaggia come allegato dell’email al Titolare: non viene salvata nel
+        database di BudgetBase e la legge solo il Titolare, che cancella
+        l’email dalla propria casella alla chiusura della segnalazione. Come
+        ogni email, resta però per un tempo limitato presso Resend (§§ 5 e 7:
+        fino a 30 giorni più 7 nei backup, negli USA). Base giuridica:
         il legittimo interesse a gestire le segnalazioni (§ 3).
       </p>
       <p>
@@ -534,7 +546,7 @@ function PrivacyIt() {
         rivelatrice trattata dall’app e non sono necessarie al funzionamento dei
         report: il Titolare ha scelto di non riceverle affatto. Ne consegue che
         una fotografia scattata su un dispositivo non compare sugli altri e si
-        perde reinstallando l’app; il movimento a cui è associata, invece, si
+        perde reinstallando l’app, salvo il ripristino da un backup di sistema; il movimento a cui è associata, invece, si
         sincronizza normalmente.
       </p>
       <p>
@@ -685,10 +697,10 @@ function PrivacyEn() {
             data entered in the app and does not determine the purposes or
             means of processing
           </strong>
-          . Under a written assignment from the Controller, as a person
-          authorised to process data (Article 29 GDPR), they handle requests
-          about personal data (§ 10); the Controller remains responsible for
-          the answer.
+          . However, as a processor acting on the Controller’s behalf (Article
+          28 GDPR, under a written agreement), they handle the requests about
+          personal data that the Controller forwards to them (§ 10); the
+          Controller remains responsible for the answer.
         </p>
       )}
 
@@ -770,7 +782,7 @@ function PrivacyEn() {
         future scans, the app may store the
         association between a <strong>merchant’s identity</strong> (VAT number
         or name) and the category/account you choose on save: this data stays
-        in your account and is synced like your other transactions, and does
+        in your account and is synced like your other transactions, and does{" "}
         <strong>not</strong> include the receipt image.
       </p>
       <p>
@@ -804,11 +816,12 @@ function PrivacyEn() {
         <strong>username is stored in the clear</strong> on the processor’s
         servers (Supabase) and the Controller can therefore read it: this is the
         only way to verify that no other user has already taken the same name,
-        which is the uniqueness guarantee the feature requires. Outside your
-        groups nobody can trace you from your username: the check used while
-        choosing one only says whether a name is free or taken, not whose it
-        is, and is limited to 30 attempts an hour; there is no function that
-        returns a list of registered usernames. The{" "}
+        which is the uniqueness guarantee the feature requires. There is no
+        profile search and no list of usernames, and your email is shown to
+        nobody. The only possible check is the one used while choosing a name:
+        it says whether a name is free or taken, not whose it is or anything
+        else, and is limited to 30 attempts an hour; someone who already knows
+        a name can therefore only learn that it is in use. The{" "}
         <strong>profile photo is end-to-end encrypted on your device</strong>{" "}
         before transmission: only members of the groups you belong to can open
         it, and <strong>neither the Controller nor the hosting processor can
@@ -905,11 +918,14 @@ function PrivacyEn() {
         <strong>first 5 characters of the password’s fingerprint</strong>{" "}
         (SHA-1 hash) are sent: never the password, the full fingerprint or your
         email address. The request goes through the BudgetBase website
-        (Cloudflare, § 5), which forwards it in its own name: the service, run
-        by Superlative Enterprises Pty Ltd (Australia),{" "}
-        <strong>does not receive your IP address or any other data about your
-        device</strong>, and those 5 characters, shared by hundreds of
-        different passwords, cannot lead back to the password or to you.
+        (Cloudflare, § 5), which makes it again in its own name: the service,
+        run by Superlative Enterprises Pty Ltd (Australia), sees the request
+        coming from Cloudflare’s network, marked as coming from the BudgetBase
+        website, and{" "}
+        <strong>does not receive your IP address, browser or any other
+        information about your device</strong>, which the website neither
+        forwards nor logs. Those 5 characters, shared by hundreds of different
+        passwords, cannot lead back to the password or to you.
       </p>
       <p>
         <strong>End-to-end encryption.</strong> With an account, your content
@@ -941,8 +957,11 @@ function PrivacyEn() {
           noreply@budgetbase.it and through servers in the European Union
           (Ireland), of service emails (account confirmation and password
           reset), replies to support requests and report notices to the
-          Controller; receives the recipient’s address and the text of the
-          message.
+          Controller; receives the recipient’s address, the text of the message
+          and any attachments (the copy of a reported photo, § 8). Emails are
+          sent from Ireland, but Resend{" "}
+          <strong>stores message content and delivery logs in the USA</strong>,
+          for the periods in § 7.
         </li>
         <li>
           <strong>Cloudflare</strong> (Cloudflare, Inc., USA) — hosts the
@@ -963,7 +982,7 @@ function PrivacyEn() {
         arrive in a <strong>Gmail</strong> mailbox of the Controller, where they
         are kept for the periods in § 7.{" "}
         {LEGAL_PUBLISHER
-          ? `The Controller forwards requests about personal data to ${LEGAL_PUBLISHER}, who handles them (§ 1) and keeps them in their own email mailbox for the same periods. `
+          ? `The Controller forwards requests about personal data to ${LEGAL_PUBLISHER}, who handles them as a processor (§ 1) and keeps them in their own email mailbox for the same periods. `
           : null}
         Gmail is a consumer service, without an
         agreement under Article 28 GDPR: Google is not the Controller’s
@@ -994,8 +1013,9 @@ function PrivacyEn() {
           its data processing agreement;
         </li>
         <li>
-          <strong>Resend</strong> (USA): Standard Contractual Clauses and
-          participation in the EU-U.S. Data Privacy Framework;
+          <strong>Resend</strong> (USA, where it stores messages and logs):
+          Standard Contractual Clauses and participation in the EU-U.S. Data
+          Privacy Framework;
         </li>
         <li>
           <strong>Cloudflare</strong> (USA): the website is served from its
@@ -1025,11 +1045,12 @@ function PrivacyEn() {
       <p>
         Account data is kept for as long as the account exists. When you delete
         it, the data is removed from the database <strong>immediately</strong>.
-        The Controller has no restorable backups, but Supabase may keep, for
-        its own technical needs, up to <strong>seven daily copies</strong> of
-        the database, which the Controller cannot access and which are replaced
-        day by day: deleted data normally leaves them within 7 days. The
-        following also remain for a limited time:
+        Supabase, however, may keep up to <strong>seven daily copies</strong>{" "}
+        of the database, which may therefore still contain deleted data for a
+        few days. On the current plan the Controller cannot view them or use
+        them to restore data (it could only do so by moving to a paid plan).
+        How long they are kept exactly is governed by Supabase’s data
+        processing agreement. The following also remain for a limited time:
       </p>
       <ul>
         <li>
@@ -1038,18 +1059,20 @@ function PrivacyEn() {
           and deletes under its data processing agreement;
         </li>
         <li>
-          <strong>email delivery records</strong> (recipient, text and outcome):
-          up to 30 days, plus up to 7 days in backups (Resend);
+          <strong>sent emails and their logs</strong> (recipient, text,
+          attachments and outcome): up to 30 days, plus up to 7 days in
+          backups, at Resend in the USA;
         </li>
         <li>
-          the <strong>technical data of requests to the website</strong>
+          the <strong>technical data of requests to the website</strong>{" "}
           (Cloudflare): the Controller does not enable logs; Cloudflare
           processes it for the time set out in its data processing agreement,
           for the security and operation of its network;
         </li>
         <li>
           <strong>support requests</strong>: as long as needed to handle them,
-          then deleted within 12 months of being closed;
+          then deleted within 12 months of being closed, also from the mailbox
+          of whoever handled them on the Controller’s behalf (§ 5);
         </li>
         <li>
           <strong>reports</strong>: deleted within 12 months of being handled,
@@ -1108,10 +1131,12 @@ function PrivacyEn() {
         <strong>Copy of a reported photo.</strong> Photos are encrypted and the
         Controller cannot see them. So when you report a photo, your app,
         which already shows it to you, sends a copy along with the report, as
-        the confirmation message explains. The copy travels only as an
-        attachment to the email to the Controller (via Resend, § 5): it is not
-        saved in the database, only the Controller reads it, and the email is
-        deleted when the report is closed. Legal basis: the legitimate
+        the confirmation message explains. The copy travels as an attachment to
+        the email to the Controller: it is not saved in BudgetBase’s database,
+        only the Controller reads it, and the Controller deletes the email
+        from their mailbox when the report is closed. Like any email, however,
+        it remains for a limited time at Resend (§§ 5 and 7: up to 30 days
+        plus 7 in backups, in the USA). Legal basis: the legitimate
         interest in handling reports (§ 3).
       </p>
       <p>
@@ -1161,7 +1186,7 @@ function PrivacyEn() {
         the app handles and they are not needed for reports to work: the Owner
         has chosen not to receive them at all. As a result, a photo taken on one
         device does not appear on the others and is lost if you reinstall the
-        app; the transaction it belongs to syncs normally.
+        app, unless you restore a system backup; the transaction it belongs to syncs normally.
       </p>
       <p>
         <strong>Device backups.</strong> On iPhone and iPad, what the app keeps

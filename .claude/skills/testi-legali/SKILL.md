@@ -49,7 +49,7 @@ Mai «nessun backup» per Supabase: fino a 7 copie giornaliere anche sul Free.
   `BudgetBase-Policy-TXT/seguito-revisione.md` dice cosa è fatto e cosa è
   aperto. L'accordo Lorenzo/Alessio è **firmato** (non inviato al revisore):
   Alessio è l'Application Provider con le responsabilità che lo store gli dà.
-  Le richieste privacy le gestisce lui (persona autorizzata, art. 29, addendum
+  Le richieste privacy le gestisce lui (responsabile art. 28, addendum firmato
   `addendum-richieste-privacy.md`); le email arrivano a Lorenzo che gliele gira;
   le operazioni sul database restano a Lorenzo.
   Lingue di pari valore; nessun recapito postale per scelta del Titolare.

@@ -61,12 +61,13 @@ function DeleteEn() {
         Your account and the app data are deleted <strong>immediately</strong>{" "}
         and <strong>irreversibly</strong> from the database: they cannot be
         recovered. Our database provider (Supabase) may keep up to seven daily
-        technical copies that we cannot access and that are replaced day by
-        day, so the deleted data normally leaves them within 7 days. Also
-        remaining for a limited time: technical logs (kept by Supabase under
-        its data processing agreement), records of the emails we sent you (up
-        to 30 days, plus up to 7 days in Resend’s backups) and any emails you
-        wrote to support (deleted within 12 months). What another group member has exported or copied
+        copies of the database, which may still contain them for a few days;
+        on our current plan we can neither view these copies nor restore from
+        them. Also remaining for a limited time: technical logs (kept by
+        Supabase under its data processing agreement), the emails we sent you
+        and their logs (up to 30 days, plus up to 7 days in backups, at Resend
+        in the USA) and any emails you wrote to support (deleted within 12
+        months, also where they were forwarded to be handled). What another group member has exported or copied
         on their own stays with them: we have no way of deleting it. Details in
         the <Link href="/privacy">Privacy Policy</Link> (§ 7).
       </p>
@@ -126,14 +127,15 @@ function DeleteIt() {
         Account e dati dell&apos;app vengono eliminati{" "}
         <strong>subito</strong> e in modo <strong>irreversibile</strong> dal
         database: non si possono recuperare. Il fornitore del database
-        (Supabase) può conservare fino a sette copie tecniche giornaliere, a
-        cui non abbiamo accesso e che vengono sostituite giorno per giorno: i
-        dati eliminati ne escono di norma entro 7 giorni. Restano inoltre, per
-        un tempo limitato: i log tecnici (conservati da Supabase secondo il suo
-        accordo sul trattamento dei dati), i registri delle email che ti
-        abbiamo inviato (fino a 30 giorni, più fino a 7 nelle copie di
-        sicurezza di Resend) e le eventuali email che hai scritto
-        all&apos;assistenza (cancellate entro 12 mesi). Ciò che un altro membro di un gruppo ha
+        (Supabase) può conservare fino a sette copie giornaliere del database,
+        che possono contenerli ancora per qualche giorno; con il nostro piano
+        attuale non possiamo né consultarle né ripristinarle. Restano inoltre,
+        per un tempo limitato: i log tecnici (conservati da Supabase secondo il
+        suo accordo sul trattamento dei dati), le email che ti abbiamo inviato
+        e i loro registri (fino a 30 giorni, più fino a 7 nelle copie di
+        sicurezza, presso Resend negli USA) e le eventuali email che hai
+        scritto all&apos;assistenza (cancellate entro 12 mesi, anche dove sono
+        state inoltrate per gestirle). Ciò che un altro membro di un gruppo ha
         esportato o copiato per conto suo resta in suo possesso: non abbiamo modo di
         cancellarlo. Dettagli nella <Link href="/privacy">Privacy Policy</Link> (§ 7).
       </p>

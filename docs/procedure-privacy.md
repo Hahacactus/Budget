@@ -49,8 +49,10 @@ Integrations → Vault → modifica il segreto, poi si revoca la vecchia.
 
 **Chi fa cosa** (dal 6 ottobre 2026, Privacy §§ 1, 5 e 10): la richiesta arriva
 a `support@` e quindi nella Gmail di Lorenzo, che la **inoltra ad Alessio**.
-Alessio la esamina e risponde agli utenti, come persona autorizzata con
-incarico scritto. Le operazioni sui sistemi (Supabase, export SQL, cancellazioni) le
+Alessio la esamina e risponde agli utenti, come **responsabile del
+trattamento** (art. 28, addendum firmato `BudgetBase-Policy-TXT/addendum-richieste-privacy.md`).
+Le segnalazioni nei gruppi (con le copie delle foto) **non** gli si girano:
+restano a Lorenzo. Le operazioni sui sistemi (Supabase, export SQL, cancellazioni) le
 fa **Lorenzo**: Alessio non ha accesso al database. Il termine di un mese
 corre dall'arrivo a `support@`, non dall'inoltro. Lorenzo resta responsabile
 della risposta.
