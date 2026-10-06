@@ -58,12 +58,14 @@ function DeleteEn() {
         </li>
       </ul>
       <p>
-        Your account and the app data are deleted <strong>immediately</strong>{" "}
-        and <strong>irreversibly</strong> from the database: they cannot be
-        recovered. Our database provider (Supabase) may keep up to seven daily
-        copies of the database, which may still contain them for a few days;
-        on our current plan we can neither view these copies nor restore from
-        them. Also remaining for a limited time: technical logs (kept by
+        Your account and the app data are removed{" "}
+        <strong>immediately</strong> from the active database, and the
+        deletion <strong>cannot be undone</strong>: neither you nor we can
+        bring the account back. Separately, our database provider (Supabase)
+        may keep up to seven daily copies of the database, which may still
+        contain them until they are replaced (Supabase does not state a precise
+        period); on our current plan we can neither view these copies nor
+        restore from them. Also remaining for a limited time: technical logs (kept by
         Supabase under its data processing agreement), the emails we sent you
         and their logs (up to 30 days, plus up to 7 days in backups, at Resend
         in the USA) and any emails you wrote to support (deleted within 12
@@ -124,12 +126,14 @@ function DeleteIt() {
         </li>
       </ul>
       <p>
-        Account e dati dell&apos;app vengono eliminati{" "}
-        <strong>subito</strong> e in modo <strong>irreversibile</strong> dal
-        database: non si possono recuperare. Il fornitore del database
+        Account e dati dell&apos;app vengono rimossi{" "}
+        <strong>subito</strong> dal database attivo e la cancellazione{" "}
+        <strong>non si può annullare</strong>: né tu né noi possiamo
+        riportare indietro l&apos;account. A parte, il fornitore del database
         (Supabase) può conservare fino a sette copie giornaliere del database,
-        che possono contenerli ancora per qualche giorno; con il nostro piano
-        attuale non possiamo né consultarle né ripristinarle. Restano inoltre,
+        che possono contenerli ancora finché non vengono sostituite (Supabase
+        non indica un termine preciso); con il nostro piano attuale non
+        possiamo né consultarle né ripristinarle. Restano inoltre,
         per un tempo limitato: i log tecnici (conservati da Supabase secondo il
         suo accordo sul trattamento dei dati), le email che ti abbiamo inviato
         e i loro registri (fino a 30 giorni, più fino a 7 nelle copie di

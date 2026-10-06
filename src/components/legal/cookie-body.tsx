@@ -71,10 +71,11 @@ function CookieIt() {
         nella memoria locale del browser (<code>localStorage</code>), che resta
         sul dispositivo e non viene trasmessa. Queste due voci non scadono da
         sole: restano finché l’utente non cambia la scelta o non cancella i dati
-        del sito dal browser (§ 6). Cloudflare, che ospita il sito, nelle
-        visite normali non imposta altri cookie; solo se rilevasse traffico
-        sospetto potrebbe impostarne uno tecnico di sicurezza (per esempio{" "}
-        <code>__cf_bm</code>), necessario a proteggere il sito.
+        del sito dal browser (§ 6). Cloudflare, che ospita il sito, non
+        imposta altri cookie: le sue funzioni anti-bot che ne usano uno (per
+        esempio <code>__cf_bm</code>, valido 30 minuti) non sono attive, e le
+        richieste automatiche che blocca vengono respinte senza cookie. Se in
+        futuro venissero attivate, questa tabella sarà aggiornata.
       </p>
 
       <h2>3. Cosa conserva l’app sul dispositivo</h2>
@@ -252,9 +253,10 @@ function CookieEn() {
         your device and is not transmitted. These two entries do not expire on
         their own: they stay until you change your choice or clear the site’s
         data from your browser (§ 6). Cloudflare, which hosts the website,
-        sets no other cookies on normal visits; only if it detected suspicious
-        traffic might it set a technical security cookie (for example{" "}
-        <code>__cf_bm</code>), needed to protect the website.
+        sets no other cookies: its bot-protection features that use one (for
+        example <code>__cf_bm</code>, valid for 30 minutes) are not enabled,
+        and the automated requests it blocks are refused without a cookie. If
+        they are enabled in the future, this table will be updated.
       </p>
 
       <h2>3. What the app keeps on your device</h2>

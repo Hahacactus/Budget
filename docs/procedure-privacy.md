@@ -57,10 +57,17 @@ fa **Lorenzo**: Alessio non ha accesso al database. Il termine di un mese
 corre dall'arrivo a `support@`, non dall'inoltro. Lorenzo resta responsabile
 della risposta.
 
-⚠️ **Prima di tutto: la richiesta deve arrivare dall'email dell'account**
-(art. 12 par. 6). Spedire lo storico finanziario alla persona sbagliata è a sua
-volta una violazione di dati. Se arriva da un altro indirizzo, si chiede di
-riscrivere da quello registrato.
+⚠️ **Prima di tutto: verificare chi chiede** (art. 12 par. 6). Spedire lo
+storico finanziario alla persona sbagliata è a sua volta una violazione di
+dati. Di norma la richiesta deve arrivare dall'email dell'account; se arriva da
+un altro indirizzo si chiede di riscrivere da quello registrato. Se non può
+(casella persa, rappresentante, persona senza account) **non si respinge**: si
+chiede una prova proporzionata, per esempio un dettaglio che solo il
+titolare dell'account conosce e che sul server si legge (data di
+registrazione approssimativa, nome utente, nome di un gruppo: i nomi dei conti
+sono cifrati e non si possono controllare) o, per un rappresentante, una delega
+firmata con copia del documento del delegante, da cancellare dopo l'uso.
+Senza account, sul server non c'è nulla che lo riguardi: si risponde così.
 
 | Richiesta | Cosa si fa |
 |---|---|

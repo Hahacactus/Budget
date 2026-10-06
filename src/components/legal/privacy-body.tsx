@@ -48,8 +48,8 @@ function PrivacyIt() {
       <ul>
         <li>
           <strong>Dati di registrazione:</strong> indirizzo email e password. La
-          password è conservata in forma cifrata («hashed») dal sistema di
-          autenticazione; il Titolare non vi ha mai accesso in chiaro.
+          password è conservata come impronta crittografica (hash) dal sistema
+          di autenticazione; il Titolare non vi ha mai accesso in chiaro.
         </li>
         <li>
           <strong>Dati inseriti dall’utente nell’app:</strong> conti, categorie,
@@ -158,11 +158,10 @@ function PrivacyIt() {
         indirizzo email. Le due informazioni sono trattate in modo{" "}
         <strong>diverso</strong>, ed è bene saperlo prima di sceglierle. Il{" "}
         <strong>nome utente è conservato in chiaro</strong> sui server del
-        responsabile (Supabase) e il Titolare può quindi leggerlo: è l’unico
-        modo di verificare che nessun altro utente stia già usando lo stesso
-        nome, che è la garanzia di unicità richiesta dalla funzione. Non esiste
-        una ricerca dei profili né un elenco dei nomi utente, e la tua email non
-        compare a nessuno. L’unica verifica possibile è quella usata mentre si
+        responsabile (Supabase) e il Titolare può quindi leggerlo: è il modo in
+        cui l’app verifica oggi che nessun altro utente stia già usando lo
+        stesso nome. Non esiste una ricerca dei profili né un elenco dei nomi
+        utente, e la tua email non compare agli altri utenti. L’unica verifica possibile è quella usata mentre si
         sceglie il nome: dice se un nome è libero o occupato, non a chi
         appartiene né altro, ed è limitata a 30 prove l’ora; chi conosce già un
         nome può quindi sapere soltanto che è in uso. La{" "}
@@ -335,11 +334,12 @@ function PrivacyIt() {
         {LEGAL_EMAIL} arrivano in una casella <strong>Gmail</strong> del
         Titolare, dove restano per i tempi del § 7.{" "}
         {LEGAL_PUBLISHER
-          ? `Il Titolare inoltra le richieste sui dati personali ad ${LEGAL_PUBLISHER}, che le gestisce come responsabile del trattamento (§ 1) e le conserva nella propria casella email per gli stessi tempi. `
+          ? `Il Titolare inoltra le richieste sui dati personali ad ${LEGAL_PUBLISHER}, che le gestisce come responsabile del trattamento (§ 1) e le conserva nella propria casella, anch’essa Gmail, per gli stessi tempi. `
           : null}
         Gmail è un servizio per
-        privati, senza un accordo ai sensi dell’art. 28 GDPR: Google non è un
-        responsabile del Titolare, ma tratta i messaggi come titolare autonomo,
+        privati, senza un accordo ai sensi dell’art. 28 GDPR: per entrambe le
+        caselle Google non è un responsabile, ma tratta i messaggi come
+        titolare autonomo,
         secondo le condizioni e l’informativa di Gmail (per esempio per la
         sicurezza e i filtri antispam).
       </p>
@@ -389,8 +389,9 @@ function PrivacyIt() {
       </ul>
       <p>
         Una copia delle garanzie si può chiedere a {mail}. Chi usa l’app da
-        fuori dall’Unione Europea sappia che i suoi dati sono trasmessi e
-        conservati nell’Unione Europea.
+        fuori dall’Unione Europea sappia che il database dell’app, con i suoi
+        dati, si trova nell’Unione Europea; le email inviate dal Servizio sono
+        invece conservate da Resend negli USA (§ 5).
       </p>
 
       <h2>7. Periodo di conservazione</h2>
@@ -399,12 +400,10 @@ function PrivacyIt() {
         Eliminandolo, i dati vengono cancellati <strong>subito</strong> dal
         database. Supabase, però, può conservare fino a{" "}
         <strong>sette copie giornaliere</strong> del database, che possono
-        quindi contenere ancora per qualche giorno i dati eliminati. Con il
-        piano attuale il Titolare non può consultarle né usarle per
-        ripristinare dati (lo potrebbe fare solo passando a un piano a
-        pagamento). Per quanto restano esattamente fa fede l’accordo sul
-        trattamento dei dati di Supabase. Restano inoltre per un tempo
-        limitato:
+        quindi contenere ancora i dati eliminati finché non vengono sostituite;
+        Supabase non indica un termine preciso. Con il piano attuale il Titolare non può consultarle né
+        usarle per ripristinare dati (lo potrebbe fare solo passando a un piano
+        a pagamento). Restano inoltre per un tempo limitato:
       </p>
       <ul>
         <li>
@@ -814,11 +813,10 @@ function PrivacyEn() {
         “#a1b2c3”), never your email address. The two are handled <strong>differently</strong>, and it
         is worth knowing before you choose them. The{" "}
         <strong>username is stored in the clear</strong> on the processor’s
-        servers (Supabase) and the Controller can therefore read it: this is the
-        only way to verify that no other user has already taken the same name,
-        which is the uniqueness guarantee the feature requires. There is no
-        profile search and no list of usernames, and your email is shown to
-        nobody. The only possible check is the one used while choosing a name:
+        servers (Supabase) and the Controller can therefore read it: this is how
+        the app currently checks that no other user has already taken the same
+        name. There is no profile search and no list of usernames, and your
+        email is not shown to other users. The only possible check is the one used while choosing a name:
         it says whether a name is free or taken, not whose it is or anything
         else, and is limited to 30 attempts an hour; someone who already knows
         a name can therefore only learn that it is in use. The{" "}
@@ -982,10 +980,10 @@ function PrivacyEn() {
         arrive in a <strong>Gmail</strong> mailbox of the Controller, where they
         are kept for the periods in § 7.{" "}
         {LEGAL_PUBLISHER
-          ? `The Controller forwards requests about personal data to ${LEGAL_PUBLISHER}, who handles them as a processor (§ 1) and keeps them in their own email mailbox for the same periods. `
+          ? `The Controller forwards requests about personal data to ${LEGAL_PUBLISHER}, who handles them as a processor (§ 1) and keeps them in their own mailbox, also on Gmail, for the same periods. `
           : null}
         Gmail is a consumer service, without an
-        agreement under Article 28 GDPR: Google is not the Controller’s
+        agreement under Article 28 GDPR: for both mailboxes Google is not a
         processor but processes the messages as an independent controller,
         under the Gmail terms and privacy policy (for example for security and
         spam filtering).
@@ -1037,8 +1035,9 @@ function PrivacyEn() {
       </ul>
       <p>
         A copy of the safeguards can be requested at {mail}. If you use the app
-        from outside the European Union, your data is transferred to and stored
-        in the European Union.
+        from outside the European Union, the app’s database, with your data, is
+        in the European Union; emails sent by the Service are instead stored
+        by Resend in the USA (§ 5).
       </p>
 
       <h2>7. Retention period</h2>
@@ -1046,11 +1045,12 @@ function PrivacyEn() {
         Account data is kept for as long as the account exists. When you delete
         it, the data is removed from the database <strong>immediately</strong>.
         Supabase, however, may keep up to <strong>seven daily copies</strong>{" "}
-        of the database, which may therefore still contain deleted data for a
-        few days. On the current plan the Controller cannot view them or use
-        them to restore data (it could only do so by moving to a paid plan).
-        How long they are kept exactly is governed by Supabase’s data
-        processing agreement. The following also remain for a limited time:
+        of the database, which may therefore still contain deleted data until
+        they are replaced; Supabase does not state a precise period. On the
+        current plan the
+        Controller cannot view them or use them to restore data (it could only
+        do so by moving to a paid plan). The following also remain for a
+        limited time:
       </p>
       <ul>
         <li>

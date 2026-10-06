@@ -52,7 +52,9 @@ Mai «nessun backup» per Supabase: fino a 7 copie giornaliere anche sul Free.
   Le richieste privacy le gestisce lui (responsabile art. 28; addendum riscritto il 6 ottobre, dato per firmato nei
   documenti ma ancora da firmare davvero in questa versione,
   `addendum-richieste-privacy.md`); le email arrivano a Lorenzo che gliele gira;
-  le operazioni sul database restano a Lorenzo.
+  le operazioni sul database restano a Lorenzo. La sua casella è una Gmail
+  personale: Google titolare autonomo, **non** sub-responsabile (Gmail consumer
+  non ha DPA). Mai scrivere che Supabase garantisce un termine sui backup.
   Lingue di pari valore; nessun recapito postale per scelta del Titolare.
 
 ## Quando
