@@ -14,8 +14,8 @@ budgetbase.app chiuso): si vince essendo il BudgetBase più presente e citato.
 ## 1. OVH (una volta)
 
 - Scheda **Reindirizzamento**: cancellare il rimando di budgetbase.it verso www.
-- **Zona DNS**: record `A`, sottodominio vuoto, `76.76.21.21` (Vercel).
-- Scheda **DNSSEC**: attivo.
+- DNS e DNSSEC non stanno più su OVH: dal 5 ottobre li gestisce Cloudflare
+  (`docs/cloudflare.md`).
 
 ## 2. Google Search Console (search.google.com/search-console)
 
