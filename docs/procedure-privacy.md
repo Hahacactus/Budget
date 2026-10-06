@@ -47,6 +47,14 @@ Integrations → Vault → modifica il segreto, poi si revoca la vecchia.
 
 ## 2. Richieste degli interessati (entro 1 mese)
 
+**Chi fa cosa** (dal 6 ottobre 2026, Privacy §§ 1, 5 e 10): la richiesta arriva
+a `support@` e quindi nella Gmail di Lorenzo, che la **inoltra ad Alessio**.
+Alessio la esamina e risponde agli utenti, come persona autorizzata con
+incarico scritto. Le operazioni sui sistemi (Supabase, export SQL, cancellazioni) le
+fa **Lorenzo**: Alessio non ha accesso al database. Il termine di un mese
+corre dall'arrivo a `support@`, non dall'inoltro. Lorenzo resta responsabile
+della risposta.
+
 ⚠️ **Prima di tutto: la richiesta deve arrivare dall'email dell'account**
 (art. 12 par. 6). Spedire lo storico finanziario alla persona sbagliata è a sua
 volta una violazione di dati. Se arriva da un altro indirizzo, si chiede di
@@ -87,7 +95,8 @@ pubblico, un fornitore che comunica un incidente.
   ```sql
   delete from public.content_reports where handled_at < now() - interval '12 months';
   ```
-- Gmail: cancellare le richieste di assistenza chiuse da oltre 12 mesi.
+- Gmail (Lorenzo) e casella di Alessio: cancellare le richieste chiuse da
+  oltre 12 mesi, anche quelle inoltrate.
 - Resend e Supabase si puliscono da soli (registri e log); sul sito
   (Cloudflare) non ci sono registri.
 

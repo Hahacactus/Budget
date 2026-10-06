@@ -73,10 +73,11 @@ function TermsIt() {
           Store, l’«Application Provider»): concede la licenza d’uso dell’app
           descritta al § 11 e ne assume le responsabilità che le condizioni
           dello store gli attribuiscono, per esempio per l’assistenza, le
-          garanzie e i reclami relativi all’app. Non ha accesso ai dati degli
-          utenti e non li tratta. Le richieste rivolte a lui possono essere
-          inviate allo stesso indirizzo, {mail}, e ricevono risposta dal
-          Titolare, che le gestisce anche per suo conto.
+          garanzie e i reclami relativi all’app. Non ha accesso ai dati
+          inseriti nell’app. Su incarico scritto del Titolare gestisce inoltre
+          le richieste sui dati personali (Privacy Policy, § 10): tutte le
+          richieste, a lui o al Titolare, si inviano allo stesso indirizzo,{" "}
+          {mail}.
         </p>
       )}
 
@@ -540,10 +541,10 @@ function TermsEn() {
           “Application Provider”): they grant the app licence described in § 11
           and take on the responsibilities that the store’s terms assign to
           them, for example for support, warranties and claims relating to the
-          app. They have no access to users’ data and do not process it.
-          Requests addressed to them can be sent to the same address, {mail},
-          and are answered by the Owner, who also handles them on their
-          behalf.
+          app. They have no access to the data entered in the app. Under a
+          written assignment from the Owner, they also handle requests about
+          personal data (Privacy Policy, § 10): all requests, to them or to the
+          Owner, are sent to the same address, {mail}.
         </p>
       )}
 

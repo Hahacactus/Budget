@@ -34,10 +34,12 @@ function PrivacyIt() {
           11).{" "}
           <strong>
             L’intestatario dell’account non è Titolare del trattamento, non
-            accede ai dati degli utenti e non ne determina finalità o mezzi
+            accede ai dati inseriti nell’app e non ne determina finalità o
+            mezzi
           </strong>
-          : ogni richiesta relativa ai dati personali va rivolta al Titolare
-          indicato sopra.
+          . Su incarico scritto del Titolare, come persona autorizzata al
+          trattamento (art. 29 GDPR), gestisce le richieste sui dati personali
+          (§ 10); il Titolare resta responsabile della risposta.
         </p>
       )}
 
@@ -325,7 +327,11 @@ function PrivacyIt() {
       <p>
         <strong>Casella dell’assistenza.</strong> I messaggi scritti a{" "}
         {LEGAL_EMAIL} arrivano in una casella <strong>Gmail</strong> del
-        Titolare, dove restano per i tempi del § 7. Gmail è un servizio per
+        Titolare, dove restano per i tempi del § 7.{" "}
+        {LEGAL_PUBLISHER
+          ? `Il Titolare inoltra le richieste sui dati personali ad ${LEGAL_PUBLISHER}, che le gestisce (§ 1) e le conserva nella propria casella email per gli stessi tempi. `
+          : null}
+        Gmail è un servizio per
         privati, senza un accordo ai sensi dell’art. 28 GDPR: Google non è un
         responsabile del Titolare, ma tratta i messaggi come titolare autonomo,
         secondo le condizioni e l’informativa di Gmail (per esempio per la
@@ -585,8 +591,11 @@ function PrivacyIt() {
         possibile modificare ed eliminare i propri dati, esportarli in formato
         Excel e cancellare l’account dalle impostazioni; il consenso a ML Kit
         si revoca in Impostazioni › Scansione scontrini. Per qualsiasi altra
-        richiesta scrivere a {mail}: per verificare l’identità, il Titolare può
-        chiedere di scrivere dall’indirizzo associato all’account. La risposta
+        richiesta scrivere a {mail}
+        {LEGAL_PUBLISHER
+          ? `: la gestisce ${LEGAL_PUBLISHER} per conto del Titolare (§ 1), mentre le operazioni sui sistemi, come la cancellazione di un account, le esegue il Titolare. Per verificare l’identità`
+          : ": per verificare l’identità"}{" "}
+        può essere chiesto di scrivere dall’indirizzo associato all’account. La risposta
         arriva entro un mese, prorogabile nei casi previsti dall’art. 12 GDPR.
       </p>
       <p>
@@ -672,11 +681,14 @@ function PrivacyEn() {
           Controller, grants the licence to use the app (Terms, §§ 2 and
           11).{" "}
           <strong>
-            The account holder is not the data controller, does not access users’
-            data and does not determine the purposes or means of processing
+            The account holder is not the data controller, does not access the
+            data entered in the app and does not determine the purposes or
+            means of processing
           </strong>
-          : any request concerning personal data should be addressed to the
-          Controller named above.
+          . Under a written assignment from the Controller, as a person
+          authorised to process data (Article 29 GDPR), they handle requests
+          about personal data (§ 10); the Controller remains responsible for
+          the answer.
         </p>
       )}
 
@@ -949,7 +961,11 @@ function PrivacyEn() {
       <p>
         <strong>Support mailbox.</strong> Messages written to {LEGAL_EMAIL}{" "}
         arrive in a <strong>Gmail</strong> mailbox of the Controller, where they
-        are kept for the periods in § 7. Gmail is a consumer service, without an
+        are kept for the periods in § 7.{" "}
+        {LEGAL_PUBLISHER
+          ? `The Controller forwards requests about personal data to ${LEGAL_PUBLISHER}, who handles them (§ 1) and keeps them in their own email mailbox for the same periods. `
+          : null}
+        Gmail is a consumer service, without an
         agreement under Article 28 GDPR: Google is not the Controller’s
         processor but processes the messages as an independent controller,
         under the Gmail terms and privacy policy (for example for security and
@@ -1196,9 +1212,11 @@ function PrivacyEn() {
         Many of these rights can be exercised directly in the app: you can edit
         and delete your data, export it to Excel, and delete your account from
         the settings; consent to ML Kit is withdrawn in Settings › Receipt
-        scanning. For any other request, write to {mail}: to verify your
-        identity, the Controller may ask you to write from the address linked to
-        your account. You will get an answer within one month, extendable in the
+        scanning. For any other request, write to {mail}
+        {LEGAL_PUBLISHER
+          ? `: ${LEGAL_PUBLISHER} handles it on the Controller’s behalf (§ 1), while operations on the systems, such as deleting an account, are carried out by the Controller. To verify your identity,`
+          : ": to verify your identity,"}{" "}
+        you may be asked to write from the address linked to your account. You will get an answer within one month, extendable in the
         cases provided by Article 12 GDPR.
       </p>
       <p>
