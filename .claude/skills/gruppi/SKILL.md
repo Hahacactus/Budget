@@ -60,10 +60,12 @@ description: Condivisione fra account in BudgetBase — gruppi, gruppo attivo, c
 
 Bandierina accanto a ogni altro membro e «Segnala nome o foto del gruppo»
 nella scheda: `fv_report_content` (solo membri, massimo 10 al giorno) scrive
-in `content_reports`, che l'app non legge. Il trigger `fv_notify_report` manda
-l'email al Titolare via `pg_net` + Resend, **solo se** c'è il segreto
-`resend_api_key` nel Vault (lo mette l'utente). Gestione entro 24 ore:
-`docs/procedure-privacy.md`.
+in `content_reports`, che l'app non legge, e chiama `fv_send_report_email`
+(`pg_net` + Resend, **solo se** c'è il segreto `resend_api_key` nel Vault).
+Per una foto l'app manda anche `p_evidence`, la **copia decifrata** come la
+vede chi segnala (le foto sono cifrate: il Titolare non le vedrebbe): data URL
+jpeg/png/webp ≤ 600 000 caratteri, solo allegato dell'email, 🔴 **mai in una
+tabella** (`supabase_audit_finale.sql`). Gestione: `docs/procedure-privacy.md`.
 
 ## Inviti
 
@@ -74,14 +76,19 @@ gruppi non funzionano offline: `codeForGroupError` traduce gli errori del WebVie
 
 ## Profilo (`lib/profile/*`, `supabase_profiles.sql`)
 
-- Nome utente 2–20 caratteri, unico, **in chiaro** (l'unicità lo pretende),
-  cercabile solo per nome esatto, mai elencabile. Proposto entrando in un gruppo.
+- Nome utente 2–20 caratteri, unico, **in chiaro** (l'unicità lo pretende), mai
+  elencabile. `fv_find_profile` dice solo libero/occupato (restituisce il mio
+  uid o l'uuid zero, nome `null`), massimo 30 prove l'ora (`username_lookups`).
+  Proposto entrando in un gruppo.
+- 🔴 **Nessuna email degli altri membri**: dal 6 ottobre `fv_group_members` mette
+  nella colonna `email` «#» + 6 caratteri dell'id (le build vecchie la leggono
+  come etichetta di riserva).
 - 🔴 **Regole in due posti gemelli**, `username.ts` e il SQL. Volgarità come
   **parola intera** (ci sono cognomi veri); la chiave di unicità toglie accenti e
   punteggiatura ma tiene lo spazio.
 - Foto cifrata in due copie (personale e per gruppo), 256 px, max 48 KB; senza
   foto l'omino grigio. Nel selettore persona la foto compare solo se esiste.
-- Il nome sostituisce l'email in un solo punto per lato: `labelOf`, `ownerByUid`.
+- Il nome sostituisce l'etichetta in un solo punto per lato: `labelOf`, `ownerByUid`.
 - Profilo e foto su disco (`familyvault.profile`, `familyvault.group.photos`),
   svuotati al logout; una foto non apribile (`photoLocked`) non sovrascrive quella
   mostrata.

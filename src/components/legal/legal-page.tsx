@@ -18,6 +18,7 @@ import { CookieBody } from "./cookie-body";
 import {
   LEGAL_TITLES,
   LEGAL_UPDATED,
+  TERMS_VERSION,
   LEGAL_INTRO,
   type LegalDoc,
 } from "./legal-meta";
@@ -38,6 +39,9 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
       <p className="mt-2 text-xs text-muted-foreground">
         {lang === "en" ? "Last updated:" : "Ultimo aggiornamento:"}{" "}
         {LEGAL_UPDATED[lang]}
+        {doc === "termini"
+          ? ` · ${lang === "en" ? "Version" : "Versione"} ${TERMS_VERSION}`
+          : null}
       </p>
       <p className="mb-6 mt-2 text-sm text-muted-foreground">
         {LEGAL_INTRO[doc][lang]}

@@ -11,11 +11,16 @@
 //   viaggia nei metadati di `signUp`: la riga la scrive il trigger
 //   `fv_record_signup_terms` (supabase_legal_records.sql);
 // - `TermsGate`: chi ha un account senza la riga di `TERMS_VERSION` (account
-//   nati prima, o Termini cambiati in modo sostanziale) se li vede riproporre.
+//   nati prima, o Termini cambiati) se li vede riproporre.
+// - Senza account (audit finale del 6 ottobre) le stesse due caselle, con
+//   versione e ora salvate sul dispositivo: anche lì la prova esiste.
+// - Chi non accetta può esportare i dati ed eliminarli (account o dati sul
+//   telefono) senza scrivere all'assistenza.
 // L'informativa privacy NON si accetta: si dichiara di averla letta.
 // =============================================================================
 
 import * as React from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { LegalModal } from "./legal-modal";
@@ -24,6 +29,27 @@ import { useLocale, useT } from "@/lib/i18n/locale-context";
 import { createClient } from "@/lib/supabase/client";
 import { isLocalOnly } from "@/lib/storage/mode";
 import { useSignOut } from "@/components/layout/nav-common";
+import { useStore } from "@/lib/store";
+import { exportWorkbook } from "@/lib/export";
+import { purgeLocalData } from "@/lib/storage/sync";
+import { useToast } from "@/components/ui/toaster";
+import { askConfirm } from "@/components/ui/confirm";
+import { errorMessage } from "@/lib/utils";
+
+// Senza account l'accettazione resta sul dispositivo: versione, ora e le due
+// caselle, come la riga di `terms_acceptances`.
+const LOCAL_TERMS_KEY = "familyvault.terms.local";
+
+function localAcceptedVersion(): string | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(LOCAL_TERMS_KEY) ?? "null") as {
+      version?: unknown;
+    } | null;
+    return typeof v?.version === "string" ? v.version : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Le due caselle con i link ai documenti. Controllate dal chiamante. */
 export function TermsConsentFields({
@@ -78,20 +104,35 @@ export function TermsConsentFields({
   );
 }
 
-/** Chi ha un account accetta la versione corrente dei Termini, una volta.
- *  Mai prima della prima schermata e mai senza rete: un controllo mancato si
- *  rifà al prossimo avvio, non blocca l'app. */
+/** La versione corrente dei Termini si accetta una volta. Con l'account: mai
+ *  prima della prima schermata e mai senza rete (un controllo mancato si rifà
+ *  al prossimo avvio, non blocca l'app). Senza account: subito, dal telefono. */
 export function TermsGate() {
   const t = useT();
+  const toast = useToast();
+  const store = useStore();
+  const router = useRouter();
+  const pathname = usePathname();
   const { signingOut, signOut } = useSignOut();
   const [needed, setNeeded] = React.useState(false);
+  const [local, setLocal] = React.useState(false);
+  const [first, setFirst] = React.useState(false);
+  // Chi va a eliminare l'account dalle Impostazioni: lì la finestra si toglie,
+  // fuori torna.
+  const [inSettings, setInSettings] = React.useState(false);
   const [terms, setTerms] = React.useState(false);
   const [clauses, setClauses] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
 
   React.useEffect(() => {
-    if (isLocalOnly()) return;
+    if (isLocalOnly()) {
+      const v = localAcceptedVersion();
+      setLocal(true);
+      setFirst(v === null);
+      if (v !== TERMS_VERSION) setNeeded(true);
+      return;
+    }
     let vivo = true;
     // Dopo l'avvio: la richiesta può dover rinnovare il token, e all'avvio
     // la rete serve ad altro.
@@ -110,9 +151,29 @@ export function TermsGate() {
     };
   }, []);
 
-  if (!needed) return null;
+  React.useEffect(() => {
+    if (inSettings && !pathname.startsWith("/settings")) setInSettings(false);
+  }, [inSettings, pathname]);
+
+  if (!needed || inSettings) return null;
 
   const accept = async () => {
+    if (local) {
+      try {
+        localStorage.setItem(
+          LOCAL_TERMS_KEY,
+          JSON.stringify({
+            version: TERMS_VERSION,
+            clauses_approved: true,
+            accepted_at: new Date().toISOString(),
+          })
+        );
+      } catch {
+        // Senza storage si richiede al prossimo avvio.
+      }
+      setNeeded(false);
+      return;
+    }
     setBusy(true);
     setFailed(false);
     const supabase = createClient();
@@ -131,6 +192,27 @@ export function TermsGate() {
     else setNeeded(false);
   };
 
+  const exportData = async () => {
+    try {
+      await exportWorkbook({
+        accounts: store.accounts,
+        categories: store.categories,
+        vendors: store.vendors,
+        transactions: store.transactions,
+        budgets: store.budgets,
+      });
+      toast.success(t("reports.exportDone"), t("reports.exportDoneDesc"));
+    } catch (e) {
+      toast.error(t("reports.exportFailed"), errorMessage(e));
+    }
+  };
+
+  const deleteLocal = async () => {
+    if (!(await askConfirm(t("legal.refuse.confirmDeleteLocal")))) return;
+    purgeLocalData();
+    window.location.assign("/");
+  };
+
   return (
     <div
       role="dialog"
@@ -143,10 +225,10 @@ export function TermsGate() {
         style={{ paddingBottom: "max(env(safe-area-inset-bottom), 20px)" }}
       >
         <h2 id="terms-gate-title" className="text-lg font-semibold">
-          {t("legal.update.title")}
+          {t(first ? "legal.first.title" : "legal.update.title")}
         </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          {t("legal.update.body")}
+          {t(first ? "legal.first.body" : local ? "legal.update.bodyLocal" : "legal.update.body")}
         </p>
         <div className="mt-4">
           <TermsConsentFields
@@ -169,13 +251,41 @@ export function TermsGate() {
           >
             {t("legal.update.accept")}
           </Button>
-          <Button
-            variant="ghost"
-            disabled={signingOut}
-            onClick={() => void signOut()}
-          >
-            {t("legal.update.signOut")}
+        </div>
+        {/* Chi non accetta: i suoi dati, fuori e via, senza scrivere a nessuno. */}
+        <p className="mt-5 text-xs text-muted-foreground">
+          {t("legal.refuse.intro")}
+        </p>
+        <div className="mt-2 grid gap-1">
+          <Button variant="ghost" size="sm" onClick={() => void exportData()}>
+            {t("legal.refuse.export")}
           </Button>
+          {local ? (
+            <Button variant="ghost" size="sm" onClick={() => void deleteLocal()}>
+              {t("legal.refuse.deleteLocal")}
+            </Button>
+          ) : (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setInSettings(true);
+                  router.push("/settings/account");
+                }}
+              >
+                {t("legal.refuse.deleteAccount")}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={signingOut}
+                onClick={() => void signOut()}
+              >
+                {t("legal.update.signOut")}
+              </Button>
+            </>
+          )}
         </div>
       </div>
     </div>

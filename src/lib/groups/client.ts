@@ -77,7 +77,8 @@ export async function setGroupPhoto(
   if (error) throw new Error(error.message);
 }
 
-/** Membri di un gruppo (con email), via funzione SECURITY DEFINER. */
+/** Membri di un gruppo, via funzione SECURITY DEFINER. Dal 6 ottobre 2026 il
+ *  campo `email` porta un'etichetta neutra («#a1b2c3»), non più l'indirizzo. */
 export async function listMembers(groupId: string): Promise<GroupMember[]> {
   const { data, error } = await client().rpc("fv_group_members", {
     p_group_id: groupId,
@@ -128,11 +129,15 @@ export async function removeMember(
  *  Arriva per email al Titolare (supabase_legal_records.sql): App Store 1.2. */
 export async function reportContent(
   groupId: string,
-  userId: string | null
+  userId: string | null,
+  photo: string | null
 ): Promise<void> {
   const { error } = await client().rpc("fv_report_content", {
     p_group_id: groupId,
     p_user: userId,
+    // La foto è cifrata: il Titolare la vede solo così, nell'email della
+    // segnalazione (la funzione non la salva in nessuna tabella).
+    p_evidence: photo,
   });
   if (error) throw new Error(error.message);
 }

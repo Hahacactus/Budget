@@ -20,6 +20,7 @@ import {
   LEGAL_TITLES,
   LEGAL_TAB_LABELS,
   LEGAL_UPDATED,
+  TERMS_VERSION,
   LEGAL_INTRO,
   type LegalDoc,
   type LegalLocale,
@@ -118,6 +119,9 @@ export function LegalModal({
           <p className="text-xs text-muted-foreground">
             {locale === "en" ? "Last updated:" : "Ultimo aggiornamento:"}{" "}
             {LEGAL_UPDATED[locale]}
+            {current === "termini"
+              ? ` · ${locale === "en" ? "Version" : "Versione"} ${TERMS_VERSION}`
+              : null}
           </p>
           <p className="mb-6 mt-2 text-sm text-muted-foreground">
             {LEGAL_INTRO[current][locale]}

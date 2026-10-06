@@ -38,8 +38,8 @@ export const LEGAL_PUBLISHER: string | null = "Alessio Filipetta";
 
 /** Data ultimo aggiornamento dei documenti. */
 export const LEGAL_UPDATED: Record<LegalLocale, string> = {
-  it: "5 ottobre 2026",
-  en: "October 5, 2026",
+  it: "6 ottobre 2026",
+  en: "October 6, 2026",
 };
 
 /** Versione dei Termini che chi ha un account deve aver ACCETTATO, registrata
@@ -47,7 +47,7 @@ export const LEGAL_UPDATED: Record<LegalLocale, string> = {
  *  `TermsGate`. Si cambia SOLO per un cambio sostanziale dei Termini (diritti,
  *  obblighi, responsabilità, età): ogni account se li vede riproporre una
  *  volta, con le due caselle. Una correzione di forma non la tocca. */
-export const TERMS_VERSION = "2026-10-03";
+export const TERMS_VERSION = "2026-10-06";
 
 /** Ultimo cambio IMPORTANTE di Termini o Privacy dopo la pubblicazione: dati
  *  raccolti o loro uso, classificazione per età, funzioni nuove, pubblicità o

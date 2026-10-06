@@ -9,11 +9,13 @@
 Nelle query qui sotto si guardano **solo le righe che servono al caso**, mai
 elenchi interi di utenti.
 
-## 1. Segnalazioni (entro 24 ore)
+## 1. Segnalazioni (obiettivo interno: entro 24 ore)
 
 Arrivano per email a `support@budgetbase.it` («Segnalazione n. …»), con il nome
-utente segnalato e il nome del gruppo. Apple chiede di intervenire in fretta:
-**entro 24 ore** (lo promettono i Termini § 6 e il messaggio nell'app).
+utente segnalato e il nome del gruppo e, se si segnala una foto, la **copia
+della foto** in allegato (`foto-segnalata.jpg`), come la vede chi segnala. Apple
+chiede di intervenire in fretta: i Termini § 6 dicono «tempestivamente», qui
+l'obiettivo resta **24 ore**.
 
 1. Si decide se il nome o la foto violano i Termini § 6 (offensivi, ingannevoli
    sull'identità, finti «assistenza BudgetBase»).
@@ -21,8 +23,8 @@ utente segnalato e il nome del gruppo. Apple chiede di intervenire in fretta:
    ```sql
    update public.profiles set username = null where user_id = '<uuid segnalato>';
    ```
-3. **Foto profilo o del gruppo**: sono cifrate, il Titolare non le vede. Se la
-   segnalazione è credibile si toglie la foto senza guardarla:
+3. **Foto profilo o del gruppo**: sono cifrate; si giudica dalla copia allegata
+   all'email (se manca, chi segnala non vedeva una foto). Se viola i Termini:
    ```sql
    update public.profiles set photo_self = null where user_id = '<uuid>';
    delete from public.group_profiles where user_id = '<uuid>';  -- copie per gruppo
@@ -33,6 +35,9 @@ utente segnalato e il nome del gruppo. Apple chiede di intervenire in fretta:
    utente → *Ban user*) e si scrive all'utente il motivo (Termini § 6).
 6. Si chiude la segnalazione:
    `update public.content_reports set handled_at = now() where id = <n>;`
+   e **si cancella l'email** con la copia della foto (anche dal Cestino di
+   Gmail): la copia non deve restare oltre la segnalazione (Privacy § 7 e § 8).
+   Non la si inoltra a nessuno, salvo richiesta di un'autorità.
 7. Si risponde a chi ha segnalato solo se ha scritto anche per email.
 
 Gli avvisi partono con la chiave di Resend nel Vault di Supabase (nome

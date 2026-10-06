@@ -272,7 +272,10 @@ Purchases, Usage Data, Diagnostics, Advertising Data, Sensitive Info.
 ⚠️ **«Photos or Videos» va spuntato per la foto profilo e la foto del gruppo**
 (revisione legale del 3 ottobre 2026): per Apple un dato è *collected* se
 **esce dal dispositivo**, e la cifratura end-to-end non cambia la risposta. Le
-foto degli **scontrini** invece non escono e non contano. Stessa cosa in
+foto degli **scontrini** invece non escono e non contano. Dal 6 ottobre una
+foto **segnalata** arriva al Titolare in chiaro, come allegato dell'email di
+segnalazione: è sempre «Photos or Videos», App Functionality, non collegata
+a scopi di tracciamento. Stessa cosa in
 `PrivacyInfo.xcprivacy`: le due dichiarazioni devono combaciare.
 
 **Tracking**: alla domanda "Do you or your partners use data for tracking?" →
@@ -280,7 +283,7 @@ foto degli **scontrini** invece non escono e non contano. Stessa cosa in
 
 > Note per te: *Other Financial Info* copre importi e movimenti inseriti
 > dall'utente. *User ID* è l'identificativo dell'account.
-> Le tre voci restano dovute perché l'app **può** creare un account: si dichiara
+> Le cinque voci restano dovute perché l'app **può** creare un account: si dichiara
 > ciò che si raccoglie quando lo si raccoglie, anche se esiste una modalità
 > senza account che non raccoglie nulla.
 

@@ -6,8 +6,8 @@
 //    * theme init script inline in layout.tsx (FOUC prevention)
 //    * service worker registration script inline
 //    * Tesseract.js (OCR) usa WebAssembly + eval per i worker
-// - connect-src include Supabase (DB+Auth+Storage), Tesseract CDN per i
-//   language packs e api.pwnedpasswords.com (password compromesse)
+// - connect-src include Supabase (DB+Auth+Storage) e il CDN di Tesseract per
+//   i language packs; le password violate passano dal sito stesso ('self')
 // - frame-ancestors 'none' blocca clickjacking (più moderno di X-Frame-Options)
 // - object-src 'none' blocca embed di plugin pericolosi
 // - base-uri 'self' blocca <base> tag injection
@@ -19,10 +19,9 @@ const cspDirectives = [
   "img-src 'self' data: blob: https://*.supabase.co",
   "font-src 'self' data:",
   "worker-src 'self' blob:",
-  // Supabase REST/Realtime/Storage + Tesseract CDN per language packs OCR +
-  // HaveIBeenPwned (controllo password compromesse; riceve solo i primi 5
-  // caratteri dell'hash SHA-1, mai la password — vedi lib/pwned-password.ts)
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://tessdata.projectnaptha.com https://unpkg.com https://api.pwnedpasswords.com",
+  // Supabase REST/Realtime/Storage + Tesseract CDN per language packs OCR. Il
+  // controllo delle password violate va a /api/pwned/ del sito (worker).
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://tessdata.projectnaptha.com https://unpkg.com",
   "media-src 'self' blob:",
   "frame-ancestors 'none'",
   "base-uri 'self'",

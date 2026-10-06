@@ -1,0 +1,159 @@
+Termini e Condizioni
+
+Ultimo aggiornamento: 6 ottobre 2026 · Versione 2026-10-06
+
+I presenti Termini regolano l'uso dell'app BudgetBase e del servizio collegato. Come si accettano è spiegato al § 1.
+
+1. Oggetto e accettazione
+
+I presenti Termini e Condizioni («Termini») regolano l’uso di BudgetBase («il Servizio»), un’app per la gestione del budget personale distribuita tramite gli store digitali (App Store, Google Play e Microsoft Store) e, per i Mac, anche dal sito. Il sito pubblico di BudgetBase ospita soltanto le informazioni sull’app, i documenti legali e il file d’installazione per Mac: non è una versione del Servizio.
+
+Come si accettano. Chi crea un account accetta i Termini spuntando le apposite caselle del modulo di registrazione: l’accettazione, con la versione dei Termini e l’ora, è registrata sui server del Servizio. Chi usa l’app senza account li accetta con le stesse due caselle, in una schermata che l’app mostra prima di iniziare, e l’accettazione, con la versione e l’ora, resta registrata sul dispositivo. Chi non accetta i Termini non può utilizzare il Servizio.
+
+Età minima. Per usare l’app occorre avere almeno 18 anni, in qualunque Paese. Accettando i Termini l’utente dichiara di averli. Negli Stati degli USA in cui la legge obbliga le app a verificare l’età, l’app chiede inoltre ad Apple la fascia d’età dell’utente e non si apre a chi ha meno di 18 anni.
+
+2. Chi eroga il Servizio
+
+Il Servizio è realizzato e gestito da Lorenzo Filipetta, persona fisica residente in Italia («il Titolare»), che è autore e titolare dei diritti sul software e Titolare del trattamento dei dati personali ai sensi del Regolamento (UE) 2016/679. Per il Servizio e per i dati personali il riferimento è il Titolare: support@budgetbase.it.
+
+L’app è pubblicata sugli store digitali attraverso l’account sviluppatore intestato a Alessio Filipetta, sulla base di un accordo scritto con il Titolare. Nei rapporti con gli store e con l’utente l’intestatario è il fornitore dell’app (per l’App Store, l’«Application Provider»): concede la licenza d’uso dell’app descritta al § 11 e ne assume le responsabilità che le condizioni dello store gli attribuiscono, per esempio per l’assistenza, le garanzie e i reclami relativi all’app. Non ha accesso ai dati degli utenti e non li tratta. Le richieste rivolte a lui possono essere inviate allo stesso indirizzo, support@budgetbase.it, e ricevono risposta dal Titolare, che le gestisce anche per suo conto.
+
+3. Natura del Servizio
+
+BudgetBase è un progetto personale, gratuito e senza scopo di lucro. Non è un servizio professionale, non è un servizio finanziario o di pagamento, non custodisce denaro e non esegue operazioni per conto dell’utente: è uno strumento di annotazione e organizzazione di dati che l’utente inserisce da sé.
+
+Il Servizio è fornito «così com’è» (as is) e «come disponibile» (as available). Nei limiti consentiti dalla legge applicabile, il Titolare non garantisce la continuità del Servizio, l’assenza di errori o l’idoneità a scopi specifici dell’utente. L’app nativa può funzionare offline salvando i dati sul dispositivo e sincronizzandoli con il cloud quando torna la connessione.
+
+Due modalità d’uso. L’app nativa può essere usata senza account, con i dati esclusivamente sul dispositivo, oppure con un account, che aggiunge sincronizzazione fra dispositivi e condivisione. La scelta è dell’utente e si compie al primo avvio.
+
+Nella modalità senza account BudgetBase non sincronizza né trasmette i dati: restano sul dispositivo, il Titolare non ne detiene alcuna copia, non può recuperarli in nessun caso e non può fornire assistenza in caso di perdita. Possono finire nei backup del sistema operativo (per esempio iCloud o il backup sul computer), se l’utente li ha attivati: quei backup sono gestiti dall’utente e dal fornitore del sistema, non dal Titolare. Disinstallando l’app, perdendo il dispositivo o cancellando i dati dell’applicazione i contenuti sono perduti, salvo un’esportazione o un backup di sistema dell’utente. L’esportazione periodica è l’unica forma di backup offerta dall’app ed è onere esclusivo dell’utente.
+
+4. Ambito territoriale
+
+Il Servizio è erogato dall’Italia ed è disponibile soltanto nei Paesi in cui il Titolare lo rende disponibile, sugli store digitali o dal sito. Il Titolare può non offrirlo, o ritirarlo, in singoli Paesi, anche per rispettare normative locali. La scelta della legge italiana (§ 15) vale nei limiti consentiti e non priva l’utente delle tutele inderogabili che gli riconosce la legge del Paese in cui risiede.
+
+5. Account e credenziali
+
+La registrazione richiede la creazione di un account tramite indirizzo email e password. L’utente:
+
+- è responsabile della riservatezza delle proprie credenziali e delle attività svolte tramite il proprio account che gli siano imputabili, per esempio per aver comunicato le credenziali o averle custodite con negligenza; resta ferma la responsabilità del Titolare per gli accessi dovuti a difetti di sicurezza del Servizio, nei limiti del § 12;
+
+- si impegna a scegliere una password robusta, a non riutilizzarla su altri servizi e a non comunicarla a terzi;
+
+- si impegna a fornire informazioni veritiere, accurate e aggiornate;
+
+- si impegna a modificare immediatamente la password e a notificarlo tempestivamente al Titolare, scrivendo a support@budgetbase.it, qualora sospetti un accesso non autorizzato al proprio account.
+
+L’account è personale. L’utente non può cederlo, condividerne le credenziali o consentirne l’uso a terzi.
+
+La password è la chiave dei dati, e non esiste una copia di riserva. I contenuti sono cifrati end-to-end: si aprono solo con la password dell’utente, che il Titolare non conosce e non può ricostruire. Ne consegue che, in caso di password dimenticata, né il Titolare né il fornitore dell’infrastruttura possono recuperare i dati, e nessuna richiesta di assistenza può ovviare a questo limite. Per ridurre il rischio l’utente può, dalle impostazioni dell’app:
+
+- modificare la password dall’app, indicando anche quella attuale (lo stesso vale se, reimpostandola dal link ricevuto via email, indica quella vecchia): è l’unico modo che mantiene i dati leggibili su qualunque dispositivo;
+
+- generare un codice di recupero e conservarlo in luogo sicuro e separato dal dispositivo. È facoltativo, viene mostrato una sola volta e non è recuperabile: custodirlo è responsabilità esclusiva dell’utente.
+
+La reimpostazione della password tramite email senza indicare quella vecchia cambia le credenziali di accesso ma non apre i contenuti già cifrati: senza il codice di recupero, e senza un dispositivo su cui l’app sia ancora sbloccata, i dati diventano definitivamente illeggibili. È una conseguenza inevitabile della cifratura end-to-end, non un difetto del Servizio.
+
+6. Uso consentito, segnalazioni e sospensione
+
+L’utente si impegna a utilizzare il Servizio in modo lecito e per finalità personali. In particolare, è vietato:
+
+- abusare del Servizio o utilizzarlo in violazione di norme di legge o regolamentari applicabili;
+
+- tentare accessi non autorizzati ai sistemi, ai server o ai dati di altri utenti;
+
+- sovraccaricare, compromettere o interferire con il corretto funzionamento dell’infrastruttura tecnica del Servizio, anche tramite strumenti automatizzati;
+
+- violare diritti di proprietà intellettuale o altri diritti di terzi;
+
+- utilizzare il Servizio per scopi illeciti, fraudolenti o lesivi di diritti altrui;
+
+- inserire nel Servizio dati personali di terzi senza averne titolo, o categorie particolari di dati ai sensi dell’art. 9 GDPR;
+
+- scegliere un nome utente, una foto profilo o un nome o una foto di un gruppo offensivi, ingannevoli sull’identità di chi li usa, o tali da far credere a un collegamento con il Titolare o con l’assistenza del Servizio.
+
+Segnalazioni. Nome utente, foto profilo, nome e foto dei gruppi sono visibili agli altri membri del gruppo. Chi li ritiene contrari ai presenti Termini può segnalarli dall’app (scheda del gruppo, «Segnala») o scrivendo a support@budgetbase.it. Le foto sono cifrate e il Titolare non può vederle: segnalandone una, l’app gli invia una copia della foto così come la vede chi segnala, che serve solo a esaminare la segnalazione (Privacy Policy, § 8). Il Titolare esamina le segnalazioni tempestivamente e può rimuovere il nome o la foto; un nome utente rimosso torna disponibile per altri utenti. Chi ha creato un gruppo può inoltre rimuoverne un membro, e ogni membro può uscire da un gruppo in qualsiasi momento.
+
+Sospensione e chiusura dell’account. Il Titolare può sospendere o chiudere un account soltanto in caso di: a) violazione grave o ripetuta dei presenti Termini; b) abuso del Servizio, o pericolo per la sua sicurezza o per quella di altri utenti; c) richiesta di un’autorità o obbligo di legge. Salvo urgenza o divieto di legge, lo comunica prima all’utente indicandone il motivo e, quando il motivo lo consente, gli lascia il tempo di esportare i propri dati.
+
+7. Responsabilità dell’utente
+
+L’utente risponde, nei limiti consentiti dalla legge applicabile:
+
+- dei dati che inserisce e della loro esattezza: il Servizio si limita a registrare, calcolare e rappresentare ciò che l’utente immette, e non ne verifica la correttezza;
+
+- delle decisioni — finanziarie, fiscali, patrimoniali o di altra natura — che assume sulla base dei dati, dei calcoli o dei report prodotti dal Servizio;
+
+- dei propri backup: il Servizio mette a disposizione l’esportazione dei dati, ma spetta all’utente utilizzarla con la periodicità che ritiene adeguata;
+
+- della sicurezza del proprio dispositivo e delle credenziali di accesso, incluse le protezioni di sistema come codice di sblocco e riconoscimento biometrico;
+
+- di ciò che sceglie di condividere con altri utenti e delle persone che invita in un gruppo (§ 9);
+
+- degli adempimenti fiscali e contabili che lo riguardano: il Servizio non li assolve né li sostituisce.
+
+8. Dati e contenuti dell’utente
+
+I dati e i contenuti inseriti dall’utente nel Servizio (movimenti, categorie, budget, ecc.) restano di esclusiva proprietà dell’utente. Il Titolare non ne rivendica alcuna titolarità e li tratta esclusivamente per erogare il Servizio, come descritto nella Privacy Policy.
+
+Si raccomanda all’utente di effettuare esportazioni e backup periodici dei propri dati tramite la funzione di export Excel disponibile nell’app. Il Servizio non costituisce un sistema di archiviazione garantita: nei limiti consentiti dalla legge, e salvo quanto previsto al § 12, il Titolare non risponde della perdita di dati derivante da malfunzionamenti tecnici, cessazione del Servizio o altri eventi al di fuori del suo controllo.
+
+9. Condivisione tra utenti (funzione «Condivisione»)
+
+Il Servizio consente di creare o unirsi a un gruppo e di condividere con gli altri membri, in modo selettivo e volontario, determinati conti, con permesso di sola lettura o di modifica. L’utente è l’unico responsabile di ciò che sceglie di condividere e delle persone che invita nel gruppo, ed è tenuto a rispettarne la riservatezza. Concedendo il permesso di modifica, l’utente accetta che altri membri possano aggiungere, modificare ed eliminare movimenti e movimenti ricorrenti nei conti condivisi, creare categorie e fornitori nei suoi dati, e che per farlo vedano i nomi delle sue categorie e dei suoi fornitori, tranne quelli esclusi dalla condivisione. La condivisione può essere revocata in qualsiasi momento.
+
+L’ingresso in un gruppo avviene tramite un codice di invito che scade dopo 7 giorni e che chi ha creato il gruppo può rigenerare in qualsiasi momento, invalidando i precedenti. Entrare in un gruppo non condivide nulla di per sé: finché l’utente non sceglie esplicitamente quali conti condividere, gli altri membri non vedono alcun suo dato.
+
+Il Titolare non interviene nei rapporti tra i membri di un gruppo e non risponde dell’uso che questi facciano delle informazioni ricevute, salvo quanto previsto al § 6 per le segnalazioni.
+
+Se un membro elimina il proprio account, le sue condivisioni cessano per tutti; se quel membro aveva creato il gruppo, il gruppo viene eliminato per tutti i membri, che conservano comunque i propri dati.
+
+La revoca non ha effetto retroattivo. I contenuti sono cifrati end-to-end: condividere significa consegnare a un altro membro la chiave con cui aprirli. Revocando la condivisione quel membro smette di ricevere aggiornamenti, ma ciò che ha già consultato o salvato sul proprio dispositivo resta in suo possesso e il Titolare non ha alcun modo tecnico di cancellarlo. È una conseguenza inevitabile della cifratura end-to-end, non un difetto del Servizio: l’utente ne tenga conto prima di condividere.
+
+10. Nessuna consulenza finanziaria
+
+I contenuti, i calcoli, i report e le visualizzazioni forniti dal Servizio hanno finalità esclusivamente informative e organizzative. Nulla di quanto presente in BudgetBase costituisce consulenza finanziaria, fiscale, contabile o di investimento, né sollecitazione al pubblico risparmio, né deve essere interpretato come tale. Il Titolare non è un intermediario finanziario né un consulente abilitato.
+
+Per decisioni finanziarie rilevanti l’utente è invitato a rivolgersi a professionisti qualificati.
+
+11. Proprietà intellettuale e licenza d’uso
+
+Il software, il nome «BudgetBase», il logo e gli elementi grafici dell’applicazione sono del Titolare. All’utente è concessa una licenza d’uso personale, non esclusiva, non trasferibile, non sublicenziabile e revocabile, limitata all’uso dell’app e del Servizio per le finalità previste dai presenti Termini; nessun altro diritto di proprietà intellettuale gli è trasferito.
+
+App scaricata da uno store. In questo caso la licenza d’uso dell’app è concessa da chi la pubblica sullo store (§ 2), per conto e su autorizzazione del Titolare, alle condizioni dello store: per l’App Store, il contratto di licenza standard di Apple (Licensed Application End User License Agreement). Quelle condizioni regolano l’app installata; i presenti Termini regolano il Servizio (account, sincronizzazione, condivisione), erogato dal Titolare, e le integrano dove queste lo consentono. I gestori degli store non sono parte dei presenti Termini e non rispondono del Servizio.
+
+L’app include componenti di terzi distribuiti con licenze open source (per esempio MIT, Apache 2.0, Mozilla Public License 2.0, SIL Open Font License), che restano dei rispettivi autori e sono regolati dalle proprie licenze. L’elenco completo, con gli avvisi di copyright e l’indirizzo da cui ottenere il codice sorgente dei componenti con licenza MPL, si trova nell’app in Impostazioni › Info e legale › Licenze open source.
+
+12. Limitazione di responsabilità
+
+Nei limiti consentiti dalla legge applicabile, il Titolare non risponde di perdita di dati, mancato guadagno, interruzione dell’attività o danni indiretti, incidentali o consequenziali derivanti dall’uso o dall’impossibilità di usare il Servizio.
+
+Cosa significa in concreto. Alcune responsabilità non possono essere escluse per legge: in particolare quelle per dolo o colpa grave (art. 1229 c.c.), per danni alla persona e i diritti che la normativa italiana ed europea riconosce ai consumatori in via inderogabile. Le limitazioni previste da questo articolo valgono quindi solo fin dove la legge le consente, e non oltre. Dove la legge non le consente, prevale la legge e il resto dei Termini resta valido.
+
+13. Modifiche, sospensione e cessazione del Servizio
+
+Il Titolare può modificare le funzioni del Servizio e sospenderlo temporaneamente per manutenzione, sicurezza o cause tecniche. Può cessarlo, in tutto o in parte, per ragioni tecniche, economiche o di legge, o per la chiusura del progetto: in tal caso lo annuncia nell’app o sul sito con almeno 30 giorni di preavviso, salvo forza maggiore o obblighi di legge che lo impediscano, così che l’utente possa esportare i propri dati. L’utente può cessare l’utilizzo del Servizio ed eliminare il proprio account in qualsiasi momento dalle impostazioni dell’app.
+
+14. Modifiche ai Termini
+
+Il Titolare può aggiornare i presenti Termini per adeguarli a cambi di legge, del Servizio o tecnici. La nuova versione è pubblicata con la data di aggiornamento e la versione in cima al documento.
+
+- Valgono dalla pubblicazione soltanto le correzioni puramente editoriali (refusi, chiarimenti, aggiornamento di recapiti), senza alcun effetto su diritti e obblighi.
+
+- Ogni altra modifica è presentata nell’app come nuova versione, con le stesse due caselle del § 1, e diventa vincolante solo se l’utente la accetta, con o senza account. Chi non la accetta non può continuare a usare il Servizio, ma dalla stessa schermata può comunque esportare i propri dati ed eliminarli (l’account, o i dati sul dispositivo), senza bisogno di scrivere all’assistenza.
+
+15. Legge applicabile e foro competente
+
+I presenti Termini sono regolati dalla legge italiana, nei limiti consentiti: la scelta non priva il consumatore della protezione delle norme inderogabili del Paese in cui risiede abitualmente (per chi risiede nell’Unione europea, art. 6 del Regolamento (CE) 593/2008, «Roma I»), né esclude le norme imperative di altri Paesi quando la legge ne prevede l’applicazione.
+
+Per le controversie con un consumatore restano fermi i fori che la legge gli riserva, in particolare quello del luogo in cui risiede o ha domicilio (art. 66‑bis del Codice del Consumo, d.lgs. 206/2005; per chi risiede nell’Unione europea, art. 18 del Regolamento (UE) 1215/2012). Negli altri casi è competente il giudice individuato dalla legge applicabile.
+
+I presenti Termini sono pubblicati in italiano e in inglese, e le due versioni hanno lo stesso valore; in caso di discrepanza vale l’interpretazione più favorevole all’utente. Se una clausola risultasse nulla o inefficace, le restanti conservano piena validità.
+
+16. Approvazione specifica delle clausole
+
+Ai sensi degli artt. 1341 e 1342 del Codice civile l’utente, con una casella apposita e separata da quella di accettazione dei Termini (nel modulo di registrazione, nella schermata che precede l’uso senza account o nella richiesta di accettare i Termini aggiornati), approva specificamente le seguenti clausole: § 6 (sospensione e chiusura dell’account), § 8 (limiti alla responsabilità per la perdita dei dati), § 12 (limitazione di responsabilità), § 13 (modifica, sospensione e cessazione del Servizio) e § 14 (modifiche ai Termini). L’approvazione non toglie al consumatore nessuna delle tutele che gli spettano per legge.
+
+17. Contatti
+
+Per qualsiasi comunicazione relativa ai presenti Termini: support@budgetbase.it.

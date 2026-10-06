@@ -16,7 +16,9 @@ import {
 // c.c., che rende nulla qualunque esclusione di responsabilita' per dolo o
 // colpa grave. Revisione legale del 3 ottobre 2026: motivi di sospensione
 // elencati, preavviso di cessazione, modifiche sostanziali riaccettate, foro
-// neutro. 🔴 I numeri del § 16 sono gemelli della frase `legal.clauses` dei
+// neutro. Audit finale del 6 ottobre: accettazione anche senza account, niente
+// manleva, ruolo dell'Application Provider, versioni di pari valore.
+// 🔴 I numeri del § 16 sono gemelli della frase `legal.clauses` dei
 // dizionari (la seconda casella della registrazione): si cambiano insieme.
 export function TermsBody({ locale }: { locale: LegalLocale }) {
   return locale === "en" ? <TermsEn /> : <TermsIt />;
@@ -40,8 +42,9 @@ function TermsIt() {
         <strong>Come si accettano.</strong> Chi crea un account accetta i Termini
         spuntando le apposite caselle del modulo di registrazione: l’accettazione,
         con la versione dei Termini e l’ora, è registrata sui server del
-        Servizio. Chi usa l’app senza account li accetta proseguendo dalla
-        schermata di benvenuto, e l’accettazione resta registrata sul
+        Servizio. Chi usa l’app senza account li accetta con le stesse due
+        caselle, in una schermata che l’app mostra prima di iniziare, e
+        l’accettazione, con la versione e l’ora, resta registrata sul
         dispositivo. Chi non accetta i Termini non può utilizzare il Servizio.
       </p>
       <p>
@@ -58,22 +61,22 @@ function TermsIt() {
         <strong>{LEGAL_CONTROLLER}</strong>, persona fisica residente in Italia
         («il Titolare»), che è autore e titolare dei diritti sul software e
         Titolare del trattamento dei dati personali ai sensi del Regolamento
-        (UE) 2016/679. Il Titolare è il solo referente per qualsiasi questione
-        relativa al Servizio e ai dati: {mail}.
+        (UE) 2016/679. Per il Servizio e per i dati personali il riferimento è
+        il Titolare: {mail}.
       </p>
       {LEGAL_PUBLISHER && (
         <p>
           L’app è pubblicata sugli store digitali attraverso l’account
-          sviluppatore intestato a <strong>{LEGAL_PUBLISHER}</strong>, che la
-          distribuisce su autorizzazione del Titolare. Nei rapporti con gli store
-          l’intestatario è il fornitore dell’app (per l’App Store, l’«Application
-          Provider») e concede, per conto del Titolare, la licenza d’uso dell’app
-          descritta al § 11.{" "}
-          <strong>
-            Non partecipa allo sviluppo né alla gestione del Servizio e non
-            tratta i dati personali degli utenti
-          </strong>
-          : ogni comunicazione va indirizzata al Titolare.
+          sviluppatore intestato a <strong>{LEGAL_PUBLISHER}</strong>, sulla
+          base di un accordo scritto con il Titolare. Nei rapporti con gli store
+          e con l’utente l’intestatario è il fornitore dell’app (per l’App
+          Store, l’«Application Provider»): concede la licenza d’uso dell’app
+          descritta al § 11 e ne assume le responsabilità che le condizioni
+          dello store gli attribuiscono, per esempio per l’assistenza, le
+          garanzie e i reclami relativi all’app. Non ha accesso ai dati degli
+          utenti e non li tratta. Le richieste rivolte a lui possono essere
+          inviate allo stesso indirizzo, {mail}, e ricevono risposta dal
+          Titolare, che le gestisce anche per suo conto.
         </p>
       )}
 
@@ -101,14 +104,17 @@ function TermsIt() {
         e si compie al primo avvio.
       </p>
       <p>
-        Nella modalità senza account l’utente è consapevole che i propri dati
-        esistono in <strong>una sola copia, sul suo dispositivo</strong>: il
-        Titolare non ne detiene alcuna copia, non può recuperarli in nessun caso
-        e non può fornire assistenza in caso di perdita. Disinstallando l’app,
+        Nella modalità senza account <strong>BudgetBase non sincronizza né
+        trasmette i dati</strong>: restano sul dispositivo, il Titolare non ne
+        detiene alcuna copia, non può recuperarli in nessun caso e non può
+        fornire assistenza in caso di perdita. Possono finire nei backup del
+        sistema operativo (per esempio iCloud o il backup sul computer), se
+        l’utente li ha attivati: quei backup sono gestiti dall’utente e dal
+        fornitore del sistema, non dal Titolare. Disinstallando l’app,
         perdendo il dispositivo o cancellando i dati dell’applicazione i
-        contenuti <strong>sono perduti in modo definitivo</strong>.
-        L’esportazione periodica è l’unica forma di backup disponibile ed è
-        onere esclusivo dell’utente.
+        contenuti <strong>sono perduti</strong>, salvo un’esportazione o un
+        backup di sistema dell’utente. L’esportazione periodica è l’unica
+        forma di backup offerta dall’app ed è onere esclusivo dell’utente.
       </p>
 
       <h2>4. Ambito territoriale</h2>
@@ -229,9 +235,11 @@ function TermsIt() {
         <strong>Segnalazioni.</strong> Nome utente, foto profilo, nome e foto dei
         gruppi sono visibili agli altri membri del gruppo. Chi li ritiene
         contrari ai presenti Termini può segnalarli dall’app (scheda del
-        gruppo, «Segnala») o scrivendo a {mail}. Il Titolare esamina le
-        segnalazioni tempestivamente, di norma entro 24 ore, e può rimuovere il
-        nome o la foto; un nome utente rimosso torna disponibile per altri
+        gruppo, «Segnala») o scrivendo a {mail}. Le foto sono cifrate e il
+        Titolare non può vederle: segnalandone una, l’app gli invia una copia
+        della foto così come la vede chi segnala, che serve solo a esaminare la
+        segnalazione (Privacy Policy, § 8). Il Titolare esamina le segnalazioni
+        tempestivamente e può rimuovere il nome o la foto; un nome utente rimosso torna disponibile per altri
         utenti. Chi ha creato un gruppo può inoltre rimuoverne un membro, e ogni
         membro può uscire da un gruppo in qualsiasi momento.
       </p>
@@ -279,12 +287,6 @@ function TermsIt() {
           riguardano: il Servizio non li assolve né li sostituisce.
         </li>
       </ul>
-      <p>
-        L’utente tiene indenne il Titolare dalle pretese di terzi causate
-        direttamente da una propria condotta illecita o colpevole in violazione
-        dei presenti Termini o della legge, nei limiti consentiti dalla legge
-        applicabile.
-      </p>
 
       <h2>8. Dati e contenuti dell’utente</h2>
       <p>
@@ -427,19 +429,21 @@ function TermsIt() {
       <p>
         Il Titolare può aggiornare i presenti Termini per adeguarli a cambi di
         legge, del Servizio o tecnici. La nuova versione è pubblicata con la data
-        di aggiornamento in cima al documento.
+        di aggiornamento e la versione in cima al documento.
       </p>
       <ul>
         <li>
-          Le modifiche di forma, o che non riducono i diritti dell’utente,
-          valgono dalla pubblicazione.
+          Valgono dalla pubblicazione soltanto le correzioni puramente
+          editoriali (refusi, chiarimenti, aggiornamento di recapiti), senza
+          alcun effetto su diritti e obblighi.
         </li>
         <li>
-          Le <strong>modifiche sostanziali</strong>, cioè quelle che toccano
-          diritti, obblighi o responsabilità dell’utente, sono presentate
-          nell’app, e chi ha un account deve accettarle per continuare a usarlo.
-          Chi non le accetta può non proseguire: può chiedere a {mail}{" "}
-          l’esportazione dei propri dati e l’eliminazione dell’account.
+          Ogni altra modifica è presentata nell’app come nuova versione, con le
+          stesse due caselle del § 1, e diventa vincolante solo se l’utente la
+          accetta, con o senza account. Chi non la accetta non può continuare a
+          usare il Servizio, ma dalla stessa schermata può comunque esportare i
+          propri dati ed eliminarli (l’account, o i dati sul dispositivo),
+          senza bisogno di scrivere all’assistenza.
         </li>
       </ul>
 
@@ -461,16 +465,19 @@ function TermsIt() {
         applicabile.
       </p>
       <p>
-        I presenti Termini sono pubblicati in italiano e in inglese; in caso di
-        discrepanza prevale la versione italiana. Se una clausola risultasse
+        I presenti Termini sono pubblicati in italiano e in inglese, e le due
+        versioni hanno lo stesso valore; in caso di discrepanza vale
+        l’interpretazione più favorevole all’utente. Se una clausola risultasse
         nulla o inefficace, le restanti conservano piena validità.
       </p>
 
       <h2>16. Approvazione specifica delle clausole</h2>
       <p>
         Ai sensi degli artt. 1341 e 1342 del Codice civile l’utente, con una
-        casella apposita del modulo di registrazione (o della richiesta di
-        accettare i Termini aggiornati), approva specificamente le seguenti
+        casella apposita e separata da quella di accettazione dei Termini (nel
+        modulo di registrazione, nella schermata che precede l’uso senza
+        account o nella richiesta di accettare i Termini aggiornati), approva
+        specificamente le seguenti
         clausole: § 6 (sospensione e chiusura dell’account), § 8 (limiti alla
         responsabilità per la perdita dei dati), § 12 (limitazione di
         responsabilità), § 13 (modifica, sospensione e cessazione del Servizio)
@@ -503,8 +510,9 @@ function TermsEn() {
         accept the Terms by ticking the boxes in the sign-up form: your
         acceptance, with the version of the Terms and the time, is recorded on
         the Service’s servers. If you use the app without an account, you accept
-        them by continuing from the welcome screen, and your acceptance is
-        recorded on the device. If you do not accept the Terms, you may not use
+        them with the same two boxes, on a screen the app shows before you
+        start, and your acceptance, with the version and the time, is recorded
+        on the device. If you do not accept the Terms, you may not use
         the Service.
       </p>
       <p>
@@ -520,21 +528,22 @@ function TermsEn() {
         The Service is built and operated by <strong>{LEGAL_CONTROLLER}</strong>,
         a natural person resident in Italy (the “Owner”), who is the author and
         rights holder of the software and the data controller under Regulation
-        (EU) 2016/679. The Owner is the sole point of contact for any matter
-        concerning the Service and your data: {mail}.
+        (EU) 2016/679. For the Service and for personal data, the point of
+        contact is the Owner: {mail}.
       </p>
       {LEGAL_PUBLISHER && (
         <p>
           The app is published on digital stores through the developer account
-          held by <strong>{LEGAL_PUBLISHER}</strong>, who distributes it with
-          the Owner’s authorisation. Towards the stores, the account holder is
-          the provider of the app (for the App Store, the “Application Provider”) and grants, on the
-          Owner’s behalf, the app licence described in § 11.{" "}
-          <strong>
-            The account holder takes no part in the development or operation
-            of the Service and does not process users’ personal data
-          </strong>
-          : all communications should be addressed to the Owner.
+          held by <strong>{LEGAL_PUBLISHER}</strong>, under a written
+          agreement with the Owner. Towards the stores and towards you, the
+          account holder is the provider of the app (for the App Store, the
+          “Application Provider”): they grant the app licence described in § 11
+          and take on the responsibilities that the store’s terms assign to
+          them, for example for support, warranties and claims relating to the
+          app. They have no access to users’ data and do not process it.
+          Requests addressed to them can be sent to the same address, {mail},
+          and are answered by the Owner, who also handles them on their
+          behalf.
         </p>
       )}
 
@@ -561,13 +570,16 @@ function TermsEn() {
         launch.
       </p>
       <p>
-        In the no-account mode you acknowledge that your data exists in{" "}
-        <strong>a single copy, on your device</strong>: the Owner holds no copy
-        of it, cannot recover it under any circumstances, and cannot provide any
-        assistance if it is lost. Uninstalling the app, losing the device or
-        clearing the app’s data means the content is{" "}
-        <strong>permanently lost</strong>. Exporting periodically is the only
-        backup available and is solely your responsibility.
+        In the no-account mode <strong>BudgetBase neither syncs nor transmits
+        your data</strong>: it stays on your device, the Owner holds no copy of
+        it, cannot recover it under any circumstances, and cannot provide any
+        assistance if it is lost. It may end up in your operating system’s
+        backups (for example iCloud or a backup on your computer), if you have
+        turned them on: those backups are managed by you and by the system
+        provider, not by the Owner. Uninstalling the app, losing the device or
+        clearing the app’s data means the content is <strong>lost</strong>,
+        unless you have an export or a system backup. Exporting periodically is
+        the only backup the app offers and is solely your responsibility.
       </p>
 
       <h2>4. Territorial scope</h2>
@@ -674,8 +686,11 @@ function TermsEn() {
         <strong>Reports.</strong> Usernames, profile photos and group names and
         photos are visible to the other members of the group. If you believe
         they breach these Terms, you can report them from the app (group page,
-        “Report”) or by writing to {mail}. The Owner reviews reports promptly,
-        normally within 24 hours, and may remove the name or photo; a removed
+        “Report”) or by writing to {mail}. Photos are encrypted and the Owner
+        cannot see them: when you report one, the app sends the Owner a copy of
+        the photo as you see it, used only to review the report (Privacy
+        Policy, § 8). The Owner reviews reports promptly and may remove the
+        name or photo; a removed
         username becomes available to other users again. Whoever created a
         group can also remove a member from it, and every member can leave a
         group at any time.
@@ -722,11 +737,6 @@ function TermsEn() {
           neither discharges nor replaces them.
         </li>
       </ul>
-      <p>
-        You will hold the Owner harmless from third-party claims directly caused
-        by your own unlawful or culpable conduct in breach of these Terms or of
-        the law, to the extent permitted by applicable law.
-      </p>
 
       <h2>8. User data and content</h2>
       <p>
@@ -862,19 +872,21 @@ function TermsEn() {
       <p>
         The Owner may update these Terms to reflect changes in the law, in the
         Service or in technology. The new version is published with the update
-        date shown at the top of the document.
+        date and the version shown at the top of the document.
       </p>
       <ul>
         <li>
-          Editorial changes, or changes that do not reduce your rights, apply
+          Only purely editorial corrections (typos, clarifications, updated
+          contact details), with no effect on rights and obligations, apply
           from publication.
         </li>
         <li>
-          <strong>Material changes</strong>, meaning those affecting your
-          rights, obligations or liability, are presented in the app, and if you
-          have an account you must accept them to keep using it. If you do not
-          accept them you may stop there: you can ask {mail} to export your data
-          and delete your account.
+          Any other change is presented in the app as a new version, with the
+          same two boxes as in § 1, and becomes binding only if you accept it,
+          with or without an account. If you do not accept it you cannot keep
+          using the Service, but from the same screen you can still export your
+          data and delete it (your account, or the data on your device),
+          without having to write to support.
         </li>
       </ul>
 
@@ -896,8 +908,9 @@ function TermsEn() {
         designated by the applicable law has jurisdiction.
       </p>
       <p>
-        These Terms are published in Italian and English; in case of any
-        discrepancy, the Italian version prevails. If any provision is held void
+        These Terms are published in Italian and English, and both versions
+        have the same value; in case of any discrepancy, the interpretation
+        most favourable to you applies. If any provision is held void
         or unenforceable, the remaining provisions stay in full force and
         effect.
       </p>
@@ -905,8 +918,9 @@ function TermsEn() {
       <h2>16. Specific approval of clauses</h2>
       <p>
         Under Articles 1341 and 1342 of the Italian Civil Code, by ticking a
-        dedicated box in the sign-up form (or in the request to accept updated
-        Terms) you specifically approve the following clauses: § 6 (suspension
+        dedicated box, separate from the one accepting the Terms (in the
+        sign-up form, on the screen before using the app without an account, or
+        in the request to accept updated Terms), you specifically approve the following clauses: § 6 (suspension
         and closure of the account), § 8 (limits on liability for data loss),
         § 12 (limitation of liability), § 13 (changes, suspension and
         discontinuation of the Service) and § 14 (changes to the Terms). This

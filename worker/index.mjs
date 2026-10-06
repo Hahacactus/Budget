@@ -47,6 +47,8 @@ export default {
     }
 
     const path = url.pathname;
+    const pwned = path.match(/^\/api\/pwned\/([0-9A-Fa-f]{5})$/);
+    if (pwned) return pwnedRange(pwned[1]);
     if (path.startsWith("/download/") && NO_DOWNLOAD.has(request.cf?.country)) {
       return new Response("BudgetBase is not available in your country.", {
         status: 451,
@@ -72,6 +74,25 @@ export default {
     return Response.redirect(new URL("/", url).toString(), 307);
   },
 };
+
+/** Controllo delle password violate (src/lib/pwned-password.ts): l'app manda
+ *  qui i primi 5 caratteri dell'impronta e il Worker chiede a Have I Been
+ *  Pwned. HIBP vede Cloudflare, non il telefono: nessun dato personale. */
+async function pwnedRange(prefix) {
+  const res = await fetch(`https://api.pwnedpasswords.com/range/${prefix.toUpperCase()}`, {
+    headers: { "Add-Padding": "true" },
+    cf: { cacheTtl: 86400, cacheEverything: true },
+  });
+  return new Response(res.body, {
+    status: res.status,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      // Dati pubblici (le stesse righe per chiunque): li legge anche l'app.
+      "Access-Control-Allow-Origin": "*",
+      "Cache-Control": "public, max-age=86400",
+    },
+  });
+}
 
 /** Il file dell'export che risponde a `path`, o null se il sito non ce l'ha. */
 function pageFile(path, request) {

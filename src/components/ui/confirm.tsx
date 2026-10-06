@@ -113,8 +113,11 @@ export function ConfirmHost() {
         if (!open) reply(null);
       }}
     >
+      {/* Sopra le finestre a tutto schermo (Termini da accettare z-60,
+          documenti legali z-70): la domanda è sempre l'ultima cosa toccata. */}
       <DialogContent
-        className="w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] max-w-sm rounded-2xl p-5"
+        overlayClassName="z-[80]"
+        className="z-[80] w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] max-w-sm rounded-2xl p-5"
         aria-describedby={undefined}
       >
         <form

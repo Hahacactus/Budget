@@ -38,12 +38,14 @@ export const MIN_PASSWORD_LENGTH = 12;
 // l'accesso al proprio budget quando una dipendenza esterna ha problemi; il
 // requisito minimo di lunghezza resta comunque applicato.
 //
-// Isomorfo: usa Web Crypto e fetch, disponibili sia nelle route server (Node)
-// sia nel browser e nel WebView nativo — serve in entrambi, perché nell'app
-// nativa la registrazione avviene lato client e non passa da /api/auth/signup.
+// La richiesta passa dal nostro sito (worker/index.mjs), non va dritta a HIBP:
+// così HIBP vede l'indirizzo di Cloudflare e non quello del telefono, e non
+// riceve nessun dato personale (audit del 6 ottobre 2026).
 // =============================================================================
 
-const HIBP_RANGE_URL = "https://api.pwnedpasswords.com/range/";
+// Stessa base di `REMOTE_BASE` (native.ts), scritta qui per non tirarsi dietro
+// Capacitor: il test (scripts/test-pwned-password.ts) gira in Node.
+const HIBP_RANGE_URL = `${process.env.NEXT_PUBLIC_REMOTE_BASE ?? "https://budgetbase.it"}/api/pwned/`;
 const TIMEOUT_MS = 3000;
 
 /** SHA-1 della password in esadecimale MAIUSCOLO (formato atteso da HIBP). */
@@ -68,8 +70,9 @@ export async function isPasswordPwned(password: string): Promise<boolean> {
     const prefix = hash.slice(0, 5);
     const suffix = hash.slice(5);
 
+    // Add-Padding (risposte di lunghezza uniforme) lo aggiunge il Worker: qui
+    // un header in più costringerebbe l'app a una richiesta preliminare CORS.
     const res = await fetch(`${HIBP_RANGE_URL}${prefix}`, {
-      headers: { "Add-Padding": "true" }, // risposte di lunghezza uniforme
       signal: AbortSignal.timeout(TIMEOUT_MS),
       cache: "no-store",
     });

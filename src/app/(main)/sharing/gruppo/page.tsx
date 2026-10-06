@@ -46,6 +46,7 @@ import {
   reportContent,
 } from "@/lib/groups/client";
 import { useSharedScope } from "@/lib/groups/scope-context";
+import { useGroupPhotos } from "@/lib/groups/use-group-photos";
 import { useStore } from "@/lib/store";
 import { ShareConfig } from "@/components/sharing/share-config";
 import { GroupIdentity } from "@/components/sharing/group-identity";
@@ -62,6 +63,10 @@ export default function GroupDetailPage() {
   const { group, members, myUid, loadingGroups, refreshMembership } =
     useSharedScope();
   const [busy, setBusy] = React.useState(false);
+  // La foto del gruppo in chiaro, per allegarla a una segnalazione.
+  const fotoGruppo = useGroupPhotos(
+    group ? [{ id: group.id, photo: group.photo }] : []
+  ).get(group?.id ?? "") ?? null;
   const [mieCondivisioni, setMieCondivisioni] = React.useState<number | null>(
     null
   );
@@ -143,8 +148,13 @@ export default function GroupDetailPage() {
   };
 
   // Segnalazione (App Store 1.2): nome utente e foto di un membro, oppure
-  // nome e foto del gruppo (`null`), che può cambiare qualunque membro.
-  const handleReport = async (userId: string | null, name?: string) => {
+  // nome e foto del gruppo (`null`), che può cambiare qualunque membro. La
+  // foto va con la segnalazione: cifrata, il Titolare non la vedrebbe.
+  const handleReport = async (
+    userId: string | null,
+    photo: string | null,
+    name?: string
+  ) => {
     const msg =
       userId === null
         ? t("sharing.confirmReportGroup")
@@ -152,7 +162,7 @@ export default function GroupDetailPage() {
     if (!(await askConfirm(msg, t("sharing.reportConfirm")))) return;
     setBusy(true);
     try {
-      await reportContent(group.id, userId);
+      await reportContent(group.id, userId, photo);
       toast.success(t("sharing.reported"));
     } catch (e) {
       mostraErrore(e);
@@ -318,7 +328,7 @@ export default function GroupDetailPage() {
                         title={t("sharing.reportMember")}
                         aria-label={t("sharing.reportMember")}
                         onClick={() =>
-                          void handleReport(m.user_id, m.username ?? m.email ?? "")
+                          void handleReport(m.user_id, m.photo ?? null, m.username ?? m.email ?? "")
                         }
                         disabled={busy}
                       >
@@ -358,7 +368,7 @@ export default function GroupDetailPage() {
               </Button>
               <Button
                 variant="ghost"
-                onClick={() => void handleReport(null)}
+                onClick={() => void handleReport(null, fotoGruppo)}
                 disabled={busy}
               >
                 <Flag className="h-4 w-4" />

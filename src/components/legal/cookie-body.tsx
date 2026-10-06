@@ -69,14 +69,18 @@ function CookieIt() {
       <p>
         Il sito salva la stessa scelta, e quella del tema chiaro o scuro, anche
         nella memoria locale del browser (<code>localStorage</code>), che resta
-        sul dispositivo e non viene trasmessa.
+        sul dispositivo e non viene trasmessa. Queste due voci non scadono da
+        sole: restano finché l’utente non cambia la scelta o non cancella i dati
+        del sito dal browser (§ 6).
       </p>
 
       <h2>3. Cosa conserva l’app sul dispositivo</h2>
       <p>
-        Queste informazioni non sono cookie e restano{" "}
-        <strong>sul dispositivo</strong>; ciò che si sincronizza con il cloud è
-        descritto nella Privacy Policy.
+        Queste informazioni non sono cookie e BudgetBase{" "}
+        <strong>non le trasmette</strong>: restano sul dispositivo; ciò che si
+        sincronizza con il cloud è descritto nella Privacy Policy. Su iPhone e
+        iPad possono finire nei backup del sistema (iCloud o computer), se
+        l’utente li ha attivati.
       </p>
       <ul>
         <li>
@@ -92,8 +96,7 @@ function CookieIt() {
           anche senza rete, e una copia dei dati per il funzionamento offline;
         </li>
         <li>
-          senza account: tutti i dati inseriti, che non lasciano mai il
-          dispositivo;
+          senza account: tutti i dati inseriti, che BudgetBase non trasmette;
         </li>
         <li>
           le chiavi che aprono i dati cifrati, nell’archivio protetto del
@@ -109,7 +112,7 @@ function CookieIt() {
         </li>
         <li>
           la preferenza del blocco biometrico, se attivato, e su Android la
-          scelta su ML Kit.
+          scelta su ML Kit, con la data e la versione del testo mostrato.
         </li>
       </ul>
       <p>
@@ -125,7 +128,8 @@ function CookieIt() {
       <p>
         Uscendo dall’account si cancellano dal dispositivo i dati, le chiavi, le
         fotografie degli scontrini e la sintesi dei widget; disinstallando l’app
-        o cancellandone i dati si cancella tutto.
+        o cancellandone i dati si cancella tutto, tranne i backup del sistema
+        già fatti, che si eliminano dalle impostazioni del dispositivo.
       </p>
 
       <h2>4. Cosa non usiamo</h2>
@@ -174,8 +178,9 @@ function CookieIt() {
 
       <h2>8. Lingua</h2>
       <p>
-        La presente Cookie Policy è pubblicata in italiano e in inglese; in caso
-        di discrepanza prevale la versione italiana.
+        La presente Cookie Policy è pubblicata in italiano e in inglese, e le
+        due versioni hanno lo stesso valore; in caso di discrepanza vale la
+        lettura più chiara e più favorevole all’utente.
       </p>
     </>
   );
@@ -238,14 +243,18 @@ function CookieEn() {
       <p>
         The website also saves the same choice, and the light or dark theme, in
         the browser’s local storage (<code>localStorage</code>), which stays on
-        your device and is not transmitted.
+        your device and is not transmitted. These two entries do not expire on
+        their own: they stay until you change your choice or clear the site’s
+        data from your browser (§ 6).
       </p>
 
       <h2>3. What the app keeps on your device</h2>
       <p>
-        This information is not a cookie and stays{" "}
-        <strong>on your device</strong>; what syncs with the cloud is described
-        in the Privacy Policy.
+        This information is not a cookie and BudgetBase{" "}
+        <strong>does not transmit it</strong>: it stays on your device; what
+        syncs with the cloud is described in the Privacy Policy. On iPhone and
+        iPad it may end up in system backups (iCloud or a computer), if you
+        have turned them on.
       </p>
       <ul>
         <li>
@@ -260,7 +269,7 @@ function CookieEn() {
           with an account: the sign-in marker, which lets the app open without a
           connection, and a copy of your data for offline use;
         </li>
-        <li>without an account: all the data you enter, which never leaves the device;</li>
+        <li>without an account: all the data you enter, which BudgetBase does not transmit;</li>
         <li>
           the keys that open your encrypted data, in the system’s protected
           store (Keychain on iPhone, iPad and Mac, Keystore on Android, Credential
@@ -270,7 +279,7 @@ function CookieEn() {
         <li>on iPhone and iPad, the summary shown by widgets (see the Privacy Policy);</li>
         <li>
           the biometric-lock preference, if enabled, and on Android your choice
-          about ML Kit.
+          about ML Kit, with the date and the version of the text shown.
         </li>
       </ul>
       <p>
@@ -286,7 +295,8 @@ function CookieEn() {
       <p>
         Signing out removes from the device your data, keys, receipt photos and
         the widget summary; uninstalling the app or clearing its data removes
-        everything.
+        everything, except system backups already made, which you delete from
+        the device’s settings.
       </p>
 
       <h2>4. What we do not use</h2>
@@ -334,8 +344,9 @@ function CookieEn() {
 
       <h2>8. Language</h2>
       <p>
-        This Cookie Policy is published in Italian and English; in case of any
-        discrepancy, the Italian version prevails.
+        This Cookie Policy is published in Italian and English, and both
+        versions have the same value; in case of any discrepancy, the clearer
+        reading and the one more favourable to you applies.
       </p>
     </>
   );

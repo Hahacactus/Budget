@@ -29,10 +29,13 @@ DialogOverlay.displayName = "DialogOverlay";
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, onInteractOutside, onOpenAutoFocus, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+    /** Per alzare anche il velo, insieme alla finestra (`z-[80]`). */
+    overlayClassName?: string;
+  }
+>(({ className, overlayClassName, children, onInteractOutside, onOpenAutoFocus, ...props }, ref) => (
   <DialogPortal>
-    <DialogOverlay />
+    <DialogOverlay className={overlayClassName} />
     <DialogPrimitive.Content
       ref={ref}
       // Sul Duo semi-piegato la finestra va nella metà destra (globals.css).

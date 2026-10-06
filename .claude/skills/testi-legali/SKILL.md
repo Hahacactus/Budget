@@ -12,17 +12,22 @@ description: Privacy, Cookie, Termini e registro dei trattamenti di BudgetBase �
   nelle Impostazioni), non su un URL esterno; il sito li mostra in `/privacy`,
   `/cookie`, `/termini`.
 - `src/components/legal/legal-meta.ts`: `LEGAL_UPDATED` (data mostrata),
-  `SIGNIFICANT_UPDATE`, `LEGAL_PUBLISHER`.
-- Testi di consenso: la riga sotto i bottoni del benvenuto
-  (`onboarding.welcome.consent*` nei dizionari).
+  `TERMS_VERSION` (mostrata in cima ai Termini), `SIGNIFICANT_UPDATE`,
+  `LEGAL_PUBLISHER`.
+- Accettazione: `terms-consent.tsx`. Le due caselle (età + Termini; clausole
+  1341-1342) alla registrazione e in `TermsGate`, che dal 6 ottobre vale
+  **anche senza account** (salvata in `familyvault.terms.local`) e offre a chi
+  rifiuta export ed eliminazione. Il benvenuto (`onboarding.welcome.consent*`)
+  non è un'accettazione: dice solo che i Termini verranno chiesti.
+- `docs/termini-archivio/`: il testo di ogni `TERMS_VERSION` con SHA-256 (come
+  si genera nel suo `LEGGIMI.md`).
 - `docs/registro-trattamenti.md`: registro art. 30 GDPR e delle violazioni.
 - `BudgetBase-Policy-TXT/` (fuori da git, per l'utente, con una **seconda copia in
   `~/Desktop/BudgetBase-Policy-TXT/`**, che è quella che guarda: aggiornarle tutte e due): copia in testo semplice
   di privacy, termini, cookie ed eliminazione account, IT ed EN. **Va
-  rigenerata a ogni modifica dei testi**: `npm run build`, `next start`, si
-  scarica ogni pagina con il cookie `fv-locale=it|en` e si estrae l'`<article>`
-  (titoli e paragrafi separati da una riga vuota, voci con «- », tabelle con
-  «| »); data in `LEGGIMI.txt`.
+  rigenerata a ogni modifica dei testi**: `npm run build:site`, poi
+  `python3 scripts/legal-txt.py .site-out/<it|en>/<pagina>.html <file.txt>`
+  (oppure l'indirizzo del sito); data in `LEGGIMI.txt`.
 
 - **Licenze open source**: `public/licenses.txt`, generato da
   `scripts/build-licenses.mjs` (dipendenze npm di produzione + elenco a mano di
@@ -31,15 +36,20 @@ description: Privacy, Cookie, Termini e registro dei trattamenti di BudgetBase �
   quando cambiano le dipendenze o i componenti nativi.
 - **Ogni destinazione di rete sta nella privacy** (§ 2, 4, 5, 6) **col suo
   ruolo**: responsabili ex art. 28 solo con un DPA che copre il piano usato
-  (Supabase, Resend, OVH, Cloudflare per il sito); Vercel senza (Hobby), solo
-  per il vecchio indirizzo finché non va in pausa; titolari autonomi (HIBP, jsDelivr, ML Kit, store); Gmail
-  consumer per l'assistenza. Un servizio nuovo va aggiunto lì e nella matrice
-  del registro (§ E). Mai «nessun dato lascia il dispositivo» in assoluto.
-- **Procedure** (segnalazioni entro 24 ore, richieste degli interessati,
+  (Supabase, Resend, OVH, Cloudflare per il sito); titolari autonomi (jsDelivr,
+  ML Kit, store, Gmail consumer per l'assistenza); HIBP passa dal Worker del
+  sito e non riceve dati personali. Un servizio nuovo va aggiunto lì e nella matrice
+  del registro (§ E). Mai «nessun dato lascia il dispositivo» né «una sola copia» in assoluto:
+BudgetBase non trasmette, ma esistono i backup di sistema (iCloud, computer).
+Mai «nessun backup» per Supabase: fino a 7 copie giornaliere anche sul Free.
+- **Procedure** (segnalazioni: «tempestivamente» nei Termini, 24 ore come
+  obiettivo interno; richieste degli interessati,
   violazioni, pulizie mensili): `docs/procedure-privacy.md`.
-- **Revisione legale esterna** (3 ottobre 2026): `BudgetBase-Policy-TXT/
-  seguito-revisione.md` dice cosa è fatto e cosa è aperto; l'accordo
-  Lorenzo/Alessio è `accordo-distribuzione.md`.
+- **Revisione legale esterna** (3 ottobre 2026, audit finale il 6):
+  `BudgetBase-Policy-TXT/seguito-revisione.md` dice cosa è fatto e cosa è
+  aperto. L'accordo Lorenzo/Alessio è **firmato** (non inviato al revisore):
+  Alessio è l'Application Provider con le responsabilità che lo store gli dà.
+  Lingue di pari valore; nessun recapito postale per scelta del Titolare.
 
 ## Quando
 
@@ -51,8 +61,9 @@ Allineare anche il registro dei trattamenti.
 ## Come
 
 - Correzione di forma o allineamento: basta aggiornare `LEGAL_UPDATED` (IT ed EN).
-- 🔴 **Cambio sostanziale dei Termini** (diritti, obblighi, responsabilità,
-  età): `TERMS_VERSION` nuova in `legal-meta.ts`. Ogni account se li vede
+- 🔴 **Qualsiasi cambio dei Termini che non sia un refuso o un chiarimento**
+  (Termini § 14): `TERMS_VERSION` nuova in `legal-meta.ts` e il testo in
+  `docs/termini-archivio/`. Account e utenti senza account se li vedono
   riproporre una volta (`TermsGate` in `terms-consent.tsx`) e la riga va in
   `terms_acceptances` (sola aggiunta; alla registrazione la scrive il trigger
   `fv_record_signup_terms` dai metadati di `signUp`). I numeri delle clausole

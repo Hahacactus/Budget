@@ -118,11 +118,19 @@ export interface AiReading {
 // Impostazioni; per dispositivo, come il codice che ML Kit crea. `null` = mai
 // chiesto: quella scansione va con Tesseract e si richiede alla prossima.
 const MLKIT_KEY = "familyvault.scan.mlkit";
+/** La versione del testo con cui si chiede il consenso (`scanMlkit.ask`):
+ *  si cambia quando quel testo cambia nella sostanza. */
+const MLKIT_CONSENT_TEXT = "2026-10-03";
 
+/** La scelta resta SOLO sul telefono, con la data e la versione del testo:
+ *  è la prova del consenso (art. 7 GDPR) senza mandare niente a nessuno.
+ *  Le scelte salvate prima del 6 ottobre sono la sola parola. */
 export function mlkitChoice(): "yes" | "no" | null {
   try {
     const v = localStorage.getItem(MLKIT_KEY);
-    return v === "yes" || v === "no" ? v : null;
+    if (v === "yes" || v === "no") return v;
+    const c = v ? (JSON.parse(v) as { choice?: unknown }).choice : null;
+    return c === "yes" || c === "no" ? c : null;
   } catch {
     return null;
   }
@@ -130,7 +138,10 @@ export function mlkitChoice(): "yes" | "no" | null {
 
 export function setMlkitChoice(v: "yes" | "no"): void {
   try {
-    localStorage.setItem(MLKIT_KEY, v);
+    localStorage.setItem(
+      MLKIT_KEY,
+      JSON.stringify({ choice: v, at: new Date().toISOString(), text: MLKIT_CONSENT_TEXT })
+    );
   } catch {
     // Senza storage si richiede alla prossima scansione.
   }

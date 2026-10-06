@@ -1,0 +1,159 @@
+Terms & Conditions
+
+Last updated: October 6, 2026 · Version 2026-10-06
+
+These Terms govern the use of the BudgetBase app and the related service. How they are accepted is explained in § 1.
+
+1. Scope and acceptance
+
+These Terms and Conditions (the “Terms”) govern the use of BudgetBase (the “Service”), an app for personal budget management distributed through digital stores (App Store, Google Play and Microsoft Store) and, for Macs, also from the website. The BudgetBase public website only hosts information about the app, the legal documents and the Mac installer: it is not a version of the Service.
+
+How they are accepted. If you create an account, you accept the Terms by ticking the boxes in the sign-up form: your acceptance, with the version of the Terms and the time, is recorded on the Service’s servers. If you use the app without an account, you accept them with the same two boxes, on a screen the app shows before you start, and your acceptance, with the version and the time, is recorded on the device. If you do not accept the Terms, you may not use the Service.
+
+Minimum age. You must be at least 18 years old to use the app, in every country. By accepting the Terms you declare that you are. In U.S. states whose laws require apps to verify age, the app also asks Apple for your age range and does not open for anyone under 18.
+
+2. Who provides the Service
+
+The Service is built and operated by Lorenzo Filipetta, a natural person resident in Italy (the “Owner”), who is the author and rights holder of the software and the data controller under Regulation (EU) 2016/679. For the Service and for personal data, the point of contact is the Owner: support@budgetbase.it.
+
+The app is published on digital stores through the developer account held by Alessio Filipetta, under a written agreement with the Owner. Towards the stores and towards you, the account holder is the provider of the app (for the App Store, the “Application Provider”): they grant the app licence described in § 11 and take on the responsibilities that the store’s terms assign to them, for example for support, warranties and claims relating to the app. They have no access to users’ data and do not process it. Requests addressed to them can be sent to the same address, support@budgetbase.it, and are answered by the Owner, who also handles them on their behalf.
+
+3. Nature of the Service
+
+BudgetBase is a personal project, free of charge and non-profit. It is not a professional service, not a financial or payment service; it holds no money and carries out no transactions on your behalf. It is a tool for recording and organising data that you enter yourself.
+
+The Service is provided “as is” and “as available”. To the extent permitted by applicable law, the Owner does not guarantee the continuity of the Service, the absence of errors, or its fitness for your specific purposes. The native app can work offline by storing data on the device and syncing it with the cloud when a connection is available.
+
+Two ways to use it. The native app can be used without an account, with your data staying on your device only, or with an account, which adds syncing across devices and sharing. The choice is yours and is made on first launch.
+
+In the no-account mode BudgetBase neither syncs nor transmits your data: it stays on your device, the Owner holds no copy of it, cannot recover it under any circumstances, and cannot provide any assistance if it is lost. It may end up in your operating system’s backups (for example iCloud or a backup on your computer), if you have turned them on: those backups are managed by you and by the system provider, not by the Owner. Uninstalling the app, losing the device or clearing the app’s data means the content is lost, unless you have an export or a system backup. Exporting periodically is the only backup the app offers and is solely your responsibility.
+
+4. Territorial scope
+
+The Service is operated from Italy and is available only in the countries where the Owner makes it available, on digital stores or from the website. The Owner may decide not to offer it, or to withdraw it, in individual countries, including to comply with local regulations. The choice of Italian law (§ 15) applies to the extent permitted and does not deprive you of the mandatory protections granted by the law of the country where you live.
+
+5. Account and credentials
+
+Registering requires creating an account with an email address and password. You:
+
+- are responsible for keeping your credentials confidential and for the activity carried out through your account that is attributable to you, for example because you disclosed your credentials or kept them carelessly; the Owner remains liable for access caused by security flaws of the Service, within the limits of § 12;
+
+- agree to choose a strong password, not to reuse it on other services and not to disclose it to third parties;
+
+- agree to provide truthful, accurate and up-to-date information;
+
+- agree to change your password immediately and to promptly notify the Owner at support@budgetbase.it if you suspect unauthorized access to your account.
+
+The account is personal. You may not transfer it, share its credentials or allow third parties to use it.
+
+Your password is the key to your data, and no spare copy exists. Content is end-to-end encrypted: it opens only with your password, which the Owner neither knows nor can reconstruct. It follows that, if you forget it, neither the Owner nor the infrastructure provider can recover your data, and no support request can work around this limit. To reduce the risk you can, from the app’s settings:
+
+- change your password from inside the app, providing your current one as well (the same applies if, when resetting it from the link received by email, you provide the old one): this is the only route that keeps your data readable on any device;
+
+- generate a recovery code and keep it somewhere safe, separate from your device. It is optional, shown only once and cannot be retrieved again: keeping it is your responsibility alone.
+
+Resetting your password by email without providing the old one changes your sign-in credentials but does not open content that is already encrypted: without the recovery code, and without a device where the app is still unlocked, your data becomes permanently unreadable. This is an unavoidable consequence of end-to-end encryption, not a defect of the Service.
+
+6. Permitted use, reports and suspension
+
+You agree to use the Service lawfully and for personal purposes. In particular, it is prohibited to:
+
+- abuse the Service or use it in breach of applicable laws;
+
+- attempt unauthorized access to the systems, servers or data of other users;
+
+- overload, compromise or interfere with the proper functioning of the Service’s technical infrastructure, including by automated means;
+
+- infringe intellectual property rights or other third-party rights;
+
+- use the Service for unlawful, fraudulent or harmful purposes;
+
+- enter third parties’ personal data without being entitled to do so, or special categories of data within the meaning of Article 9 GDPR;
+
+- choose a username, a profile photo or a group name or photo that is offensive, misleading as to who is using it, or liable to suggest a connection with the Owner or with the Service’s support.
+
+Reports. Usernames, profile photos and group names and photos are visible to the other members of the group. If you believe they breach these Terms, you can report them from the app (group page, “Report”) or by writing to support@budgetbase.it. Photos are encrypted and the Owner cannot see them: when you report one, the app sends the Owner a copy of the photo as you see it, used only to review the report (Privacy Policy, § 8). The Owner reviews reports promptly and may remove the name or photo; a removed username becomes available to other users again. Whoever created a group can also remove a member from it, and every member can leave a group at any time.
+
+Suspension and closure of the account. The Owner may suspend or close an account only in case of: a) serious or repeated breach of these Terms; b) abuse of the Service, or a threat to its security or that of other users; c) a request from an authority or a legal obligation. Unless urgent or prohibited by law, the Owner notifies you in advance with the reason and, where the reason allows, gives you time to export your data.
+
+7. Your responsibilities
+
+To the extent permitted by applicable law, you are responsible:
+
+- for the data you enter and its accuracy: the Service merely records, calculates and displays what you input, and does not verify it;
+
+- for the decisions — financial, tax, asset-related or otherwise — that you make on the basis of the data, calculations or reports produced by the Service;
+
+- for your own backups: the Service provides a data export feature, but it is up to you to use it as often as you consider appropriate;
+
+- for the security of your device and access credentials, including system protections such as passcode and biometric unlock;
+
+- for what you choose to share with other users and for the people you invite to a group (§ 9);
+
+- for your tax and accounting obligations: the Service neither discharges nor replaces them.
+
+8. User data and content
+
+The data and content you enter in the Service (transactions, categories, budgets, etc.) remain your exclusive property. The Owner claims no ownership of them and processes them solely to provide the Service, as described in the Privacy Policy.
+
+You are encouraged to export and back up your data periodically using the Excel export feature. The Service is not a guaranteed storage system: to the extent permitted by law, and subject to § 12, the Owner is not liable for data loss resulting from technical malfunctions, discontinuation of the Service, or other events beyond its control.
+
+9. Sharing between users (the “Sharing” feature)
+
+The Service lets you create or join a group and share, in a selective and voluntary way, specific accounts with other members, with read-only or edit permission. You are solely responsible for what you choose to share and for the people you invite to the group, and must respect their privacy. By granting edit permission, you agree that other members may add, edit and delete transactions and recurring transactions in the shared accounts, create categories and vendors in your data, and that to do so they see the names of your categories and vendors, except those excluded from the share. Sharing can be revoked at any time.
+
+You join a group with an invite code that expires after 7 days, and whoever created the group can regenerate it at any time, invalidating previous ones. Joining a group does not share anything by itself: until you explicitly choose which accounts to share, other members see none of your data.
+
+The Owner does not intervene in the relationships between group members and is not liable for the use they make of the information they receive, except as provided in § 6 for reports.
+
+If a member deletes their account, their shares end for everyone; if that member had created the group, the group is deleted for all members, who nonetheless keep their own data.
+
+Revoking access is not retroactive. Content is end-to-end encrypted: sharing means handing another member the key that opens it. Revoking a share stops that member from receiving further updates, but whatever they have already viewed or saved on their own device remains in their possession, and the Owner has no technical means of deleting it. This is an unavoidable consequence of end-to-end encryption, not a defect of the Service: please take it into account before sharing.
+
+10. No financial advice
+
+The content, calculations, reports and visualizations provided by the Service are for informational and organizational purposes only. Nothing in BudgetBase constitutes financial, tax, accounting or investment advice, nor an offer of securities to the public, nor should it be interpreted as such. The Owner is neither a financial intermediary nor a licensed adviser.
+
+For significant financial decisions, consult qualified professionals.
+
+11. Intellectual property and licence
+
+The software, the name “BudgetBase”, the logo and the graphic elements of the application belong to the Owner. You are granted a personal, non-exclusive, non-transferable, non-sublicensable and revocable licence, limited to using the app and the Service for the purposes set out in these Terms; no other intellectual property right is transferred to you.
+
+App downloaded from a store. In this case the licence to use the app is granted by whoever publishes it on the store (§ 2), on the Owner’s behalf and with the Owner’s authorisation, under the store’s terms: for the App Store, Apple’s standard Licensed Application End User License Agreement. Those terms govern the installed app; these Terms govern the Service (account, sync, sharing), which the Owner provides, and supplement the store’s terms where these allow it. Store operators are not parties to these Terms and are not responsible for the Service.
+
+The app includes third-party components distributed under open-source licences (for example MIT, Apache 2.0, Mozilla Public License 2.0, SIL Open Font License), which remain the property of their respective authors and are governed by their own licences. The full list, with the copyright notices and where to obtain the source code of the MPL-licensed components, is available in the app under Settings › Info and legal › Open-source licences.
+
+12. Limitation of liability
+
+To the extent permitted by applicable law, the Owner is not liable for loss of data, loss of profit, business interruption, or indirect, incidental or consequential damages arising from the use of, or inability to use, the Service.
+
+What this means in practice. Some liabilities cannot be excluded by law: in particular liability for wilful misconduct or gross negligence (Article 1229 of the Italian Civil Code), liability for personal injury, and the rights that Italian and European law grant to consumers on a mandatory basis. The limitations in this section therefore apply only as far as the law allows, and no further. Where the law does not allow them, the law prevails and the remainder of these Terms stays in force.
+
+13. Changes, suspension and discontinuation of the Service
+
+The Owner may change the features of the Service and suspend it temporarily for maintenance, security or technical reasons. The Owner may discontinue it, in whole or in part, for technical, economic or legal reasons, or because the project ends: in that case the Owner announces it in the app or on the website at least 30 days in advance, unless force majeure or legal obligations prevent it, so that you can export your data. You may stop using the Service and delete your account at any time from the app settings.
+
+14. Changes to the Terms
+
+The Owner may update these Terms to reflect changes in the law, in the Service or in technology. The new version is published with the update date and the version shown at the top of the document.
+
+- Only purely editorial corrections (typos, clarifications, updated contact details), with no effect on rights and obligations, apply from publication.
+
+- Any other change is presented in the app as a new version, with the same two boxes as in § 1, and becomes binding only if you accept it, with or without an account. If you do not accept it you cannot keep using the Service, but from the same screen you can still export your data and delete it (your account, or the data on your device), without having to write to support.
+
+15. Governing law and jurisdiction
+
+These Terms are governed by Italian law, to the extent permitted: this choice does not deprive consumers of the protection of the mandatory rules of their country of habitual residence (for residents of the European Union, Article 6 of Regulation (EC) 593/2008, “Rome I”), nor does it exclude the overriding mandatory rules of other countries where the law provides for their application.
+
+For disputes with a consumer, the courts that the law reserves to the consumer remain available, in particular those of the place where the consumer lives or is domiciled (Article 66-bis of the Italian Consumer Code, Legislative Decree 206/2005; for residents of the European Union, Article 18 of Regulation (EU) 1215/2012). In all other cases, the court designated by the applicable law has jurisdiction.
+
+These Terms are published in Italian and English, and both versions have the same value; in case of any discrepancy, the interpretation most favourable to you applies. If any provision is held void or unenforceable, the remaining provisions stay in full force and effect.
+
+16. Specific approval of clauses
+
+Under Articles 1341 and 1342 of the Italian Civil Code, by ticking a dedicated box, separate from the one accepting the Terms (in the sign-up form, on the screen before using the app without an account, or in the request to accept updated Terms), you specifically approve the following clauses: § 6 (suspension and closure of the account), § 8 (limits on liability for data loss), § 12 (limitation of liability), § 13 (changes, suspension and discontinuation of the Service) and § 14 (changes to the Terms). This approval does not take away any protection that consumers enjoy by law.
+
+17. Contact
+
+For any communication relating to these Terms: support@budgetbase.it.

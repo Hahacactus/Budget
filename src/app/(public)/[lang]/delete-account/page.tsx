@@ -51,17 +51,22 @@ function DeleteEn() {
           their own data.
         </li>
         <li>
-          On the device: receipt images (which never leave it) and app
-          preferences.
+          On the device: receipt images (which BudgetBase never uploads) and
+          app preferences. Backups your phone or computer has already made
+          (for example iCloud) are managed by you: delete them from the
+          device’s settings.
         </li>
       </ul>
       <p>
         Your account and the app data are deleted <strong>immediately</strong>{" "}
-        and <strong>irreversibly</strong>: they cannot be recovered, and the
-        database keeps no backups of them. Only the following remain, for a
-        limited time: technical logs (up to one day), records of the emails we
-        sent you (up to 30 days) and any emails you wrote to support (deleted
-        within 12 months). What another group member has exported or copied
+        and <strong>irreversibly</strong> from the database: they cannot be
+        recovered. Our database provider (Supabase) may keep up to seven daily
+        technical copies that we cannot access and that are replaced day by
+        day, so the deleted data normally leaves them within 7 days. Also
+        remaining for a limited time: technical logs (kept by Supabase under
+        its data processing agreement), records of the emails we sent you (up
+        to 30 days, plus up to 7 days in Resend’s backups) and any emails you
+        wrote to support (deleted within 12 months). What another group member has exported or copied
         on their own stays with them: we have no way of deleting it. Details in
         the <Link href="/privacy">Privacy Policy</Link> (§ 7).
       </p>
@@ -111,18 +116,24 @@ function DeleteIt() {
           conservano i propri dati.
         </li>
         <li>
-          Sul dispositivo: le immagini degli scontrini (che non ne escono mai) e
-          le preferenze dell&apos;app.
+          Sul dispositivo: le immagini degli scontrini (che BudgetBase non
+          carica mai) e le preferenze dell&apos;app. I backup già fatti dal
+          telefono o dal computer (per esempio iCloud) li gestisci tu: si
+          eliminano dalle impostazioni del dispositivo.
         </li>
       </ul>
       <p>
         Account e dati dell&apos;app vengono eliminati{" "}
-        <strong>subito</strong> e in modo <strong>irreversibile</strong>: non si
-        possono recuperare, e il database non ne conserva copie di sicurezza.
-        Restano soltanto, per un tempo limitato: i log tecnici (fino a un
-        giorno), i registri delle email che ti abbiamo inviato (fino a 30
-        giorni) e le eventuali email che hai scritto all&apos;assistenza
-        (cancellate entro 12 mesi). Ciò che un altro membro di un gruppo ha
+        <strong>subito</strong> e in modo <strong>irreversibile</strong> dal
+        database: non si possono recuperare. Il fornitore del database
+        (Supabase) può conservare fino a sette copie tecniche giornaliere, a
+        cui non abbiamo accesso e che vengono sostituite giorno per giorno: i
+        dati eliminati ne escono di norma entro 7 giorni. Restano inoltre, per
+        un tempo limitato: i log tecnici (conservati da Supabase secondo il suo
+        accordo sul trattamento dei dati), i registri delle email che ti
+        abbiamo inviato (fino a 30 giorni, più fino a 7 nelle copie di
+        sicurezza di Resend) e le eventuali email che hai scritto
+        all&apos;assistenza (cancellate entro 12 mesi). Ciò che un altro membro di un gruppo ha
         esportato o copiato per conto suo resta in suo possesso: non abbiamo modo di
         cancellarlo. Dettagli nella <Link href="/privacy">Privacy Policy</Link> (§ 7).
       </p>

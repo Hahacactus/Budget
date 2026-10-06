@@ -49,8 +49,8 @@ quando ricorre anche **una sola** di queste condizioni, e qui ne ricorrono due.
 
 | Finalità | Interesse | Necessità | Bilanciamento |
 |---|---|---|---|
-| 5. Sicurezza | proteggere account e dati, impedire accessi e abusi | i log e i controlli sono il minimo per accorgersene | log brevi (1 ora–1 giorno), HIBP riceve 5 caratteri dell'hash, nessun profilo dell'utente: prevale l'interesse, che coincide con quello degli utenti |
-| 7. Segnalazioni | tenere il Servizio libero da contenuti offensivi; regola degli store | senza registrare chi e cosa, la segnalazione non si può gestire | solo id, gruppo e ora; il segnalato non sa chi lo ha segnalato; cancellate entro 12 mesi |
+| 5. Sicurezza | proteggere account e dati, impedire accessi e abusi | i log e i controlli sono il minimo per accorgersene | log brevi (1 ora–1 giorno), HIBP riceve 5 caratteri dell'hash dal sito (mai l'IP dell'utente), nessun profilo dell'utente: prevale l'interesse, che coincide con quello degli utenti |
+| 7. Segnalazioni | tenere il Servizio libero da contenuti offensivi; regola degli store | senza registrare chi e cosa, la segnalazione non si può gestire; le foto sono cifrate, quindi senza la copia di chi segnala non si possono esaminare | solo id, gruppo e ora; la copia della foto (dal 6 ottobre) viaggia solo nell'email al Titolare, mai in una tabella, e l'email si cancella a segnalazione chiusa; il segnalato non sa chi lo ha segnalato; cancellate entro 12 mesi |
 | 8. Accettazione Termini | dimostrare il contratto e la versione accettata | la riga sul dispositivo si perde con la reinstallazione | solo id, versione e ora; si cancella con l'account |
 
 Ci si oppone scrivendo a `support@budgetbase.it` (Privacy §3 e §10).
@@ -66,7 +66,8 @@ o conferma l'email dal browser, il cookie della sessione aperta dal link,
 cancellato a operazione conclusa (scade comunque dopo un'ora).
 
 **Modalità «solo su questo dispositivo»** (app, senza account): nessun
-trattamento da parte del Titolare: i dati inseriti non lasciano il telefono.
+trattamento da parte del Titolare: l'app non trasmette i dati inseriti (possono
+finire nei backup di sistema che l'utente ha attivato, iCloud o computer).
 Restano le comunicazioni tecniche verso terzi (jsDelivr per Tesseract, ML Kit
 su Android se accettato, aggiornamenti del Mac dal sito su Cloudflare), senza quei dati.
 
@@ -102,9 +103,9 @@ possiede. Il server conserva involucri illeggibili.
 | Struttura dei dati | data e tipo (entrata/uscita) dei movimenti, collegamenti fra righe (conto, categoria, fornitore), stati «verificato»/«pianificato», periodi dei budget, colori e icone | in chiaro |
 | Memoria delle scansioni | impronta dell'esercente (P.IVA o nome) → categoria/conto scelti | impronta cifrata, collegamenti in chiaro |
 | Immagini identificative | foto profilo e foto del gruppo, facoltative | **cifrate** |
-| Dati di relazione | appartenenza ai gruppi, permessi, categorie/fornitori esclusi; **nome del gruppo** (leggibile, dichiarato nella Privacy §8 con l'invito a non metterci dati personali) | in chiaro |
+| Dati di relazione | appartenenza ai gruppi, permessi, categorie/fornitori esclusi; **nome del gruppo** (leggibile, dichiarato nella Privacy §8 con l'invito a non metterci dati personali). Dal 6 ottobre i membri non vedono più l'email degli altri (`fv_group_members` dà «#» + 6 caratteri dell'id) e la verifica del nome utente non dice di chi è (30 prove l'ora, `username_lookups`) | in chiaro |
 | Accettazione dei Termini | versione, ora del server, origine (`signup`/`update`), approvazione delle clausole 1341 | in chiaro (`terms_acceptances`) |
-| Segnalazioni | chi segnala, chi è segnalato (o il gruppo), gruppo, ora, data di gestione | in chiaro (`content_reports`, nessun accesso dall'app) |
+| Segnalazioni | chi segnala, chi è segnalato (o il gruppo), gruppo, ora, data di gestione; per una foto, una copia decifrata come la vede chi segnala | in chiaro (`content_reports`, nessun accesso dall'app); la copia solo come allegato dell'email al Titolare (`fv_send_report_email`), mai salvata |
 | Richieste di assistenza | email del mittente e testo | nella casella Gmail, non nel database |
 | Immagini degli scontrini | restano **sul dispositivo** e non si caricano. Le 7 caricate prima del cambio sono state cancellate il 3 ottobre 2026: il bucket `receipts` è vuoto | nessuna |
 | Dati tecnici | indirizzo IP, data/ora, tipo di dispositivo, log dell'infrastruttura | in chiaro, nei log dei fornitori |
@@ -125,13 +126,13 @@ Google dati di diagnostica, vedi E).
 
 | Fornitore (entità, Paese) | Ruolo | Dati | Finalità | Contratto | Dove / trasferimento | Conservazione |
 |---|---|---|---|---|---|---|
-| **Supabase** (Supabase Pte. Ltd., Singapore) | responsabile | tutti i dati dell'account, cifrati dove indicato in D | 1–4, 7, 8 | DPA accettato (SCC moduli 2 e 3), piano Free | progetto a Francoforte (`eu-central-1`); sub-responsabili anche USA → SCC | finché c'è l'account; log 1 giorno; **nessun backup automatico sul piano Free** (doc. Supabase, verificato il 3 ottobre) |
-| **Resend** (Plus Five Five, Inc., USA) | responsabile | email destinatario, testo | 1, 6, 7 (avvisi segnalazioni) | DPA con l'accettazione dei termini (SCC modulo 2) + DPF | invio da Irlanda (`eu-west-1`); sub-responsabili USA | registri 30 giorni (piano Free) |
+| **Supabase** (Supabase Pte. Ltd., Singapore) | responsabile | tutti i dati dell'account, cifrati dove indicato in D | 1–4, 7, 8 | DPA accettato (SCC moduli 2 e 3), piano Free | progetto a Francoforte (`eu-central-1`); sub-responsabili anche USA → SCC | finché c'è l'account; log: il Titolare li vede 1 giorno, Supabase li tiene secondo il DPA; **fino a 7 copie giornaliere tecniche** anche sul piano Free (FAQ Supabase, segnalata dal revisore il 6 ottobre), non accessibili al Titolare: i dati eliminati ne escono entro ~7 giorni |
+| **Resend** (Plus Five Five, Inc., USA) | responsabile | email destinatario, testo | 1, 6, 7 (avvisi segnalazioni) | DPA con l'accettazione dei termini (SCC modulo 2) + DPF | invio da Irlanda (`eu-west-1`); sub-responsabili USA | registri 30 giorni (piano Free) + fino a 7 giorni nei suoi backup; le email delle segnalazioni possono contenere la copia di una foto |
 | **Cloudflare** (Cloudflare, Inc., USA) | responsabile | IP e dati tecnici delle richieste al sito, URL dei link email; DNS del dominio | 1, 5 | DPA self-serve, valido anche sul piano gratuito (SCC + DPF) | rete mondiale; sito statico, nessuna funzione con dati | nessun registro delle richieste attivato (dal 5 ottobre) |
 | **OVH** (OVH SAS, Francia) | responsabile | registrazione del dominio, inoltro di `support@` | 6 | DPA nelle condizioni OVHcloud (da verificare nel pannello) | UE | nessuna copia dei messaggi |
-| **Google (Gmail)** | fornitore della casella; termini consumer | email e testo delle richieste | 6 | 🟡 account Gmail personale: nessun accordo di trattamento. Valutare una casella OVH sul dominio | USA/mondo | entro 12 mesi dalla chiusura |
-| **Have I Been Pwned** (Superlative Enterprises Pty Ltd, Australia) | titolare autonomo | 5 caratteri dell'hash, IP, user agent | 5 | nessuno (servizio pubblico) | Australia, server Azure USA | i suoi log fino a 31 giorni |
-| **jsDelivr** (CDN) | titolare autonomo | dati tecnici della richiesta | 2 (file di Tesseract) | nessuno | rete mondiale | secondo la sua informativa |
+| **Google (Gmail)** | titolare autonomo (servizio consumer, nessun art. 28; dichiarato nella Privacy §5) | email e testo delle richieste | 6 | 🟡 account Gmail personale: nessun accordo di trattamento. Valutare una casella OVH sul dominio | USA/mondo | entro 12 mesi dalla chiusura |
+| **Have I Been Pwned** (Superlative Enterprises Pty Ltd, Australia) | nessun dato personale | 5 caratteri dell'hash, chiesti dal Worker del sito (dal 6 ottobre): non riceve IP né user agent dell'utente | 5 | nessuno necessario (servizio pubblico, dati non personali) | Australia, server Azure USA | — |
+| **jsDelivr** (Volentio JSD Limited, Regno Unito) | titolare autonomo | dati tecnici della richiesta | 2 (file di Tesseract) | nessuno (servizio pubblico) | Regno Unito (decisione di adeguatezza UE) e CDN di terzi | secondo la sua informativa |
 | **Google (ML Kit)** | titolare autonomo | dispositivo, app, identificativo per installazione, prestazioni | 9 | termini ML Kit | USA | secondo Google |
 | **Apple, Google, Microsoft** | titolari autonomi | download, account dello store, backup iCloud | distribuzione | contratti degli store | — | secondo loro |
 
@@ -145,8 +146,12 @@ fornitore nuovo (`docs/procedure-privacy.md`).
 Database e funzioni risiedono nell'**Unione Europea** (Francoforte). Le
 garanzie per gli accessi da fuori: Supabase (Singapore) e i suoi sub-responsabili,
 **SCC** del suo DPA; Resend, **SCC + Data Privacy Framework**; Google, DPF e i
-suoi termini; Cloudflare, **SCC + DPF** del suo DPA. Vercel (il sito fino al 5 ottobre) è in pausa e non riceve più richieste. HIBP e jsDelivr ricevono
-solo dati tecnici. Le copie dei DPA si scaricano dalle dashboard dei fornitori.
+suoi termini; Cloudflare, **SCC + DPF** del suo DPA. jsDelivr: Regno Unito,
+decisione di adeguatezza. HIBP non riceve dati personali (passa dal Worker).
+Vercel (il sito fino al 5 ottobre) è in pausa e non riceve più richieste: va
+**eliminato** solo quando le build con `vercel.app` saranno scadute dagli
+store (rischio di subentro del sottodominio); fino ad allora si conservano qui
+le versioni della privacy che lo citavano (git). Le copie dei DPA si scaricano dalle dashboard dei fornitori.
 
 ## G. Termini di conservazione
 
@@ -154,17 +159,25 @@ solo dati tecnici. Le copie dei DPA si scaricano dalle dashboard dei fornitori.
 |---|---|
 | Dati dell'account e contenuti | per tutta la durata dell'account |
 | Dopo la cancellazione dell'account | eliminati subito, in cascata (`ON DELETE CASCADE` sulle FK a `auth.users`), comprese chiavi, profilo, accettazioni e segnalazioni; i file eventualmente rimasti nello Storage nella stessa richiesta |
-| Backup del database | **nessuno**: il piano Free di Supabase non ha backup automatici (doc. ufficiale, 3 ottobre). Passando a Pro (7 giorni) va aggiornata la Privacy §7 |
+| Backup del database | il Titolare non ne ha di ripristinabili; Supabase può tenere fino a 7 copie giornaliere tecniche anche sul piano Free (FAQ ufficiale): dichiarato nella Privacy §7 e nella pagina di cancellazione dal 6 ottobre. Conferma scritta dei tempi: da chiedere al supporto Supabase |
 | Copie su altri dispositivi | alla successiva connessione la sessione risulta revocata e l'app cancella la copia locale (così è scritto il codice; non ancora provato); un dispositivo che non si ricollega la conserva |
 | Dati inseriti da altri membri nei conti altrui | appartengono al titolare del conto e restano con lui |
 | Gruppi creati da chi elimina l'account | eliminati per tutti i membri (`groups.created_by` in cascata), che conservano i propri dati; verificato il 3 ottobre con una cancellazione simulata e annullata |
-| Log tecnici | Supabase 1 giorno (piano Free); sito su Cloudflare senza registri |
-| Registri di invio delle email (Resend) | fino a 30 giorni |
+| Log tecnici | Supabase: 1 giorno visibile al Titolare, poi secondo il DPA; sito su Cloudflare senza registri attivati (Cloudflare tratta i dati tecnici secondo il suo DPA) |
+| Registri di invio delle email (Resend) | fino a 30 giorni + 7 nei backup di Resend |
 | Richieste di assistenza | il tempo di gestirle, poi cancellate entro 12 mesi dalla chiusura |
-| Segnalazioni | entro 12 mesi dalla gestione (pulizia in `docs/procedure-privacy.md`) |
+| Segnalazioni | entro 12 mesi dalla gestione (pulizia in `docs/procedure-privacy.md`); l'email con la copia della foto si cancella dalla casella a segnalazione chiusa |
 | Accettazione dei Termini | finché c'è l'account |
 | Account inattivi | nessun termine: restano finché l'utente non li elimina |
 | Dati sul dispositivo | fino all'uscita dall'account (che li cancella) o alla disinstallazione; su iOS possono entrare nei backup iCloud dell'utente, su Android il backup è escluso, su Windows e Mac (app per computer) restano nella cartella dell'utente |
+
+## DSA (nota interna, 6 ottobre 2026)
+
+I gruppi sono chiusi (ingresso solo con codice, persone scelte, numero finito):
+secondo il considerando 14 del Regolamento (UE) 2022/2065 non c'è diffusione al
+pubblico, quindi BudgetBase **non è una piattaforma online** ai fini del DSA
+(parere del revisore, audit finale). Restano le regole degli store (Apple 1.2).
+Da rivalutare se diventano pubblici profili, gruppi, ricerche o contenuti.
 
 ## H. Misure di sicurezza (descrizione generale, art. 30.1.g)
 
@@ -201,9 +214,15 @@ solo dati tecnici. Le copie dei DPA si scaricano dalle dashboard dei fornitori.
   `terms_acceptances` con l'ora del server, anche senza sessione.
 - **Account già esistenti o Termini cambiati in modo sostanziale**: `TermsGate`
   chiede di nuovo le due caselle e scrive una riga `update`.
-- **Senza account**: «Continuando confermi di avere almeno 18 anni, accetti i
-  Termini e dichiari di aver letto l'informativa», al benvenuto; data e versione
-  restano sul dispositivo (`fv.welcome.consent`).
+- **Senza account** (dal 6 ottobre): le stesse due caselle in `TermsGate`, prima
+  di usare l'app; versione, ora e approvazione delle clausole restano sul
+  dispositivo (`familyvault.terms.local`). Il benvenuto non vale più come
+  accettazione: dice solo che i Termini verranno chiesti.
+- **Chi non accetta** una versione nuova: dalla stessa finestra esporta i dati
+  (Excel) ed elimina l'account o i dati del dispositivo, senza scrivere.
+- **Versione**: `TERMS_VERSION` (oggi 2026-10-06) è mostrata in cima ai Termini;
+  il testo di ogni versione è archiviato in `docs/termini-archivio/` con
+  l'impronta SHA-256.
 - L'informativa privacy **non si accetta**: si dichiara di averla letta.
 
 ---

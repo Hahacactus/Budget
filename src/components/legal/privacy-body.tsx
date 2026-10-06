@@ -29,8 +29,9 @@ function PrivacyIt() {
         <p>
           L’app è pubblicata sugli store digitali tramite l’account sviluppatore
           intestato a <strong>{LEGAL_PUBLISHER}</strong>, che compare come
-          distributore sulla scheda dello store e concede, per conto del
-          Titolare, la licenza d’uso dell’app (Termini, § 11).{" "}
+          fornitore sulla scheda dello store e, sulla base di un accordo scritto
+          con il Titolare, concede la licenza d’uso dell’app (Termini, §§ 2 e
+          11).{" "}
           <strong>
             L’intestatario dell’account non è Titolare del trattamento, non
             accede ai dati degli utenti e non ne determina finalità o mezzi
@@ -68,12 +69,13 @@ function PrivacyIt() {
           <strong>Richieste di assistenza e segnalazioni:</strong> se scrivi a{" "}
           {mail}, l’indirizzo da cui scrivi e il contenuto del messaggio; se
           segnali un nome o una foto in un gruppo, chi segnala, chi è segnalato,
-          il gruppo e l’ora (§ 8).
+          il gruppo, l’ora e, per una foto, una copia della foto (§ 8).
         </li>
         <li>
           <strong>Accettazione dei Termini:</strong> per chi ha un account, la
           versione dei Termini accettata, l’ora e se l’accettazione è avvenuta
-          alla registrazione o dopo un aggiornamento.
+          alla registrazione o dopo un aggiornamento; senza account, la stessa
+          informazione resta soltanto sul dispositivo.
         </li>
         <li>
           <strong>Cookie tecnici e archiviazione locale:</strong> come descritto
@@ -89,7 +91,7 @@ function PrivacyIt() {
         modelli delle lingue — sono scaricati come file statici dalla rete
         pubblica <strong>jsDelivr</strong>, che riceve i dati tecnici della
         richiesta (per esempio indirizzo IP, browser o sistema, file richiesto e
-        ora) e li tratta secondo la propria informativa. L’immagine dello
+        ora) e li tratta secondo la propria informativa (§ 5). L’immagine dello
         scontrino <strong>non</strong> viene trasmessa a server di terzi per
         l’elaborazione del testo.
       </p>
@@ -106,7 +108,8 @@ function PrivacyIt() {
         testo degli scontrini. Google li tratta come titolare autonomo, per
         misurare, mantenere e migliorare ML Kit e prevenirne gli abusi, secondo
         le proprie condizioni. Senza consenso ML Kit non si avvia e la lettura
-        la fa Tesseract.
+        la fa Tesseract. La scelta, con la data e la versione del testo
+        mostrato, resta registrata sul telefono.
       </p>
       <p>
         <strong>Apple Intelligence.</strong> Sugli iPhone
@@ -148,20 +151,23 @@ function PrivacyIt() {
         scegliere un <strong>nome utente</strong> e una{" "}
         <strong>foto profilo</strong> per farti riconoscere dagli altri membri
         di un gruppo condiviso. Sono entrambi facoltativi: senza, agli altri
-        membri continua a essere mostrato il tuo indirizzo email, come avviene
-        oggi. Le due informazioni sono trattate in modo{" "}
+        membri compare un’etichetta neutra (per esempio «#a1b2c3»), mai il tuo
+        indirizzo email. Le due informazioni sono trattate in modo{" "}
         <strong>diverso</strong>, ed è bene saperlo prima di sceglierle. Il{" "}
         <strong>nome utente è conservato in chiaro</strong> sui server del
         responsabile (Supabase) e il Titolare può quindi leggerlo: è l’unico
         modo di verificare che nessun altro utente stia già usando lo stesso
-        nome, che è la garanzia di unicità richiesta dalla funzione. Può essere
-        letto anche da altri utenti autenticati che ne conoscano{" "}
-        <strong>esattamente</strong> il testo; non esiste invece alcuna funzione
-        che permetta di ottenere l’elenco dei nomi utente registrati. La{" "}
+        nome, che è la garanzia di unicità richiesta dalla funzione. Fuori dai
+        tuoi gruppi nessuno può risalire a te dal nome utente: la verifica usata
+        mentre lo si sceglie dice soltanto se un nome è libero o occupato, non
+        a chi appartiene, ed è limitata a 30 prove l’ora; non esiste alcuna
+        funzione che permetta di ottenere l’elenco dei nomi utente
+        registrati. La{" "}
         <strong>foto profilo è cifrata end-to-end sul tuo dispositivo</strong>{" "}
         prima di essere trasmessa: possono aprirla soltanto i membri dei gruppi
         di cui fai parte, e <strong>né il Titolare né il responsabile
-        dell’hosting sono in grado di visualizzarla</strong>. Puoi rimuovere in
+        dell’hosting sono in grado di visualizzarla</strong>, salvo la copia
+        che un membro invia segnalandola (§ 8). Puoi rimuovere in
         qualunque momento nome e foto dalle impostazioni del profilo.
       </p>
       <p>
@@ -225,6 +231,16 @@ function PrivacyIt() {
         interesse, scrivendo a {mail} (§ 10).
       </p>
       <p>
+        <strong>Dati necessari e facoltativi.</strong> Nessuna legge obbliga a
+        fornire dati. Email e password servono a creare un account: senza, si
+        può usare l’app soltanto nella modalità senza account (§ 9). I dati
+        inseriti nell’app li sceglie l’utente e servono alle funzioni che li
+        usano. Nome utente, foto profilo, condivisione, foto degli scontrini e
+        consenso a ML Kit sono facoltativi: senza, la funzione corrispondente
+        non è disponibile o funziona in modo ridotto, e il resto dell’app
+        funziona normalmente.
+      </p>
+      <p>
         <strong>
           Nessun dato viene trattato per finalità di marketing, pubblicità o
           profilazione commerciale.
@@ -249,10 +265,13 @@ function PrivacyIt() {
         <strong>Have I Been Pwned</strong> (Pwned Passwords). Al servizio
         vengono inviati soltanto i <strong>primi 5 caratteri
         dell’impronta</strong> (hash SHA-1) della password: mai la password, né
-        l’impronta intera, né l’indirizzo email. Il servizio, gestito da
-        Superlative Enterprises Pty Ltd (Australia), riceve anche i dati
-        tecnici di ogni collegamento (indirizzo IP e user agent), che conserva
-        nei propri registri fino a 31 giorni.
+        l’impronta intera, né l’indirizzo email. La richiesta passa dal sito di
+        BudgetBase (Cloudflare, § 5), che la inoltra a nome proprio: il
+        servizio, gestito da Superlative Enterprises Pty Ltd (Australia),{" "}
+        <strong>non riceve l’indirizzo IP né altri dati del dispositivo
+        dell’utente</strong>, e quei 5 caratteri, comuni a centinaia di
+        password diverse, non permettono di risalire né alla password né alla
+        persona.
       </p>
       <p>
         <strong>Cifratura end-to-end.</strong> Con un account, i contenuti
@@ -260,7 +279,8 @@ function PrivacyIt() {
         trasmessi, con chiavi legate alla password dell’utente che il Titolare
         non possiede: nomi di conti, categorie e fornitori, descrizioni e note,
         tutti gli importi e i saldi, i budget, i movimenti ricorrenti, la foto
-        profilo e la foto dei gruppi. Restano invece leggibili sui server, perché servono al
+        profilo e la foto dei gruppi (con l’eccezione della copia inviata con
+        una segnalazione, § 8). Restano invece leggibili sui server, perché servono al
         funzionamento del servizio: l’indirizzo email e il nome utente, la data
         e il tipo (entrata o uscita) dei movimenti, i collegamenti fra i dati (a
         quale conto, categoria e fornitore appartiene un movimento), il nome dei
@@ -291,9 +311,10 @@ function PrivacyIt() {
         <li>
           <strong>Cloudflare</strong> (Cloudflare, Inc., USA) — ospita il sito
           budgetbase.it (pagine pubbliche, pagine dove arrivano i link delle
-          email, aggiornamenti dell’app per Mac) e ne gestisce i DNS; tratta
-          l’indirizzo IP e i dati tecnici delle richieste. Il Titolare non
-          attiva registri delle richieste.
+          email, aggiornamenti dell’app per Mac, inoltro del controllo delle
+          password violate) e ne gestisce i DNS; tratta l’indirizzo IP e i dati
+          tecnici delle richieste. Il Titolare non attiva registri delle
+          richieste.
         </li>
         <li>
           <strong>OVH</strong> (OVH SAS, Francia) — registrazione del dominio
@@ -304,14 +325,17 @@ function PrivacyIt() {
       <p>
         <strong>Casella dell’assistenza.</strong> I messaggi scritti a{" "}
         {LEGAL_EMAIL} arrivano in una casella <strong>Gmail</strong> del
-        Titolare, dove restano per i tempi del § 7: Google li tratta secondo le
-        condizioni e l’informativa del servizio Gmail.
+        Titolare, dove restano per i tempi del § 7. Gmail è un servizio per
+        privati, senza un accordo ai sensi dell’art. 28 GDPR: Google non è un
+        responsabile del Titolare, ma tratta i messaggi come titolare autonomo,
+        secondo le condizioni e l’informativa di Gmail (per esempio per la
+        sicurezza e i filtri antispam).
       </p>
       <p>
         <strong>Titolari autonomi.</strong> Ricevono dati tecnici per finalità
-        proprie, secondo le rispettive informative: <strong>Have I Been
-        Pwned</strong> (controllo delle password violate, § 4),{" "}
-        <strong>jsDelivr</strong> (file del motore OCR, § 2),{" "}
+        proprie, secondo le rispettive informative:{" "}
+        <strong>jsDelivr</strong> (Volentio JSD Limited, Regno Unito, file del
+        motore OCR, § 2; distribuisce i file tramite reti di terzi),{" "}
         <strong>Google</strong> per ML Kit su Android, solo con il consenso (§
         2), e <strong>Apple, Google e Microsoft</strong> come gestori degli
         store, per lo scaricamento dell’app e i dati del loro account.
@@ -344,9 +368,10 @@ function PrivacyIt() {
           Framework UE-USA;
         </li>
         <li>
-          <strong>Have I Been Pwned</strong> (Australia, con server negli USA) e{" "}
-          <strong>jsDelivr</strong> (rete mondiale): ricevono soltanto i dati
-          tecnici delle richieste.
+          <strong>jsDelivr</strong> (Regno Unito, rete mondiale): riceve i dati
+          tecnici delle richieste come titolare autonomo; il Regno Unito
+          beneficia di una decisione di adeguatezza della Commissione europea.
+          Have I Been Pwned (Australia) non riceve dati personali (§ 4).
         </li>
       </ul>
       <p>
@@ -359,18 +384,29 @@ function PrivacyIt() {
       <p>
         I dati dell’account sono conservati finché l’account esiste.
         Eliminandolo, i dati vengono cancellati <strong>subito</strong> dal
-        database: il piano attuale del database non prevede copie di sicurezza
-        automatiche, quindi non ne restano copie in backup gestiti dal Titolare.
-        Restano per un tempo limitato:
+        database. Il Titolare non dispone di copie di sicurezza ripristinabili,
+        ma Supabase può conservare per proprie esigenze tecniche fino a{" "}
+        <strong>sette copie giornaliere</strong> del database, a cui il
+        Titolare non ha accesso e che vengono sostituite giorno per giorno: i
+        dati eliminati ne escono di norma entro 7 giorni. Restano inoltre per
+        un tempo limitato:
       </p>
       <ul>
         <li>
-          i <strong>log tecnici</strong> dell’infrastruttura, che si cancellano
-          da soli dopo un giorno (Supabase);
+          i <strong>log tecnici</strong> dell’infrastruttura (Supabase), che il
+          Titolare consulta per un giorno e che Supabase conserva e cancella
+          secondo il proprio accordo sul trattamento dei dati;
         </li>
         <li>
           i <strong>registri di invio delle email</strong> (destinatario, testo
-          ed esito): fino a 30 giorni (Resend);
+          ed esito): fino a 30 giorni, più fino a 7 giorni nelle copie di
+          sicurezza (Resend);
+        </li>
+        <li>
+          i <strong>dati tecnici delle richieste al sito</strong> (Cloudflare):
+          il Titolare non attiva registri; Cloudflare li tratta per il tempo
+          previsto dal proprio accordo sul trattamento dei dati, per la
+          sicurezza e il funzionamento della rete;
         </li>
         <li>
           le <strong>richieste di assistenza</strong>: il tempo necessario a
@@ -379,6 +415,8 @@ function PrivacyIt() {
         <li>
           le <strong>segnalazioni</strong>: cancellate entro 12 mesi dalla loro
           gestione, e subito se chi segnala o chi è segnalato elimina l’account;
+          l’email con la copia di una foto segnalata è cancellata dalla casella
+          dell’assistenza alla chiusura della segnalazione;
         </li>
         <li>
           la <strong>registrazione dell’accettazione dei Termini</strong>:
@@ -388,8 +426,7 @@ function PrivacyIt() {
       <p>
         Questi sono i tempi che il Titolare imposta o conosce. I fornitori che
         trattano dati come titolari autonomi (§ 5) li conservano secondo le
-        proprie politiche: per esempio Have I Been Pwned, fino a 31 giorni.
-        Restano salvi eventuali obblighi di legge.
+        proprie politiche. Restano salvi eventuali obblighi di legge.
       </p>
 
       <h2>8. Condivisione tra utenti (funzione «Condivisione»)</h2>
@@ -416,9 +453,10 @@ function PrivacyIt() {
       <p>
         <strong>Il nome del gruppo non è cifrato</strong>: lo vedono tutti i
         membri ed è leggibile sui server. Si consiglia di non inserirvi
-        informazioni personali o delicate. I membri di un gruppo vedono
-        l’indirizzo email degli altri membri, oltre al nome utente e alla foto
-        profilo se scelti.
+        informazioni personali o delicate. I membri di un gruppo{" "}
+        <strong>non vedono l’indirizzo email</strong> degli altri membri: ne
+        vedono il nome utente e la foto profilo, se scelti, altrimenti
+        un’etichetta neutra.
       </p>
       <p>
         <strong>Segnalazioni.</strong> Ogni membro può segnalare dall’app il
@@ -427,6 +465,16 @@ function PrivacyIt() {
         segnalato, il gruppo e l’ora; il Titolare ne riceve avviso per email,
         con il nome utente e il nome del gruppo, che sono già leggibili sui
         server. Chi viene segnalato non è informato di chi l’ha segnalato.
+      </p>
+      <p>
+        <strong>Copia della foto segnalata.</strong> Le foto sono cifrate e il
+        Titolare non può vederle. Per questo, quando si segnala una foto,
+        l’app di chi segnala, che la vede già, ne invia una copia insieme alla
+        segnalazione, come chiarisce il messaggio di conferma. La copia
+        viaggia soltanto come allegato dell’email al Titolare (tramite Resend,
+        § 5): non viene salvata nel database, la legge solo il Titolare e
+        l’email è cancellata alla chiusura della segnalazione. Base giuridica:
+        il legittimo interesse a gestire le segnalazioni (§ 3).
       </p>
       <p>
         <strong>Se un membro elimina il proprio account</strong>, le sue
@@ -442,8 +490,8 @@ function PrivacyIt() {
       <p>
         <strong>Modalità «solo su questo dispositivo».</strong> All’avvio l’app
         nativa permette di scegliere di usarla <strong>senza creare un
-        account</strong>. In questa modalità <strong>i dati che l’utente
-        inserisce non lasciano il dispositivo</strong>: non viene raccolto alcun
+        account</strong>. In questa modalità <strong>BudgetBase non trasmette i
+        dati che l’utente inserisce</strong>: non viene raccolto alcun
         indirizzo email, non viene creato alcun account e il Titolare non
         riceve, non conserva e non può vedere nulla di ciò che l’utente
         inserisce. Restano soltanto le comunicazioni tecniche descritte negli
@@ -455,10 +503,12 @@ function PrivacyIt() {
         comunicazioni tecniche.
       </p>
       <p>
-        La contropartita è che i dati esistono in una sola copia: non si
-        sincronizzano fra dispositivi, non sono condivisibili e{" "}
-        <strong>non sono recuperabili</strong> se l’app viene disinstallata o il
-        dispositivo viene perso. Si raccomanda l’esportazione periodica.
+        La contropartita è che BudgetBase non ne fa copie: i dati non si
+        sincronizzano fra dispositivi, non sono condivisibili e il Titolare{" "}
+        <strong>non può recuperarli</strong> se l’app viene disinstallata o il
+        dispositivo viene perso; restano soltanto le esportazioni e gli
+        eventuali backup del sistema operativo (vedi sotto). Si raccomanda
+        l’esportazione periodica.
       </p>
       <p>
         <strong>Modalità con account.</strong> I dati sono salvati{" "}
@@ -495,7 +545,9 @@ function PrivacyIt() {
         l’utente configura sul computer. L’app per Mac scaricata dal sito, all’avvio,
         chiede al sito di BudgetBase se esiste una versione nuova: la richiesta
         non contiene dati dell’utente, solo, come ogni collegamento, l’indirizzo
-        IP.
+        IP. Eliminare l’app o i suoi dati non cancella i backup già fatti dal
+        sistema: per toglierli si eliminano quei backup dalle impostazioni del
+        dispositivo o del computer.
       </p>
 
       <h2>10. Diritti dell’interessato</h2>
@@ -554,8 +606,10 @@ function PrivacyIt() {
         >
           Garante per la protezione dei dati personali
         </a>{" "}
-        (Piazza Venezia 11, 00187 Roma), senza pregiudizio per altri ricorsi
-        giurisdizionali o amministrativi.
+        (Piazza Venezia 11, 00187 Roma) oppure all’autorità di controllo dello
+        Stato dell’Unione europea in cui risiede abitualmente, lavora o in cui
+        è avvenuta la presunta violazione (art. 77 GDPR), senza pregiudizio per
+        altri ricorsi giurisdizionali o amministrativi.
       </p>
 
       <h2>12. Minori</h2>
@@ -592,8 +646,9 @@ function PrivacyIt() {
 
       <h2>15. Lingua</h2>
       <p>
-        La presente informativa è pubblicata in italiano e in inglese; in caso
-        di discrepanza tra le due versioni, prevale la versione italiana.
+        La presente informativa è pubblicata in italiano e in inglese, e le due
+        versioni hanno lo stesso valore. In caso di discrepanza vale la
+        lettura più chiara e più favorevole all’interessato.
       </p>
     </>
   );
@@ -613,8 +668,9 @@ function PrivacyEn() {
         <p>
           The app is published on digital stores through the developer account
           held by <strong>{LEGAL_PUBLISHER}</strong>, who appears as the
-          distributor on the store listing and grants, on the Controller’s
-          behalf, the licence to use the app (Terms, § 11).{" "}
+          provider on the store listing and, under a written agreement with the
+          Controller, grants the licence to use the app (Terms, §§ 2 and
+          11).{" "}
           <strong>
             The account holder is not the data controller, does not access users’
             data and does not determine the purposes or means of processing
@@ -651,12 +707,14 @@ function PrivacyEn() {
           <strong>Support requests and reports:</strong> if you write to{" "}
           {mail}, the address you write from and the content of the message;
           if you report a name or photo in a group, who reports, who is
-          reported, the group and the time (§ 8).
+          reported, the group, the time and, for a photo, a copy of the photo
+          (§ 8).
         </li>
         <li>
           <strong>Acceptance of the Terms:</strong> for account holders, the
           version of the Terms accepted, the time, and whether it happened at
-          sign-up or after an update.
+          sign-up or after an update; without an account, the same information
+          stays only on the device.
         </li>
         <li>
           <strong>Essential technical cookies and local storage:</strong> as
@@ -672,7 +730,7 @@ function PrivacyEn() {
         models — are downloaded as static files from the public{" "}
         <strong>jsDelivr</strong> network, which receives the technical data of
         the request (for example IP address, browser or system, requested file
-        and time) and processes it under its own privacy policy. The receipt
+        and time) and processes it under its own privacy policy (§ 5). The receipt
         image is <strong>not</strong> transmitted to any third-party server for
         text processing.
       </p>
@@ -688,7 +746,9 @@ function PrivacyEn() {
         It does <strong>not</strong> include receipt images or text. Google
         processes this data as an independent controller, to measure, maintain
         and improve ML Kit and to prevent abuse, under its own terms. Without
-        consent ML Kit does not start and Tesseract reads the receipt.
+        consent ML Kit does not start and Tesseract reads the receipt. Your
+        choice, with the date and the version of the text shown, is recorded on
+        the phone.
       </p>
       <p>
         <strong>Apple Intelligence.</strong> On iPhones with Apple Intelligence, the shop name and
@@ -726,20 +786,22 @@ function PrivacyEn() {
         <strong>Username and profile photo (optional):</strong> you may pick a{" "}
         <strong>username</strong> and a <strong>profile photo</strong> so that
         other members of a shared group can recognise you. Both are optional:
-        without them, other members keep seeing your email address, exactly as
-        they do today. The two are handled <strong>differently</strong>, and it
+        without them, other members see a neutral label (for example
+        “#a1b2c3”), never your email address. The two are handled <strong>differently</strong>, and it
         is worth knowing before you choose them. The{" "}
         <strong>username is stored in the clear</strong> on the processor’s
         servers (Supabase) and the Controller can therefore read it: this is the
         only way to verify that no other user has already taken the same name,
-        which is the uniqueness guarantee the feature requires. It can also be
-        read by other authenticated users who know its{" "}
-        <strong>exact</strong> text; there is however no function that returns a
-        list of registered usernames. The{" "}
+        which is the uniqueness guarantee the feature requires. Outside your
+        groups nobody can trace you from your username: the check used while
+        choosing one only says whether a name is free or taken, not whose it
+        is, and is limited to 30 attempts an hour; there is no function that
+        returns a list of registered usernames. The{" "}
         <strong>profile photo is end-to-end encrypted on your device</strong>{" "}
         before transmission: only members of the groups you belong to can open
         it, and <strong>neither the Controller nor the hosting processor can
-        view it</strong>. You can remove both name and photo at any time from
+        view it</strong>, except for the copy a member sends when reporting it
+        (§ 8). You can remove both name and photo at any time from
         the profile settings.
       </p>
       <p>
@@ -797,6 +859,16 @@ function PrivacyEn() {
         by writing to {mail} (§ 10).
       </p>
       <p>
+        <strong>Required and optional data.</strong> No law requires you to
+        provide any data. Email and password are needed to create an account:
+        without them you can use the app only in the no-account mode (§ 9). The
+        data you enter in the app is your choice and serves the features that
+        use it. Username, profile photo, sharing, receipt photos and consent to
+        ML Kit are optional: without them the corresponding feature is not
+        available or works in a reduced way, and the rest of the app works
+        normally.
+      </p>
+      <p>
         <strong>
           No data is processed for marketing, advertising or commercial
           profiling purposes.
@@ -820,9 +892,12 @@ function PrivacyEn() {
         <strong>Have I Been Pwned</strong> service (Pwned Passwords). Only the{" "}
         <strong>first 5 characters of the password’s fingerprint</strong>{" "}
         (SHA-1 hash) are sent: never the password, the full fingerprint or your
-        email address. The service, run by Superlative Enterprises Pty Ltd
-        (Australia), also receives the technical data of each connection (IP
-        address and user agent), which it keeps in its logs for up to 31 days.
+        email address. The request goes through the BudgetBase website
+        (Cloudflare, § 5), which forwards it in its own name: the service, run
+        by Superlative Enterprises Pty Ltd (Australia),{" "}
+        <strong>does not receive your IP address or any other data about your
+        device</strong>, and those 5 characters, shared by hundreds of
+        different passwords, cannot lead back to the password or to you.
       </p>
       <p>
         <strong>End-to-end encryption.</strong> With an account, your content
@@ -830,7 +905,7 @@ function PrivacyEn() {
         with keys tied to your password that the Owner does not hold: names of
         accounts, categories and vendors, descriptions and notes, all amounts
         and balances, budgets, recurring transactions, your profile photo and
-        group photos. What
+        group photos (except for the copy sent with a report, § 8). What
         remains readable on the servers, because the service needs it to work,
         is: your email address and username, the date and type (income or
         expense) of each transaction, the links between records (which account,
@@ -860,7 +935,8 @@ function PrivacyEn() {
         <li>
           <strong>Cloudflare</strong> (Cloudflare, Inc., USA) — hosts the
           budgetbase.it website (public pages, the pages where email links
-          land, updates of the Mac app) and runs its DNS; processes the IP
+          land, updates of the Mac app, forwarding of the breached-password
+          check) and runs its DNS; processes the IP
           address and the technical data of requests. The Controller does not
           enable request logs.
         </li>
@@ -873,14 +949,17 @@ function PrivacyEn() {
       <p>
         <strong>Support mailbox.</strong> Messages written to {LEGAL_EMAIL}{" "}
         arrive in a <strong>Gmail</strong> mailbox of the Controller, where they
-        are kept for the periods in § 7: Google processes them under the Gmail
-        terms and privacy policy.
+        are kept for the periods in § 7. Gmail is a consumer service, without an
+        agreement under Article 28 GDPR: Google is not the Controller’s
+        processor but processes the messages as an independent controller,
+        under the Gmail terms and privacy policy (for example for security and
+        spam filtering).
       </p>
       <p>
         <strong>Independent controllers.</strong> They receive technical data
         for their own purposes, under their own privacy policies:{" "}
-        <strong>Have I Been Pwned</strong> (breached-password check, § 4),{" "}
-        <strong>jsDelivr</strong> (OCR engine files, § 2),{" "}
+        <strong>jsDelivr</strong> (Volentio JSD Limited, United Kingdom, OCR
+        engine files, § 2; it delivers files through third-party networks),{" "}
         <strong>Google</strong> for ML Kit on Android, only with your consent
         (§ 2), and <strong>Apple, Google and Microsoft</strong> as store
         operators, for downloading the app and their own account data.
@@ -913,9 +992,11 @@ function PrivacyEn() {
           Privacy Framework;
         </li>
         <li>
-          <strong>Have I Been Pwned</strong> (Australia, with servers in the
-          USA) and <strong>jsDelivr</strong> (worldwide network): they receive
-          only the technical data of requests.
+          <strong>jsDelivr</strong> (United Kingdom, worldwide network): it
+          receives the technical data of requests as an independent controller;
+          the United Kingdom benefits from a European Commission adequacy
+          decision. Have I Been Pwned (Australia) receives no personal data
+          (§ 4).
         </li>
       </ul>
       <p>
@@ -927,19 +1008,28 @@ function PrivacyEn() {
       <h2>7. Retention period</h2>
       <p>
         Account data is kept for as long as the account exists. When you delete
-        it, the data is removed from the database <strong>immediately</strong>:
-        the current database plan has no automatic backups, so no copies remain
-        in backups managed by the Controller. The following remain for a
-        limited time:
+        it, the data is removed from the database <strong>immediately</strong>.
+        The Controller has no restorable backups, but Supabase may keep, for
+        its own technical needs, up to <strong>seven daily copies</strong> of
+        the database, which the Controller cannot access and which are replaced
+        day by day: deleted data normally leaves them within 7 days. The
+        following also remain for a limited time:
       </p>
       <ul>
         <li>
-          the infrastructure’s <strong>technical logs</strong>, which delete
-          themselves after one day (Supabase);
+          the infrastructure’s <strong>technical logs</strong> (Supabase),
+          which the Controller can view for one day and which Supabase keeps
+          and deletes under its data processing agreement;
         </li>
         <li>
           <strong>email delivery records</strong> (recipient, text and outcome):
-          up to 30 days (Resend);
+          up to 30 days, plus up to 7 days in backups (Resend);
+        </li>
+        <li>
+          the <strong>technical data of requests to the website</strong>
+          (Cloudflare): the Controller does not enable logs; Cloudflare
+          processes it for the time set out in its data processing agreement,
+          for the security and operation of its network;
         </li>
         <li>
           <strong>support requests</strong>: as long as needed to handle them,
@@ -948,7 +1038,8 @@ function PrivacyEn() {
         <li>
           <strong>reports</strong>: deleted within 12 months of being handled,
           and immediately if the reporter or the reported member deletes their
-          account;
+          account; the email carrying the copy of a reported photo is deleted
+          from the support mailbox when the report is closed;
         </li>
         <li>
           the <strong>record of acceptance of the Terms</strong>: as long as the
@@ -957,9 +1048,8 @@ function PrivacyEn() {
       </ul>
       <p>
         These are the periods the Controller sets or knows. Providers acting as
-        independent controllers (§ 5) keep data under their own policies: for
-        example Have I Been Pwned, up to 31 days. Any legal obligations remain
-        unaffected.
+        independent controllers (§ 5) keep data under their own policies. Any
+        legal obligations remain unaffected.
       </p>
 
       <h2>8. Sharing between users (the “Sharing” feature)</h2>
@@ -985,8 +1075,10 @@ function PrivacyEn() {
       <p>
         <strong>The group name is not encrypted</strong>: all members see it
         and it is readable on the servers. Avoid putting personal or sensitive
-        information in it. Group members see the other members’ email
-        addresses, as well as their username and profile photo if chosen.
+        information in it. Group members{" "}
+        <strong>do not see the other members’ email addresses</strong>: they
+        see their username and profile photo, if chosen, or otherwise a
+        neutral label.
       </p>
       <p>
         <strong>Reports.</strong> Any member can report from the app another
@@ -995,6 +1087,16 @@ function PrivacyEn() {
         time; the Controller is notified by email, with the username and the
         group name, which are already readable on the servers. The reported
         member is not told who reported them.
+      </p>
+      <p>
+        <strong>Copy of a reported photo.</strong> Photos are encrypted and the
+        Controller cannot see them. So when you report a photo, your app,
+        which already shows it to you, sends a copy along with the report, as
+        the confirmation message explains. The copy travels only as an
+        attachment to the email to the Controller (via Resend, § 5): it is not
+        saved in the database, only the Controller reads it, and the email is
+        deleted when the report is closed. Legal basis: the legitimate
+        interest in handling reports (§ 3).
       </p>
       <p>
         <strong>If a member deletes their account</strong>, their shares end
@@ -1009,8 +1111,8 @@ function PrivacyEn() {
       <p>
         <strong>“This device only” mode.</strong> On first launch the native app
         lets you choose to use it <strong>without creating an account</strong>.
-        In this mode <strong>the data you enter never leaves your
-        device</strong>: no email address is collected, no account is created,
+        In this mode <strong>BudgetBase does not transmit the data you
+        enter</strong>: no email address is collected, no account is created,
         and the Owner does not receive, store or have any way of seeing anything
         you enter. Only the technical communications described elsewhere remain,
         and they do not contain that data: downloading the Tesseract files from
@@ -1020,10 +1122,11 @@ function PrivacyEn() {
         unlock and technical communications remain relevant.
       </p>
       <p>
-        The trade-off is that your data exists in a single copy: it does not
-        sync across devices, it cannot be shared, and it{" "}
-        <strong>cannot be recovered</strong> if you uninstall the app or lose
-        the device. Exporting periodically is recommended.
+        The trade-off is that BudgetBase keeps no copies: your data does not
+        sync across devices, it cannot be shared, and the Owner{" "}
+        <strong>cannot recover it</strong> if you uninstall the app or lose the
+        device; only your exports and any operating-system backups remain (see
+        below). Exporting periodically is recommended.
       </p>
       <p>
         <strong>Account mode.</strong> Data is stored{" "}
@@ -1056,6 +1159,9 @@ function PrivacyEn() {
         Mac Keychain, and it may end up in backups you set up on the computer. The Mac app downloaded from the website, at
         launch, asks the BudgetBase website whether a new version exists: the
         request contains no user data, only, like any connection, the IP address.
+        Deleting the app or its data does not delete backups the system has
+        already made: to remove them, delete those backups from the device’s or
+        the computer’s settings.
       </p>
 
       <h2>10. Your rights as a data subject</h2>
@@ -1113,8 +1219,10 @@ function PrivacyEn() {
         >
           Garante per la protezione dei dati personali
         </a>
-        , Piazza Venezia 11, 00187 Rome, Italy), without prejudice to any other
-        remedy.
+        , Piazza Venezia 11, 00187 Rome, Italy) or with the supervisory
+        authority of the EU Member State where you habitually live, work or
+        where the alleged infringement took place (Article 77 GDPR), without
+        prejudice to any other remedy.
       </p>
 
       <h2>12. Minors</h2>
@@ -1147,8 +1255,9 @@ function PrivacyEn() {
 
       <h2>15. Language</h2>
       <p>
-        This policy is published in Italian and English; in case of any
-        discrepancy, the Italian version prevails.
+        This policy is published in Italian and English, and both versions have
+        the same value. In case of any discrepancy, the clearer reading and the
+        one more favourable to you applies.
       </p>
     </>
   );

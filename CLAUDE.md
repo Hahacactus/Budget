@@ -102,22 +102,24 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 
 ### Coda di lavoro aperta
 
-- ⬜ Dopo l'audit legale (3 ottobre; fatto e aperto in
-  `BudgetBase-Policy-TXT/seguito-revisione.md`, anche sulla Scrivania). Fatti:
-  testi, 18+, caselle e registro delle accettazioni sul server, segnalazioni
-  nei gruppi, ML Kit col consenso, licenze MPL e Rust. Aperti:
-  - **sito su Cloudflare dal 5 ottobre**, Vercel in pausa e il suo codice
-    tolto (middleware, route di login web e di eliminazione). Blocco
-    del download Mac per Paese mai provato dall'estero. Redirect URLs di
-    `vercel.app` in Supabase da togliere quando la build nuova è sugli store;
-  - all'utente: App Store
-    18+ con override e App Privacy con foto e «Other User Content», accordo
-    Lorenzo/Alessio da firmare, casella dell'assistenza su OVH invece di Gmail;
+- ⬜ Dopo l'audit legale (3 ottobre, **audit finale il 6**; fatto e aperto in
+  `BudgetBase-Policy-TXT/seguito-revisione.md`, anche sulla Scrivania). Fatti
+  il 6: Termini **2026-10-06** da riaccettare (anche senza account, con export
+  ed eliminazione per chi rifiuta), backup Supabase e iCloud dichiarati, copia
+  della foto nelle segnalazioni, niente email nei gruppi, nomi utente non
+  enumerabili, HIBP via Worker, accordo Lorenzo/Alessio **firmato**. Scelte
+  del Titolare contro il revisore: tutto il mondo tranne gli esclusi, nessun
+  recapito postale. Aperti:
+  - Blocco del download Mac per Paese mai provato dall'estero. Redirect URLs
+    di `vercel.app` in Supabase da togliere, e Vercel da eliminare, quando la
+    build nuova è sugli store;
+  - all'utente: App Store 18+ con override e App Privacy (cinque voci),
+    Google Data Safety, Microsoft IARC; casella dell'assistenza su OVH invece
+    di Gmail; conferma scritta di Supabase sui backup;
   - dal revisore: matrice dei Paesi (ha offerto di farla); India (DPDP) da
     rivedere prima di maggio 2027;
-  - ML Kit col consenso da provare sul Galaxy (APK del 3 ottobre);
-  - più avanti: email nascosta nei gruppi (basta il nome utente), limiti alla
-    ricerca dei nomi utente.
+  - da provare sul telefono: finestra dei Termini (con e senza account),
+    segnalazione di una foto con l'email allegata, ML Kit sul Galaxy.
 
 - ⬜ Revisione della pagina Budget.
 - ⬜ Consigliare da qualche parte di generare il codice di recupero.
