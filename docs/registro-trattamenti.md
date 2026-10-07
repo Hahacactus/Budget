@@ -173,12 +173,9 @@ si riverifica la versione e si aggiorna questa tabella.
 - **Cosa resta**: il progetto `budget` (team `hahacactus-projects`) **in
   pausa**, che non serve e non registra più richieste; il codice e i log di
   compilazione delle vecchie versioni; i log di esecuzione, che il piano Hobby
-  conserva 1 ora (quindi già scaduti), e le **variabili d'ambiente** delle
-  vecchie funzioni: `SUPABASE_SERVICE_ROLE_KEY`, `EODHD_API_KEY`,
-  `TWELVE_DATA_API_KEY` e le due chiavi pubbliche di Supabase. Nessuna serve
-  più (l'account si elimina con una funzione del database).
-- **Passo 1 (subito)**: togliere da Vercel tutte le variabili d'ambiente, a
-  cominciare dalla chiave segreta di Supabase.
+  conserva 1 ora (quindi già scaduti).
+- **Passo 1 — fatto il 7 ottobre**: tolte da Vercel tutte le variabili
+  d'ambiente delle vecchie funzioni, compresa la chiave segreta di Supabase.
 - **Passo 2 (quando la build nuova è sugli store)**: togliere da Supabase i
   Redirect URLs di `vercel.app`.
 - **Passo 3 (eliminazione)**: quando sono scadute le build che usano

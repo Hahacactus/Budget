@@ -112,5 +112,4 @@ cancellato (il nome `budget-sooty-theta` resterebbe libero per altri, e le
 build vecchie lo usano come dominio delle password).
 Si elimina quando le build TestFlight con `vercel.app` sono scadute (90
 giorni); passi e dati residui in `docs/registro-trattamenti.md` («Dismissione
-di Vercel»). Le sue variabili d'ambiente (anche la chiave segreta di Supabase)
-vanno tolte subito.
+di Vercel»). Le sue variabili d'ambiente sono già state tolte (7 ottobre).
