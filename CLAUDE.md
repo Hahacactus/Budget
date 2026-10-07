@@ -51,9 +51,12 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   nel Cestino, mai `rm`.
 - Decisioni ferme: il **blocco con Face ID** resta com'è (non accenderlo, non
   proporlo); ⛔ **accesso con Apple/Google fermato**, non riproporlo (la E2EE
-  parte dalla password); **tre notifiche sole**; verifica dell'età solo quella di
+  parte dalla password); **tre notifiche sole**, col permesso chiesto da Apple
+  direttamente all'ultimo passo del tutorial; verifica dell'età solo quella di
   Apple, solo dove la legge la impone (USA); **età minima 18 ovunque** (3
-  ottobre, parere legale).
+  ottobre, parere legale); tutorial, pallini e suggerimenti **solo sul
+  dispositivo** (7 ottobre: salvarli sull'account aggiungeva una voce in App
+  Privacy).
 - **Come si presenta l'app** (sito, store, testi): la privacy è un punto di
   forza da far vedere, ma non l'unico né sempre il primo; contano anche
   semplicità, budget, report, scontrini, condivisione.
@@ -68,7 +71,7 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   binario del 28 luglio** (la sua tempesta di refresh dei token bloccava il login
   a tutti). L'utente candida **senza aspettare Xcode 27.1 definitivo** (3
   ottobre; all'uscita si fanno i controlli); stato DSA già sistemato. Build
-  number già a **37 in entrambi i target** (3 ottobre): resta la candidatura.
+  number già a **38 in entrambi i target** (7 ottobre): resta la candidatura.
   Scheda in `docs/app-store-listing.md`.
 - **Account dell'utente ancora da fare**: Google Play e Microsoft, intestati
   ad **Alessio Filipetta** come quello Apple (`LEGAL_PUBLISHER`, deciso il 3
@@ -159,6 +162,9 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   verso Supabase, retry con backoff), altrimenti Supabase, altrimenti Local.
   Modalità **«solo su questo dispositivo»** (`storage/mode.ts`): nessun client
   Supabase, nessuna email; scelta con conferma e reversibile.
+  - 🔴 **Entrare con un account esce sempre dalla modalità locale** e toglie i
+    dati rimasti senza marcatore (`enterAccount` nel login); senza account non
+    c'è «Esci». Il 7 ottobre «Esci» portava al login lasciando l'app locale.
   - 🔴 All'avvio si dipinge **prima il locale** (`loadFast()`), poi si allinea.
   - `load()` paginato: **PostgREST tronca a 1000 righe e risponde successo**.
   - Scritture multiple sempre in blocco (`bulkInsertTransactions` 200,

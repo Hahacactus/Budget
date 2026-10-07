@@ -8,7 +8,6 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
-  Wand2,
   ArrowLeft,
   MailCheck,
   HardDrive,
@@ -23,21 +22,25 @@ import { isPasswordPwned, MIN_PASSWORD_LENGTH } from "@/lib/pwned-password";
 import {
   isNative,
   setLoginMarker,
+  hasLoginMarker,
   IS_NATIVE_BUILD,
   REMOTE_BASE,
 } from "@/lib/native";
 import {
   requestSavedCredential,
   saveSharedCredential,
-  generatePassword,
 } from "@/lib/native-credentials";
 import { WelcomeGate } from "@/components/onboarding/welcome-gate";
 import { createClient } from "@/lib/supabase/client";
 import { codeForSupabaseError } from "@/lib/auth-errors";
 import { useT } from "@/lib/i18n/locale-context";
 import { TERMS_VERSION } from "@/components/legal/legal-meta";
-import { TermsConsentFields } from "@/components/legal/terms-consent";
+import {
+  TermsConsentFields,
+  recordLocalTermsAcceptance,
+} from "@/components/legal/terms-consent";
 import { setStorageMode, resetRepository } from "@/lib/storage";
+import { purgeLocalData } from "@/lib/storage/sync";
 import {
   setUpKeysForNewUser,
   unlockKeysAfterSignIn,
@@ -55,6 +58,21 @@ export default function LoginPage() {
 }
 
 type Mode = "signin" | "signup";
+
+/** Si è appena entrati con un account: da qui i dati sono quelli del cloud.
+ *  🔴 Il 7 ottobre «Esci» in modalità senza account portava qui senza
+ *  lasciarla: l'accesso riusciva (lo dicono i log), ma l'app restava locale e
+ *  mostrava i dati del telefono invece di quelli dell'account. Chi entra con
+ *  un account esce dalla modalità locale, sempre. E senza marcatore d'accesso
+ *  quello che c'è sul dispositivo non è di questo account (resti della
+ *  modalità locale o di un altro utente): si toglie, così non compare un
+ *  istante e non finisce mai nella coda verso il server. */
+async function enterAccount(): Promise<void> {
+  if (!(await hasLoginMarker())) purgeLocalData();
+  setStorageMode("cloud");
+  resetRepository();
+  await setLoginMarker();
+}
 
 /** Senza rete l'accesso non può riuscire, e non è un difetto da aggirare: la
  *  password la verifica il server, e sul dispositivo non ne esiste una copia
@@ -184,7 +202,7 @@ function LoginPageInner() {
         setSubmitting(false);
         return;
       }
-      await setLoginMarker();
+      await enterAccount();
       // Apre le chiavi E2EE e, se restano dati in chiaro, li migra. Non blocca
       // l'accesso se fallisce: si vedrebbero comunque i propri dati.
       await unlockKeysAfterSignIn(cred.password);
@@ -230,6 +248,10 @@ function LoginPageInner() {
       setConfirmLocal(true);
       return;
     }
+    // Le caselle stanno nel riquadro di conferma: accettati qui, i Termini non
+    // si ripropongono appena dentro (TermsGate legge la stessa chiave).
+    if (!termsOk || !clausesOk) return;
+    recordLocalTermsAcceptance();
     setStorageMode("local");
     resetRepository();
     router.replace("/");
@@ -278,7 +300,7 @@ function LoginPageInner() {
           // Password / iCloud Keychain, associato al dominio). Fire-and-forget:
           // l'eventuale conferma di sistema sopravvive alla navigazione.
           void saveSharedCredential(email.trim(), password);
-          await setLoginMarker();
+          await enterAccount();
           await unlockKeysAfterSignIn(password);
           router.replace(nextUrl || "/");
         } else {
@@ -345,7 +367,7 @@ function LoginPageInner() {
             );
             return;
           }
-          await setLoginMarker();
+          await enterAccount();
           // Prima di qualunque dato: cosi' non nasce mai una riga in chiaro.
           await setUpKeysForNewUser(password);
           router.replace("/");
@@ -653,22 +675,6 @@ function LoginPageInner() {
                 {t("login.pwdHint", { n: MIN_PASSWORD_LENGTH })}
               </p>
             ) : null}
-            {/* NATIVO: nel WebView iOS non compare il suggerimento di password
-                robusta di Safari → lo forniamo noi. La password generata viene
-                salvata nel Keychain al termine della registrazione. */}
-            {mode === "signup" && IS_NATIVE_BUILD ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setPassword(generatePassword());
-                  setShowPwd(true);
-                }}
-                className="flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-              >
-                <Wand2 className="h-3.5 w-3.5" />
-                {t("login.generatePwd")}
-              </button>
-            ) : null}
           </div>
 
           {/* Le caselle stanno PRIMA del bottone: chi tocca «Crea account»
@@ -771,17 +777,30 @@ function LoginPageInner() {
                 <p className="mt-1.5 text-muted-foreground leading-relaxed">
                   {t("login.localOnly.confirmBody")}
                 </p>
-                <div className="mt-3 flex gap-2">
+                <div className="mt-3">
+                  <TermsConsentFields
+                    terms={termsOk}
+                    clauses={clausesOk}
+                    onTerms={setTermsOk}
+                    onClauses={setClausesOk}
+                  />
+                </div>
+                {/* Uno sotto l'altro: affiancati, «Continua senza account»
+                    andava su tre righe. */}
+                <div className="mt-3 grid gap-2">
+                  <Button
+                    type="button"
+                    disabled={!termsOk || !clausesOk}
+                    onClick={handleLocalOnly}
+                  >
+                    {t("login.localOnly.confirmCta")}
+                  </Button>
                   <Button
                     type="button"
                     variant="outline"
-                    className="flex-1"
                     onClick={() => setConfirmLocal(false)}
                   >
                     {t("common.cancel")}
-                  </Button>
-                  <Button type="button" className="flex-1" onClick={handleLocalOnly}>
-                    {t("login.localOnly.confirmCta")}
                   </Button>
                 </div>
               </div>

@@ -17,7 +17,11 @@ description: Privacy, Cookie, Termini e registro dei trattamenti di BudgetBase �
 - Accettazione: `terms-consent.tsx`. Le due caselle (età + Termini; clausole
   1341-1342) alla registrazione e in `TermsGate`, che dal 6 ottobre vale
   **anche senza account** (salvata in `familyvault.terms.local`) e offre a chi
-  rifiuta export ed eliminazione. Il benvenuto (`onboarding.welcome.consent*`)
+  rifiuta export ed eliminazione. Senza account le caselle stanno nella
+  conferma di «Usa senza account» (`recordLocalTermsAcceptance`), così
+  `TermsGate` non le richiede subito dopo. 🔴 Le due caselle **restano
+  separate** e la seconda nomina le clausole: una sola casella non vale
+  (Cass. ord. 20945/2026 dubita perfino del doppio clic). Il benvenuto (`onboarding.welcome.consent*`)
   non è un'accettazione: dice solo che i Termini verranno chiesti.
 - `docs/termini-archivio/`: il testo di ogni `TERMS_VERSION` con SHA-256 (come
   si genera nel suo `LEGGIMI.md`).

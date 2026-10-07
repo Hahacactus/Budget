@@ -46,8 +46,11 @@ non QUANDO si è scelto). Test: `scripts/test-scan-memory.ts`.
   all'80% e al 100% alle 20:00, una volta per mese e soglia.
 - Testo congelato quando si programma. Id stabili (iOS ne tiene 64); si
   riprogramma anche al ritorno in primo piano.
-- 🔴 **Il permesso si chiede solo accendendo l'interruttore**, mai al primo
-  avvio; «Non ora» nel tutorial non apre la finestra di sistema (4.5.4, 5.6.3).
+- 🔴 **Il permesso si chiede in due punti soli**, mai al primo avvio:
+  accendendo l'interruttore, e all'ultimo passo del tutorial (arrivati in
+  `/settings`), dove la finestra di sistema compare da sola, senza uno schermo
+  nostro davanti né un modo di rimandarla (scelta dell'utente, 7 ottobre;
+  4.5.4, 5.6.3). Un rifiuto si cambia dalle impostazioni del telefono.
 - 🔴 `allowWhileIdle: true` su ogni programmazione (guardia in
   `test-notification-plan.sh`). Spente sul computer (`isDesktop()`).
 

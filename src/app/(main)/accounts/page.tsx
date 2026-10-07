@@ -26,7 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { useStore } from "@/lib/store";
 import { useAccount } from "@/lib/account-context";
 import { useToast } from "@/components/ui/toaster";
-import { errorMessage, formatMoney } from "@/lib/utils";
+import { errorMessage, formatMoney, isCoarsePointer } from "@/lib/utils";
 import { getCurrency } from "@/lib/i18n/runtime";
 import { useT } from "@/lib/i18n/locale-context";
 import type { Account } from "@/lib/types";
@@ -375,7 +375,9 @@ export default function AccountsPage() {
                   setForm((f) => ({ ...f, name: e.target.value }))
                 }
                 placeholder={t("accounts.namePlaceholder")}
-                autoFocus
+                // Come negli altri moduli: sul telefono la tastiera non si
+                // apre da sola, se no la finestra si apriva già schiacciata.
+                autoFocus={!isCoarsePointer()}
                 required
               />
             </div>

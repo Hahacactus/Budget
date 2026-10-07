@@ -35,8 +35,10 @@ description: Trappole già pagate dell'interfaccia di BudgetBase — finestre e 
 - Gli overlay fissi sommano `env(safe-area-inset-*)` (WebView `viewport-fit:
   cover`). 🔴 **Mai presumere sinistra = destra.**
 - In orizzontale un telefono supera `md:` e prende la barra laterale con i nomi.
-  🔴 **Menu e pagina scorrono separati**: barra `sticky` alta `h-dvh` con scroll
-  suo; la pagina scorre sulla finestra.
+  🔴 **Menu e pagina scorrono separati**: barra `fixed` con `top`/`bottom` a 0
+  e scroll suo, l'`aside` resta solo come spazio; la pagina scorre sulla
+  finestra. Non `sticky` + `h-dvh`: sul Mac (app per iPad) `dvh` supera la
+  finestra e in fondo alla pagina la barra saliva.
 - ⚠️ Un elemento `sticky` nella pagina sta **sotto l'header** sul telefono:
   `top-[calc(env(safe-area-inset-top)+4.5rem)] md:top-[calc(env(safe-area-inset-top)+0.5rem)]`,
   sfondo quasi opaco.

@@ -17,6 +17,7 @@ type Dict = Record<string, string>;
 const it: Dict = {
   // --- comune --------------------------------------------------------------
   "common.cancel": "Annulla",
+  "common.continue": "Continua",
   "common.save": "Salva",
   "common.saved": "Salvato",
   "common.delete": "Elimina",
@@ -338,8 +339,6 @@ const it: Dict = {
   "bank.err.hint": "Serve un CSV con almeno una colonna data e una degli importi (o entrate/uscite separate). Se il tuo file ce le ha e non funziona, mandamelo: aggiungo la tua banca.",
   "onboarding.tour.notifications.title": "Un promemoria il primo del mese",
   "onboarding.tour.notifications.body": "Il primo di ogni mese ti mandiamo il riepilogo del mese appena chiuso. Ti avvisiamo anche quando sta per ripartire un abbonamento e quando un budget sta finendo. Nient'altro.",
-  "onboarding.tour.notifications.enable": "Attiva",
-  "onboarding.tour.notifications.later": "Non ora",
   // --- controlla la posta (dopo la registrazione) --------------------------
   "checkEmail.title": "Controlla la tua email",
   "checkEmail.sentTo": "Abbiamo inviato un link di conferma a:",
@@ -408,7 +407,6 @@ const it: Dict = {
   "login.forgotLink": "Password dimenticata?",
   "login.hidePwd": "Nascondi password",
   "login.showPwd": "Mostra password",
-  "login.generatePwd": "Genera una password sicura",
   "login.signingIn": "Accesso in corso…",
   "login.creating": "Creazione…",
   "login.noAccount": "Non hai ancora un account?",
@@ -428,8 +426,7 @@ const it: Dict = {
     "Per continuare a usare BudgetBase leggi i Termini aggiornati e accettali.",
   "legal.first.title": "Prima di iniziare",
   "legal.first.body": "Per usare BudgetBase leggi i Termini e accettali.",
-  "legal.refuse.intro":
-    "Se non li accetti non puoi continuare a usare l’app, ma puoi portare via i tuoi dati e cancellarli:",
+  "legal.refuse.intro": "Non vuoi accettarli? Puoi comunque scaricare i tuoi dati o cancellarli:",
   "legal.refuse.export": "Esporta i miei dati (Excel)",
   "legal.refuse.deleteAccount": "Elimina l’account",
   "legal.refuse.deleteLocal": "Elimina i dati da questo dispositivo",
@@ -449,6 +446,8 @@ const it: Dict = {
   "settings.storage.toCloud":
     "Per passare all'account: esporta i dati in Excel, crea l'account, reimportali.",
   "settings.storage.useAccount": "Accedi con il tuo account",
+  "settings.storage.toCloudConfirm":
+    "I dati salvati solo su questo dispositivo non passano all’account: quando accedi vengono tolti da qui. Se vuoi tenerli, esportali prima in Excel.",
   "login.localOnly.confirmTitle": "Hai già un account?",
   "login.localOnly.confirmBody":
     "Senza account l'app parte VUOTA: i movimenti che hai già non compaiono, perché restano nel tuo account. Scegli questa modalità solo se vuoi ricominciare da zero su questo dispositivo. Si può tornare indietro dalle impostazioni.",
@@ -1673,6 +1672,7 @@ const it: Dict = {
 const en: Dict = {
   // --- common --------------------------------------------------------------
   "common.cancel": "Cancel",
+  "common.continue": "Continue",
   "common.save": "Save",
   "common.saved": "Saved",
   "common.delete": "Delete",
@@ -1984,8 +1984,6 @@ const en: Dict = {
   "bank.err.hint": "We need a CSV with at least a date column and an amount column (or separate money in/out). If yours has them and it still doesn't work, send it over and we'll add your bank.",
   "onboarding.tour.notifications.title": "A reminder on the 1st",
   "onboarding.tour.notifications.body": "On the 1st of each month we'll send you the summary of the month just ended. We'll also tell you when a subscription is about to renew and when a budget is running out. Nothing else.",
-  "onboarding.tour.notifications.enable": "Turn on",
-  "onboarding.tour.notifications.later": "Not now",
   // --- check your inbox (after signing up) ---------------------------------
   "checkEmail.title": "Check your email",
   "checkEmail.sentTo": "We've sent a confirmation link to:",
@@ -2054,7 +2052,6 @@ const en: Dict = {
   "login.forgotLink": "Forgot password?",
   "login.hidePwd": "Hide password",
   "login.showPwd": "Show password",
-  "login.generatePwd": "Generate a strong password",
   "login.signingIn": "Signing in…",
   "login.creating": "Creating…",
   "login.noAccount": "Don't have an account yet?",
@@ -2074,8 +2071,7 @@ const en: Dict = {
     "To keep using BudgetBase, read the updated Terms and accept them.",
   "legal.first.title": "Before you start",
   "legal.first.body": "To use BudgetBase, read the Terms and accept them.",
-  "legal.refuse.intro":
-    "If you don’t accept them you can’t keep using the app, but you can take your data with you and delete it:",
+  "legal.refuse.intro": "Don’t want to accept them? You can still download your data or delete it:",
   "legal.refuse.export": "Export my data (Excel)",
   "legal.refuse.deleteAccount": "Delete account",
   "legal.refuse.deleteLocal": "Delete the data on this device",
@@ -2095,6 +2091,8 @@ const en: Dict = {
   "settings.storage.toCloud":
     "To switch to an account: export your data to Excel, create the account, then import it back.",
   "settings.storage.useAccount": "Sign in with your account",
+  "settings.storage.toCloudConfirm":
+    "Data saved only on this device does not move to the account: when you sign in, it is removed from here. To keep it, export it to Excel first.",
   "login.localOnly.confirmTitle": "Do you already have an account?",
   "login.localOnly.confirmBody":
     "Without an account the app starts EMPTY: the transactions you already have will not appear, because they stay in your account. Choose this only if you want to start fresh on this device. You can switch back from settings.",

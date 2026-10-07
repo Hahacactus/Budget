@@ -78,6 +78,10 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   const [isMobile, setIsMobile] = React.useState(false);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const [dialogOpen, setDialogOpen] = React.useState(false);
+  // La finestra dei Termini (TermsGate) viene prima del tour: finché è aperta
+  // il fumetto non si mostra. Il 7 ottobre si sovrapponevano e non si
+  // riusciva a toccare nessuno dei due.
+  const [termsOpen, setTermsOpen] = React.useState(false);
   const startedRef = React.useRef(false);
 
   // Avvio/ripresa una volta che lo store è pronto.
@@ -125,7 +129,8 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       setDialogOpen(false);
       return;
     }
-    const check = () =>
+    const check = () => {
+      setTermsOpen(document.getElementById("terms-gate") !== null);
       setDialogOpen(
         Array.from(
           document.querySelectorAll('[role="dialog"][data-state="open"]')
@@ -135,6 +140,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
             !d.closest("[data-radix-popper-content-wrapper]")
         )
       );
+    };
     check();
     const mo = new MutationObserver(check);
     mo.observe(document.body, {
@@ -217,6 +223,21 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     document.addEventListener("click", onTap, true);
     return () => document.removeEventListener("click", onTap, true);
   }, [step, pathname, advance]);
+
+  // Ultimo passo: appena si è nelle Impostazioni compare la richiesta di
+  // sistema per le notifiche, senza un nostro «Vuoi le notifiche?» davanti
+  // (deciso con l'utente il 7 ottobre). È nel contesto giusto, come chiede
+  // Apple: la sezione Notifiche è lì. Un rifiuto si cambia poi dalle
+  // impostazioni del telefono.
+  React.useEffect(() => {
+    if (step?.id !== "notifications" || drawerOpen || termsOpen) return;
+    if (!onRoute(pathname, step.route)) return;
+    const timer = window.setTimeout(() => {
+      void enableNotificationsFromTour(store);
+      complete();
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [step, pathname, drawerOpen, termsOpen, store, complete]);
 
   const value = React.useMemo<TourContextValue>(
     () => ({ active: step !== null, startTour }),
@@ -343,40 +364,9 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
           ),
         };
       } else if (step.id === "notifications") {
-        // ⚠️ QUESTO fumetto È lo schermo che protegge il colpo solo di iOS.
-        // «Attiva» chiede il permesso di sistema; «Non ora» chiude il passo
-        // SENZA mostrarlo, così si potrà richiedere più avanti. Invertire le
-        // due cose — mostrare la finestra di sistema e basta — renderebbe ogni
-        // rifiuto definitivo.
-        // Non bloccante: la card sotto resta leggibile mentre si decide.
-        spot = {
-          key: `${step.id}-cta`,
-          target,
-          title,
-          body,
-          blocking: false,
-          footer: (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  void enableNotificationsFromTour(store);
-                  complete();
-                }}
-                className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
-              >
-                {t("onboarding.tour.notifications.enable")}
-              </button>
-              <button
-                type="button"
-                onClick={complete}
-                className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium"
-              >
-                {t("onboarding.tour.notifications.later")}
-              </button>
-            </>
-          ),
-        };
+        // Arrivati nelle Impostazioni chiede direttamente il sistema (effetto
+        // qui sopra): niente fumetto nostro davanti.
+        spot = null;
       } else if (dialogOpen) {
         // Conto/categoria/fornitore: se l'utente apre il dialog, non ingombrarlo.
         spot = null;
@@ -396,6 +386,12 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
       }
     }
   }
+
+  if (termsOpen) spot = null;
+  // Una finestra aperta (un «Nuovo conto», un «Nuovo movimento») mentre il
+  // fumetto indica il menu: il fumetto le finiva sopra e copriva il titolo
+  // (7 ottobre). Resta solo l'anello sul «Salva» del movimento.
+  if (dialogOpen && !spot?.quiet) spot = null;
 
   return (
     <TourContext.Provider value={value}>

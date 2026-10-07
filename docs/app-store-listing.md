@@ -2,7 +2,7 @@
 
 > Tutto ciò che serve in **App Store Connect** il giorno della pubblicazione.
 > Copia/incolla. I limiti di caratteri Apple sono indicati accanto a ogni campo.
-> Aggiornato: 19 agosto 2026.
+> Aggiornato: 7 ottobre 2026.
 >
 > ✅ **Appello accolto il 18 agosto: la scheda è di nuovo candidabile.** Questi
 > testi restano validi e vanno riusati così come sono. Build e caricamento:
@@ -79,6 +79,14 @@ node scripts/seed-demo-account.mjs --delete  # elimina l'account
 > `AgeRangePlugin.swift` con la Declared Age Range di Apple. La capability
 > **Declared Age Range** va attiva sul target App (con la firma automatica la
 > aggiunge Xcode).
+>
+> **Questionario (verificato il 7 ottobre 2026)**: tutto «No» tranne
+> **Age Assurance → Sì** (l'app usa la Declared Age Range di Apple) e
+> **User-Generated Content → Sì** (nomi utente, foto e nomi dei gruppi visibili
+> agli altri membri). *Social Media* → No (niente bacheca né scoperta di
+> contenuti), *Messaging and Chat* → No. Il calcolo resta 4+; poi
+> *Age Categories and Override* → **18+**, non «Not Applicable»: Apple lo
+> impone quando la EULA ha un'età minima più alta.
 
 ### Keywords (100 caratteri, senza spazi dopo le virgole)
 
@@ -194,8 +202,8 @@ DEMO ACCOUNT
 Email: demo.appstore@budgetbase.app
 Password: BudgetBase-Demo-2026
 The account is pre-populated with 2 accounts, categories with subcategories,
-41 transactions over 4 months, a recurring transaction, budgets and an
-investment portfolio. The email is already confirmed.
+38 transactions over 4 months, a recurring transaction and budgets. The email
+is already confirmed.
 
 ABOUT THE APP
 BudgetBase is a free personal budgeting app. There are no in-app purchases, no
@@ -329,7 +337,10 @@ dispositivo»: nessun dato vero.
   `it` nella scheda italiana, `en` (in dollari) in quella inglese.
 - Senza barra di stato: in alto resta la fascia della safe area.
 - Manca la scansione: vuole la fotocamera, semmai uno scatto dal telefono vero.
-- iPhone Duo: lo slot in App Store Connect arriva più avanti quest'anno.
+- iPhone Duo: lo slot è aperto dal 5 ottobre 2026, **facoltativo fino ad aprile
+  2027**. Misure: interno 2007×2853, esterno 1398×2034 (si fanno a parte:
+  Apple controlla i pixel esatti). Senza, lo store mostra quelli dell'iPhone
+  rimpiccioliti.
 - **Si rifanno dopo ogni cambio d'interfaccia**, senza simulatore:
   `npm run build:native` → `node scripts/store-screenshots.mjs` (Chrome
   headless alla risoluzione esatta).

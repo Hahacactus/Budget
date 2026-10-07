@@ -181,22 +181,3 @@ export async function removeSharedCredential(email: string): Promise<void> {
   }
   void cleanupLegacyKeychain();
 }
-
-// Alfabeto senza caratteri ambigui (0/O, 1/l/I) — la password si deve poter
-// ricopiare a mano se serve.
-const PWD_ALPHABET = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
-
-/** Genera una password robusta in stile Safari: 3 gruppi da 6 (~95 bit). */
-export function generatePassword(): string {
-  const bytes = new Uint8Array(18);
-  crypto.getRandomValues(bytes);
-  const chars = Array.from(
-    bytes,
-    (b) => PWD_ALPHABET[b % PWD_ALPHABET.length]
-  );
-  return [
-    chars.slice(0, 6).join(""),
-    chars.slice(6, 12).join(""),
-    chars.slice(12, 18).join(""),
-  ].join("-");
-}

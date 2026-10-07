@@ -40,29 +40,29 @@ function CookieIt() {
         </thead>
         <tbody>
           <tr>
-            <td>
+            <td data-label="Nome">
               <code>fv-locale</code>
             </td>
-            <td>BudgetBase (prima parte)</td>
-            <td>Ricordare la lingua scelta (italiano / inglese).</td>
-            <td>1 anno.</td>
-            <td>Tecnico / funzionale</td>
+            <td data-label="Fornitore">BudgetBase (prima parte)</td>
+            <td data-label="Finalità">Ricordare la lingua scelta (italiano / inglese).</td>
+            <td data-label="Durata">1 anno.</td>
+            <td data-label="Tipo">Tecnico / funzionale</td>
           </tr>
           <tr>
-            <td>
+            <td data-label="Nome">
               <code>sb-…-auth-token</code>
             </td>
-            <td>Supabase, per conto di BudgetBase</td>
-            <td>
+            <td data-label="Fornitore">Supabase, per conto di BudgetBase</td>
+            <td data-label="Finalità">
               Solo se si reimposta la password o si conferma l’email dal sito,
               aprendo il link ricevuto per email: tiene la sessione aperta dal
               link finché l’operazione è completata.
             </td>
-            <td>
+            <td data-label="Durata">
               Cancellato appena l’operazione è completata; se la si
               interrompe, scade da sé dopo un’ora.
             </td>
-            <td>Tecnico / necessario</td>
+            <td data-label="Tipo">Tecnico / necessario</td>
           </tr>
         </tbody>
       </table>
@@ -221,29 +221,29 @@ function CookieEn() {
         </thead>
         <tbody>
           <tr>
-            <td>
+            <td data-label="Name">
               <code>fv-locale</code>
             </td>
-            <td>BudgetBase (first party)</td>
-            <td>Remember the chosen language (Italian / English).</td>
-            <td>1 year.</td>
-            <td>Technical / functional</td>
+            <td data-label="Provider">BudgetBase (first party)</td>
+            <td data-label="Purpose">Remember the chosen language (Italian / English).</td>
+            <td data-label="Duration">1 year.</td>
+            <td data-label="Type">Technical / functional</td>
           </tr>
           <tr>
-            <td>
+            <td data-label="Name">
               <code>sb-…-auth-token</code>
             </td>
-            <td>Supabase, on behalf of BudgetBase</td>
-            <td>
+            <td data-label="Provider">Supabase, on behalf of BudgetBase</td>
+            <td data-label="Purpose">
               Only if you reset your password or confirm your email on the
               website, by opening the link received by email: it keeps the
               session opened by the link until the operation is complete.
             </td>
-            <td>
+            <td data-label="Duration">
               Deleted as soon as the operation is complete; if you stop midway,
               it expires by itself after one hour.
             </td>
-            <td>Technical / strictly necessary</td>
+            <td data-label="Type">Technical / strictly necessary</td>
           </tr>
         </tbody>
       </table>

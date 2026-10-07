@@ -79,6 +79,7 @@ import {
   type Locale,
 } from "@/lib/i18n/config";
 import { errorMessage, formatMoney } from "@/lib/utils";
+import { askConfirm } from "@/components/ui/confirm";
 
 /** `localStorage` non esiste in SSR e la pagina è pre-renderizzata statica:
  *  leggerlo nel render darebbe un hydration mismatch. */
@@ -195,7 +196,10 @@ function AccountSection() {
           <Button
             variant="outline"
             className="w-full mt-1"
-            onClick={() => {
+            onClick={async () => {
+              // All'accesso i dati di questo dispositivo si tolgono (login,
+              // `enterAccount`): lo si dice prima, finché si può esportarli.
+              if (!(await askConfirm(t("settings.storage.toCloudConfirm"), t("common.continue")))) return;
               setStorageMode("cloud");
               resetRepository();
               router.replace("/login");

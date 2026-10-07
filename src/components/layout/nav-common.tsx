@@ -145,19 +145,22 @@ export function NavFooter() {
         {isRemote ? t("chrome.synced") : t("chrome.local")}
       </span>
       <ThemeToggle variant="menu" className="w-full" />
-      <button
-        type="button"
-        onClick={() => void signOut()}
-        disabled={signingOut}
-        className={cn(
-          "w-full flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs",
-          "text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors",
-          "disabled:opacity-60"
-        )}
-      >
-        <LogOut className="h-3.5 w-3.5" />
-        {signingOut ? t("settings.signingOut") : t("settings.signOut")}
-      </button>
+      {/* Senza account niente «Esci»: vedi Topbar. */}
+      {isRemote ? (
+        <button
+          type="button"
+          onClick={() => void signOut()}
+          disabled={signingOut}
+          className={cn(
+            "w-full flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs",
+            "text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors",
+            "disabled:opacity-60"
+          )}
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          {signingOut ? t("settings.signingOut") : t("settings.signOut")}
+        </button>
+      ) : null}
     </div>
   );
 }

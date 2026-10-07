@@ -124,9 +124,10 @@ Nella finestra **Organizer**:
 
 1. A sinistra l'elenco degli archivi: il tuo è **il primo in alto**.
 2. Pulsante **Distribute App** sulla destra.
-3. Scegli **TestFlight Internal Only** se serve solo a te e ai membri del tuo
-   team, oppure **TestFlight & App Store** se deve andare anche ai tester
-   esterni.
+3. Scegli **App Store Connect** (è la voce «TestFlight & App Store»: la build
+   si può provare in TestFlight **e** mandare in revisione). **TestFlight
+   Internal Only** solo per una build che non andrà mai sullo store; *Custom*
+   non serve.
 4. Avanti fino a **Upload**. Alla fine deve dire **Upload Successful**.
 
 ---

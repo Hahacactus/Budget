@@ -258,6 +258,39 @@
     color: #1b2238;
     font-weight: 600;
   }
+  /* Sul telefono cinque colonne non stanno: la pagina scorreva di lato. Ogni
+     riga diventa una scheda, con il nome della colonna da `data-label`. */
+  @media (max-width: 640px) {
+    .legal-prose thead {
+      display: none;
+    }
+    .legal-prose table,
+    .legal-prose tbody,
+    .legal-prose tr,
+    .legal-prose td {
+      display: block;
+    }
+    .legal-prose tr {
+      border: 1px solid rgba(20, 28, 55, 0.1);
+      border-radius: 0.75rem;
+      margin: 0.75rem 0;
+      padding: 0.35rem 0.8rem;
+    }
+    .legal-prose td {
+      border: 0;
+      padding: 0.3rem 0;
+      overflow-wrap: anywhere;
+    }
+    .legal-prose td[data-label]::before {
+      content: attr(data-label);
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      opacity: 0.7;
+    }
+  }
 
   /* Dark mode della prosa legale (/privacy, /cookie, /termini) */
   .dark .legal-prose {
@@ -279,7 +312,8 @@
     border-top-color: rgba(255, 255, 255, 0.12);
   }
   .dark .legal-prose th,
-  .dark .legal-prose td {
+  .dark .legal-prose td,
+  .dark .legal-prose tr {
     border-color: rgba(255, 255, 255, 0.12);
   }
   .dark .legal-prose th {

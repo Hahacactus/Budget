@@ -51,6 +51,23 @@ function localAcceptedVersion(): string | null {
   }
 }
 
+/** Senza account: l'accettazione data al login («Usa senza account») o dalla
+ *  finestra qui sotto. Così chi ha già spuntato le caselle non se le rivede. */
+export function recordLocalTermsAcceptance(): void {
+  try {
+    localStorage.setItem(
+      LOCAL_TERMS_KEY,
+      JSON.stringify({
+        version: TERMS_VERSION,
+        clauses_approved: true,
+        accepted_at: new Date().toISOString(),
+      })
+    );
+  } catch {
+    // Senza storage si richiede al prossimo avvio.
+  }
+}
+
 /** Le due caselle con i link ai documenti. Controllate dal chiamante. */
 export function TermsConsentFields({
   terms,
@@ -159,18 +176,7 @@ export function TermsGate() {
 
   const accept = async () => {
     if (local) {
-      try {
-        localStorage.setItem(
-          LOCAL_TERMS_KEY,
-          JSON.stringify({
-            version: TERMS_VERSION,
-            clauses_approved: true,
-            accepted_at: new Date().toISOString(),
-          })
-        );
-      } catch {
-        // Senza storage si richiede al prossimo avvio.
-      }
+      recordLocalTermsAcceptance();
       setNeeded(false);
       return;
     }
@@ -215,6 +221,7 @@ export function TermsGate() {
 
   return (
     <div
+      id="terms-gate"
       role="dialog"
       aria-modal="true"
       aria-labelledby="terms-gate-title"
@@ -252,23 +259,25 @@ export function TermsGate() {
             {t("legal.update.accept")}
           </Button>
         </div>
-        {/* Chi non accetta: i suoi dati, fuori e via, senza scrivere a nessuno. */}
+        {/* Chi non accetta: i suoi dati, fuori e via, senza scrivere a nessuno.
+            Bottoni pieni da 44 px: i «sm» di prima erano troppo piccoli da
+            toccare. */}
         <p className="mt-5 text-xs text-muted-foreground">
           {t("legal.refuse.intro")}
         </p>
-        <div className="mt-2 grid gap-1">
-          <Button variant="ghost" size="sm" onClick={() => void exportData()}>
+        <div className="mt-2 grid gap-2">
+          <Button variant="outline" className="min-h-11" onClick={() => void exportData()}>
             {t("legal.refuse.export")}
           </Button>
           {local ? (
-            <Button variant="ghost" size="sm" onClick={() => void deleteLocal()}>
+            <Button variant="outline" className="min-h-11" onClick={() => void deleteLocal()}>
               {t("legal.refuse.deleteLocal")}
             </Button>
           ) : (
             <>
               <Button
-                variant="ghost"
-                size="sm"
+                variant="outline"
+                className="min-h-11"
                 onClick={() => {
                   setInSettings(true);
                   router.push("/settings/account");
@@ -277,8 +286,8 @@ export function TermsGate() {
                 {t("legal.refuse.deleteAccount")}
               </Button>
               <Button
-                variant="ghost"
-                size="sm"
+                variant="outline"
+                className="min-h-11"
                 disabled={signingOut}
                 onClick={() => void signOut()}
               >

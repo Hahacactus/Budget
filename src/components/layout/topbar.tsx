@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { LogOut, Menu } from "lucide-react";
+import { useStore } from "@/lib/store";
 import * as React from "react";
 import { NAV_ITEMS, isNavActive } from "./nav-items";
 import { useT } from "@/lib/i18n/locale-context";
@@ -19,6 +20,7 @@ export function Topbar() {
   const pathname = usePathname();
   const t = useT();
   const { signingOut, signOut } = useSignOut();
+  const { isRemote } = useStore();
   const [navOpen, setNavOpen] = React.useState(false);
 
   // Segnala al tour guidato l'apertura/chiusura del menu (per spostare lo spot).
@@ -100,16 +102,21 @@ export function Topbar() {
             sbagliato cambia il tema, non chiude la sessione — «esci» parte
             senza conferma. */}
         <ThemeToggle variant="icon" className="shrink-0 nav-r:order-1" />
-        <button
-          type="button"
-          onClick={() => void signOut()}
-          disabled={signingOut}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary disabled:opacity-60"
-          aria-label={t("settings.signOut")}
-          title={t("settings.signOut")}
-        >
-          <LogOut className="h-4 w-4" />
-        </button>
+        {/* Senza account non c'è una sessione da chiudere: il bottone portava
+            al login lasciando l'app in modalità locale (7 ottobre). Si passa
+            all'account dalle Impostazioni. */}
+        {isRemote ? (
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            disabled={signingOut}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary disabled:opacity-60"
+            aria-label={t("settings.signOut")}
+            title={t("settings.signOut")}
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        ) : null}
       </div>
       </header>
       <MobileDrawer open={navOpen} onClose={() => setNavOpen(false)} />

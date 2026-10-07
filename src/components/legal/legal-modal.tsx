@@ -30,7 +30,7 @@ const ORDER: LegalDoc[] = ["privacy", "cookie", "termini"];
 
 export function LegalModal({
   doc,
-  locale,
+  locale: initialLocale,
   onClose,
 }: {
   doc: LegalDoc | null;
@@ -38,12 +38,16 @@ export function LegalModal({
   onClose: () => void;
 }) {
   const [current, setCurrent] = React.useState<LegalDoc>(doc ?? "privacy");
+  // La lingua del documento si cambia qui: alla prima apertura, prima di
+  // qualunque impostazione, i Termini si devono poter leggere in inglese.
+  const [locale, setLocale] = React.useState<LegalLocale>(initialLocale);
   const [mounted, setMounted] = React.useState(false);
 
   React.useEffect(() => setMounted(true), []);
   React.useEffect(() => {
     if (doc) setCurrent(doc);
   }, [doc]);
+  React.useEffect(() => setLocale(initialLocale), [initialLocale]);
   React.useEffect(() => {
     if (!doc) return;
     const onKey = (e: KeyboardEvent) => {
@@ -109,6 +113,14 @@ export function LegalModal({
             {LEGAL_TAB_LABELS[d][locale]}
           </button>
         ))}
+        <button
+          type="button"
+          onClick={() => setLocale(locale === "en" ? "it" : "en")}
+          aria-label={locale === "en" ? "Leggi in italiano" : "Read in English"}
+          className="ml-auto shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-secondary/60"
+        >
+          {locale === "en" ? "Italiano" : "English"}
+        </button>
       </div>
 
       <div
