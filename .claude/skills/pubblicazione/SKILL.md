@@ -110,3 +110,7 @@ GitHub Actions «Sito» a ogni push su `main` (segreti `CLOUDFLARE_API_TOKEN`,
 Progetto `budget`, team `hahacactus-projects`: **in pausa** dal 5 ottobre, non
 cancellato (il nome `budget-sooty-theta` resterebbe libero per altri, e le
 build vecchie lo usano come dominio delle password).
+Si elimina quando le build TestFlight con `vercel.app` sono scadute (90
+giorni); passi e dati residui in `docs/registro-trattamenti.md` («Dismissione
+di Vercel»). Le sue variabili d'ambiente (anche la chiave segreta di Supabase)
+vanno tolte subito.

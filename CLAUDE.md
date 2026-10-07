@@ -27,8 +27,10 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 - Sito **budgetbase.it** su **Cloudflare** Workers gratis (DNS compresi; OVH
   resta registrar e inoltro di `support@`), pubblicato da GitHub Actions al push
   su `main` (`docs/cloudflare.md`, skill `pubblicazione`). L'utente **non paga**.
-  Vercel (`budget-sooty-theta.vercel.app`) **in pausa** dal 5 ottobre, mai
-  cancellarlo (il nome resterebbe libero per altri) · DB/Auth **Supabase** (progetto `beuixaqvebnnpeeplymx`).
+  Vercel (`budget-sooty-theta.vercel.app`) **in pausa** dal 5 ottobre: non
+  cancellarlo finché le vecchie build che lo usano non sono scadute (il nome
+  resterebbe libero per altri); piano in `docs/registro-trattamenti.md`
+  («Dismissione di Vercel») · DB/Auth **Supabase** (progetto `beuixaqvebnnpeeplymx`).
   Non è FaceUnlockAI.
 
 ## Come lavorare con l'utente

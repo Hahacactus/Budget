@@ -149,10 +149,45 @@ garanzie per gli accessi da fuori: Supabase (Singapore) e i suoi sub-responsabil
 **SCC** del suo DPA; Resend, **SCC + Data Privacy Framework**; Google, DPF e i
 suoi termini; Cloudflare, **SCC + DPF** del suo DPA. jsDelivr: Regno Unito,
 decisione di adeguatezza. HIBP non riceve dati personali (passa dal Worker).
-Vercel (il sito fino al 5 ottobre) è in pausa e non riceve più richieste: va
-**eliminato** solo quando le build con `vercel.app` saranno scadute dagli
-store (rischio di subentro del sottodominio); fino ad allora si conservano qui
-le versioni della privacy che lo citavano (git). Le copie dei DPA si scaricano dalle dashboard dei fornitori.
+Vercel: vedi «Dismissione di Vercel» sotto.
+
+### Accordi sul trattamento (DPA) applicabili — verificati il 7 ottobre 2026
+
+| Fornitore | Documento e versione | Come si applica a BudgetBase | Garanzie trasferimento |
+|---|---|---|---|
+| Supabase | DPA «Version 1 — August 1, 2026», `supabase.com/legal/dpa` | parte dei Terms of Service accettati con l'account («supplements and forms part of the Supabase Terms of Service»); il testo non distingue i piani, vale quindi anche per il Free | SCC: «acceptance of the Agreement shall have the same effect as signing the SCCs» |
+| Resend | DPA aggiornato al 31 dicembre 2025, `resend.com/legal/dpa` | vincolante con l'accettazione dei termini («upon Customer entering into the Agreement») | SCC UE, addendum UK, Svizzera; DPF |
+| Cloudflare | Customer DPA versione 6.4 del 3 aprile 2026, `cloudflare.com/cloudflare-customer-dpa` | incorporato nel Self-Serve Subscription Agreement, § 6.1 («hereby incorporated by reference») | SCC UE/UK/CH; DPF |
+| OVH (OVH SAS) | «Contratto per il trattamento dei dati», fra i documenti contrattuali OVHcloud Italia (`contract.eu.ovhapis.com/1.0/pdf/OVH_Data_Protection_Agreement-it.pdf`) | documento contrattuale applicabile ai servizi ordinati (dominio, inoltro email); i contratti accettati si vedono nel pannello OVH › Contratti | dati nell'UE |
+| Google (Gmail di Lorenzo e di Alessio) | nessun DPA: Gmail per privati | Google titolare autonomo (Privacy § 5) | DPF |
+
+I testi stanno ai link; la prova dell'accettazione è l'account attivo presso
+ciascun fornitore. A ogni revisione annuale (`docs/procedure-privacy.md` § 5)
+si riverifica la versione e si aggiorna questa tabella.
+
+### Dismissione di Vercel
+
+- **Cosa è stato**: hosting del sito e delle funzioni server fino al 5 ottobre
+  2026 (piano Hobby, senza DPA). Non ha mai ospitato il database: trattava gli
+  IP e i dati tecnici delle richieste.
+- **Cosa resta**: il progetto `budget` (team `hahacactus-projects`) **in
+  pausa**, che non serve e non registra più richieste; il codice e i log di
+  compilazione delle vecchie versioni; i log di esecuzione, che il piano Hobby
+  conserva 1 ora (quindi già scaduti), e le **variabili d'ambiente** delle
+  vecchie funzioni: `SUPABASE_SERVICE_ROLE_KEY`, `EODHD_API_KEY`,
+  `TWELVE_DATA_API_KEY` e le due chiavi pubbliche di Supabase. Nessuna serve
+  più (l'account si elimina con una funzione del database).
+- **Passo 1 (subito)**: togliere da Vercel tutte le variabili d'ambiente, a
+  cominciare dalla chiave segreta di Supabase.
+- **Passo 2 (quando la build nuova è sugli store)**: togliere da Supabase i
+  Redirect URLs di `vercel.app`.
+- **Passo 3 (eliminazione)**: quando sono scadute le build che usano
+  `budget-sooty-theta.vercel.app` (TestFlight: 90 giorni dal caricamento
+  dell'ultima; nessuna è mai stata sullo App Store), si **elimina il
+  progetto**: con lui vanno via codice, log e impostazioni rimasti. Prima no,
+  perché un altro potrebbe prendere quel nome e le vecchie build lo usano per
+  le password salvate.
+- Le versioni della privacy che citavano Vercel restano nella storia di git.
 
 ## G. Termini di conservazione
 
