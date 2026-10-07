@@ -160,7 +160,7 @@ le versioni della privacy che lo citavano (git). Le copie dei DPA si scaricano d
 |---|---|
 | Dati dell'account e contenuti | per tutta la durata dell'account |
 | Dopo la cancellazione dell'account | eliminati subito, in cascata (`ON DELETE CASCADE` sulle FK a `auth.users`), comprese chiavi, profilo, accettazioni e segnalazioni; i file eventualmente rimasti nello Storage nella stessa richiesta |
-| Backup del database | il Titolare non ne ha di ripristinabili; Supabase può tenere fino a 7 copie giornaliere tecniche anche sul piano Free (FAQ ufficiale): dichiarato nella Privacy §7 e nella pagina di cancellazione dal 6 ottobre. Conferma scritta dei tempi: da chiedere al supporto Supabase |
+| Backup del database | il Titolare non ne ha di ripristinabili; Supabase può tenere fino a 7 copie giornaliere tecniche anche sul piano Free (FAQ ufficiale): dichiarato nella Privacy §7 e nella pagina di cancellazione dal 6 ottobre, senza indicare un termine (Supabase non ne pubblica; il Titolare ha scelto di non chiederlo, 7 ottobre) |
 | Copie su altri dispositivi | alla successiva connessione la sessione risulta revocata e l'app cancella la copia locale (così è scritto il codice; non ancora provato); un dispositivo che non si ricollega la conserva |
 | Dati inseriti da altri membri nei conti altrui | appartengono al titolare del conto e restano con lui |
 | Gruppi creati da chi elimina l'account | eliminati per tutti i membri (`groups.created_by` in cascata), che conservano i propri dati; verificato il 3 ottobre con una cancellazione simulata e annullata |

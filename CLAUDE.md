@@ -115,13 +115,12 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
     build nuova è sugli store;
   - all'utente: App Store 18+ con override e App Privacy (cinque voci),
     Google Data Safety, Microsoft IARC; casella dell'assistenza su OVH invece
-    di Gmail; conferma scritta di Supabase sui backup. Alessio gestisce le
-    richieste privacy come responsabile art. 28 (le email le gira Lorenzo,
-    le segnalazioni no). L'addendum riscritto il 6 ottobre è dato per firmato
-    nei documenti per decisione dell'utente, ma la firma vera di **questo**
-    testo è ancora da fare (con lui, controllare che l'accordo firmato coincida
-    col file). Accordi firmati: non pubblici,
-    nella cartella del revisore solo senza dati anagrafici;
+    di Gmail. Nessuna richiesta a Supabase sui backup (scelta dell'utente, 7
+    ottobre: i testi non promettono termini). Alessio gestisce le richieste
+    privacy come responsabile art. 28 con la sua Gmail personale (Google
+    titolare autonomo; le email le gira Lorenzo, le segnalazioni no). Accordo
+    e addendum **firmati** (7 ottobre): non pubblici, nella cartella del
+    revisore solo senza dati anagrafici;
   - dal revisore: matrice dei Paesi (ha offerto di farla); India (DPDP) da
     rivedere prima di maggio 2027;
   - da provare sul telefono: finestra dei Termini (con e senza account),
