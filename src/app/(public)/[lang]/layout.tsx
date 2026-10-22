@@ -7,7 +7,7 @@ import { PUBLIC_LANGS, type LangParams } from "@/lib/i18n/public-locale";
 import { SOCIAL } from "../social";
 
 // Chrome (header + footer) per le pagine pubbliche: / (e /en), /privacy,
-// /cookie, /termini, /delete-account. Colori espliciti, gli stessi dell'app
+// /cookie, /termini, /delete-account, /support. Colori espliciti, gli stessi dell'app
 // (sfondo, blu primario, verde entrate), ognuno col suo `dark:`. NON monta
 // StoreProvider/Supabase (pagine no-auth). Bilingue IT/EN: ogni pagina esiste
 // già pronta in tutte e due le lingue, la copia la sceglie chi serve il sito —
@@ -27,6 +27,7 @@ const COPY = {
     cookiePolicy: "Cookie",
     terms: "Termini",
     deleteAccount: "Elimina account",
+    support: "Assistenza",
     copyright: "un progetto italiano, personale e senza scopo di lucro.",
   },
   en: {
@@ -37,6 +38,7 @@ const COPY = {
     cookiePolicy: "Cookies",
     terms: "Terms",
     deleteAccount: "Delete account",
+    support: "Support",
     copyright: "an Italian, personal, non-profit project.",
   },
 } as const;
@@ -121,6 +123,9 @@ export default function PublicLayout({
             </Link>
             <Link href="/delete-account" className={footLink}>
               {c.deleteAccount}
+            </Link>
+            <Link href="/support" className={footLink}>
+              {c.support}
             </Link>
             {SOCIAL.map((p) => (
               <a key={p.url} href={p.url} rel="me noopener" target="_blank" className={footLink}>

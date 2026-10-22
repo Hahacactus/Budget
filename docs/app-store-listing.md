@@ -66,7 +66,7 @@ node scripts/seed-demo-account.mjs --delete  # elimina l'account
 | **Disponibilità** | tutti i Paesi **tranne** Cina continentale, Regno Unito, Canada (per ora), Russia, Bielorussia, Turchia, Arabia Saudita, Vietnam, Indonesia — *Pricing and Availability → Country or Region Availability* | — |
 | **Copyright** | `2026 Lorenzo Filipetta` | — |
 | **Privacy Policy URL** | `https://budgetbase.it/privacy` | — |
-| **Support URL** ⚠️ | serve un URL (non un mailto): usa `https://budgetbase.it` | — |
+| **Support URL** | `https://budgetbase.it/support` (la pagina Assistenza: il 18 ottobre Apple ha rifiutato la home, guideline 1.5) | — |
 | **Marketing URL** | `https://budgetbase.it` (è il link che più aiuta Google a riconoscere il sito) | — |
 | **Prezzo** | Gratis, nessun acquisto in-app | — |
 
@@ -80,13 +80,19 @@ node scripts/seed-demo-account.mjs --delete  # elimina l'account
 > **Declared Age Range** va attiva sul target App (con la firma automatica la
 > aggiunge Xcode).
 >
-> **Questionario (verificato il 7 ottobre 2026)**: tutto «No» tranne
-> **Age Assurance → Sì** (l'app usa la Declared Age Range di Apple) e
+> **Questionario (corretto il 22 ottobre 2026)**: tutto «No» tranne
 > **User-Generated Content → Sì** (nomi utente, foto e nomi dei gruppi visibili
 > agli altri membri). *Social Media* → No (niente bacheca né scoperta di
 > contenuti), *Messaging and Chat* → No. Il calcolo resta 4+; poi
 > *Age Categories and Override* → **18+**, non «Not Applicable»: Apple lo
 > impone quando la EULA ha un'età minima più alta.
+>
+> **Age Assurance → None.** Il 18 ottobre Apple ha rifiutato il «Sì»
+> (guideline 2.3.6): il revisore non trova il controllo, perché la Declared
+> Age Range compare solo sullo store USA e dove la legge la chiede. Apple
+> stessa indica «None» in questo caso. Il controllo resta nell'app e continua
+> a funzionare negli USA: la risposta del questionario non lo accende né lo
+> spegne.
 
 ### Keywords (100 caratteri, senza spazi dopo le virgole)
 

@@ -66,12 +66,12 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 
 ## Stato (3 ottobre 2026)
 
-- **iOS**: da ricandidare con una build nuova (il Board ha chiuso la 5.6.4 il 18
-  agosto; la submission ritirata si scioglie creandone una nuova). 🔴 **Mai il
+- **iOS**: build **38** candidata il 7 ottobre, **rifiutata il 18** solo per la
+  scheda (Age Assurance → None, Support URL → `/support`): si ricandida la
+  stessa build. Agosto: il Board ha chiuso la 5.6.4 il 18. 🔴 **Mai il
   binario del 28 luglio** (la sua tempesta di refresh dei token bloccava il login
   a tutti). L'utente candida **senza aspettare Xcode 27.1 definitivo** (3
-  ottobre; all'uscita si fanno i controlli); stato DSA già sistemato. Build
-  number già a **38 in entrambi i target** (7 ottobre): resta la candidatura.
+  ottobre; all'uscita si fanno i controlli); stato DSA già sistemato.
   Scheda in `docs/app-store-listing.md`.
 - **Account dell'utente ancora da fare**: Google Play e Microsoft, intestati
   ad **Alessio Filipetta** come quello Apple (`LEGAL_PUBLISHER`, deciso il 3
@@ -150,6 +150,7 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 - **Il web è chiuso**: `worker/index.mjs` (Cloudflare) lascia passare, a
   match esatto, il sito
   pubblico (`/` e `/en`; `/privacy`, `/cookie`, `/termini`, `/delete-account`,
+  `/support`,
   ognuna già pronta per lingua in `(public)/[lang]/`), `/login/reset` e
   `/login/confirmed` (dove atterrano i link delle email) e i file statici
   (`download/` col blocco per Paese); il resto va a `/`. L'app non chiama

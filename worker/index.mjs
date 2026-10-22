@@ -19,7 +19,7 @@ const CANONICAL_HOST = "budgetbase.it";
 
 // Le pagine pubbliche esistono già pronte per lingua (`/it/privacy`,
 // `/en/privacy`): l'indirizzo resta senza lingua e qui si sceglie la copia.
-const PUBLIC_PAGES = new Set(["/privacy", "/cookie", "/termini", "/delete-account"]);
+const PUBLIC_PAGES = new Set(["/privacy", "/cookie", "/termini", "/delete-account", "/support"]);
 const EMAIL_PAGES = new Set(["/login/reset", "/login/confirmed"]);
 
 // File serviti così come sono: icone, immagini del sito, l'app per Mac e i
