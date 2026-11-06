@@ -973,6 +973,7 @@ function TransactionsPageInner() {
               <Button
                 variant="outline"
                 size="default"
+                className={selectionMode ? "bg-accent text-accent-foreground" : undefined}
                 onClick={() => {
                   setSelectionMode((s) => !s);
                   if (selectionMode) setSelectedIds(new Set());

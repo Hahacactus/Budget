@@ -244,7 +244,10 @@ export interface Repository {
   loadFast?(): Promise<AppState | null>;
   // accounts
   upsertAccount(a: Account): Promise<Account>;
-  deleteAccount(id: string): Promise<void>;
+  /** `moveTo`: il conto che eredita movimenti, budget e ricorrenti; `null` li
+   *  elimina con lui. Obbligatorio: nella coda `undefined` diventerebbe `null`
+   *  (JSON) e un'eliminazione. */
+  deleteAccount(id: string, moveTo: string | null): Promise<void>;
   // categories
   upsertCategory(c: Category): Promise<Category>;
   deleteCategory(id: string): Promise<void>;

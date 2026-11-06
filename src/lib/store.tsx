@@ -255,11 +255,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  const deleteAccount: StoreContextValue["deleteAccount"] = async (id) => {
+  const deleteAccount: StoreContextValue["deleteAccount"] = async (id, moveTo) => {
     if (state.accounts.length <= 1) {
       throw new Error("Devi avere almeno un conto.");
     }
-    await repo.deleteAccount(id);
+    await repo.deleteAccount(id, moveTo);
     await refresh();
   };
 

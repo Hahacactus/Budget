@@ -659,7 +659,7 @@ export class SupabaseRepository implements Repository {
    *  Righe intere e non i soli campi cifrati: un `upsert` parziale ripiegerebbe
    *  su un INSERT a cui mancano le colonne NOT NULL. */
   private async moveRowsToAccount(
-    table: "transactions" | "budgets",
+    table: "transactions" | "budgets" | "recurring_rules",
     ids: string[],
     toAccountId: string
   ): Promise<void> {
@@ -714,7 +714,7 @@ export class SupabaseRepository implements Repository {
    *  di mille movimenti ne lascerebbe indietro una parte — cifrata con una
    *  chiave che sta per essere distrutta. */
   private async idsForAccount(
-    table: "transactions" | "budgets",
+    table: "transactions" | "budgets" | "recurring_rules",
     accountId: string
   ): Promise<string[]> {
     const out: string[] = [];
@@ -1014,32 +1014,38 @@ export class SupabaseRepository implements Repository {
     return a;
   }
 
-  async deleteAccount(id: string) {
+  /** `moveTo` assente = operazione in coda da una versione precedente: il primo
+   *  conto rimasto, come allora. */
+  async deleteAccount(id: string, moveTo?: string | null) {
     const c = sb();
-    const { data: others, error: e1 } = await c
-      .from("accounts")
-      .select("id")
-      .neq("id", id)
-      .order("created_at")
-      .limit(1);
-    if (e1) throw e1;
-    if (!others || others.length === 0) {
-      throw new Error("Devi avere almeno un conto.");
+    if (moveTo === null) {
+      await this.bulkDeleteTransactions(await this.idsForAccount("transactions", id));
+      const { error } = await c.from("budgets").delete().eq("account_id", id);
+      if (error) throw enrichSupabaseError(error, "budgets");
+      // I ricorrenti li porta via il database (FK ON DELETE CASCADE).
+    } else {
+      let to = moveTo;
+      if (to === undefined) {
+        const { data: others, error: e1 } = await c
+          .from("accounts")
+          .select("id")
+          .neq("id", id)
+          .order("created_at")
+          .limit(1);
+        if (e1) throw e1;
+        if (!others || others.length === 0) {
+          throw new Error("Devi avere almeno un conto.");
+        }
+        to = others[0].id as string;
+      }
+      // Movimenti, budget e ricorrenti si spostano RICIFRATI: sono chiusi con la
+      // chiave del conto che sta per essere eliminato, e fra poche righe quella
+      // chiave non esisterà più. I ricorrenti non vanno lasciati alla FK: la
+      // cancellazione a cascata fermerebbe in silenzio un abbonamento.
+      for (const table of ["transactions", "budgets", "recurring_rules"] as const) {
+        await this.moveRowsToAccount(table, await this.idsForAccount(table, id), to);
+      }
     }
-    const fallbackId = others[0].id;
-    // Movimenti E budget si spostano RICIFRATI: entrambi sono chiusi con la
-    // chiave del conto che sta per essere eliminato, e fra poche righe quella
-    // chiave non esisterà più.
-    await this.moveRowsToAccount(
-      "transactions",
-      await this.idsForAccount("transactions", id),
-      fallbackId
-    );
-    await this.moveRowsToAccount(
-      "budgets",
-      await this.idsForAccount("budgets", id),
-      fallbackId
-    );
     const { error: e4 } = await c.from("accounts").delete().eq("id", id);
     if (e4) throw e4;
   }

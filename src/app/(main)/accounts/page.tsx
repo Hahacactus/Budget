@@ -32,7 +32,6 @@ import { useT } from "@/lib/i18n/locale-context";
 import type { Account } from "@/lib/types";
 import { getAccountBalance, getBalanceHistory } from "@/lib/analytics";
 import { BalanceSparkline } from "@/components/charts/balance-history-chart";
-import { askConfirm } from "@/components/ui/confirm";
 
 // Palette di colori suggeriti per i conti — coprono buona parte dello spettro
 // senza confondersi tra loro. L'utente può comunque scegliere un hex custom.
@@ -58,6 +57,9 @@ interface FormState {
 export default function AccountsPage() {
   const store = useStore();
   const { selectedAccountId, setSelectedAccountId } = useAccount();
+  const [deleting, setDeleting] = React.useState<Account | null>(null);
+  const [deleteBusy, setDeleteBusy] = React.useState(false);
+  const deleteCancelRef = React.useRef<HTMLButtonElement>(null);
   const toast = useToast();
   const t = useT();
 
@@ -144,19 +146,34 @@ export default function AccountsPage() {
     }
   };
 
-  const handleDelete = async (a: Account) => {
+  const handleDelete = (a: Account) => {
     if (store.accounts.length <= 1) {
       toast.error(t("accounts.minOne"));
       return;
     }
-    if (!await askConfirm(t("accounts.confirmDelete", { name: a.name }))) return;
+    setDeleting(a);
+  };
+
+  // Il conto che eredita: lo stesso nominato nella finestra e passato allo
+  // storage, così quello che si legge è quello che succede davvero.
+  const heir = store.accounts.find((a) => a.id !== deleting?.id) ?? null;
+  const deletingCount = deleting
+    ? store.transactions.filter((x) => x.accountId === deleting.id).length
+    : 0;
+
+  const confirmDelete = async (moveTo: string | null) => {
+    if (!deleting) return;
+    setDeleteBusy(true);
     try {
-      await store.deleteAccount(a.id);
+      await store.deleteAccount(deleting.id, moveTo);
       // Se stavamo guardando il conto eliminato, torna a complessivo
-      if (selectedAccountId === a.id) setSelectedAccountId(null);
+      if (selectedAccountId === deleting.id) setSelectedAccountId(null);
       toast.success(t("accounts.deleted"));
+      setDeleting(null);
     } catch (err) {
       toast.error(t("common.deleteFailed"), errorMessage(err));
+    } finally {
+      setDeleteBusy(false);
     }
   };
 
@@ -355,6 +372,75 @@ export default function AccountsPage() {
           </div>
         </div>
       ) : null}
+
+      {/* Eliminazione: senza movimenti basta una conferma, con i movimenti si
+          sceglie che fine fanno. Il focus parte da «Annulla»: Invio non deve
+          eliminare niente. */}
+      <Dialog
+        open={deleting !== null}
+        onOpenChange={(v) => {
+          if (!v && !deleteBusy) setDeleting(null);
+        }}
+      >
+        <DialogContent
+          className="w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] max-w-sm rounded-2xl p-5"
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            if (!isCoarsePointer()) deleteCancelRef.current?.focus();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle className="break-words pr-6 text-base leading-snug">
+              {t("accounts.deleteTitle", { name: deleting?.name ?? "" })}
+            </DialogTitle>
+            <DialogDescription className="break-words">
+              {deletingCount > 0
+                ? t("accounts.deleteHas", {
+                    n: deletingCount,
+                    what: t(`common.transaction_${deletingCount === 1 ? "one" : "other"}`),
+                    name: heir?.name ?? "",
+                  })
+                : t("accounts.deleteEmpty")}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2">
+            {deletingCount > 0 ? (
+              <>
+                <Button
+                  variant="outline"
+                  disabled={deleteBusy}
+                  onClick={() => heir && void confirmDelete(heir.id)}
+                >
+                  {t("accounts.deleteMove")}
+                </Button>
+                <Button
+                  variant="destructive"
+                  disabled={deleteBusy}
+                  onClick={() => void confirmDelete(null)}
+                >
+                  {t("accounts.deleteAll")}
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="destructive"
+                disabled={deleteBusy}
+                onClick={() => heir && void confirmDelete(heir.id)}
+              >
+                {t("common.delete")}
+              </Button>
+            )}
+            <Button
+              ref={deleteCancelRef}
+              variant="ghost"
+              disabled={deleteBusy}
+              onClick={() => setDeleting(null)}
+            >
+              {t("common.cancel")}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Dialog per creare/modificare conto */}
       <Dialog open={open} onOpenChange={setOpen}>

@@ -14,7 +14,6 @@ import type {
   Vendor,
 } from "../types";
 import {
-  PRIMARY_ACCOUNT_ID,
   SEED_ACCOUNTS,
   SEED_CATEGORIES,
   SEED_VENDORS,
@@ -254,20 +253,31 @@ export class LocalRepository implements Repository {
     return a;
   }
 
-  async deleteAccount(id: string) {
+  async deleteAccount(id: string, moveTo: string | null) {
     const s = read();
     if (s.accounts.length <= 1) {
       throw new Error("Devi avere almeno un conto.");
     }
     const remaining = s.accounts.filter((a) => a.id !== id);
-    const fallbackId = remaining[0]?.id ?? PRIMARY_ACCOUNT_ID;
     s.accounts = remaining;
-    s.transactions = s.transactions.map((t) =>
-      t.accountId === id ? { ...t, accountId: fallbackId } : t
-    );
-    s.budgets = s.budgets.map((b) =>
-      b.accountId === id ? { ...b, accountId: fallbackId } : b
-    );
+    if (moveTo === null) {
+      for (const t of s.transactions) {
+        if (t.accountId === id) void deleteReceiptImage(t.id);
+      }
+      s.transactions = s.transactions.filter((t) => t.accountId !== id);
+      s.budgets = s.budgets.filter((b) => b.accountId !== id);
+      s.recurringRules = s.recurringRules.filter((r) => r.accountId !== id);
+    } else {
+      s.transactions = s.transactions.map((t) =>
+        t.accountId === id ? { ...t, accountId: moveTo } : t
+      );
+      s.budgets = s.budgets.map((b) =>
+        b.accountId === id ? { ...b, accountId: moveTo } : b
+      );
+      s.recurringRules = s.recurringRules.map((r) =>
+        r.accountId === id ? { ...r, accountId: moveTo } : r
+      );
+    }
     // Memoria scansione: come il DB (FK ON DELETE SET NULL).
     s.scanMemory = s.scanMemory.map((m) =>
       m.accountId === id ? { ...m, accountId: null } : m

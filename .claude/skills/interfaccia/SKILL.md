@@ -22,6 +22,15 @@ description: Trappole già pagate dell'interfaccia di BudgetBase — finestre e 
   passare `[data-toaster]` e i popper di Radix.
 - 🔴 **Hover e clic sullo stesso stato non convivono sul touch** (iOS manda
   `mouseenter` prima del `click`): due stati separati.
+- 🔴 `hover:` vale solo con mouse o trackpad (`hoverOnlyWhenSupported`): al
+  tocco iOS lasciava acceso l'ultimo elemento toccato. Niente che si veda solo
+  con `group-hover`.
+- **Toast**: si tolgono trascinandoli verso il bordo vicino (`translate`, non
+  `transform`: lo usa l'animazione d'entrata); 3 s, errori 4,2 s, con azione 5 s.
+- Un popover di Radix insegue la pagina in JavaScript e al tocco va a scatti, e
+  `modal` blocca la pagina (scartato dall'utente: vuole poter scorrere). Il menu
+  dei gruppi sta quindi nella pagina, `absolute`, e si chiude su `pointerup`
+  (`group-switcher.tsx`).
 - **Al tocco il «⋯» delle righe si apre al RILASCIO** (`ui/row-menu.tsx`,
   `modal={false}`).
 - **Mai un `<form>` dentro un `<form>`**, anche attraverso un portale.

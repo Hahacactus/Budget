@@ -912,8 +912,12 @@ const it: Dict = {
   "accounts.updated": "Conto aggiornato",
   "accounts.created": "Conto «{name}» creato",
   "accounts.minOne": "Devi avere almeno un conto",
-  "accounts.confirmDelete":
-    "Eliminare il conto «{name}»? I movimenti e budget verranno spostati sul primo conto rimanente.",
+  "accounts.deleteTitle": "Eliminare il conto «{name}»?",
+  "accounts.deleteHas":
+    "Contiene {n} {what}. Eliminando solo il conto, movimenti, budget e ricorrenti passano a «{name}». Eliminandoli insieme al conto, spariscono per sempre.",
+  "accounts.deleteEmpty": "Non contiene movimenti.",
+  "accounts.deleteMove": "Elimina solo il conto",
+  "accounts.deleteAll": "Elimina anche i movimenti",
   "accounts.deleted": "Conto eliminato",
 
   // --- importa -------------------------------------------------------------
@@ -2553,8 +2557,12 @@ const en: Dict = {
   "accounts.updated": "Account updated",
   "accounts.created": "Account «{name}» created",
   "accounts.minOne": "You must have at least one account",
-  "accounts.confirmDelete":
-    "Delete the account «{name}»? Transactions and budgets will be moved to the first remaining account.",
+  "accounts.deleteTitle": "Delete the account «{name}»?",
+  "accounts.deleteHas":
+    "It contains {n} {what}. If you delete only the account, transactions, budgets and recurring items move to «{name}». If you delete them with the account, they are gone for good.",
+  "accounts.deleteEmpty": "It has no transactions.",
+  "accounts.deleteMove": "Delete only the account",
+  "accounts.deleteAll": "Delete the transactions too",
   "accounts.deleted": "Account deleted",
 
   // --- import --------------------------------------------------------------

@@ -3,6 +3,10 @@ import plugin from "tailwindcss/plugin";
 
 const config: Config = {
   darkMode: ["class"],
+  // Al tocco iOS lascia `:hover` acceso sull'ultimo elemento toccato finché non
+  // se ne tocca un altro: «Seleziona» restava blu dopo essere usciti dalla
+  // selezione. Così `hover:` vale solo con un mouse o un trackpad.
+  future: { hoverOnlyWhenSupported: true },
   content: [
     "./src/pages/**/*.{ts,tsx}",
     "./src/components/**/*.{ts,tsx}",

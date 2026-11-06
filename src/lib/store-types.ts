@@ -30,7 +30,7 @@ export interface StoreContextValue extends AppState {
     initialBalance?: number;
   }) => Promise<Account>;
   updateAccount: (a: Account) => Promise<void>;
-  deleteAccount: (id: string) => Promise<void>;
+  deleteAccount: (id: string, moveTo: string | null) => Promise<void>;
   // categories
   addCategory: (input: {
     name: string;

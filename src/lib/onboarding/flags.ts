@@ -219,7 +219,30 @@ function userStringSet(keyPrefix: string) {
 const pageTips = userStringSet("fv.pagetips");
 export const getSeenTips = pageTips.get;
 export const markTipSeen = pageTips.add;
-export const resetTips = pageTips.reset;
+
+/** Conta un ingresso nella pagina e dice qual è (1, 2, 3…): il suggerimento
+ *  sparisce da solo dopo il terzo. Senza uid conta sempre 1: mostrarlo è
+ *  l'errore meno grave. */
+export async function countTipVisit(pageKey: string): Promise<number> {
+  const uid = await currentUid();
+  if (!uid) return 1;
+  const key = `fv.pagetipvisits.${uid}`;
+  let visits: Record<string, number> = {};
+  try {
+    visits = JSON.parse((await readRaw(key)) ?? "{}");
+  } catch {
+    /* valore rovinato: si riparte da zero */
+  }
+  const n = (visits[pageKey] ?? 0) + 1;
+  await writeRaw(key, JSON.stringify({ ...visits, [pageKey]: n }));
+  return n;
+}
+
+export async function resetTips(): Promise<void> {
+  await pageTips.reset();
+  const uid = await currentUid();
+  if (uid) await removeRaw(`fv.pagetipvisits.${uid}`);
+}
 
 /** Voci di nav già visitate — pallino "mai visitato" (per-utente). */
 const visitedNav = userStringSet("fv.navseen");

@@ -475,9 +475,9 @@ export class SyncRepository implements Repository {
     return res;
   }
 
-  async deleteAccount(id: string) {
-    await this.local.deleteAccount(id);
-    this.enqueue("deleteAccount", [id]);
+  async deleteAccount(id: string, moveTo: string | null) {
+    await this.local.deleteAccount(id, moveTo);
+    this.enqueue("deleteAccount", [id, moveTo]);
   }
 
   async upsertCategory(c: Category) {

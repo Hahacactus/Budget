@@ -256,6 +256,7 @@ export default function CategoriesPage() {
             />
             <Button
               variant="outline"
+              className={selectionMode ? "bg-accent text-accent-foreground" : undefined}
               onClick={() => {
                 setSelectionMode((s) => !s);
                 if (selectionMode) setSelectedIds(new Set());

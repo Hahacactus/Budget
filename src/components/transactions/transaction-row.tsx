@@ -233,9 +233,12 @@ function TransactionRowImpl({
         {!compact && (onEdit || onDelete) && !transaction.investmentTxId ? (
           <div
             className={cn("justify-end", rowActionsClass)}
-            // Bottoni d'azione non devono propagare il click sulla riga
-            // (sennò modifica/elimina togglerebbe la selezione in selectMode).
-            onClick={(e) => e.stopPropagation()}
+            // Solo i bottoni fermano il click (sennò modifica/elimina
+            // toggleremmo la selezione): questa fascia è larga quanto la riga,
+            // e fermandolo tutta la metà bassa non selezionava.
+            onClick={(e) => {
+              if ((e.target as Element).closest("button")) e.stopPropagation();
+            }}
           >
             {onEdit ? (
               <Button

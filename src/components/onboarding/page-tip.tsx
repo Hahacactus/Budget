@@ -1,17 +1,20 @@
 "use client";
 
 // =============================================================================
-// page-tip.tsx — suggerimento "prima visita" per una pagina.
+// page-tip.tsx — suggerimento delle prime visite a una pagina.
 // =============================================================================
-// Mostrato una sola volta per pagina (flag per-utente). Soppresso mentre il tour
-// guidato è attivo (per non sovrapporre gli overlay).
+// Mostrato ai primi `MAX_VISITE` ingressi, poi sparisce da solo: chi non preme la
+// ✕ non se lo porta dietro per sempre (flag per-utente). Soppresso mentre il tour
+// guidato è attivo (per non sovrapporre gli overlay): lì l'ingresso non conta.
 // =============================================================================
 
 import * as React from "react";
 import { Info, X } from "lucide-react";
-import { getSeenTips, markTipSeen } from "@/lib/onboarding/flags";
+import { countTipVisit, getSeenTips, markTipSeen } from "@/lib/onboarding/flags";
 import { useTour } from "./tour-provider";
 import { useT } from "@/lib/i18n/locale-context";
+
+const MAX_VISITE = 3;
 
 export function PageTip({
   pageKey,
@@ -27,15 +30,21 @@ export function PageTip({
   const [show, setShow] = React.useState(false);
 
   React.useEffect(() => {
+    if (active) return;
     let cancelled = false;
     void (async () => {
       const seen = await getSeenTips();
-      if (!cancelled && !seen.includes(pageKey)) setShow(true);
+      if (seen.includes(pageKey)) return;
+      const visita = await countTipVisit(pageKey);
+      // Si segna già all'ultima visita: questa volta si vede ancora, la
+      // prossima no.
+      if (visita >= MAX_VISITE) await markTipSeen(pageKey);
+      if (!cancelled) setShow(true);
     })();
     return () => {
       cancelled = true;
     };
-  }, [pageKey]);
+  }, [pageKey, active]);
 
   if (!show || active) return null;
 

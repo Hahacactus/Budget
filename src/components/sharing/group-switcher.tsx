@@ -14,9 +14,14 @@
 //
 // ⚠️ Le foto arrivano da `useGroupPhotos`: una copia sola per tutta l'app,
 // decifrata una volta e condivisa con l'elenco e la scheda del gruppo.
+//
+// 🔴 **Il menu sta NELLA pagina (`absolute`), non in un popover di Radix.** La
+// pagina deve poter scorrere col menu aperto (scelta dell'utente), e un popover
+// la insegue in JavaScript a ogni evento di scorrimento: sul telefono arriva in
+// ritardo e il riquadro va a scatti. Qui lo muove il browser, insieme alla
+// pagina. Bloccare la pagina (`modal`) è stato provato e scartato.
 
 import * as React from "react";
-import * as Popover from "@radix-ui/react-popover";
 import { Check, ChevronDown, Users } from "lucide-react";
 import { useSharedScope } from "@/lib/groups/scope-context";
 import { useGroupPhotos } from "@/lib/groups/use-group-photos";
@@ -34,64 +39,81 @@ export function GroupSwitcher() {
   // per tutta l'app, e chi ne carica una la vede comparire qui nello stesso
   // istante.
   const foto = useGroupPhotos(groups);
+  const box = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (!open) return;
+    // `pointerup`, non `pointerdown` né `click`: un dito che scorre la pagina
+    // finisce in `pointercancel` e non chiude niente, e su iOS un tocco su una
+    // zona non cliccabile il `click` non lo manda proprio.
+    const fuori = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerup", fuori, true);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerup", fuori, true);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
 
   if (groups.length < 2) return null;
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger asChild>
-        {/* 🔴 **La freccetta c'è SEMPRE, foto o no.** Senza foto l'icona delle
-            persone lasciava intuire che si aprisse qualcosa; con la foto il
-            bottone diventava un ritratto, e un ritratto non si legge come un
-            comando — segnalato il 14 agosto. È la stessa lezione della
-            sfumatura ai lati delle linguette dei Report: **un'affordance che si
-            può scambiare per decorazione non è un'affordance.** Sta FUORI dal
-            riquadro che ritaglia (`overflow-hidden` mangerebbe qualunque cosa
-            sovrapposta all'immagine). */}
-        <button
-          type="button"
-          aria-label={t("sharing.switchGroup")}
-          title={t("sharing.switchGroup")}
+    <div ref={box} className="relative shrink-0">
+      {/* 🔴 **La freccetta c'è SEMPRE, foto o no.** Senza foto l'icona delle
+          persone lasciava intuire che si aprisse qualcosa; con la foto il
+          bottone diventava un ritratto, e un ritratto non si legge come un
+          comando — segnalato il 14 agosto. È la stessa lezione della
+          sfumatura ai lati delle linguette dei Report: **un'affordance che si
+          può scambiare per decorazione non è un'affordance.** Sta FUORI dal
+          riquadro che ritaglia (`overflow-hidden` mangerebbe qualunque cosa
+          sovrapposta all'immagine). */}
+      <button
+        type="button"
+        aria-label={t("sharing.switchGroup")}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        title={t("sharing.switchGroup")}
+        className={cn(
+          "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-input bg-card shadow-inset",
+          "hover:bg-secondary transition-colors",
+          "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
+        )}
+      >
+        <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl">
+          {group && foto.get(group.id) ? (
+            // eslint-disable-next-line @next/next/no-img-element -- data URL già in memoria, next/image non c'entra
+            <img
+              src={foto.get(group.id)}
+              alt=""
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <Users className="h-4 w-4 text-muted-foreground" />
+          )}
+        </span>
+        <span
           className={cn(
-            "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-input bg-card shadow-inset",
-            "hover:bg-secondary transition-colors",
-            "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
+            "absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center",
+            // Bordo del colore dello SFONDO della pagina, non del bottone:
+            // la pastiglia deve staccarsi anche quando ci sta sopra una foto
+            // scura, e il bottone lì sotto non si vede più.
+            "rounded-full border-2 border-background bg-secondary text-foreground"
           )}
         >
-          <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-xl">
-            {group && foto.get(group.id) ? (
-              // eslint-disable-next-line @next/next/no-img-element -- data URL già in memoria, next/image non c'entra
-              <img
-                src={foto.get(group.id)}
-                alt=""
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <Users className="h-4 w-4 text-muted-foreground" />
-            )}
-          </span>
-          <span
-            className={cn(
-              "absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center",
-              // Bordo del colore dello SFONDO della pagina, non del bottone:
-              // la pastiglia deve staccarsi anche quando ci sta sopra una foto
-              // scura, e il bottone lì sotto non si vede più.
-              "rounded-full border-2 border-background bg-secondary text-foreground"
-            )}
-          >
-            <ChevronDown className="h-2.5 w-2.5" />
-          </span>
-        </button>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          side="bottom"
-          align="start"
-          sideOffset={8}
-          collisionPadding={12}
+          <ChevronDown className="h-2.5 w-2.5" />
+        </span>
+      </button>
+      {open ? (
+        // z-20: scorrendo passa SOTTO la barra in alto (z-30), come la pagina.
+        <div
           className={cn(
-            "z-50 w-[min(16rem,calc(100vw-1.5rem))] rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-soft-lg",
-            "max-h-[min(20rem,var(--radix-popover-content-available-height))] overflow-y-auto overscroll-contain"
+            "absolute left-0 top-full z-20 mt-2 w-[min(16rem,calc(100vw-1.5rem))] rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-soft-lg",
+            "max-h-80 overflow-y-auto overscroll-contain"
           )}
         >
           <ul>
@@ -128,8 +150,8 @@ export function GroupSwitcher() {
               );
             })}
           </ul>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+        </div>
+      ) : null}
+    </div>
   );
 }

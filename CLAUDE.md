@@ -59,6 +59,7 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   Privacy). Tutorial **4 passi** (conti, categorie, fornitori, movimento; 4
   novembre: era troppo lungo), menu insegnato solo al primo, poi l'app cambia
   pagina da sola: «da provare», si torna indietro con `MENU_OGNI_PASSO`.
+  I suggerimenti di pagina (`PageTip`) spariscono da soli dopo 3 ingressi.
   Aperta la finestra, il tutorial **compila da solo** l'esempio (Conto
   corrente blu, Tecnologia, Apple, movimento da 1,99 con nota «Esempio del
   tutorial») e indica il bottone; il movimento resta, lo si elimina a mano.
@@ -218,8 +219,10 @@ RSA; incartate dalla password (PBKDF2 600k).
 ### Dominio
 
 - **Conti**: ogni movimento ha un conto; `defaultAccountId()` = il primo dello
-  stato, mai un uuid fisso. `store.deleteAccount` elimina un **conto**, non
-  l'utente (quello è `fv_delete_my_account()`).
+  stato, mai un uuid fisso. `store.deleteAccount(id, moveTo)` elimina un **conto**, non
+  l'utente (quello è `fv_delete_my_account()`): movimenti, budget e ricorrenti
+  passano a `moveTo`, o con `null` spariscono con lui. 🔴 I ricorrenti vanno
+  spostati a mano: la FK li cancella a cascata.
 - **Categorie**: due livelli (`parent_id`), `income | expense`; eliminando un
   padre i figli salgono.
 - **Fornitori**: nome unico per utente; «Sconosciuto» di sistema
