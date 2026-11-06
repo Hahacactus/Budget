@@ -79,11 +79,43 @@ class MainViewController: CAPBridgeViewController {
         }
         #endif
         fold.observeHinge(on: view)
+        if ProcessInfo.processInfo.isiOSAppOnMac, let web = webView {
+            hideKeyboardBarOnMac(web)
+        }
         NotificationCenter.default.addObserver(
             forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in
             self?.publishTextScale()
         }
+    }
+
+    /// Sul Mac (app per iPad) un campo col cursore faceva comparire in fondo
+    /// la barra della tastiera (frecce e «Fine»): la pagina si alzava, e il
+    /// clic successivo, che toglieva il cursore e quindi la barra, cadeva su
+    /// una pagina appena tornata giù e andava perso (4 novembre: la ✕ andava
+    /// premuta due volte). Con la tastiera vera la barra non serve: al
+    /// contenuto del WebView si toglie la barra e le scorciatoie.
+    /// Sull'iPhone resta com'è. Il metodo è quello del plugin Keyboard di
+    /// Capacitor: una sottoclasse al volo della vista interna di WebKit.
+    private func hideKeyboardBarOnMac(_ web: WKWebView) {
+        guard let content = web.scrollView.subviews.first(where: {
+            String(describing: type(of: $0)).hasPrefix("WKContent")
+        }) else { return }
+        content.inputAssistantItem.leadingBarButtonGroups = []
+        content.inputAssistantItem.trailingBarButtonGroups = []
+        let base: AnyClass = type(of: content)
+        let name = "\(NSStringFromClass(base))_BBNoBar"
+        var sub: AnyClass? = NSClassFromString(name)
+        if sub == nil, let made = objc_allocateClassPair(base, name, 0) {
+            let none: @convention(block) (AnyObject) -> UIView? = { _ in nil }
+            class_addMethod(
+                made, #selector(getter: UIResponder.inputAccessoryView),
+                imp_implementationWithBlock(none), "@@:"
+            )
+            objc_registerClassPair(made)
+            sub = made
+        }
+        if let sub { object_setClass(content, sub) }
     }
 
     /// Il testo segue la dimensione scelta in Impostazioni › Schermo e

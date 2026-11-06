@@ -43,13 +43,17 @@ export function generateMetadata({ params }: LangParams): Metadata {
   };
 }
 
+// La pagina dell'app sullo store: senza Paese nell'indirizzo, Apple apre
+// quella del Paese di chi la visita.
+const APP_STORE = "https://apps.apple.com/app/id6795594158";
+
 const COPY = {
   it: {
     heroTitle: "Il tuo budget personale, finalmente chiaro.",
     heroSub:
       "Registri entrate e uscite, dai un limite a ogni categoria e a fine mese vedi com'è andata. Gratis, senza pubblicità, e cifrata: i tuoi importi li leggi solo tu.",
-    heroSoon: "In arrivo su App Store, Google Play e Microsoft Store.",
-    heroMore: "Vedi cosa fa",
+    heroStore: "Scarica su App Store",
+    heroSoon: "Per iPhone e iPad. Presto anche su Google Play e Microsoft Store.",
     shotAlt: ["La dashboard di BudgetBase", "L'elenco dei movimenti"],
     facts: [
       { big: "Gratis", small: "Nessun abbonamento, nessun acquisto nell'app." },
@@ -83,14 +87,15 @@ const COPY = {
     ],
     privLink: "Leggi l'informativa sulla privacy",
     availTitle: "Disponibilità",
-    availSub: "BudgetBase sta per uscire. I link arrivano qui appena è disponibile.",
+    availSub: "Su iPhone e iPad c'è già. Gli altri link arrivano qui appena sono pronti.",
     platforms: [
-      { name: "iPhone e iPad", where: "App Store" },
+      { name: "iPhone e iPad", where: "App Store", url: APP_STORE },
       { name: "Android", where: "Google Play" },
       { name: "Windows", where: "Microsoft Store" },
       { name: "Mac", where: "Da questo sito" },
     ],
     soon: "Presto",
+    get: "Scarica",
     faqTitle: "Domande frequenti",
     faq: [
       { q: "Cos'è BudgetBase?", a: "BudgetBase è un'app italiana per il budget personale: registri entrate e uscite, dai un limite a ogni categoria, leggi gli scontrini con la fotocamera e guardi report chiari. Funziona su iPhone, iPad, Android, Windows e Mac. Il sito ufficiale è budgetbase.it." },
@@ -104,8 +109,8 @@ const COPY = {
     heroTitle: "Your personal budget, finally clear.",
     heroSub:
       "Log income and expenses, give every category a limit, and see how the month went. Free, no ads, and encrypted: only you can read your amounts.",
-    heroSoon: "Coming soon to the App Store, Google Play and Microsoft Store.",
-    heroMore: "See what it does",
+    heroStore: "Download on the App Store",
+    heroSoon: "For iPhone and iPad. Google Play and Microsoft Store coming soon.",
     shotAlt: ["The BudgetBase dashboard", "The list of transactions"],
     facts: [
       { big: "Free", small: "No subscription, no in-app purchases." },
@@ -139,14 +144,15 @@ const COPY = {
     ],
     privLink: "Read the privacy policy",
     availTitle: "Availability",
-    availSub: "BudgetBase is almost out. The links will appear here as soon as it's available.",
+    availSub: "It's already out on iPhone and iPad. The other links will appear here as soon as they're ready.",
     platforms: [
-      { name: "iPhone and iPad", where: "App Store" },
+      { name: "iPhone and iPad", where: "App Store", url: APP_STORE },
       { name: "Android", where: "Google Play" },
       { name: "Windows", where: "Microsoft Store" },
       { name: "Mac", where: "From this website" },
     ],
     soon: "Soon",
+    get: "Download",
     faqTitle: "Frequently asked questions",
     faq: [
       { q: "What is BudgetBase?", a: "BudgetBase is an Italian personal budget app: log income and expenses, give every category a limit, read receipts with the camera and look at clear reports. It works on iPhone, iPad, Android, Windows and Mac. The official website is budgetbase.it." },
@@ -184,14 +190,14 @@ export default function ScaricaPage({ params }: LangParams) {
           <p className="mt-6 max-w-[34rem] text-[18px] leading-[1.6] text-[#5d6679] dark:text-[#a3abba]">
             {c.heroSub}
           </p>
-          {/* Finché non è sugli store non c'è niente da scaricare: l'unico
-              bottone porta alla pagina, la disponibilità è testo. */}
+          {/* Lo store che c'è già è il bottone; gli altri sono testo finché
+              non escono. */}
           <div className="mt-9 flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-6">
             <a
-              href="#funzioni"
+              href={APP_STORE}
               className="inline-flex min-h-12 items-center gap-2 rounded-[14px] bg-[#2b3f78] dark:bg-[#3a4f8f] px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#24366a] dark:hover:bg-[#45599b]"
             >
-              {c.heroMore}
+              {c.heroStore}
               <ArrowRight className="h-4 w-4" aria-hidden />
             </a>
             <p className="max-w-[18rem] text-[14px] leading-snug text-[#5d6679] dark:text-[#a3abba]">
@@ -348,7 +354,16 @@ export default function ScaricaPage({ params }: LangParams) {
                   </p>
                   <p className="text-[14px] text-[#5d6679] dark:text-[#a3abba]">{p.where}</p>
                 </div>
-                <span className={kicker + " shrink-0"}>{c.soon}</span>
+                {"url" in p ? (
+                  <a
+                    href={p.url}
+                    className="shrink-0 rounded-[12px] bg-[#2b3f78] dark:bg-[#3a4f8f] px-4 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-[#24366a] dark:hover:bg-[#45599b]"
+                  >
+                    {c.get}
+                  </a>
+                ) : (
+                  <span className={kicker + " shrink-0"}>{c.soon}</span>
+                )}
               </li>
             ))}
           </ul>
@@ -359,8 +374,8 @@ export default function ScaricaPage({ params }: LangParams) {
 }
 
 // Dati strutturati per Google (nome del sito, chi è, che app è). I profili
-// social stanno in `sameAs` (gli stessi di SOCIAL nel layout); i link degli
-// store andranno in `installUrl` quando esistono.
+// social stanno in `sameAs` (gli stessi di SOCIAL nel layout); gli store che
+// ci sono già in `installUrl`.
 function structuredData(locale: Locale) {
   const site = "https://budgetbase.it/";
   const description =
@@ -400,6 +415,7 @@ function structuredData(locale: Locale) {
         image: `${site}site/${locale}-1-dashboard.jpg`,
         screenshot: [`${site}site/${locale}-1-dashboard.jpg`, `${site}site/${locale}-2-movimenti.jpg`],
         offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+        installUrl: [APP_STORE],
         publisher: { "@id": `${site}#organization` },
       },
     ],

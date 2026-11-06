@@ -1,5 +1,9 @@
 # App per Windows — Microsoft Store
 
+> Stato (4 novembre 2026): **non avviata**. L'app compila ed è stata aperta
+> da GitHub, ma accesso e chiavi non sono mai stati provati su un PC vero.
+> Manca l'account sviluppatore. 🤖 = lo fa Claude · 👤 = lo fai tu.
+
 È lo stesso codice di iPhone e Android dentro **Tauri** (`src-tauri/`). Lo
 compila GitHub su una macchina Windows: sul Mac non serve installare niente.
 
@@ -13,8 +17,10 @@ dello Store.
 
 ## Fase 1 — Account sviluppatore (una volta, gratis per i privati)
 
-1. <https://storedeveloper.microsoft.com> → **Individual developer** (gratuito).
-   Serve un account Microsoft e un documento d'identità per la verifica.
+1. 👤 <https://storedeveloper.microsoft.com> → **Individual developer**
+   (gratis dal settembre 2025). Serve un account Microsoft, intestato ad
+   **Alessio Filipetta** come quello Apple, più documento e selfie per la
+   verifica.
 2. In **Partner Center** → **App e giochi** → **Nuovo prodotto** → **App MSIX o
    PWA** → nome **BudgetBase** (prenota il nome).
 3. **Gestione prodotto → Identità del prodotto**: copia tre valori:
@@ -50,7 +56,15 @@ pagina dell'esecuzione, l'artefatto **BudgetBase-Windows** contiene:
 
 La compilazione prova anche ad avviare l'app e controlla che resti aperta.
 
-## Fase 4 — La scheda nello Store
+## Fase 3b — Provarla su un PC vero (prima dello Store) ⚠️
+
+👤 Su un PC Windows installa `BudgetBase-setup.exe` e controlla: accesso con
+la password, che i dati si aprano, l'export Excel, la chiusura e la
+riapertura (la chiave deve restare). Non è mai stato fatto.
+
+## Fase 4 — La scheda nello Store (👤, con i testi pronti)
+
+Partner Center → BudgetBase → **Inizia l'invio**. Le sezioni sono in ordine:
 
 - **Pacchetti**: carica `BudgetBase.msix`.
 - **Mercati**: gli stessi esclusi dell'App Store (Cina, Regno Unito, Russia,
@@ -63,7 +77,31 @@ La compilazione prova anche ad avviare l'app e controlla che resti aperta.
 - **Privacy**: `https://budgetbase.it/privacy`.
 - **Descrizione, parole chiave**: quelle di `docs/app-store-listing.md`.
 - **Screenshot**: almeno uno a 1366×768 o più; quelli dell'iPad in orizzontale
-  vanno bene come base.
+  vanno bene come base (li preparo io).
+- **Invia allo Store**. La certificazione di Microsoft dura di solito da poche
+  ore a 3 giorni lavorativi; poi l'app compare nello Store da sola.
+- 🤖 Dopo: metto il link dello Store sul sito, al posto di «Presto».
+
+## Pubblicare un aggiornamento
+
+1. 🤖 Alzo `version` in `src-tauri/tauri.conf.json` (es. `1.1.0`): lo Store
+   rifiuta un pacchetto con un numero già usato.
+2. 👤 GitHub → **Actions → Windows → Run workflow** → scarichi il nuovo
+   `BudgetBase.msix`.
+3. 👤 Partner Center → BudgetBase → **Aggiorna** (crea un nuovo invio, copia
+   del precedente) → **Pacchetti**: togli il vecchio e carica il nuovo →
+   **Invia allo Store**.
+
+**Gli utenti non devono toccare niente**: il Microsoft Store aggiorna da sé le
+app installate da lì (è il comportamento di serie di Windows).
+
+### Farlo fare a GitHub (facoltativo)
+
+Microsoft ha uno strumento ufficiale (`msstore`) che dal workflow di GitHub
+carica il pacchetto e invia l'aggiornamento. Ti servono tre valori di
+un'«app» di Microsoft Entra collegata a Partner Center (ID tenant, ID client,
+segreto) più il tuo ID venditore, da mettere nei *Secrets* di GitHub. Il resto
+lo scrivo io.
 
 ## Com'è fatta
 

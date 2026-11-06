@@ -101,6 +101,7 @@ export function VendorForm({
         <Label htmlFor="vendor-name">{t("common.name")}</Label>
         <Input
           id="vendor-name"
+          data-tour="fill-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder={t("vendorform.namePlaceholder")}
@@ -208,7 +209,7 @@ export function VendorForm({
         <Button type="button" variant="outline" onClick={onCancel}>
           {t("common.cancel")}
         </Button>
-        <Button type="submit" disabled={submitting || !name.trim()}>
+        <Button type="submit" data-tour="dialog-create" disabled={submitting || !name.trim()}>
           {submitting ? t("txform.saving") : t("common.save")}
         </Button>
       </div>

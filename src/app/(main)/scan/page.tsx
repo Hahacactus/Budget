@@ -10,6 +10,7 @@ import {
   ScanLine,
   AlertCircle,
   BrainCircuit,
+  X,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
@@ -133,8 +134,13 @@ export default function ScanPage() {
     reader.readAsDataURL(file);
   };
 
+  // La ✕ annulla anche una lettura in corso: il risultato che arriva dopo
+  // non deve riportare al modulo.
+  const runId = React.useRef(0);
+
   const onConfirm = async () => {
     if (!imageData) return;
+    const id = ++runId.current;
     setRunning(true);
     setError(null);
     try {
@@ -153,10 +159,12 @@ export default function ScanPage() {
         setAiPhase(true);
         ai = await readReceiptWithAi(result.rawText);
       }
+      if (id !== runId.current) return;
       setOcr({ ...result, ai });
       setStage("form");
     } catch (e) {
       console.error(e);
+      if (id !== runId.current) return;
       setError(t("scan.ocrError"));
       setOcr({
         rawText: "",
@@ -174,6 +182,9 @@ export default function ScanPage() {
   };
 
   const onRetake = () => {
+    runId.current++;
+    setRunning(false);
+    setAiPhase(false);
     setImageData(null);
     setOcr(null);
     setStage("capture");
@@ -557,6 +568,22 @@ function CaptureStage({
   );
 }
 
+/** ✕ in alto a destra sullo scontrino: si torna alla scelta della foto senza
+ *  salvare niente, anche mentre la lettura è in corso. */
+function CancelScan({ onClick }: { onClick: () => void }) {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={t("common.cancel")}
+      className="absolute right-2 top-2 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-border/60 bg-background/90 text-foreground shadow-soft backdrop-blur-sm"
+    >
+      <X className="h-5 w-5" />
+    </button>
+  );
+}
+
 function PreviewStage({
   image,
   running,
@@ -577,6 +604,7 @@ function PreviewStage({
     <Card>
       <CardContent className="p-3 md:p-4">
         <div className="relative mx-auto max-w-2xl overflow-hidden rounded-2xl bg-foreground/5 border border-border/60">
+          <CancelScan onClick={onRetake} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={image}
@@ -608,7 +636,7 @@ function PreviewStage({
         ) : null}
 
         <div className="mt-4 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-          <Button variant="outline" onClick={onRetake} disabled={running}>
+          <Button variant="outline" onClick={onRetake}>
             <RotateCcw className="h-4 w-4" />
             {t("scan.discardRetry")}
           </Button>
@@ -676,7 +704,8 @@ function FormStage({
   return (
     <div className="grid gap-4 lg:grid-cols-5">
       <Card className="lg:col-span-2">
-        <CardContent className="p-3 md:p-4">
+        <CardContent className="relative p-3 md:p-4">
+          <CancelScan onClick={onRetake} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={image}

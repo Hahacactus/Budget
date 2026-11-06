@@ -68,7 +68,7 @@ import { exportTransactions } from "@/lib/export";
 import { isPending } from "@/lib/analytics";
 import { getSystemVendorId, localizedVendorName } from "@/lib/seed";
 import { FilterCombobox, type ComboOption } from "@/components/transactions/filter-combobox";
-import { errorMessage, formatDate, formatMoney, monthKey, monthName, yearKey } from "@/lib/utils";
+import { byName, errorMessage, formatDate, formatMoney, monthKey, monthName, yearKey } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
 import type { RecurrenceFrequency } from "@/lib/recurrence";
 import type { Category, Transaction, TransactionKind } from "@/lib/types";
@@ -342,13 +342,13 @@ function TransactionsPageInner() {
   }, [store.transactions]);
 
   const parentCategories = React.useMemo(
-    () => store.categories.filter((c) => !c.parentId),
+    () => store.categories.filter((c) => !c.parentId).sort(byName),
     [store.categories]
   );
 
   const childrenOfSelectedParent = React.useMemo<Category[]>(() => {
     if (categoryParentFilter === "all") return [];
-    return store.categories.filter((c) => c.parentId === categoryParentFilter);
+    return store.categories.filter((c) => c.parentId === categoryParentFilter).sort(byName);
   }, [store.categories, categoryParentFilter]);
 
   // Quando il padre cambia, resetto la figlia (sennò resta "appesa" su un id
@@ -368,6 +368,10 @@ function TransactionsPageInner() {
   // Opzioni del filtro categoria DIGITABILE: padri e sottocategorie insieme
   // (si cerca anche "Supermercato" direttamente); la sottocategoria mostra il
   // percorso "Padre ↳ Figlia".
+  const sortedCategories = React.useMemo(
+    () => store.categories.slice().sort(byName),
+    [store.categories]
+  );
   const categoryFilterOptions = React.useMemo<ComboOption[]>(() => {
     const out: ComboOption[] = [];
     for (const p of parentCategories) {
@@ -376,7 +380,7 @@ function TransactionsPageInner() {
         label: p.name,
         color: pickColor(p.id, p.color ?? undefined),
       });
-      for (const c of store.categories) {
+      for (const c of sortedCategories) {
         if (c.parentId !== p.id) continue;
         out.push({
           value: c.id,
@@ -386,7 +390,7 @@ function TransactionsPageInner() {
       }
     }
     return out;
-  }, [parentCategories, store.categories]);
+  }, [parentCategories, sortedCategories]);
 
   // Selezione dal combobox categoria: un padre imposta il padre (la figlia si
   // azzera via effetto); una SOTTOCATEGORIA imposta padre+figlia in un colpo.
@@ -441,7 +445,7 @@ function TransactionsPageInner() {
     list.sort((a, b) => {
       if (a.isSystem && !b.isSystem) return 1;
       if (!a.isSystem && b.isSystem) return -1;
-      return a.name.localeCompare(b.name);
+      return byName(a, b);
     });
     return list;
   }, [store.vendors]);

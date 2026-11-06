@@ -14,8 +14,9 @@ description: Trappole già pagate dell'interfaccia di BudgetBase — finestre e 
   contenitore ai `fixed` e l'`overflow` li taglia). Al tocco la lente sta in
   alto; `autoFocus` solo con `!isCoarsePointer()`; voci da 44 px.
 - 🔴 **La tastiera iOS non cambia `innerHeight` né `100dvh`**: solo
-  `visualViewport`. `KeyboardSync` → `--vv-top` / `--vv-h`; `ui/dialog.tsx` si
-  centra e accorcia lì; il campo attivo si porta in vista a mano
+  `visualViewport`. `KeyboardSync` → `--vv-top` / `--vv-h` /
+  `--vv-bottom-inset` (0 con la tastiera su: la barra del gesto sta sotto);
+  `ui/dialog.tsx` si centra fra le safe area e si accorcia lì; il campo attivo si porta in vista a mano
   (`revealInScrollers`). Mai `@capacitor/keyboard` col resize nativo.
 - 🔴 **Toccare un toast non chiude un dialog**: `onInteractOutside` lascia
   passare `[data-toaster]` e i popper di Radix.
@@ -93,6 +94,18 @@ description: Trappole già pagate dell'interfaccia di BudgetBase — finestre e 
   ogni misura, testo grande compreso.
 - **Tutorial** (`coach-mark.tsx`): bersaglio misurato TAGLIATO dai contenitori
   che scorrono (`visibleRect`); `quiet` per il «Salva» in fondo al movimento.
+  L'esempio si scrive dal setter nativo + evento `input` sui campi
+  `data-tour="fill-name"`, il bottone è `data-tour="dialog-create"`; i menu
+  a tendina del movimento arrivano con l'evento `TOUR_TX_DEMO`.
+- **Sul Mac (app per iPad) un campo col cursore fa comparire la barra della
+  tastiera**: la pagina si alza e il clic che toglie il cursore va perso.
+  Barra tolta in `MainViewController` (solo Mac); bottoni accanto a un campo
+  (✕, voci della lente) con `onMouseDown={e => e.preventDefault()}`.
+  🔴 Il moto lo scrive un ciclo rAF sugli elementi (`transform`), **mai
+  transizioni CSS né `setState` a ogni fotogramma**: ripartivano sessanta volte
+  al secondo e il riquadro andava a scatti. Salto = viaggio con partenza e
+  arrivo dolci verso il bersaglio vivo; moto continuo (scorrimento) = seguito
+  subito; fra due passi riparte dall'ultima posizione (`last`).
   L'aria-label «Menu di navigazione» del drawer non si traduce senza aggiornare
   il filtro in `tour-provider.tsx`.
 - 🔴 **I flag dell'onboarding sono per utente** (chiave con l'ultimo uid noto

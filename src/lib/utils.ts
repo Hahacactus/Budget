@@ -134,6 +134,14 @@ export function monthName(index: number, style: "long" | "short" = "long"): stri
  *  aprire la tastiera all'apertura → il menu di creazione viene spinto su e
  *  bisogna chiuderla per vederlo. I chiamanti disattivano l'autofocus se true.
  *  SSR-safe (false lato server: i dialog si montano solo lato client all'apertura). */
+const nameCollator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
+
+/** Ordine alfabetico dei nomi nei menu (categorie, fornitori): maiuscole,
+ *  accenti e numeri come li legge una persona («Bar 2» prima di «Bar 10»). */
+export function byName(a: { name: string }, b: { name: string }): number {
+  return nameCollator.compare(a.name.trim(), b.name.trim());
+}
+
 export function isCoarsePointer(): boolean {
   return (
     typeof window !== "undefined" &&

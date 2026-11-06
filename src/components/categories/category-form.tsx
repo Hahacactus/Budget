@@ -230,6 +230,7 @@ export function CategoryForm({
         <Label htmlFor="cat-name">{t("common.name")}</Label>
         <Input
           id="cat-name"
+          data-tour="fill-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder={t("catform.namePlaceholder")}
@@ -439,7 +440,7 @@ export function CategoryForm({
         <Button type="button" variant="outline" onClick={onCancel}>
           {t("common.cancel")}
         </Button>
-        <Button type="submit" disabled={submitting || !name.trim()}>
+        <Button type="submit" data-tour="dialog-create" disabled={submitting || !name.trim()}>
           {submitting ? t("txform.saving") : t("common.save")}
         </Button>
       </div>

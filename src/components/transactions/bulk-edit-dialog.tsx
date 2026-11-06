@@ -19,6 +19,7 @@ import {
 import { useStore } from "@/lib/store";
 import { pickColor } from "@/components/charts/colors";
 import { localizedVendorName } from "@/lib/seed";
+import { byName } from "@/lib/utils";
 import { useT } from "@/lib/i18n/locale-context";
 import type { Category } from "@/lib/types";
 
@@ -68,17 +69,20 @@ export function BulkEditDialog({
     list.sort((a, b) => {
       if (a.isSystem && !b.isSystem) return 1;
       if (!a.isSystem && b.isSystem) return -1;
-      return a.name.localeCompare(b.name);
+      return byName(a, b);
     });
     return list;
   }, [vendors]);
 
   const groupedCategories = React.useMemo(() => {
-    const tops = categories.filter((c) => !c.parentId);
+    const sorted = categories.slice().sort(byName);
+    // Figlia senza padre in elenco: fra i padri, al suo posto (sennò spariva).
+    const ids = new Set(sorted.map((c) => c.id));
+    const tops = sorted.filter((c) => !c.parentId || !ids.has(c.parentId));
     const result: Array<{ category: Category; depth: number }> = [];
     for (const top of tops) {
       result.push({ category: top, depth: 0 });
-      const children = categories.filter((c) => c.parentId === top.id);
+      const children = sorted.filter((c) => c.parentId === top.id);
       for (const child of children) result.push({ category: child, depth: 1 });
     }
     return result;

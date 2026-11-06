@@ -163,6 +163,11 @@ export function SearchPicker({
                   <li key={it.id}>
                     <button
                       type="button"
+                      // Col mouse il campo tiene il cursore: toglierlo al
+                      // primo clic spostava la finestra (sul Mac spariva la
+                      // barra della tastiera) e il clic andava perso, ne
+                      // servivano due (4 novembre).
+                      onMouseDown={(e) => e.preventDefault()}
                       onClick={() => handlePick(it.id)}
                       className={cn(
                         // 44 px: il minimo per un dito (linee guida Apple).

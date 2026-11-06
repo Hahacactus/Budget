@@ -6,16 +6,18 @@
 // Montato nel layout (main). NON teletrasporta più: guida l'utente a
 //  - aprire il menu (mobile) → toccare la voce → arrivare sulla pagina,
 //  - oppure cliccare la voce nella sidebar (desktop),
-// e poi evidenzia la CTA della pagina. Lo "spot" corrente è una funzione pura di
+// e poi evidenzia la CTA della pagina. Il menu si insegna al primo passo; dal
+// secondo l'app porta da sola alla pagina (MENU_OGNI_PASSO). Lo "spot" corrente è una funzione pura di
 // (passo, pathname, mobile?, drawer aperto?): appena l'utente naviga davvero, lo
 // spot passa da "voce di menu" a "CTA della pagina". I passi conto/categoria/
 // fornitore/movimento avanzano DA SOLI quando il dialog "aggiungi" viene chiuso
 // (creazione fatta o annullata). Nessun bottone di uscita (tutorial
 // obbligatorio); ripresa da flag per-utente; auto-completa chi ha già movimenti.
+// Finito il tutorial, la richiesta di sistema per le notifiche.
 // =============================================================================
 
 import * as React from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { useT } from "@/lib/i18n/locale-context";
 import { NAV_ITEMS } from "@/components/layout/nav-items";
@@ -24,8 +26,10 @@ import {
   initialStepId,
   nextStepId,
   stepById,
+  TOUR_TX_DEMO,
   type TourStepId,
   type TourStep,
+  type TourTxDemo,
 } from "@/lib/onboarding/steps";
 import {
   getTutorialState,
@@ -36,6 +40,62 @@ import {
 import { CoachMark } from "./coach-mark";
 import { enableNotificationsFromTour } from "@/lib/notifications/notify";
 import { isNavRight } from "@/lib/nav-side";
+import { byName as sortByName } from "@/lib/utils";
+
+// Il tutorial era troppo lungo: aprire il menu e toccare la voce a ogni passo
+// raddoppiava i fumetti. Ora si insegna una volta, al primo passo, e poi l'app
+// cambia pagina da sola (scelta dell'utente, 4 novembre 2026, «da provare»).
+// `true` rimette il menu a ogni passo, come prima.
+const MENU_OGNI_PASSO = false;
+
+// Davanti a «Nuovo conto» la gente non sapeva cosa fare: si aspettava di
+// essere guidata. Ora il tutorial compila da solo, con calma, conto, categoria,
+// fornitore e il primo movimento, e poi dice quale bottone premere (scelta
+// dell'utente, 4 novembre). Il movimento resta, con una nota che dice che è
+// un esempio.
+const TYPE_MS = 110;
+const START_MS = 600;
+const PICK_MS = 700;
+const DEMO_AMOUNT = "1.99";
+const OPEN_DIALOG = '[role="dialog"][data-state="open"]';
+
+const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+
+/** Un nome libero: «Carta», poi «Carta 2»… (i fornitori hanno il nome unico,
+ *  e rivedendo il tutorial gli esempi ci sono già). */
+function freeName(base: string, taken: ReadonlyArray<{ name: string }>): string {
+  const used = new Set(taken.map((x) => x.name.trim().toLowerCase()));
+  for (let n = 1; ; n++) {
+    const name = n === 1 ? base : `${base} ${n}`;
+    if (!used.has(name.toLowerCase())) return name;
+  }
+}
+
+/** Scrive come una persona, una lettera alla volta, dal setter nativo: così
+ *  React vede l'`input` e aggiorna il suo stato. Si ferma se la finestra
+ *  si chiude. */
+async function typeInto(
+  el: HTMLInputElement | HTMLTextAreaElement,
+  text: string,
+  alive: () => boolean
+): Promise<boolean> {
+  const proto =
+    el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  const set = Object.getOwnPropertyDescriptor(proto, "value")?.set;
+  for (let i = 1; i <= text.length; i++) {
+    if (!alive() || !el.isConnected) return false;
+    set?.call(el, text.slice(0, i));
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    await sleep(TYPE_MS);
+  }
+  return true;
+}
+
+function field(selector: string): HTMLInputElement | HTMLTextAreaElement | null {
+  return document.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+    `${OPEN_DIALOG} ${selector}`
+  );
+}
 
 interface TourContextValue {
   active: boolean;
@@ -58,6 +118,10 @@ interface Spot {
   footer: React.ReactNode;
   /** Solo anello e freccia, e solo mentre il target si vede (CoachMark). */
   quiet?: boolean;
+  /** «Passo 2 di 4»: un tutorial che dice quanto manca sembra più corto. */
+  progress?: string;
+  /** Sta sopra una finestra aperta (il bottone da premere dopo l'esempio). */
+  overDialog?: boolean;
 }
 
 /** L'utente è sulla pagina del passo? Match tollerante come la nav dell'app
@@ -72,8 +136,13 @@ function onRoute(pathname: string, route: string): boolean {
 
 export function TourProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const store = useStore();
+  const storeRef = React.useRef(store);
+  storeRef.current = store;
   const t = useT();
+  const tRef = React.useRef(t);
+  tRef.current = t;
   const [stepId, setStepId] = React.useState<TourStepId | null>(null);
   const [isMobile, setIsMobile] = React.useState(false);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
@@ -153,20 +222,44 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   }, [stepId]);
 
   const advance = React.useCallback(() => {
-    setStepId((cur) => {
-      const next = cur ? nextStepId(cur) : null;
-      void setTutorialStep(next);
-      if (next === null) void setTutorialCompleted();
-      return next;
-    });
-  }, []);
-
-  const complete = React.useCallback(() => {
-    setStepId(null);
+    const next = stepId ? nextStepId(stepId) : null;
+    setStepId(next);
+    void setTutorialStep(next);
+    if (next !== null) return;
     void setTutorialCompleted();
-  }, []);
+    // Tutorial finito: la richiesta di sistema per le notifiche, subito, senza
+    // dover andare nelle Impostazioni (scelta dell'utente, 4 novembre). Dopo
+    // che la finestra appena chiusa è sparita.
+    window.setTimeout(() => void enableNotificationsFromTour(storeRef.current), 600);
+  }, [stepId]);
 
+  // Dal secondo passo l'app porta da sola alla pagina: una volta per passo,
+  // all'inizio. Se poi l'utente se ne va, tornano le indicazioni del menu.
+  const autoNavDone = React.useRef<TourStepId | null>(null);
+  const [navigating, setNavigating] = React.useState<TourStepId | null>(null);
+  React.useEffect(() => {
+    if (MENU_OGNI_PASSO || !stepId || stepId === TOUR_STEPS[0].id) return;
+    if (autoNavDone.current === stepId) return;
+    autoNavDone.current = stepId;
+    const route = stepById(stepId).route;
+    if (onRoute(pathname, route)) return;
+    setNavigating(stepId);
+    // Il tempo di vedere chiudersi la finestra del passo prima.
+    window.setTimeout(() => router.push(route), 400);
+    // Solo al cambio di passo: `pathname` letto e basta.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stepId, router]);
+  React.useEffect(() => {
+    if (navigating && stepId && onRoute(pathname, stepById(stepId).route)) setNavigating(null);
+  }, [navigating, stepId, pathname]);
+
+  // Riempimento dell'esempio (più sotto): rivedendo il tutorial si riparte.
+  const demoRun = React.useRef<TourStepId | null>(null);
+  const demoNames = React.useRef<{ account?: string; category?: string; vendor?: string }>({});
   const startTour = React.useCallback(() => {
+    autoNavDone.current = null;
+    demoRun.current = null;
+    demoNames.current = {};
     void (async () => {
       await resetTutorial();
       setStepId(TOUR_STEPS[0].id);
@@ -175,6 +268,86 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const step: TourStep | null = stepId ? stepById(stepId) : null;
+
+  // ---- L'esempio compilato da solo ------------------------------------------
+  // Aperta la finestra del passo, dopo un attimo si scrive il nome (o si
+  // sceglie tutto il movimento); finito, il fumetto indica il bottone.
+  const [filled, setFilled] = React.useState<{ step: TourStepId; label: string } | null>(null);
+  React.useEffect(() => {
+    if (!step || !dialogOpen || termsOpen || !onRoute(pathname, step.route)) return;
+    if (demoRun.current === step.id) return;
+    demoRun.current = step.id;
+    let alive = true;
+    const live = () => alive;
+    void (async () => {
+      await sleep(START_MS);
+      if (!alive) return;
+      const s = storeRef.current;
+      const t = tRef.current;
+      const create = (sel: string) =>
+        document.querySelector(`${OPEN_DIALOG} ${sel}`)?.textContent?.trim() ?? "";
+      if (step.id === "transaction") {
+        if (!field("#amount")) {
+          demoRun.current = null; // non è la finestra del movimento: si riprova
+          return;
+        }
+        const n = demoNames.current;
+        const byName = <T extends { id: string; name: string }>(list: T[], name: string) =>
+          list.find((x) => x.name === name)?.id;
+        const picks: TourTxDemo[] = [
+          { accountId: byName(s.accounts, n.account ?? t("onboarding.demo.account")) },
+          {
+            // Se la categoria d'esempio non c'è (finestra chiusa senza
+            // salvare), una qualsiasi di uscita: il movimento la vuole.
+            categoryId:
+              byName(s.categories, n.category ?? t("onboarding.demo.category")) ??
+              s.categories.filter((c) => c.kind === "expense").sort(sortByName)[0]?.id,
+          },
+          { vendorId: byName(s.vendors, n.vendor ?? t("onboarding.demo.vendor")) },
+        ];
+        for (const pick of picks) {
+          if (!alive) return;
+          if (Object.values(pick)[0]) {
+            window.dispatchEvent(new CustomEvent<TourTxDemo>(TOUR_TX_DEMO, { detail: pick }));
+            await sleep(PICK_MS);
+          }
+        }
+        const amount = field("#amount");
+        if (!amount || !(await typeInto(amount, DEMO_AMOUNT, live))) return;
+        const notes = field("#notes");
+        if (notes && !notes.value) await typeInto(notes, t("onboarding.demo.note"), live);
+        if (alive) setFilled({ step: step.id, label: create('[data-tour="tx-save"]') });
+        return;
+      }
+      const input = field('[data-tour="fill-name"]');
+      if (!input) {
+        demoRun.current = null;
+        return;
+      }
+      // Una finestra di modifica ha già il nome: niente esempio.
+      if (input.value) return;
+      const [key, list] =
+        step.id === "accounts"
+          ? (["account", s.accounts] as const)
+          : step.id === "categories"
+            ? (["category", s.categories] as const)
+            : (["vendor", s.vendors] as const);
+      const name = freeName(t(`onboarding.demo.${key}`), list);
+      demoNames.current[key] = name;
+      if (!(await typeInto(input, name, live))) return;
+      // Il conto d'esempio è blu: l'app prende il colore del conto scelto, e
+      // l'arancio proposto di solito non piaceva (4 novembre).
+      const blue = document.querySelector<HTMLElement>(`${OPEN_DIALOG} [data-tour="fill-color"]`);
+      if (blue && alive) {
+        await sleep(PICK_MS / 2);
+        blue.click();
+      }
+      if (alive) setFilled({ step: step.id, label: create('[data-tour="dialog-create"]') });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [step, dialogOpen, termsOpen, pathname]);
 
   // Avanzamento automatico: il "menu aggiungi" (dialog) sulla PAGINA del passo
   // è stato aperto e poi RICHIUSO — che l'utente abbia creato l'entità o solo
@@ -190,55 +363,6 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     advance();
   }, [dialogOpen, step, pathname, advance]);
 
-  // Avanzamento "leaveRoute" (passo scan): l'utente ha RAGGIUNTO la pagina del
-  // passo e poi l'ha lasciata → ha visto, si prosegue da soli (prima era
-  // obbligatorio premere «Salta»). Il ref ricorda il passaggio sulla pagina;
-  // si azzera al cambio passo.
-  const reachedRouteRef = React.useRef<TourStepId | null>(null);
-  React.useEffect(() => {
-    if (!step || step.advance.on !== "leaveRoute") return;
-    if (onRoute(pathname, step.route)) {
-      reachedRouteRef.current = step.id;
-      return;
-    }
-    if (reachedRouteRef.current === step.id) {
-      reachedRouteRef.current = null;
-      advance();
-    }
-  }, [pathname, step, advance]);
-
-  // …e sempre per "leaveRoute": TOCCARE la CTA della pagina (aprire fotocamera
-  // o galleria nella scansione) completa il passo — la fotocamera è un foglio
-  // NATIVO, non cambia route né apre un dialog DOM, quindi al ritorno il tour
-  // sembrava ignorare l'azione e richiedeva ancora il click (bug segnalato).
-  // Listener in capture: parte anche se il click apre subito il picker.
-  React.useEffect(() => {
-    if (!step || step.advance.on !== "leaveRoute") return;
-    if (!onRoute(pathname, step.route)) return;
-    const sel = `[data-tour="${step.target}"], [data-tour="${step.target}-alt"]`;
-    const onTap = (e: Event) => {
-      const el = e.target as HTMLElement | null;
-      if (el?.closest(sel)) advance();
-    };
-    document.addEventListener("click", onTap, true);
-    return () => document.removeEventListener("click", onTap, true);
-  }, [step, pathname, advance]);
-
-  // Ultimo passo: appena si è nelle Impostazioni compare la richiesta di
-  // sistema per le notifiche, senza un nostro «Vuoi le notifiche?» davanti
-  // (deciso con l'utente il 7 ottobre). È nel contesto giusto, come chiede
-  // Apple: la sezione Notifiche è lì. Un rifiuto si cambia poi dalle
-  // impostazioni del telefono.
-  React.useEffect(() => {
-    if (step?.id !== "notifications" || drawerOpen || termsOpen) return;
-    if (!onRoute(pathname, step.route)) return;
-    const timer = window.setTimeout(() => {
-      void enableNotificationsFromTour(store);
-      complete();
-    }, 600);
-    return () => window.clearTimeout(timer);
-  }, [step, pathname, drawerOpen, termsOpen, store, complete]);
-
   const value = React.useMemo<TourContextValue>(
     () => ({ active: step !== null, startTour }),
     [step, startTour]
@@ -246,11 +370,23 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
 
   // ---- Calcolo dello spot corrente (puro) ----------------------------------
   let spot: Spot | null = null;
+  const createSpot = (target: string): Spot => ({
+    key: `${step?.id}-create`,
+    target,
+    title: t("onboarding.tour.pressCreate", { label: filled?.label ?? "" }),
+    body: t("onboarding.tour.demoBody"),
+    blocking: false,
+    footer: null,
+    overDialog: true,
+  });
   if (step) {
     const navItem = NAV_ITEMS.find((i) => i.href === step.route);
     const page = navItem ? t(navItem.key) : step.route;
 
-    if (!onRoute(pathname, step.route)) {
+    if (navigating === step.id && !onRoute(pathname, step.route)) {
+      // L'app sta cambiando pagina da sola: niente indicazioni del menu.
+      spot = null;
+    } else if (!onRoute(pathname, step.route)) {
       // Fase navigazione: mostra dove cliccare per cambiare pagina.
       if (isMobile && !drawerOpen) {
         spot = {
@@ -310,7 +446,9 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
         // indica "Nuovo movimento" + «In seguito» per rimandare. Sempre
         // non-bloccante (dialog usabile).
         spot = dialogOpen
-          ? {
+          ? filled?.step === step.id
+            ? createSpot(`[data-tour="tx-save"]`)
+            : {
               key: `${step.id}-save`,
               target: `[data-tour="tx-save"]`,
               title,
@@ -335,41 +473,13 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
                 </button>
               ),
             };
-      } else if (step.id === "scan") {
-        // Non-bloccante: la nav resta usabile, così uscire dalla pagina completa
-        // il passo da solo (advance "leaveRoute") senza dover premere «Salta».
-        spot = {
-          key: `${step.id}-cta`,
-          target,
-          title,
-          body,
-          blocking: false,
-          footer: (
-            <>
-              <button
-                type="button"
-                onClick={advance}
-                className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
-              >
-                {t("onboarding.tour.tryNow")}
-              </button>
-              <button
-                type="button"
-                onClick={advance}
-                className="rounded-lg bg-secondary px-3 py-1.5 text-xs font-medium"
-              >
-                {t("onboarding.tour.skipStep")}
-              </button>
-            </>
-          ),
-        };
-      } else if (step.id === "notifications") {
-        // Arrivati nelle Impostazioni chiede direttamente il sistema (effetto
-        // qui sopra): niente fumetto nostro davanti.
-        spot = null;
       } else if (dialogOpen) {
-        // Conto/categoria/fornitore: se l'utente apre il dialog, non ingombrarlo.
-        spot = null;
+        // Conto/categoria/fornitore: finché si compila l'esempio niente
+        // fumetto; poi indica il bottone che crea.
+        spot =
+          filled?.step === step.id
+            ? createSpot(`${OPEN_DIALOG} [data-tour="dialog-create"]`)
+            : null;
       } else {
         // Conto/categoria/fornitore: SOLA evidenziazione della CTA. Nessun
         // bottone «Avanti»: il passo avanza da solo alla CHIUSURA del dialog
@@ -387,11 +497,17 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+  if (spot && step) {
+    spot.progress = t("onboarding.tour.progress", {
+      n: TOUR_STEPS.findIndex((s) => s.id === step.id) + 1,
+      total: TOUR_STEPS.length,
+    });
+  }
   if (termsOpen) spot = null;
   // Una finestra aperta (un «Nuovo conto», un «Nuovo movimento») mentre il
   // fumetto indica il menu: il fumetto le finiva sopra e copriva il titolo
   // (7 ottobre). Resta solo l'anello sul «Salva» del movimento.
-  if (dialogOpen && !spot?.quiet) spot = null;
+  if (dialogOpen && !spot?.quiet && !spot?.overDialog) spot = null;
 
   return (
     <TourContext.Provider value={value}>
@@ -411,6 +527,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
           // vista. Non il «Salva», che si raggiunge compilando.
           reveal={!spot.quiet}
           quiet={spot.quiet}
+          progress={spot.progress}
         />
       ) : null}
     </TourContext.Provider>

@@ -47,10 +47,11 @@ non QUANDO si è scelto). Test: `scripts/test-scan-memory.ts`.
 - Testo congelato quando si programma. Id stabili (iOS ne tiene 64); si
   riprogramma anche al ritorno in primo piano.
 - 🔴 **Il permesso si chiede in due punti soli**, mai al primo avvio:
-  accendendo l'interruttore, e all'ultimo passo del tutorial (arrivati in
-  `/settings`), dove la finestra di sistema compare da sola, senza uno schermo
-  nostro davanti né un modo di rimandarla (scelta dell'utente, 7 ottobre;
-  4.5.4, 5.6.3). Un rifiuto si cambia dalle impostazioni del telefono.
+  accendendo l'interruttore, e appena finito il tutorial
+  (`enableNotificationsFromTour`, da `tour-provider.tsx`), dove la finestra di
+  sistema compare da sola, senza uno schermo nostro davanti, e solo se il
+  telefono non l'ha mai chiesta: chi rivede il tutorial non se le ritrova
+  accese (scelte dell'utente del 7 ottobre e del 4 novembre; 4.5.4, 5.6.3). Un rifiuto si cambia dalle impostazioni del telefono.
 - 🔴 `allowWhileIdle: true` su ogni programmazione (guardia in
   `test-notification-plan.sh`). Spente sul computer (`isDesktop()`).
 

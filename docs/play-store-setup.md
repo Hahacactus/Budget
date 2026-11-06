@@ -1,8 +1,12 @@
 # Pubblicazione su Google Play — procedura
 
-> Stato: **non avviata**. Nessun account Play Console, nessun keystore.
-> Il progetto Android compila, ha `applicationId app.budgetbase`, `targetSdk 36`
-> e dichiara il solo permesso `INTERNET`.
+> Stato (4 novembre 2026): **non avviata**. Nessun account Play Console,
+> nessuna chiave di firma. Il progetto Android compila, gira su un Galaxy A56,
+> ha `applicationId app.budgetbase`, `targetSdk 36` e il solo permesso
+> `INTERNET`. Sull'App Store l'app è uscita il 26 ottobre.
+>
+> 🤖 = lo fa Claude · 👤 = lo fai tu (account, pagamenti, chiavi e password
+> restano tuoi).
 
 ## Costo
 
@@ -90,7 +94,8 @@ Studio, da cui la variabile `JAVA_HOME` qui sopra.
 **Mai fatta.** È il rischio tecnico più concreto di tutta l'operazione: emulatore
 e device reale divergono proprio dove quest'app lavora.
 
-Installa l'AAB con `bstool`/Android Studio su un Android fisico e verifica:
+👤 Installa l'app sul Galaxy (`npm run apk`, poi `docs/android-sul-tuo-telefono.md`)
+e verifica:
 
 - [ ] **Fotocamera dal vivo** — la scansione usa `<input type=file capture>` e
       funziona solo perché il permesso `CAMERA` **non** è dichiarato. Su device
@@ -187,6 +192,37 @@ Android non lo usa, gli Stati Uniti restano esclusi anche loro.
   Compare nell'URL della scheda. Ora è giusto: non toccarlo.
 - `versionCode` va **incrementato a ogni caricamento**, anche per un test
   scartato. Ora è `1`. Play rifiuta un numero già usato, per sempre.
-- Il rifiuto Apple in corso (Guideline 5.6) **non ha effetto su Play**: sono
-  due revisioni indipendenti. Pubblicare qui mentre si aspetta l'appello è
-  tempo speso bene.
+- Apple e Google sono revisioni indipendenti: quello che è successo su una
+  non conta sull'altra.
+
+---
+
+## Pubblicare un aggiornamento (dopo la prima uscita)
+
+Il test chiuso da 12 persone serve **solo per la prima uscita**: gli
+aggiornamenti vanno dritti in produzione.
+
+1. 🤖 Alzo `versionCode` (+1, sempre) e `versionName` (es. `1.1`) in
+   `android/app/build.gradle`.
+2. 👤 Fase 3 di questa guida: esce il nuovo `.aab`.
+3. 👤 Play Console → **Test e rilascio → Produzione → Crea nuova release** →
+   carica l'`.aab` → scrivi le **Note di rilascio** (IT ed EN, le preparo io)
+   → **Avanti → Salva → Invia per la revisione**.
+4. Google lo controlla in poche ore, a volte un paio di giorni. Poi parte da
+   solo.
+5. Facoltativo: **Rilascio graduale** (es. 20% degli utenti, poi 100%). Se
+   esce un problema lo fermi prima che arrivi a tutti.
+
+**Gli utenti non devono toccare niente**: Google Play aggiorna da sé le app
+(di serie con il Wi-Fi). Chi ha spento gli aggiornamenti automatici lo vede
+nell'elenco «Aggiornamenti disponibili» del Play Store.
+
+### Farlo fare a GitHub (facoltativo)
+
+Una volta preparato, i passi 2 e 3 li fa GitHub Actions: tu dai il via e
+l'aggiornamento arriva da solo nella Console, già inviato in revisione.
+Servono due cose che crei tu: un **account di servizio** Google con il
+permesso di pubblicare (Play Console → Utenti e autorizzazioni), il cui file
+`.json` va nei *Secrets* di GitHub, e la chiave di firma `.jks` con le sue
+password, anche quella nei *Secrets*. Il resto (il workflow) lo scrivo io.
+

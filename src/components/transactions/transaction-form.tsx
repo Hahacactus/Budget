@@ -35,7 +35,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn, formatDate, isCoarsePointer } from "@/lib/utils";
+import { byName, cn, formatDate, isCoarsePointer } from "@/lib/utils";
+import { TOUR_TX_DEMO, type TourTxDemo } from "@/lib/onboarding/steps";
 import { ChevronDown, Palette } from "lucide-react";
 import { CATEGORY_PALETTE } from "@/components/charts/colors";
 import { getSystemVendorId, localizedVendorName } from "@/lib/seed";
@@ -223,6 +224,24 @@ export function TransactionForm({
   });
   const [submitting, setSubmitting] = React.useState(false);
 
+  // Il tutorial sceglie conto, categoria e fornitore del primo movimento
+  // (tour-provider), uno alla volta perché si veda. Solo in creazione.
+  React.useEffect(() => {
+    if (isEditing) return;
+    const onDemo = (e: Event) => {
+      const d = (e as CustomEvent<TourTxDemo>).detail;
+      setValues((v) => ({
+        ...v,
+        kind: "expense",
+        accountId: d.accountId ?? v.accountId,
+        categoryId: d.categoryId ?? v.categoryId,
+        vendorId: d.vendorId ?? v.vendorId,
+      }));
+    };
+    window.addEventListener(TOUR_TX_DEMO, onDemo);
+    return () => window.removeEventListener(TOUR_TX_DEMO, onDemo);
+  }, [isEditing]);
+
   const isSharedTarget = sharedEditable.some(
     (s) => s.account.id === values.accountId
   );
@@ -317,16 +336,23 @@ export function TransactionForm({
   // contano e si dice che arrivano.
   const sourceCategories = lists.categories;
   const sharedOwner = sharedEditable.find((s) => s.account.id === values.accountId)?.ownerLabel;
-  const visibleCategories = sourceCategories.filter(
-    (c) => c.kind === values.kind
-  );
+  // In ordine alfabetico: padri fra loro e figlie dentro ogni padre.
+  const visibleCategories = sourceCategories
+    .filter((c) => c.kind === values.kind)
+    .sort(byName);
   const selectedAccount =
     ownAccounts.find((a) => a.id === values.accountId) ??
     sharedEditable.find((s) => s.account.id === values.accountId)?.account;
   const selectedVendor = sourceVendors.find((v) => v.id === values.vendorId);
 
   const groupedCategories = React.useMemo(() => {
-    const tops = visibleCategories.filter((c) => !c.parentId);
+    // Una figlia il cui padre qui non c'è (di un altro tipo, o nascosto) sta
+    // fra i padri AL SUO POSTO alfabetico: messa in coda finiva sotto «Treno»
+    // (4 novembre).
+    const visibleIds = new Set(visibleCategories.map((c) => c.id));
+    const tops = visibleCategories.filter(
+      (c) => !c.parentId || !visibleIds.has(c.parentId)
+    );
     const result: Array<{ category: Category; depth: number }> = [];
     for (const top of tops) {
       result.push({ category: top, depth: 0 });
@@ -334,13 +360,6 @@ export function TransactionForm({
       for (const child of children) {
         result.push({ category: child, depth: 1 });
       }
-    }
-    const visibleIds = new Set(visibleCategories.map((c) => c.id));
-    const orphans = visibleCategories.filter(
-      (c) => c.parentId && !visibleIds.has(c.parentId)
-    );
-    for (const o of orphans) {
-      result.push({ category: o, depth: 0 });
     }
     return result;
   }, [visibleCategories]);
@@ -351,7 +370,7 @@ export function TransactionForm({
     list.sort((a, b) => {
       if (a.isSystem && !b.isSystem) return 1;
       if (!a.isSystem && b.isSystem) return -1;
-      return a.name.localeCompare(b.name);
+      return byName(a, b);
     });
     return list;
   }, [sourceVendors]);
@@ -1183,9 +1202,9 @@ export function QuickCreateCategoryButton({
   const [newParentIcon, setNewParentIcon] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
 
-  const parentCandidates = categories.filter(
-    (c) => c.kind === kind && !c.parentId
-  );
+  const parentCandidates = categories
+    .filter((c) => c.kind === kind && !c.parentId)
+    .sort(byName);
 
   // Pannello duplicati: prima di creare, se esiste già una categoria con lo
   // stesso nome+kind+padre, chiediamo conferma.

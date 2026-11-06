@@ -52,11 +52,16 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 - Decisioni ferme: il **blocco con Face ID** resta com'è (non accenderlo, non
   proporlo); ⛔ **accesso con Apple/Google fermato**, non riproporlo (la E2EE
   parte dalla password); **tre notifiche sole**, col permesso chiesto da Apple
-  direttamente all'ultimo passo del tutorial; verifica dell'età solo quella di
+  appena finito il tutorial, e solo se non l'ha mai chiesto; verifica dell'età solo quella di
   Apple, solo dove la legge la impone (USA); **età minima 18 ovunque** (3
   ottobre, parere legale); tutorial, pallini e suggerimenti **solo sul
   dispositivo** (7 ottobre: salvarli sull'account aggiungeva una voce in App
-  Privacy).
+  Privacy). Tutorial **4 passi** (conti, categorie, fornitori, movimento; 4
+  novembre: era troppo lungo), menu insegnato solo al primo, poi l'app cambia
+  pagina da sola: «da provare», si torna indietro con `MENU_OGNI_PASSO`.
+  Aperta la finestra, il tutorial **compila da solo** l'esempio (Conto
+  corrente blu, Tecnologia, Apple, movimento da 1,99 con nota «Esempio del
+  tutorial») e indica il bottone; il movimento resta, lo si elimina a mano.
 - **Come si presenta l'app** (sito, store, testi): la privacy è un punto di
   forza da far vedere, ma non l'unico né sempre il primo; contano anche
   semplicità, budget, report, scontrini, condivisione.
@@ -64,11 +69,11 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   controllano che CLAUDE.md sia aggiornato (aggiunte **e** tolte) e che il
   messaggio finale dica se serve una build. Regole: skill `consegna`.
 
-## Stato (3 ottobre 2026)
+## Stato (4 novembre 2026)
 
-- **iOS**: build **38** candidata il 7 ottobre, **rifiutata il 18** solo per la
-  scheda (Age Assurance → None, Support URL → `/support`): si ricandida la
-  stessa build. Agosto: il Board ha chiuso la 5.6.4 il 18. 🔴 **Mai il
+- **iOS**: **sull'App Store dal 26 ottobre 2026** (1.0, build 38;
+  `https://apps.apple.com/app/id6795594158`, sul sito al posto di «Presto»).
+  Aggiornamenti: `docs/come-fare-una-build.md`. 🔴 **Mai il
   binario del 28 luglio** (la sua tempesta di refresh dei token bloccava il login
   a tutti). L'utente candida **senza aspettare Xcode 27.1 definitivo** (3
   ottobre; all'uscita si fanno i controlli); stato DSA già sistemato.
@@ -137,6 +142,10 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 - ⬜ Obiettivi di risparmio e patrimonio nel tempo — **si parte chiedendo**.
 - ⬜ Qualche testo parla ancora di «un gruppo» al singolare.
 - ⬜ Aggiornamento automatico del Mac mai provato da una versione all'altra.
+- ⬜ Sul Mac, nella lista dei movimenti, due intestazioni di giorno disegnate
+  una sopra l'altra (4 novembre), subito dopo aver cambiato i filtri. Nel
+  browser (Chromium) cambiando e azzerando i filtri le posizioni restano giuste:
+  sembra un difetto di disegno di WebKit sul Mac. Va riprodotta sul Mac.
 - ⬜ Avvio più veloce (1° ottobre: niente rete prima della prima schermata,
   avvio senza logo, sagome di caricamento) e link di reset lasciato a metà
   (deve portare al login, non a «chiavi bloccate»): da confermare sul telefono.

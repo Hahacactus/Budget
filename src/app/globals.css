@@ -349,6 +349,7 @@
 :root {
   --vv-top: 0px;
   --vv-h: 100dvh;
+  --vv-bottom-inset: env(safe-area-inset-bottom);
 }
 
 /* iPhone Duo tenuto «a libro» (src/lib/fold.ts): le finestre si aprono nella

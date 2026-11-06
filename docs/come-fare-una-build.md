@@ -170,6 +170,47 @@ build nuova: prende quella già assegnata al gruppo.
 
 ---
 
+# Pubblicare un aggiornamento sull'App Store
+
+L'app è sullo store dal 26 ottobre 2026 (versione 1.0, build 38). Un
+aggiornamento è una **versione nuova** (1.1, 1.2…) con dentro una build nuova.
+
+1. 🤖 Alzo la versione (`MARKETING_VERSION`, es. `1.1`) in **tutti e due** i
+   target, App e BudgetWidget, insieme al numero di build. Il build sale
+   sempre; la versione solo quando esce sullo store.
+2. 👤 Parti 1, 3 e 4 di questa guida: archivio e caricamento.
+3. 👤 App Store Connect → l'app → in alto a sinistra **«+»** accanto a «App
+   iOS» → scrivi **1.1** → Crea.
+4. 👤 Nella pagina della versione 1.1:
+   - **Novità di questa versione**: le note in italiano e inglese (le preparo
+     io);
+   - **Build** → **Aggiungi build** → scegli quella nuova;
+   - **Rilascio della versione**: «Rilascia automaticamente questa versione»
+     (esce appena Apple approva), oppure «Rilascia manualmente» se vuoi
+     scegliere tu il giorno;
+   - facoltativo: **Rilascio graduale in 7 giorni**. Se esce un problema lo
+     metti in pausa prima che arrivi a tutti.
+5. 👤 **Aggiungi alla verifica** → **Invia alla revisione**. Di solito Apple
+   risponde in 1-2 giorni.
+
+**Gli utenti non devono toccare niente**: l'iPhone aggiorna le app da solo
+(Impostazioni → App Store → «Aggiornamenti app», acceso di serie). Chi l'ha
+spento vede l'aggiornamento nell'App Store. Non c'è modo di obbligare un
+aggiornamento; se un giorno servirà, l'app può mostrare un avviso «C'è una
+versione nuova» che porta allo store.
+
+### Farlo fare a GitHub (facoltativo)
+
+Con **fastlane** su GitHub Actions i passi 2-5 diventano un bottone: GitHub
+compila su un Mac suo, firma, carica, crea la versione, la manda in revisione
+e (se vuoi) la rilascia da sola all'approvazione. La revisione di Apple resta:
+non si salta. Serve una **chiave API di App Store Connect** (Utenti e accessi →
+Integrazioni → `+`), un file `.p8` che crei tu e metti nei *Secrets* di
+GitHub. Nota: sul piano gratuito di GitHub un repository privato ha circa 200
+minuti al mese su Mac, cioè 6-8 build.
+
+---
+
 # Cose che fanno perdere tempo
 
 **Il tester deve aprire la mail di invito sull'iPhone**, non dal computer.

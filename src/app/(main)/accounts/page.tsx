@@ -370,6 +370,7 @@ export default function AccountsPage() {
               <Label htmlFor="name">{t("accounts.name")}</Label>
               <Input
                 id="name"
+                data-tour="fill-name"
                 value={form.name}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, name: e.target.value }))
@@ -389,6 +390,8 @@ export default function AccountsPage() {
                   <button
                     key={c}
                     type="button"
+                    // Il blu: il tutorial lo sceglie per il conto d'esempio.
+                    data-tour={c === PALETTE[0] ? "fill-color" : undefined}
                     onClick={() => setForm((f) => ({ ...f, color: c }))}
                     className={`h-8 w-8 rounded-full border-2 transition-all ${
                       form.color.toLowerCase() === c.toLowerCase()
@@ -443,7 +446,7 @@ export default function AccountsPage() {
               >
                 {t("common.cancel")}
               </Button>
-              <Button type="submit" size="lg">
+              <Button type="submit" size="lg" data-tour="dialog-create">
                 <Wallet className="h-4 w-4" />
                 {editing ? t("accounts.update") : t("accounts.create")}
               </Button>

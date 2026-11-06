@@ -9,9 +9,7 @@ export type TourStepId =
   | "accounts"
   | "categories"
   | "vendors"
-  | "transaction"
-  | "scan"
-  | "notifications";
+  | "transaction";
 
 export interface TourStep {
   id: TourStepId;
@@ -23,12 +21,7 @@ export interface TourStep {
     // avanza quando il "menu aggiungi" (dialog) sulla pagina del passo viene
     // APERTO e poi RICHIUSO — creazione fatta O annullata, non importa:
     // l'utente ha visto, si prosegue da soli. Niente bottone «Avanti».
-    | { on: "dialogClose" }
-    // avanza quando l'utente ha RAGGIUNTO la pagina del passo e poi la LASCIA
-    // (per il passo scan, che non ha un dialog "aggiungi": aperta e chiusa la
-    // scansione, si prosegue da soli — restano comunque i bottoni).
-    | { on: "leaveRoute" }
-    | { on: "manual" };
+    | { on: "dialogClose" };
 }
 
 export const TOUR_STEPS: TourStep[] = [
@@ -64,26 +57,6 @@ export const TOUR_STEPS: TourStep[] = [
     bodyKey: "onboarding.tour.transaction.body",
     advance: { on: "dialogClose" },
   },
-  {
-    id: "scan",
-    route: "/scan",
-    target: "page-scan-cta",
-    titleKey: "onboarding.tour.scan.title",
-    bodyKey: "onboarding.tour.scan.body",
-    advance: { on: "leaveRoute" },
-  },
-  // ⚠️ ULTIMO DI PROPOSITO, e non al primo avvio: su iOS il permesso per le
-  // notifiche si chiede una volta sola, e va chiesto quando si è visto a cosa
-  // serve. Arrivati nelle Impostazioni compare subito la richiesta di sistema,
-  // senza un nostro schermo davanti (scelta dell'utente, 7 ottobre 2026).
-  {
-    id: "notifications",
-    route: "/settings",
-    target: "settings-notifications",
-    titleKey: "onboarding.tour.notifications.title",
-    bodyKey: "onboarding.tour.notifications.body",
-    advance: { on: "manual" },
-  },
 ];
 
 /** Primo passo da mostrare dato lo stato salvato. null = non avviare. */
@@ -109,4 +82,14 @@ export function stepById(id: TourStepId): TourStep {
   const s = TOUR_STEPS.find((x) => x.id === id);
   if (!s) throw new Error(`Unknown tour step: ${id}`);
   return s;
+}
+
+/** Il tutorial compila da solo il primo movimento: le scelte arrivano al
+ *  modulo una alla volta con questo evento (i menu a tendina non si
+ *  riempiono dal DOM come un campo di testo). Solo i campi presenti. */
+export const TOUR_TX_DEMO = "bb:tour-tx-demo";
+export interface TourTxDemo {
+  accountId?: string;
+  categoryId?: string;
+  vendorId?: string;
 }

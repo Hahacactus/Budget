@@ -268,17 +268,23 @@ export async function rescheduleNotifications(state: AppState): Promise<number> 
   }
 }
 
-/** Accensione dal tutorial: un bottone solo.
+/** Alla fine del tutorial: la richiesta di sistema, senza un nostro «Vuoi le
+ *  notifiche?» davanti (scelte dell'utente del 7 ottobre e del 4 novembre).
  *
- *  ⚠️ Si chiama SOLO dal ramo «Attiva» del fumetto. Il ramo «Non ora» non deve
- *  chiamare niente: mostrare la finestra di sistema e vedersi rispondere no
- *  significa che su iOS non la si potrà **mai più** mostrare, e l'utente resta
- *  raggiungibile solo dalle impostazioni del telefono, dove non va nessuno.
- *
- *  Se il permesso viene negato qui, le impostazioni restano spente: accenderle
- *  lo stesso mostrerebbe un interruttore acceso che non produce niente. */
+ *  Solo se il telefono non ha MAI chiesto: chi rivede il tutorial e aveva
+ *  già detto sì o no (o le aveva spente nelle Impostazioni dell'app) non deve
+ *  ritrovarsele accese. Se il permesso viene negato qui, le impostazioni
+ *  restano spente: accenderle lo stesso mostrerebbe un interruttore acceso che
+ *  non produce niente. */
 export async function enableNotificationsFromTour(state: AppState): Promise<boolean> {
   if (!isNative() || isDesktop()) return false;
+  try {
+    const { LocalNotifications } = await import("@capacitor/local-notifications");
+    const { display } = await LocalNotifications.checkPermissions();
+    if (display !== "prompt" && display !== "prompt-with-rationale") return false;
+  } catch {
+    return false;
+  }
   if (!(await ensureNotificationPermission())) return false;
   saveNotificationSettings({ ...getNotificationSettings(), enabled: true });
   await rescheduleNotifications(state);
