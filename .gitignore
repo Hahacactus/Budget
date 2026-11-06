@@ -85,3 +85,5 @@ next-env.d.ts
 /src-tauri/gen/
 /src-tauri/icons/
 /msix/
+
+.claude/settings.local.json
