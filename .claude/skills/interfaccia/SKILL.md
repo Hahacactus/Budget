@@ -93,9 +93,8 @@ description: Trappole già pagate dell'interfaccia di BudgetBase — finestre e 
   CSS (`landing/iphone.tsx`), prova del budget, scontrino, Instagram. Scartati aloni
   sfumati, grana, schede con icone e parola in corsivo colorato («fatto con
   l'AI»). Le schermate sono vere (account demo) in `public/site/`, tolte dalle
-  app da `build-native.mjs`. ⚠️ Il bottone App Store (`StoreBadge` in
-  `scarica/page.tsx`) è ridisegnato a mano: Apple chiede il suo file ufficiale
-  (developer.apple.com), da mettere al suo posto.
+  app da `build-native.mjs`. Il bottone App Store è il file ufficiale di Apple
+  (`public/site/app-store-*.svg`): non si ridisegna.
 - Le icone dicono cosa la cosa È: niente stelline decorative.
 - **Avvio senza logo** (scelta dell'utente, 1° ottobre: il logo si vedeva per
   un istante ed era brutto): `LaunchScreen.storyboard` solo col colore di

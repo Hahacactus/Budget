@@ -60,7 +60,7 @@ const COPY = {
     heroTitle: "Sai dove finiscono i tuoi soldi?",
     heroSub: "Segna le spese, dai un limite a ogni categoria e guarda come va il mese.",
     heroNote: "Gratis e senza pubblicità. Per iPhone e iPad.",
-    badgeTop: "Scarica su",
+    badgeAlt: "Scarica su App Store",
     heroAlt: "BudgetBase su iPhone: saldo, entrate e uscite del mese",
     tryTitle: "Quanto ti resta a fine mese?",
     tryLine: "Scegli le spese e scoprilo.",
@@ -107,7 +107,7 @@ const COPY = {
     heroTitle: "Do you know where your money goes?",
     heroSub: "Log what you spend, give each category a limit and see how the month is going.",
     heroNote: "Free, with no ads. For iPhone and iPad.",
-    badgeTop: "Download on the",
+    badgeAlt: "Download on the App Store",
     heroAlt: "BudgetBase on iPhone: balance, income and expenses for the month",
     tryTitle: "What's left at the end of the month?",
     tryLine: "Pick your expenses and find out.",
@@ -190,7 +190,7 @@ export default function ScaricaPage({ params }: LangParams) {
           <div className="relative z-10 lg:pb-24 lg:pt-12">
             <h1 className="bb-display text-[clamp(3.25rem,8.2vw,6.75rem)]">{c.heroTitle}</h1>
             <p className="mt-7 max-w-[30rem] text-[20px] leading-snug text-white/85">{c.heroSub}</p>
-            <StoreBadge top={c.badgeTop} className="mt-9" />
+            <StoreBadge locale={locale} alt={c.badgeAlt} className="mt-9" />
             <p className="mt-4 text-[15px] text-white/75">{c.heroNote}</p>
           </div>
 
@@ -343,7 +343,7 @@ export default function ScaricaPage({ params }: LangParams) {
         />
         <div className="relative mx-auto flex max-w-6xl flex-col items-center px-5 py-28 text-center md:py-36">
           <h2 className="bb-display text-[clamp(3rem,8vw,6.5rem)]">{c.endTitle}</h2>
-          <StoreBadge top={c.badgeTop} className="mt-10" />
+          <StoreBadge locale={locale} alt={c.badgeAlt} className="mt-10" />
           <p className="mt-5 text-[16px] text-white/80">{c.endNote}</p>
         </div>
       </section>
@@ -351,23 +351,19 @@ export default function ScaricaPage({ params }: LangParams) {
   );
 }
 
-// Il bottone dell'App Store, com'è fatto quello di Apple.
-function StoreBadge({ top, className = "" }: { top: string; className?: string }) {
+// Il bottone ufficiale di Apple, per lingua (scaricato dai suoi strumenti per
+// il marketing): non si ridisegna e non si modifica.
+function StoreBadge({ locale, alt, className = "" }: { locale: Locale; alt: string; className?: string }) {
   return (
     <a
       href={APP_STORE}
       className={
-        "inline-flex h-[68px] items-center gap-3 rounded-[14px] border border-white/40 bg-black pl-5 pr-7 text-white transition-transform hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none " +
+        "inline-block rounded-[10px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white " +
         className
       }
     >
-      <svg viewBox="0 0 24 24" className="h-9 w-9" fill="currentColor" aria-hidden>
-        <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" />
-      </svg>
-      <span className="flex flex-col items-start leading-none" style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" }}>
-        <span className="text-[14px]">{top}</span>
-        <span className="mt-1 text-[29px] font-medium tracking-[-0.02em]">App Store</span>
-      </span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/site/app-store-${locale === "en" ? "en" : "it"}.svg`} alt={alt} width={203} height={68} className="block h-[68px] w-auto" />
     </a>
   );
 }
