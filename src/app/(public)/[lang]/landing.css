@@ -1,0 +1,152 @@
+/* Home del sito: ciò che le classi di Tailwind non dicono bene (l'iPhone, lo
+   scontrino, la rosetta da banconota). Entra solo nella pagina pubblica. */
+
+.bb-display {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-weight: 800;
+  font-variation-settings: "opsz" 96, "wdth" 92;
+  letter-spacing: -0.022em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+
+/* ---- iPhone Pro visto di fronte. Misure in em: 1em = 1% della larghezza
+   (--w), così la stessa cornice vale a ogni grandezza. Proporzioni del 6,9". */
+.bb-phone {
+  position: relative;
+  width: var(--w);
+  font-size: calc(var(--w) / 100);
+  flex: none;
+}
+.bb-rim {
+  position: relative;
+  padding: 0.75em;
+  border-radius: 15.6em;
+  background: linear-gradient(135deg, #e6e2da 0%, #8d8981 18%, #c9c5bc 46%, #77736c 78%, #d9d5cc 100%);
+  box-shadow:
+    0 3em 6em -1.5em rgba(4, 28, 20, 0.55),
+    0 1em 2em -0.5em rgba(4, 28, 20, 0.35);
+}
+.bb-bezel {
+  padding: 2em;
+  border-radius: 14.9em;
+  background: #000;
+  box-shadow: inset 0 0 0 0.18em #2c2b29;
+}
+.bb-screen {
+  position: relative;
+  aspect-ratio: 1320 / 2868;
+  overflow: hidden;
+  border-radius: 12.9em;
+  background: #f7f8fb;
+}
+.bb-screen img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.35s ease;
+}
+.bb-island {
+  position: absolute;
+  top: 2.6em;
+  left: 50%;
+  width: 28.6em;
+  height: 8.4em;
+  transform: translateX(-50%);
+  border-radius: 5em;
+  background: #000;
+}
+/* La lente della fotocamera frontale, dentro l'isola a destra. */
+.bb-island::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 2.2em;
+  width: 3.6em;
+  height: 3.6em;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 40%, #27395c 0 16%, #0d1320 42%, #05070c 72%);
+}
+.bb-status {
+  position: absolute;
+  top: 1.05em;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2.1em 0 2.8em;
+  color: #10141d;
+  font: 600 3.9em/1 -apple-system, BlinkMacSystemFont, "Helvetica Neue", system-ui, sans-serif;
+}
+.bb-status svg { height: 0.8em; width: auto; display: block; }
+.bb-home {
+  position: absolute;
+  bottom: 1.9em;
+  left: 50%;
+  width: 30.5em;
+  height: 1.15em;
+  transform: translateX(-50%);
+  border-radius: 1em;
+  background: #10141d;
+}
+/* Tasti di lato: azione e volume a sinistra, accensione e controllo
+   fotocamera a destra. */
+.bb-key {
+  position: absolute;
+  width: 0.7em;
+  border-radius: 0.4em;
+  background: linear-gradient(180deg, #b9b5ac, #7c7871 50%, #b9b5ac);
+}
+.bb-key-l { left: -0.45em; }
+.bb-key-r { right: -0.45em; }
+
+/* ---- Lo scontrino. */
+.bb-receipt {
+  position: relative;
+  background: #fffef8;
+  color: #1d2520;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  filter: drop-shadow(0 20px 26px rgba(12, 60, 42, 0.22));
+  transform: rotate(-1.6deg);
+}
+.bb-receipt::before,
+.bb-receipt::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 9px;
+  background:
+    linear-gradient(-45deg, transparent 50%, #fffef8 50%) 0 0 / 18px 9px repeat-x,
+    linear-gradient(45deg, transparent 50%, #fffef8 50%) 0 0 / 18px 9px repeat-x;
+}
+.bb-receipt::after { top: calc(100% - 1px); }
+.bb-receipt::before { bottom: calc(100% - 1px); transform: scaleY(-1); }
+
+/* ---- Il telefono del giro delle funzioni resta al centro dello schermo. */
+@media (min-width: 1024px) {
+  .bb-tour-phone {
+    position: sticky;
+    top: max(5.5rem, calc(50vh - 22.5rem));
+  }
+}
+
+/* ---- L'unico movimento non chiesto: il telefono che sale all'apertura. La
+   dissolvenza di <main> delle altre pagine qui lascerebbe un velo sul verde. */
+main:has(.bb-display) { animation: none; }
+.bb-rise { animation: bb-rise 0.95s cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+.bb-settle { animation: bb-settle 2.6s cubic-bezier(0.16, 0.8, 0.24, 1) both; }
+@keyframes bb-rise {
+  from { opacity: 0; transform: translateY(72px); }
+}
+@keyframes bb-settle {
+  from { opacity: 0; transform: translate(-50%, -50%) rotate(-24deg) scale(0.92); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bb-rise, .bb-settle { animation: none; }
+  .bb-screen img { transition: none; }
+}

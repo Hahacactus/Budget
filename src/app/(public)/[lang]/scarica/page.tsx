@@ -1,9 +1,19 @@
 import * as React from "react";
 import type { Metadata } from "next";
-import { ArrowRight } from "lucide-react";
+import { Bricolage_Grotesque } from "next/font/google";
 import type { LangParams } from "@/lib/i18n/public-locale";
 import type { Locale } from "@/lib/i18n/config";
-import { SOCIAL } from "@/app/(public)/social";
+import { APP_STORE, SOCIAL } from "@/app/(public)/social";
+import { IPhone } from "@/components/landing/iphone";
+import { BudgetDemo, PrivacyFlip, ScreenTour } from "@/components/landing/site-demos";
+import "../landing.css";
+
+const display = Bricolage_Grotesque({
+  subsets: ["latin"],
+  variable: "--font-display",
+  axes: ["opsz", "wdth"],
+  display: "swap",
+});
 
 export function generateMetadata({ params }: LangParams): Metadata {
   const locale = params.lang;
@@ -43,333 +53,322 @@ export function generateMetadata({ params }: LangParams): Metadata {
   };
 }
 
-// La pagina dell'app sullo store: senza Paese nell'indirizzo, Apple apre
-// quella del Paese di chi la visita.
-const APP_STORE = "https://apps.apple.com/app/id6795594158";
-
+// Una frase e una cosa da guardare o toccare per ogni sezione: il sito di prima
+// si perdeva nel testo (8 novembre).
 const COPY = {
   it: {
-    heroTitle: "Il tuo budget personale, finalmente chiaro.",
-    heroSub:
-      "Registri entrate e uscite, dai un limite a ogni categoria e a fine mese vedi com'è andata. Gratis, senza pubblicità, e cifrata: i tuoi importi li leggi solo tu.",
-    heroStore: "Scarica su App Store",
-    heroSoon: "Per iPhone e iPad. Presto anche su Google Play e Microsoft Store.",
-    shotAlt: ["La dashboard di BudgetBase", "L'elenco dei movimenti"],
-    facts: [
-      { big: "Gratis", small: "Nessun abbonamento, nessun acquisto nell'app." },
-      { big: "Zero pubblicità", small: "E nessun tracciamento: non vendiamo niente di te." },
-      { big: "Cifrata", small: "Importi, nomi e note si cifrano sul tuo telefono." },
-      { big: "Ovunque", small: "iPhone, iPad, Android, Windows e Mac, sincronizzati." },
-    ],
-    featuresTitle: "Cosa fa",
-    featuresSub:
-      "Le cose che servono per tenere i conti di casa, fatte bene. Niente di più.",
-    features: [
-      { title: "Movimenti", desc: "Ogni entrata e uscita in pochi secondi, con conto, categoria e fornitore. Le spese fisse si ripetono da sole." },
-      { title: "Categorie", desc: "Su due livelli, come Casa › Bollette: capisci dove vanno i soldi senza perderti nei dettagli." },
-      { title: "Budget", desc: "Un limite per categoria, al mese, al trimestre o all'anno. Vedi subito quanto ti resta." },
-      { title: "Più conti", desc: "Conto corrente, contanti, carta: ognuno col suo saldo, e il totale sempre sotto gli occhi." },
-      { title: "Report", desc: "Entrate e uscite nel tempo, confronti fra periodi, e il dettaglio di ogni categoria." },
-      { title: "Scontrini", desc: "Fotografi lo scontrino e l'app legge l'importo. La foto resta sul telefono." },
-      { title: "Condivisione", desc: "Un conto in comune con chi vive con te: ognuno col suo account, i dati sempre cifrati." },
-      { title: "Excel", desc: "Porti dentro lo storico da un foglio di calcolo, ed esporti tutto quando vuoi." },
+    heroTitle: "Sai dove finiscono i tuoi soldi?",
+    heroSub: "Segna le spese, dai un limite a ogni categoria e guarda come va il mese.",
+    heroNote: "Gratis e senza pubblicità. Per iPhone e iPad.",
+    badgeTop: "Scarica su",
+    heroAlt: "BudgetBase su iPhone: saldo, entrate e uscite del mese",
+    tryTitle: "Quanto ti resta a fine mese?",
+    tryLine: "Scegli le spese e scoprilo.",
+    demoItems: ["Spesa", "Benzina", "Cena fuori", "Scarpe", "Caffè", "Cinema"],
+    demoLabels: { budget: "il budget del mese", left: "Ti restano", over: "Hai sforato di", of: "su" },
+    tour: [
+      { title: "Ogni spesa in pochi secondi.", line: "Quelle fisse si ripetono da sole.", key: "2-movimenti", alt: "L'elenco dei movimenti" },
+      { title: "Un limite per ogni categoria.", line: "Al mese, al trimestre o all'anno.", key: "3-budget", alt: "La pagina dei budget" },
+      { title: "Il mese a colpo d'occhio.", line: "Entrate, uscite e confronti, senza fare conti.", key: "4-report", alt: "Il report del mese" },
+      { title: "Tutti i conti, un solo totale.", line: "Banca, carta e contanti insieme.", key: "5-conti", alt: "L'elenco dei conti" },
     ],
     privTitle: "Nemmeno noi possiamo leggere i tuoi importi.",
-    privBody:
-      "La chiave che apre i tuoi dati nasce dalla tua password e resta sui tuoi dispositivi. Sul server arriva solo testo cifrato: chi lo gestisce sa che un movimento esiste e quando, non cosa sia né quanto valga.",
-    privPhone: "Sul tuo telefono",
-    privServer: "Sul nostro server",
-    privRow: { name: "Osteria del Borgo", amount: "−46,50 €" },
-    privPoints: [
-      "Niente pubblicità, niente profilazione, nessun dato venduto.",
-      "Se vuoi, niente account: tutto resta solo sul telefono.",
-      "Esporti o cancelli tutto quando vuoi, dall'app.",
+    privLine: "Si cifrano sul telefono, prima di partire.",
+    privMine: "Tu vedi",
+    privTheirs: "Noi vediamo",
+    privRows: [
+      { name: "Esselunga", amount: "−58,40 €", date: "26 set" },
+      { name: "Osteria del Borgo", amount: "−46,50 €", date: "21 set" },
+      { name: "Stipendio", amount: "+1850,00 €", date: "10 set" },
     ],
-    privLink: "Leggi l'informativa sulla privacy",
-    availTitle: "Disponibilità",
-    availSub: "Su iPhone e iPad c'è già. Gli altri link arrivano qui appena sono pronti.",
-    platforms: [
-      { name: "iPhone e iPad", where: "App Store", url: APP_STORE },
-      { name: "Android", where: "Google Play" },
-      { name: "Windows", where: "Microsoft Store" },
-      { name: "Mac", where: "Da questo sito" },
-    ],
-    soon: "Presto",
-    get: "Scarica",
-    faqTitle: "Domande frequenti",
+    privLink: "Leggi la privacy",
+    billTitle: "Il conto è presto fatto.",
+    billLine: "Niente abbonamenti e niente acquisti nell'app. Se vuoi, anche niente account.",
+    billHead: "Scontrino n. 1",
+    bill: ["Movimenti e ricorrenti", "Budget per categoria", "Report e grafici", "Più conti", "Lettura degli scontrini", "Conti condivisi", "Import ed export Excel", "Sincronizzazione", "Pubblicità"],
+    billZero: "0,00",
+    billTotal: "Totale",
+    billTotalValue: "0,00 €",
+    billThanks: "Grazie, e buoni risparmi",
+    faqTitle: "Domande",
     faq: [
-      { q: "Cos'è BudgetBase?", a: "BudgetBase è un'app italiana per il budget personale: registri entrate e uscite, dai un limite a ogni categoria, leggi gli scontrini con la fotocamera e guardi report chiari. Funziona su iPhone, iPad, Android, Windows e Mac. Il sito ufficiale è budgetbase.it." },
+      { q: "Cos'è BudgetBase?", a: "BudgetBase è un'app italiana per il budget personale: registri entrate e uscite, dai un limite a ogni categoria, leggi gli scontrini con la fotocamera e guardi report chiari. Il sito ufficiale è budgetbase.it." },
       { q: "Quanto costa?", a: "Niente. È gratuita: niente abbonamenti, niente acquisti nell'app e nessuna pubblicità." },
       { q: "Serve un account?", a: "No. Puoi usarla solo sul telefono, senza account. Con un account i dati si sincronizzano fra i tuoi dispositivi e puoi condividere un conto con chi vive con te." },
       { q: "Chi può vedere i miei dati?", a: "Solo tu, e chi condivide un conto con te. Importi, nomi e note vengono cifrati sul tuo dispositivo prima di arrivare al server." },
       { q: "Posso portare dentro i dati che ho già?", a: "Sì: importi lo storico da un file Excel, ed esporti tutto quando vuoi." },
+      { q: "Su quali dispositivi funziona?", a: "Oggi su iPhone e iPad, dall'App Store. Presto anche su Android, Windows e Mac." },
     ],
+    igTitle: "Seguici su Instagram.",
+    endTitle: "Scaricala. Costa zero.",
+    endNote: "Presto anche su Android, Windows e Mac.",
   },
   en: {
-    heroTitle: "Your personal budget, finally clear.",
-    heroSub:
-      "Log income and expenses, give every category a limit, and see how the month went. Free, no ads, and encrypted: only you can read your amounts.",
-    heroStore: "Download on the App Store",
-    heroSoon: "For iPhone and iPad. Google Play and Microsoft Store coming soon.",
-    shotAlt: ["The BudgetBase dashboard", "The list of transactions"],
-    facts: [
-      { big: "Free", small: "No subscription, no in-app purchases." },
-      { big: "Zero ads", small: "And no tracking: we don't sell anything about you." },
-      { big: "Encrypted", small: "Amounts, names and notes are encrypted on your phone." },
-      { big: "Everywhere", small: "iPhone, iPad, Android, Windows and Mac, in sync." },
-    ],
-    featuresTitle: "What it does",
-    featuresSub:
-      "What you need to keep track of household money, done well. Nothing more.",
-    features: [
-      { title: "Transactions", desc: "Every income and expense in seconds, with account, category and vendor. Fixed costs repeat on their own." },
-      { title: "Categories", desc: "On two levels, like Home › Utilities: see where the money goes without drowning in detail." },
-      { title: "Budgets", desc: "A limit per category, monthly, quarterly or yearly. See at once how much is left." },
-      { title: "Accounts", desc: "Checking, cash, card: each with its own balance, and the total always in view." },
-      { title: "Reports", desc: "Income and expenses over time, period comparisons, and the detail of every category." },
-      { title: "Receipts", desc: "Snap a receipt and the app reads the amount. The photo stays on your phone." },
-      { title: "Sharing", desc: "A shared account with the people you live with: everyone with their own login, data always encrypted." },
-      { title: "Excel", desc: "Bring in your history from a spreadsheet, and export everything whenever you like." },
+    heroTitle: "Do you know where your money goes?",
+    heroSub: "Log what you spend, give each category a limit and see how the month is going.",
+    heroNote: "Free, with no ads. For iPhone and iPad.",
+    badgeTop: "Download on the",
+    heroAlt: "BudgetBase on iPhone: balance, income and expenses for the month",
+    tryTitle: "What's left at the end of the month?",
+    tryLine: "Pick your expenses and find out.",
+    demoItems: ["Groceries", "Fuel", "Dinner out", "Shoes", "Coffee", "Cinema"],
+    demoLabels: { budget: "this month's budget", left: "You have left", over: "You're over by", of: "of" },
+    tour: [
+      { title: "Every expense in seconds.", line: "Fixed costs repeat on their own.", key: "2-movimenti", alt: "The list of transactions" },
+      { title: "A limit for every category.", line: "Monthly, quarterly or yearly.", key: "3-budget", alt: "The budgets page" },
+      { title: "The month at a glance.", line: "Income, expenses and comparisons, no maths.", key: "4-report", alt: "The monthly report" },
+      { title: "All your accounts, one total.", line: "Bank, card and cash together.", key: "5-conti", alt: "The list of accounts" },
     ],
     privTitle: "Not even we can read your amounts.",
-    privBody:
-      "The key that opens your data comes from your password and stays on your devices. The server only receives ciphertext: whoever runs it knows a transaction exists and when, not what it is or how much.",
-    privPhone: "On your phone",
-    privServer: "On our server",
-    privRow: { name: "Osteria del Borgo", amount: "−€46.50" },
-    privPoints: [
-      "No ads, no profiling, no data sold.",
-      "If you like, no account: everything stays on your phone.",
-      "Export or delete everything whenever you want, from the app.",
+    privLine: "They're encrypted on your phone before they leave it.",
+    privMine: "You see",
+    privTheirs: "We see",
+    privRows: [
+      { name: "Groceries", amount: "−€58.40", date: "26 Sep" },
+      { name: "Osteria del Borgo", amount: "−€46.50", date: "21 Sep" },
+      { name: "Salary", amount: "+€1,850.00", date: "10 Sep" },
     ],
     privLink: "Read the privacy policy",
-    availTitle: "Availability",
-    availSub: "It's already out on iPhone and iPad. The other links will appear here as soon as they're ready.",
-    platforms: [
-      { name: "iPhone and iPad", where: "App Store", url: APP_STORE },
-      { name: "Android", where: "Google Play" },
-      { name: "Windows", where: "Microsoft Store" },
-      { name: "Mac", where: "From this website" },
-    ],
-    soon: "Soon",
-    get: "Download",
-    faqTitle: "Frequently asked questions",
+    billTitle: "Here's the bill.",
+    billLine: "No subscriptions and no in-app purchases. No account either, if you prefer.",
+    billHead: "Receipt no. 1",
+    bill: ["Transactions and recurring", "Budgets by category", "Reports and charts", "Multiple accounts", "Receipt scanning", "Shared accounts", "Excel import and export", "Sync", "Ads"],
+    billZero: "0.00",
+    billTotal: "Total",
+    billTotalValue: "€0.00",
+    billThanks: "Thank you, and happy saving",
+    faqTitle: "Questions",
     faq: [
-      { q: "What is BudgetBase?", a: "BudgetBase is an Italian personal budget app: log income and expenses, give every category a limit, read receipts with the camera and look at clear reports. It works on iPhone, iPad, Android, Windows and Mac. The official website is budgetbase.it." },
+      { q: "What is BudgetBase?", a: "BudgetBase is an Italian personal budget app: log income and expenses, give every category a limit, read receipts with the camera and look at clear reports. The official website is budgetbase.it." },
       { q: "How much does it cost?", a: "Nothing. It's free: no subscriptions, no in-app purchases and no ads." },
       { q: "Do I need an account?", a: "No. You can use it on your phone only, without an account. With an account your data syncs across your devices and you can share an account with the people you live with." },
       { q: "Who can see my data?", a: "Only you, and whoever shares an account with you. Amounts, names and notes are encrypted on your device before they reach the server." },
       { q: "Can I bring in the data I already have?", a: "Yes: import your history from an Excel file, and export everything whenever you like." },
+      { q: "Which devices does it work on?", a: "Today on iPhone and iPad, from the App Store. Android, Windows and Mac are coming soon." },
     ],
+    igTitle: "Follow us on Instagram.",
+    endTitle: "Get it. It costs nothing.",
+    endNote: "Android, Windows and Mac coming soon.",
   },
 } as const;
 
-// Testo cifrato d'esempio: la forma è quella vera (`fvenc1:` + base64).
-const CIPHER = ["fvenc1:q8RkY2t0Wm1…Jd3fTa", "fvenc1:Zp0xL7cN…4sQ="];
+// Importi e colori della prova del budget, uguali nelle due lingue.
+const DEMO = [
+  { amount: 58.4, color: "#23A36E" },
+  { amount: 60, color: "#3A63C9" },
+  { amount: 46.5, color: "#E8763A" },
+  { amount: 89.9, color: "#D6457E" },
+  { amount: 1.5, color: "#B8873F" },
+  { amount: 18, color: "#9A5BD6" },
+];
 
-const kicker =
-  "text-[13px] font-semibold text-[#2b3f78] dark:text-[#8aa4f0]";
-const h2 =
-  "text-balance text-[clamp(1.75rem,3.4vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.025em] text-[#1c2336] dark:text-[#eef1f6]";
+// Testo cifrato d'esempio: la forma è quella vera (`fvenc1:` + base64).
+const CIPHER = [
+  ["fvenc1:q8RkY2t0Wm1Jd3fTaP", "fvenc1:Zp0xL7cN4s"],
+  ["fvenc1:mV3bK9yHw2QeT7uXoR", "fvenc1:h2TfP9aQ1k"],
+  ["fvenc1:Ax7LqZ0nGd5sUe1JcW", "fvenc1:Bn8wE3vY6r"],
+];
+
+const ink = "text-[#12281F] dark:text-[#EAF3EC]";
+const muted = "text-[#566B60] dark:text-[#A5B8AD]";
+const paper = "bg-[#F1F6EF] dark:bg-[#0F1C17]";
 
 export default function ScaricaPage({ params }: LangParams) {
   const locale = params.lang;
   const c = COPY[locale];
+  const shot = (key: string) => `/site/${locale}-${key}.jpg`;
   return (
-    <>
+    <div className={display.variable}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(locale)) }}
       />
+
       {/* ============================ HERO ============================ */}
-      <section className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-16 pt-14 md:pt-20 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:pb-24">
-        <div>
-          <h1 className="text-balance text-[clamp(2.4rem,6vw,4.25rem)] font-bold leading-[1.02] tracking-[-0.035em] text-[#1c2336] dark:text-[#eef1f6]">
-            {c.heroTitle}
-          </h1>
-          <p className="mt-6 max-w-[34rem] text-[18px] leading-[1.6] text-[#5d6679] dark:text-[#a3abba]">
-            {c.heroSub}
-          </p>
-          {/* Lo store che c'è già è il bottone; gli altri sono testo finché
-              non escono. */}
-          <div className="mt-9 flex flex-col items-start gap-5 sm:flex-row sm:items-center sm:gap-6">
-            <a
-              href={APP_STORE}
-              className="inline-flex min-h-12 items-center gap-2 rounded-[14px] bg-[#2b3f78] dark:bg-[#3a4f8f] px-5 text-[15px] font-semibold text-white transition-colors hover:bg-[#24366a] dark:hover:bg-[#45599b]"
-            >
-              {c.heroStore}
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </a>
-            <p className="max-w-[18rem] text-[14px] leading-snug text-[#5d6679] dark:text-[#a3abba]">
-              {c.heroSoon}
-            </p>
+      <section className="relative overflow-hidden bg-[#08694C] text-white">
+        <div className="relative mx-auto grid max-w-6xl items-start gap-6 px-5 pt-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10 lg:pt-20">
+          <div className="relative z-10 lg:pb-24 lg:pt-12">
+            <h1 className="bb-display text-[clamp(3.25rem,8.2vw,6.75rem)]">{c.heroTitle}</h1>
+            <p className="mt-7 max-w-[30rem] text-[20px] leading-snug text-white/85">{c.heroSub}</p>
+            <StoreBadge top={c.badgeTop} className="mt-9" />
+            <p className="mt-4 text-[15px] text-white/75">{c.heroNote}</p>
+          </div>
+
+          {/* La rosetta da banconota, col telefono nel mezzo. In basso il
+              telefono esce dalla sezione: si taglia di proposito. */}
+          <div className="relative mx-auto -mb-40 lg:-mb-28">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/site/guilloche.svg"
+              alt=""
+              aria-hidden
+              width={1000}
+              height={1000}
+              className="bb-settle pointer-events-none absolute left-1/2 top-[38%] w-[min(1150px,175vw)] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-30"
+            />
+            <div className="bb-rise relative">
+              <IPhone shots={[shot("1-dashboard")]} alt={c.heroAlt} width="clamp(270px, 33vw, 392px)" eager />
+            </div>
           </div>
         </div>
-
-        <Screens locale={locale} alts={c.shotAlt} />
       </section>
 
-      {/* ========================= IN BREVE ========================= */}
-      <section className="border-y border-[#e3e6ee] dark:border-[#262a33] bg-white dark:bg-[#1b1e24]">
-        {/* Righe sottili fra le celle: lo spazio di 1px lascia vedere lo sfondo. */}
-        <dl className="mx-auto grid max-w-6xl gap-px bg-[#e3e6ee] dark:bg-[#262a33] sm:grid-cols-2 lg:grid-cols-4">
-          {c.facts.map((f) => (
-            <div key={f.big} className="bg-white dark:bg-[#1b1e24] px-5 py-7 lg:py-9">
-              <dt className="text-[20px] font-bold tracking-[-0.02em] text-[#1c2336] dark:text-[#eef1f6]">
-                {f.big}
-              </dt>
-              <dd className="mt-1.5 text-[14px] leading-relaxed text-[#5d6679] dark:text-[#a3abba]">
-                {f.small}
-              </dd>
-            </div>
-          ))}
-        </dl>
+      {/* ========================= PROVA ========================= */}
+      <section className={paper}>
+        <div className="mx-auto max-w-6xl px-5 py-24 md:py-32">
+          <h2 className={"bb-display text-[clamp(2.5rem,6vw,4.75rem)] " + ink}>{c.tryTitle}</h2>
+          <p className={"mb-12 mt-4 text-[20px] leading-snug md:mb-16 " + muted}>{c.tryLine}</p>
+          <BudgetDemo
+            locale={locale}
+            items={DEMO.map((d, i) => ({ ...d, name: c.demoItems[i] }))}
+            labels={c.demoLabels}
+          />
+        </div>
       </section>
 
-      {/* ========================= COSA FA ========================= */}
-      <section id="funzioni" className="scroll-mt-20">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 md:py-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
-          <div className="lg:sticky lg:top-28 lg:self-start">
-            <h2 className={h2}>{c.featuresTitle}</h2>
-            <p className="mt-4 max-w-sm text-[16px] leading-relaxed text-[#5d6679] dark:text-[#a3abba]">
-              {c.featuresSub}
-            </p>
-          </div>
-          <ol className="border-t border-[#d6dae4] dark:border-[#2e333d]">
-            {c.features.map((f, i) => (
-              <li
-                key={f.title}
-                className="grid gap-x-8 gap-y-1.5 border-b border-[#e3e6ee] dark:border-[#262a33] py-6 sm:grid-cols-[2.25rem_minmax(0,11rem)_minmax(0,1fr)]"
-              >
-                <span className="font-mono text-[13px] leading-7 text-[#8a92a3] dark:text-[#7b8394]">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <h3 className="text-[17px] font-semibold leading-7 text-[#1c2336] dark:text-[#eef1f6]">
-                  {f.title}
-                </h3>
-                <p className="text-[15px] leading-7 text-[#5d6679] dark:text-[#a3abba]">
-                  {f.desc}
-                </p>
-              </li>
-            ))}
-          </ol>
+      {/* ========================= FUNZIONI ========================= */}
+      <section id="funzioni" className="scroll-mt-20 bg-white dark:bg-[#14241D]">
+        <div className="mx-auto max-w-6xl px-5 py-24 lg:py-0">
+          <ScreenTour steps={c.tour.map((t) => ({ title: t.title, line: t.line, alt: t.alt, shot: shot(t.key) }))} />
         </div>
       </section>
 
       {/* ========================= PRIVACY ========================= */}
-      <section id="privacy" className="scroll-mt-16 bg-[#1f2d57] dark:bg-[#171d2e] text-white">
-        <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 md:py-28 lg:grid-cols-2 lg:gap-16">
+      <section id="privacy" className="scroll-mt-20 bg-[#1f2d57] text-white">
+        <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 py-24 md:py-32 lg:grid-cols-2 lg:gap-20">
           <div>
-            <h2 className="text-balance text-[clamp(1.75rem,3.4vw,2.5rem)] font-bold leading-[1.1] tracking-[-0.025em]">
-              {c.privTitle}
-            </h2>
-            <p className="mt-5 max-w-lg text-[16px] leading-[1.7] text-white/75">
-              {c.privBody}
-            </p>
-            <ul className="mt-8 space-y-3">
-              {c.privPoints.map((p) => (
-                <li key={p} className="flex gap-3 text-[15px] leading-relaxed text-white/85">
-                  <span aria-hidden className="mt-[0.6rem] h-1.5 w-1.5 shrink-0 rounded-full bg-[#6fd3a2]" />
-                  {p}
+            <h2 className="bb-display text-[clamp(2.5rem,5.4vw,4.5rem)]">{c.privTitle}</h2>
+            <p className="mt-6 text-[20px] leading-snug text-white/80">{c.privLine}</p>
+            <a
+              href="/privacy"
+              className="mt-7 inline-block text-[16px] font-semibold underline decoration-white/40 underline-offset-4 hover:decoration-white"
+            >
+              {c.privLink}
+            </a>
+          </div>
+          <PrivacyFlip
+            mine={c.privMine}
+            theirs={c.privTheirs}
+            rows={c.privRows.map((r, i) => ({ ...r, cipherName: CIPHER[i][0], cipherAmount: CIPHER[i][1] }))}
+          />
+        </div>
+      </section>
+
+      {/* ========================= IL CONTO ========================= */}
+      <section className="bg-[#BFE8CF] dark:bg-[#143127]">
+        <div className="mx-auto grid max-w-6xl items-center gap-16 px-5 py-24 md:py-32 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:gap-20">
+          <div>
+            <h2 className={"bb-display text-[clamp(3rem,7.4vw,6rem)] " + ink}>{c.billTitle}</h2>
+            <p className="mt-6 max-w-md text-[20px] leading-snug text-[#2B4A3C] dark:text-[#BFD3C7]">{c.billLine}</p>
+          </div>
+          <div className="bb-receipt mx-auto w-full max-w-[27rem] px-6 py-9 text-[14px] leading-6 sm:px-8 sm:text-[15px]">
+            <p className="text-center text-[19px] font-bold">BudgetBase</p>
+            <p className="text-center text-[13px] opacity-65">budgetbase.it</p>
+            <p className="mt-5 border-b border-dashed border-black/35 pb-3 text-[13px] opacity-65">{c.billHead}</p>
+            <ul className="mt-3">
+              {c.bill.map((item) => (
+                <li key={item} className="flex items-baseline gap-2">
+                  <span className="min-w-0">{item}</span>
+                  <span aria-hidden className="min-w-3 flex-1 border-b border-dotted border-black/35" />
+                  <span className="shrink-0 tabular-nums">{c.billZero}</span>
                 </li>
               ))}
             </ul>
-            <a
-              href="/privacy"
-              className="mt-9 inline-flex items-center gap-1.5 text-[15px] font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white"
-            >
-              {c.privLink}
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </a>
-          </div>
-
-          {/* Lo stesso movimento, visto dai due lati. */}
-          <div className="self-center overflow-hidden rounded-2xl border border-white/15">
-            <div className="bg-white px-5 py-5 text-[#1c2336] sm:px-6">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#8a92a3]">
-                {c.privPhone}
-              </p>
-              <div className="mt-3 flex items-baseline justify-between gap-4">
-                <span className="min-w-0 truncate text-[17px] font-semibold">
-                  {c.privRow.name}
-                </span>
-                <span className="shrink-0 text-[17px] font-semibold tabular-nums text-[#d4473a]">
-                  {c.privRow.amount}
-                </span>
-              </div>
-            </div>
-            <div className="border-t border-white/15 bg-[#162142] px-5 py-5 sm:px-6">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-white/50">
-                {c.privServer}
-              </p>
-              <div className="mt-3 space-y-1.5 font-mono text-[13px] leading-relaxed text-[#9fb3ea]">
-                {CIPHER.map((t) => (
-                  <p key={t} className="break-all">
-                    {t}
-                  </p>
-                ))}
-              </div>
-            </div>
+            <p className="mt-4 flex items-baseline justify-between gap-3 border-t border-dashed border-black/35 pt-4 text-[22px] font-bold">
+              <span>{c.billTotal}</span>
+              <span className="tabular-nums">{c.billTotalValue}</span>
+            </p>
+            <p className="mt-6 text-center text-[13px] opacity-65">{c.billThanks}</p>
           </div>
         </div>
       </section>
 
       {/* ========================= DOMANDE ========================= */}
-      <section id="domande" className="scroll-mt-20 border-t border-[#e3e6ee] dark:border-[#262a33]">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 md:py-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
-          <h2 className={h2 + " lg:sticky lg:top-28 lg:self-start"}>{c.faqTitle}</h2>
-          <dl className="border-t border-[#d6dae4] dark:border-[#2e333d]">
+      <section id="domande" className={"scroll-mt-20 " + paper}>
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-24 md:py-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
+          <h2 className={"bb-display text-[clamp(2.5rem,5vw,4rem)] " + ink}>{c.faqTitle}</h2>
+          {/* Chiuse: chi vuole apre, ma Google e le AI il testo lo leggono. */}
+          <div>
             {c.faq.map((f) => (
-              <div key={f.q} className="border-b border-[#e3e6ee] dark:border-[#262a33] py-6">
-                <dt className="text-[17px] font-semibold leading-7 text-[#1c2336] dark:text-[#eef1f6]">
+              <details key={f.q} className="group border-b border-[#12281F]/15 dark:border-white/15">
+                <summary
+                  className={
+                    "flex min-h-16 cursor-pointer list-none items-center justify-between gap-6 py-4 text-[19px] font-semibold [&::-webkit-details-marker]:hidden " +
+                    ink
+                  }
+                >
                   {f.q}
-                </dt>
-                <dd className="mt-1.5 text-[15px] leading-7 text-[#5d6679] dark:text-[#a3abba]">
-                  {f.a}
-                </dd>
-              </div>
+                  <span aria-hidden className="shrink-0 text-[26px] font-normal leading-none transition-transform group-open:rotate-45 motion-reduce:transition-none">
+                    +
+                  </span>
+                </summary>
+                <p className={"max-w-2xl pb-6 text-[17px] leading-relaxed " + muted}>{f.a}</p>
+              </details>
             ))}
-          </dl>
+          </div>
         </div>
       </section>
 
-      {/* ======================= DISPONIBILITÀ ======================= */}
-      <section id="disponibilita" className="scroll-mt-20">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 md:py-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
-          <div>
-            <h2 className={h2}>{c.availTitle}</h2>
-            <p className="mt-4 max-w-sm text-[16px] leading-relaxed text-[#5d6679] dark:text-[#a3abba]">
-              {c.availSub}
-            </p>
-          </div>
-          <ul className="border-t border-[#d6dae4] dark:border-[#2e333d]">
-            {c.platforms.map((p) => (
-              <li
-                key={p.name}
-                className="flex items-center justify-between gap-4 border-b border-[#e3e6ee] dark:border-[#262a33] py-5"
-              >
-                <div className="min-w-0">
-                  <p className="text-[17px] font-semibold text-[#1c2336] dark:text-[#eef1f6]">
-                    {p.name}
-                  </p>
-                  <p className="text-[14px] text-[#5d6679] dark:text-[#a3abba]">{p.where}</p>
-                </div>
-                {"url" in p ? (
-                  <a
-                    href={p.url}
-                    className="shrink-0 rounded-[12px] bg-[#2b3f78] dark:bg-[#3a4f8f] px-4 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-[#24366a] dark:hover:bg-[#45599b]"
-                  >
-                    {c.get}
-                  </a>
-                ) : (
-                  <span className={kicker + " shrink-0"}>{c.soon}</span>
-                )}
-              </li>
-            ))}
-          </ul>
+      {/* ======================= INSTAGRAM ======================= */}
+      <section className="bg-[#F7C6D5] dark:bg-[#4A1F33]">
+        <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-5 py-20 md:flex-row md:items-center md:justify-between md:py-24">
+          <h2 className={"bb-display text-[clamp(2.5rem,6vw,4.75rem)] " + ink}>{c.igTitle}</h2>
+          <a
+            href={SOCIAL[0].url}
+            rel="me noopener"
+            target="_blank"
+            className="inline-flex min-h-16 max-w-full shrink-0 items-center gap-3 rounded-full bg-[#12281F] px-7 text-[19px] font-bold text-white transition-transform hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#12281F] motion-reduce:transition-none dark:bg-white dark:text-[#12281F] dark:focus-visible:outline-white"
+          >
+            <svg viewBox="0 0 24 24" className="h-7 w-7 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" />
+            </svg>
+            <span className="min-w-0 truncate">@budgetbase26</span>
+          </a>
         </div>
       </section>
-    </>
+
+      {/* ======================= SCARICA ======================= */}
+      <section id="disponibilita" className="relative scroll-mt-20 overflow-hidden bg-[#08694C] text-white">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/site/guilloche.svg"
+          alt=""
+          aria-hidden
+          width={1000}
+          height={1000}
+          loading="lazy"
+          className="pointer-events-none absolute left-1/2 top-1/2 w-[1000px] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-25"
+        />
+        <div className="relative mx-auto flex max-w-6xl flex-col items-center px-5 py-28 text-center md:py-36">
+          <h2 className="bb-display text-[clamp(3rem,8vw,6.5rem)]">{c.endTitle}</h2>
+          <StoreBadge top={c.badgeTop} className="mt-10" />
+          <p className="mt-5 text-[16px] text-white/80">{c.endNote}</p>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+// Il bottone dell'App Store, com'è fatto quello di Apple.
+function StoreBadge({ top, className = "" }: { top: string; className?: string }) {
+  return (
+    <a
+      href={APP_STORE}
+      className={
+        "inline-flex h-[68px] items-center gap-3 rounded-[14px] border border-white/40 bg-black pl-5 pr-7 text-white transition-transform hover:scale-[1.03] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none " +
+        className
+      }
+    >
+      <svg viewBox="0 0 24 24" className="h-9 w-9" fill="currentColor" aria-hidden>
+        <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" />
+      </svg>
+      <span className="flex flex-col items-start leading-none" style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif" }}>
+        <span className="text-[14px]">{top}</span>
+        <span className="mt-1 text-[29px] font-medium tracking-[-0.02em]">App Store</span>
+      </span>
+    </a>
   );
 }
 
@@ -413,37 +412,11 @@ function structuredData(locale: Locale) {
         operatingSystem: "iOS, iPadOS, Android, Windows, macOS",
         inLanguage: ["it", "en"],
         image: `${site}site/${locale}-1-dashboard.jpg`,
-        screenshot: [`${site}site/${locale}-1-dashboard.jpg`, `${site}site/${locale}-2-movimenti.jpg`],
+        screenshot: ["1-dashboard", "2-movimenti", "3-budget", "4-report", "5-conti"].map((n) => `${site}site/${locale}-${n}.jpg`),
         offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
         installUrl: [APP_STORE],
         publisher: { "@id": `${site}#organization` },
       },
     ],
   };
-}
-
-// Due schermate vere dell'app (account demo), in una cornice da telefono.
-// Sul telefono una sola: la seconda starebbe stretta. Il margine negativo
-// taglia la fascia vuota della barra di stato in cima allo screenshot.
-function Screens({ locale, alts }: { locale: Locale; alts: readonly string[] }) {
-  const frame =
-    "overflow-hidden rounded-[2.2rem] border-[6px] border-[#1c2336] dark:border-[#2e333d] bg-[#f7f8fb] shadow-[0_24px_60px_-28px_rgba(28,35,54,0.45)]";
-  return (
-    <div className="relative mx-auto w-full max-w-[22rem] lg:mr-0 lg:max-w-[26rem]">
-      <div className={"absolute right-0 top-16 hidden w-[58%] lg:block " + frame} aria-hidden>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/site/${locale}-2-movimenti.jpg`} alt="" width={720} height={1564} className="-mt-[15%] block h-auto w-full" />
-      </div>
-      <div className={"relative mx-auto w-[72%] lg:mx-0 " + frame}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`/site/${locale}-1-dashboard.jpg`}
-          alt={alts[0]}
-          width={720}
-          height={1564}
-          className="-mt-[15%] block h-auto w-full"
-        />
-      </div>
-    </div>
-  );
 }

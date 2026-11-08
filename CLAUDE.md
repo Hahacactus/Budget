@@ -100,7 +100,7 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 - **Sito e ricerca**: `https://budgetbase.it` online dal 30 settembre (`/` e
   `/en`; su Cloudflare dal 5 ottobre, `www` e `http` rimandano; DNSSEC di
   Cloudflare attivo dal 6 ottobre), Search Console e Bing verificati, home già indicizzata da Google (30
-  settembre). Instagram `@budgetbase26` collegato (piè di pagina + `sameAs`,
+  settembre). Home rifatta l'8 novembre: poche parole, bottone App Store. Instagram `@budgetbase26` collegato (piè di pagina + `sameAs`,
   profili in `(public)/social.ts`); gli altri si aggiungono lì. Il nome BudgetBase lo usano anche altri nella finanza personale
   (budgetbase.eu, .org, thebudgetbase.com): l'utente lo tiene, senza marchio né
   domini extra. Passi suoi (Search Console, Bing, store, profili):

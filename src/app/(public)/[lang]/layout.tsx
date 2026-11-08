@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { LanguageToggle } from "@/components/landing/language-toggle";
 import { PUBLIC_LANGS, type LangParams } from "@/lib/i18n/public-locale";
-import { SOCIAL } from "../social";
+import { APP_STORE, SOCIAL } from "../social";
 
 // Chrome (header + footer) per le pagine pubbliche: / (e /en), /privacy,
 // /cookie, /termini, /delete-account, /support. Colori espliciti, gli stessi dell'app
@@ -13,16 +13,12 @@ import { SOCIAL } from "../social";
 // già pronta in tutte e due le lingue, la copia la sceglie chi serve il sito —
 // vedi src/lib/i18n/public-locale.ts.
 
-const navLink =
-  "text-[14px] text-[#5d6679] dark:text-[#a3abba] transition-colors hover:text-[#1c2336] dark:hover:text-[#eef1f6]";
 const footLink =
   "text-[13.5px] text-[#5d6679] dark:text-[#a3abba] transition-colors hover:text-[#1c2336] dark:hover:text-[#eef1f6]";
 
 const COPY = {
   it: {
-    features: "Cosa fa",
-    privacy: "Privacy",
-    availability: "Disponibilità",
+    download: "Scarica",
     privacyPolicy: "Privacy",
     cookiePolicy: "Cookie",
     terms: "Termini",
@@ -31,9 +27,7 @@ const COPY = {
     copyright: "un progetto italiano, personale e senza scopo di lucro.",
   },
   en: {
-    features: "Features",
-    privacy: "Privacy",
-    availability: "Availability",
+    download: "Download",
     privacyPolicy: "Privacy",
     cookiePolicy: "Cookies",
     terms: "Terms",
@@ -49,7 +43,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://budgetbase.it"),
 };
 
-// `compact`: nell'header, sotto i 360 px il nome lascia spazio a lingua e tema.
+// `compact`: nell'header, sotto i 430 px il nome lascia spazio a lingua e tema.
 function Wordmark({ home, compact = false }: { home: string; compact?: boolean }) {
   return (
     <Link href={home} className="flex items-center gap-2.5">
@@ -61,7 +55,7 @@ function Wordmark({ home, compact = false }: { home: string; compact?: boolean }
         height={28}
         className="h-7 w-7 rounded-[8px]"
       />
-      <span className={(compact ? "[@media(max-width:360px)]:sr-only " : "") + "text-[16px] font-bold tracking-[-0.01em] text-[#1c2336] dark:text-[#eef1f6]"}>
+      <span className={(compact ? "[@media(max-width:430px)]:sr-only " : "") + "text-[16px] font-bold tracking-[-0.01em] " + (compact ? "text-white" : "text-[#1c2336] dark:text-[#eef1f6]")}>
         BudgetBase
       </span>
     </Link>
@@ -83,25 +77,19 @@ export default function PublicLayout({
   const home = locale === "en" ? "/en" : "/";
   return (
     <div className="flex min-h-screen flex-col bg-[#f7f8fb] dark:bg-[#121418] text-[#1c2336] dark:text-[#eef1f6] antialiased">
-      <header className="sticky top-0 z-40 border-b border-[#e3e6ee] dark:border-[#262a33] bg-[#f7f8fb]/90 dark:bg-[#121418]/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
+      {/* `dark` qui: su un verde scuro lingua e tema vogliono i colori da tema scuro. */}
+      <header className="dark sticky top-0 z-40 bg-[#08694C]">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5">
           <Wordmark home={home} compact />
-
-          <nav className="hidden items-center gap-8 md:flex">
-            <a href={`${home}#funzioni`} className={navLink}>
-              {c.features}
-            </a>
-            <a href={`${home}#privacy`} className={navLink}>
-              {c.privacy}
-            </a>
-            <a href={`${home}#disponibilita`} className={navLink}>
-              {c.availability}
-            </a>
-          </nav>
-
           <div className="flex items-center gap-2">
             <LanguageToggle locale={locale} />
             <ThemeToggle variant="icon" />
+            <a
+              href={APP_STORE}
+              className="ml-1 inline-flex min-h-10 items-center rounded-full bg-white px-4 text-[14px] font-bold text-[#08694C] transition-colors hover:bg-[#DFF5E6] [@media(max-width:340px)]:hidden"
+            >
+              {c.download}
+            </a>
           </div>
         </div>
       </header>

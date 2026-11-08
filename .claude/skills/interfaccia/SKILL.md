@@ -87,10 +87,15 @@ description: Trappole già pagate dell'interfaccia di BudgetBase — finestre e 
 - Colori: mai `color ?? "currentColor"` (in scuro diventa bianco):
   `pickColor(id, color ?? undefined)`. Colore del conto (`deriveAccountTheme`):
   contrasto con luminanza WCAG, si sposta la luminosità **mai la tinta**.
-- Il sito pubblico ha colori espliciti: ogni classe col suo `dark:`. Stile
-  sobrio, a righe sottili come un registro: scartati aloni sfumati, grana, schede
-  con icone e parola in corsivo colorato («fatto con l'AI»). Le schermate sono
-  vere (account demo) in `public/site/`, tolte dalle app da `build-native.mjs`.
+- Il sito pubblico ha colori espliciti: ogni classe col suo `dark:`. La home
+  (rifatta l'8 novembre: l'utente la trovava piena di scritte) è a blocchi di
+  colore, **una frase e una cosa da guardare o toccare per sezione**: iPhone in
+  CSS (`landing/iphone.tsx`), prova del budget, scontrino, Instagram. Scartati aloni
+  sfumati, grana, schede con icone e parola in corsivo colorato («fatto con
+  l'AI»). Le schermate sono vere (account demo) in `public/site/`, tolte dalle
+  app da `build-native.mjs`. ⚠️ Il bottone App Store (`StoreBadge` in
+  `scarica/page.tsx`) è ridisegnato a mano: Apple chiede il suo file ufficiale
+  (developer.apple.com), da mettere al suo posto.
 - Le icone dicono cosa la cosa È: niente stelline decorative.
 - **Avvio senza logo** (scelta dell'utente, 1° ottobre: il logo si vedeva per
   un istante ed era brutto): `LaunchScreen.storyboard` solo col colore di
