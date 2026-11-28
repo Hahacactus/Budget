@@ -81,6 +81,8 @@ class MainViewController: CAPBridgeViewController {
         fold.observeHinge(on: view)
         if ProcessInfo.processInfo.isiOSAppOnMac, let web = webView {
             hideKeyboardBarOnMac(web)
+        } else if let web = webView {
+            takeOverKeyboard(web)
         }
         NotificationCenter.default.addObserver(
             forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main
@@ -98,24 +100,83 @@ class MainViewController: CAPBridgeViewController {
     /// Sull'iPhone resta com'è. Il metodo è quello del plugin Keyboard di
     /// Capacitor: una sottoclasse al volo della vista interna di WebKit.
     private func hideKeyboardBarOnMac(_ web: WKWebView) {
-        guard let content = web.scrollView.subviews.first(where: {
-            String(describing: type(of: $0)).hasPrefix("WKContent")
-        }) else { return }
+        guard let content = contentView(of: web) else { return }
         content.inputAssistantItem.leadingBarButtonGroups = []
         content.inputAssistantItem.trailingBarButtonGroups = []
+        let none: @convention(block) (AnyObject) -> UIView? = { _ in nil }
+        override(content, suffix: "BBNoBar", #selector(getter: UIResponder.inputAccessoryView), none, "@@:")
+    }
+
+    private func contentView(of web: WKWebView) -> UIView? {
+        web.scrollView.subviews.first { String(describing: type(of: $0)).hasPrefix("WKContent") }
+    }
+
+    /// Sostituisce un metodo della vista interna di WebKit con una
+    /// sottoclasse fatta al volo (il metodo del plugin Keyboard di Capacitor).
+    private func override(_ content: UIView, suffix: String, _ selector: Selector, _ block: Any, _ types: String) {
         let base: AnyClass = type(of: content)
-        let name = "\(NSStringFromClass(base))_BBNoBar"
+        let name = "\(NSStringFromClass(base))_\(suffix)"
         var sub: AnyClass? = NSClassFromString(name)
         if sub == nil, let made = objc_allocateClassPair(base, name, 0) {
-            let none: @convention(block) (AnyObject) -> UIView? = { _ in nil }
-            class_addMethod(
-                made, #selector(getter: UIResponder.inputAccessoryView),
-                imp_implementationWithBlock(none), "@@:"
-            )
+            class_addMethod(made, selector, imp_implementationWithBlock(block), types)
             objc_registerClassPair(made)
             sub = made
         }
         if let sub { object_setClass(content, sub) }
+    }
+
+    /// La tastiera la gestisce la pagina, non WebKit. Da solo il WebView, a
+    /// tastiera che sale, spostava tutto per mostrare il campo e poi
+    /// restringeva la parte visibile: la finestra del movimento faceva uno
+    /// scatto con un lampo e finiva tagliata sopra la tastiera, che è
+    /// trasparente e lasciava vedere la pagina sotto (iPhone, 13 novembre).
+    /// Si tolgono a WebKit gli avvisi della tastiera (come fa il plugin
+    /// Keyboard di Capacitor) e la pagina riceve altezza e durata PRIMA
+    /// dell'animazione: `KeyboardSync` le dà alle finestre, che si muovono
+    /// insieme alla tastiera. Non sul Mac, dove la tastiera è quella vera.
+    private func takeOverKeyboard(_ web: WKWebView) {
+        let center = NotificationCenter.default
+        for name in [
+            UIResponder.keyboardWillShowNotification, UIResponder.keyboardWillHideNotification,
+            UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardDidChangeFrameNotification,
+        ] {
+            center.removeObserver(web, name: name, object: nil)
+        }
+        // 🔴 E niente «mostra il campo» di WebKit: appena il campo prendeva il
+        // fuoco, `_zoomToRevealFocusedElement` (non la tastiera: il suo primo
+        // aggiornamento dell'editor) spostava tutta la vista di ~200 punti per
+        // la Nota, anche oltre la fine della pagina, e la finestra fissa
+        // restava indietro di un istante: il lampo (lldb sul simulatore, 13
+        // novembre). Il campo lo porta in vista `KeyboardSync`.
+        if let content = contentView(of: web) {
+            let none: @convention(block) (AnyObject) -> Void = { _ in }
+            override(content, suffix: "BBNoReveal", NSSelectorFromString("_zoomToRevealFocusedElement"), none, "v@:")
+        }
+        web.configuration.userContentController.addUserScript(
+            WKUserScript(source: "window.__bbNativeKeyboard=true;", injectionTime: .atDocumentStart, forMainFrameOnly: true)
+        )
+        center.addObserver(
+            self, selector: #selector(keyboardWillChangeFrame(_:)),
+            name: UIResponder.keyboardWillChangeFrameNotification, object: nil
+        )
+    }
+
+    @objc private func keyboardWillChangeFrame(_ note: Notification) {
+        guard let web = webView,
+              let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue,
+              let screen = web.window?.windowScene?.screen
+        else { return }
+        let frame = web.convert(end, from: screen.coordinateSpace)
+        // Agganciata in fondo copre da `minY` in giù; staccata (iPad, tastiera
+        // mobile) o fuori schermo non copre niente.
+        let docked = frame.maxY >= web.bounds.maxY - 1 && frame.height > 0
+        let covered = docked ? max(0, web.bounds.maxY - frame.minY) : 0
+        let seconds = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? 0.25
+        // In punti, con l'altezza del WebView: la pagina li porta in pixel CSS
+        // (col testo grande non coincidono).
+        web.evaluateJavaScript(
+            "window.__bbKeyboard&&window.__bbKeyboard(\(covered),\(web.bounds.height),\(Int(seconds * 1000)))"
+        )
     }
 
     /// Il testo segue la dimensione scelta in Impostazioni › Schermo e

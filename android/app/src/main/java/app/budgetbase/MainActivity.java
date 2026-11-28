@@ -2,6 +2,8 @@ package app.budgetbase;
 
 import android.os.Bundle;
 
+import androidx.activity.EdgeToEdge;
+
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
@@ -16,6 +18,11 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MlKitOcrPlugin.class);
         // La dimensione dei caratteri del telefono: vedi TextScalePlugin.
         registerPlugin(TextScalePlugin.class);
+        // Disegno fino ai bordi (sotto barra di stato e di navigazione) anche
+        // prima di Android 15, dove è già obbligatorio: così l'app è uguale
+        // ovunque e Google Play non segnala la versione vecchia. I margini li
+        // passa alla pagina SystemBars di Capacitor (env(safe-area-inset-*)).
+        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
         // ⚠️ Senza questo, la morte del processo che disegna la pagina si porta
         // via TUTTA la app: Android termina il processo di chi non dichiara di

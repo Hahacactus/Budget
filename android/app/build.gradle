@@ -37,7 +37,7 @@ android {
         applicationId "app.budgetbase"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
+        versionCode 2
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -51,8 +51,14 @@ android {
             if (keystorePropsFile.exists()) {
                 signingConfig signingConfigs.release
             }
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // R8 accorcia e offusca il codice Java/Kotlin: Google Play lo chiede
+            // (sotto il 25% di offuscamento l'app perde visibilità). Il codice
+            // chiamato per riflessione (plugin Capacitor, ponti JavaScript) è
+            // protetto dalle regole di Capacitor e da proguard-rules.pro. La
+            // mappa per leggere i crash finisce dentro l'.aab: Play la usa da sé.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }

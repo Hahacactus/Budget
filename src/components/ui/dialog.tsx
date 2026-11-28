@@ -69,7 +69,7 @@ const DialogContent = React.forwardRef<
         onInteractOutside?.(e);
       }}
       className={cn(
-        "fixed top-[calc(var(--vv-top)+(env(safe-area-inset-top)+var(--vv-h)-var(--vv-bottom-inset))/2)] z-50 grid max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-border bg-background p-6 shadow-soft-lg sm:rounded-2xl",
+        "fixed top-[calc((env(safe-area-inset-top)+100dvh-env(safe-area-inset-bottom))/2-var(--kb-lift))] z-50 grid max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-border bg-background p-6 shadow-soft-lg sm:rounded-2xl",
         // Centrata FRA le safe area laterali, non sullo schermo: sul Duo
         // chiuso la barra del sistema occupa 84 punti a destra, e una finestra
         // larga quanto lo schermo ci finiva sotto con la ✕ dietro la
@@ -81,14 +81,10 @@ const DialogContent = React.forwardRef<
         // L'altezza toglie le safe area: centrata sullo schermo intero, a 92dvh
         // una finestra alta finiva sotto la tacca in verticale e sotto la
         // barra del gesto in orizzontale, dove lo schermo è alto 390 punti.
-        // Centro e altezza sono quelli della parte che la tastiera lascia
-        // libera (`--vv-top`, `--vv-h`: KeyboardSync): su iOS `100dvh` non
-        // sa della tastiera, e il campo in basso ci finiva sotto. Centrata
-        // FRA le safe area, non sullo schermo: con la tastiera su la barra
-        // del gesto non conta (`--vv-bottom-inset` = 0) e la finestra
-        // arriva fino alla tastiera invece di lasciare un vuoto alto quanto
-        // il margine di sopra.
-        "max-h-[calc(var(--vv-h)-1.5rem-env(safe-area-inset-top)-var(--vv-bottom-inset))] overflow-y-auto overflow-x-hidden overscroll-contain [-webkit-overflow-scrolling:touch]",
+        // 🔴 La tastiera NON la accorcia (finiva tagliata sopra la tastiera
+        // trasparente, 13 novembre): KeyboardSync la alza (`--kb-lift`) o le
+        // dà spazio in fondo per scorrere, e lei continua dietro la tastiera.
+        "max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto overflow-x-hidden overscroll-contain [-webkit-overflow-scrolling:touch]",
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
         className
       )}

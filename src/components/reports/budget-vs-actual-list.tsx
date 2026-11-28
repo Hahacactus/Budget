@@ -93,7 +93,7 @@ export function BudgetVsActualList({
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <p className="truncate text-sm font-semibold">
+                    <p className="min-w-0 line-clamp-2 [overflow-wrap:anywhere] text-sm font-semibold">
                       {parent.name}
                     </p>
                     {hasChildren ? (
@@ -156,7 +156,7 @@ export function BudgetVsActualList({
                           style={{ background: childColor }}
                         />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm">{child.name}</p>
+                          <p className="line-clamp-2 [overflow-wrap:anywhere] text-sm">{child.name}</p>
                           {child.hasOwnBudget ? (
                             // CASO A — il figlio ha un budget proprio: confronto pieno.
                             <p className="text-[11px] text-muted-foreground">

@@ -190,8 +190,8 @@ function MonthDetailCategories({
                   className="h-1.5 w-1.5 rounded-full shrink-0"
                   style={{ background: e.color }}
                 />
-                <span className="flex-1 truncate">{e.name}</span>
-                <span className="font-numeric font-medium">
+                <span className="min-w-0 flex-1 line-clamp-2 [overflow-wrap:anywhere]">{e.name}</span>
+                <span className="shrink-0 font-numeric font-medium">
                   {formatMoney(e.amount)}
                 </span>
                 <span className="text-[10px] text-muted-foreground w-9 text-right">
@@ -217,8 +217,8 @@ function MonthDetailCategories({
                   className="h-1.5 w-1.5 rounded-full shrink-0"
                   style={{ background: e.color }}
                 />
-                <span className="flex-1 truncate">{e.name}</span>
-                <span className="font-numeric font-medium">
+                <span className="min-w-0 flex-1 line-clamp-2 [overflow-wrap:anywhere]">{e.name}</span>
+                <span className="shrink-0 font-numeric font-medium">
                   {formatMoney(e.amount)}
                 </span>
                 <span className="text-[10px] text-muted-foreground w-9 text-right">
@@ -265,10 +265,10 @@ function MonthDetailVendors({
               className="h-1.5 w-1.5 rounded-full shrink-0"
               style={{ background: v.color }}
             />
-            <span className="flex-1 truncate">
+            <span className="min-w-0 flex-1 line-clamp-2 [overflow-wrap:anywhere]">
               {localizedVendorName(v.name)}
             </span>
-            <Badge variant="outline" className="text-[9px] py-0">
+            <Badge variant="outline" className="shrink-0 text-[9px] py-0">
               {v.count}×
             </Badge>
             <span className="font-numeric font-medium">

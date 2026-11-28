@@ -25,6 +25,10 @@ description: Lavorare sull'app Android di BudgetBase (Capacitor 8, Gradle, JDK 2
   che esiste solo da Kotlin 2.2). La versione la sceglie Gradle. Verifica:
   `./gradlew :app:dependencies --configuration debugRuntimeClasspath | grep kotlin-stdlib`,
   e la classe **definita** nel dex (`dexdump -f | grep "Class descriptor.*SpillingKt"`).
+- **R8 acceso in release** (Play lo chiede): le classi di `app.budgetbase` e i
+  metodi `@JavascriptInterface` sono tenuti in `proguard-rules.pro`; i plugin
+  npm li protegge la regola di Capacitor. Dopo un plugin nuovo: build di
+  release sull'emulatore, mai solo debug (il debug non offusca).
 - **Plugin locali**: si registrano in `MainActivity.onCreate` **prima** di `super`.
 - **Ogni indirizzo interno riceve la sua pagina**: `StaticExportClient.java` gira
   `/x/` su `/x/index.html` (html5mode darebbe la radice). Niente service worker:

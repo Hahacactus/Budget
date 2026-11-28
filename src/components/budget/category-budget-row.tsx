@@ -95,7 +95,7 @@ export function CategoryBudgetRow(props: {
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <p className="truncate text-sm font-semibold">
+              <p className="min-w-0 line-clamp-2 [overflow-wrap:anywhere] text-sm font-semibold">
                 {parent.name}
               </p>
               {hasChildren ? (
@@ -236,7 +236,7 @@ export function CategoryBudgetRow(props: {
                     }}
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm">
+                    <p className="line-clamp-2 [overflow-wrap:anywhere] text-sm">
                       {child.name}
                     </p>
                     <p className="text-[11px] text-muted-foreground">

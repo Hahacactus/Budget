@@ -73,8 +73,14 @@ description: Lavorare sull'app iOS di BudgetBase (Capacitor, Swift, Xcode 27) �
   sbagliati); `lineGrouped` se il motore raggruppa già le righe.
 - **La query string di `location.assign` si perde nel WebView**: le scelte che
   sopravvivono a un reload vanno in `localStorage` monouso.
-- **Tastiera**: non cambia `innerHeight` né `100dvh`, solo `visualViewport`
-  (`KeyboardSync`). Mai `@capacitor/keyboard` col resize nativo.
+- 🔴 **Tastiera**: `takeOverKeyboard` toglie a WebKit gli avvisi Will/Did
+  della tastiera (non DidShow/DidHide) e, con una sottoclasse al volo della
+  `WKContentView`, `_zoomToRevealFocusedElement`. Quest'ultimo, appena un
+  campo prendeva il fuoco, spostava la vista anche oltre la pagina e le
+  finestre fisse restavano indietro di un istante: il «lampo». Trovato con
+  lldb, breakpoint regex su `RevealFocusedElement|zoomToFocusRect`. Al
+  processo WebContent non ci si aggancia. Il resto lo fa la skill
+  `interfaccia`. Mai `@capacitor/keyboard` col resize nativo.
 - **Mac**: l'app iOS gira sui Mac Apple Silicon («Designed for iPad»); una build
   dev-signed non si lancia col doppio clic.
 - **Associated Domains** (password nel Portachiavi, link delle email) vogliono il

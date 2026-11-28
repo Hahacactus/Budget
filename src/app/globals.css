@@ -344,12 +344,17 @@
   }
 }
 
-/* La parte dello schermo che la tastiera lascia libera, da KeyboardSync; fino
-   alla prima misura, tutto lo schermo. */
+/* La tastiera, da KeyboardSync: quanto copre (`--kb`) e di quanto sale una
+   finestra (`--kb-lift`, scritto sulla finestra). In fondo alla pagina tanto
+   spazio quanto ne copre la tastiera, perché anche l'ultimo campo salga. */
 :root {
-  --vv-top: 0px;
-  --vv-h: 100dvh;
-  --vv-bottom-inset: env(safe-area-inset-bottom);
+  --kb: 0px;
+  --kb-lift: 0px;
+}
+body::after {
+  content: "";
+  display: block;
+  height: var(--kb);
 }
 
 /* iPhone Duo tenuto «a libro» (src/lib/fold.ts): le finestre si aprono nella

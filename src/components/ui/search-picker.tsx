@@ -118,13 +118,13 @@ export function SearchPicker({
         // ancora come antenato il modulo del movimento).
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "flex w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] max-w-sm flex-col gap-3 overflow-hidden rounded-2xl p-4",
-          // Al tocco IN ALTO, non al centro, e non più alta di quanto la
-          // tastiera lascia libero (`--vv-*`, KeyboardSync): l'elenco si
-          // riempie scrivendo, e anche l'ultimo risultato si raggiunge
-          // scorrendo, senza chiuderla.
+          "flex w-[calc(100%-2rem-env(safe-area-inset-left)-env(safe-area-inset-right))] max-w-sm md:max-w-lg flex-col gap-3 overflow-hidden rounded-2xl p-4",
+          // Al tocco IN ALTO, non al centro: l'elenco si riempie scrivendo.
+          // Con la tastiera su KeyboardSync le dà spazio in fondo, così
+          // l'elenco finisce sopra la tastiera e l'ultimo risultato si
+          // raggiunge scorrendo, senza chiuderla.
           coarse &&
-            "top-[calc(var(--vv-top)+env(safe-area-inset-top)+0.75rem)] max-h-[calc(var(--vv-h)-env(safe-area-inset-top)-1.5rem)] translate-y-0"
+            "top-[calc(env(safe-area-inset-top)+0.75rem)] max-h-[calc(100dvh-env(safe-area-inset-top)-1.5rem)] translate-y-0"
         )}
       >
         <DialogTitle className="pr-8 text-sm font-medium">{title}</DialogTitle>
@@ -195,7 +195,7 @@ export function SearchPicker({
                           <ChevronRight className="h-3 w-3 shrink-0 opacity-70" />
                         </span>
                       ) : null}
-                      <span className="min-w-0 truncate">{it.name}</span>
+                      <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]">{it.name}</span>
                       {it.sublabel ? (
                         <span className="ml-1 shrink-0 text-[10px] text-muted-foreground">
                           {it.sublabel}

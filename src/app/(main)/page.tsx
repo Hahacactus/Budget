@@ -570,16 +570,18 @@ export default function DashboardPage() {
                 {breakdown.map((b) => (
                   <li
                     key={b.categoryId ?? "none"}
-                    className="flex items-center gap-2 text-xs"
+                    className="flex items-start gap-2 text-xs"
                   >
                     <span
-                      className="h-2 w-2 rounded-full"
+                      className="mt-1 h-2 w-2 shrink-0 rounded-full"
                       style={{ background: b.color }}
                     />
-                    <span className="flex-1 truncate text-foreground/80">
+                    {/* `min-w-0`: senza, un nome lungo allargava la colonna e
+                        la Home intera scorreva di lato (22 novembre). */}
+                    <span className="min-w-0 flex-1 line-clamp-2 [overflow-wrap:anywhere] text-foreground/80">
                       {b.name}
                     </span>
-                    <span className="font-numeric font-medium">
+                    <span className="shrink-0 font-numeric font-medium">
                       {(b.share * 100).toFixed(0)}%
                     </span>
                   </li>

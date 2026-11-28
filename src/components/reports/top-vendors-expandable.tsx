@@ -89,7 +89,7 @@ export function TopVendorsExpandable({
                         className="h-2 w-2 rounded-full shrink-0"
                         style={{ background: v.color }}
                       />
-                      <span className="font-medium truncate">
+                      <span className="font-medium min-w-0 line-clamp-2 [overflow-wrap:anywhere]">
                         {localizedVendorName(v.name)}
                       </span>
                       <Badge variant="outline" className="text-[10px] shrink-0">
@@ -148,7 +148,7 @@ export function TopVendorsExpandable({
                               className="h-1.5 w-1.5 rounded-full"
                               style={{ background: pickColor(cat.id, cat.color ?? undefined) }}
                             />
-                            <span className="truncate">{cat.name}</span>
+                            <span className="line-clamp-1 [overflow-wrap:anywhere]">{cat.name}</span>
                           </Badge>
                         ) : (
                           <span className="text-muted-foreground italic shrink-0">
@@ -164,10 +164,10 @@ export function TopVendorsExpandable({
                             }}
                             title={t("txrow.accountTitle", { name: acc.name })}
                           >
-                            <span className="truncate">{acc.name}</span>
+                            <span className="line-clamp-1 [overflow-wrap:anywhere]">{acc.name}</span>
                           </span>
                         ) : null}
-                        <span className="flex-1 truncate text-muted-foreground">
+                        <span className="min-w-0 flex-1 line-clamp-1 [overflow-wrap:anywhere] text-muted-foreground">
                           {tx.notes ?? ""}
                         </span>
                         <span

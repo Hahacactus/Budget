@@ -1,21 +1,17 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Regole R8 di BudgetBase. Quelle dei plugin Capacitor (classi che estendono
+# Plugin, metodi @PluginMethod) arrivano già dalla libreria di Capacitor.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Metodi chiamati dal JavaScript della pagina (androidBridge di Capacitor,
+# BBTextScale di TextScalePlugin): il WebView li cerca per nome, quindi il nome
+# non va toccato.
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# I nostri plugin locali, interi: li registra MainActivity e il bridge li legge
+# per riflessione (annotazioni, nomi dei metodi).
+-keep class app.budgetbase.** { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Righe dei crash leggibili nella Play Console (la mappa sta nell'.aab).
+-keepattributes SourceFile,LineNumberTable,*Annotation*,Signature,InnerClasses,EnclosingMethod
+-renamesourcefileattribute SourceFile

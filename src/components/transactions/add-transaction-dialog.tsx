@@ -86,7 +86,19 @@ export function AddTransactionDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent>
+      <DialogContent
+        // 🔴 Il movimento si chiude SOLO con ✕, «Annulla» o salvando: un
+        // tocco fuori dalla finestra (anche involontario, mentre si sceglieva
+        // categoria o fornitore) la chiudeva e si perdeva tutto (22 novembre,
+        // una volta su venti). Come per le altre finestre di Radix, l'esterno
+        // al tocco arriva col «click» dopo il dito alzato, e fra le tendine e
+        // le finestre figlie qualche volta il conto non tornava.
+        onInteractOutside={(e) => e.preventDefault()}
+        // Sul computer più larga (fissa, non secondo il nome: ogni movimento
+        // si apre della stessa misura, col testo della stessa grandezza), così
+        // categoria e fornitore lunghi stanno su una riga (26 novembre).
+        className="md:max-w-2xl"
+      >
         <DialogHeader>
           <DialogTitle>{t("dashboard.newTransaction")}</DialogTitle>
           <DialogDescription>{t("tx.dialogDesc")}</DialogDescription>

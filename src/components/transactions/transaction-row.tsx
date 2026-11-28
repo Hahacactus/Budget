@@ -6,7 +6,6 @@ import {
   ArrowUpRight,
   CalendarClock,
   CalendarDays,
-  ChevronRight,
   LineChart,
   MessageSquareText,
   Pencil,
@@ -190,18 +189,18 @@ function TransactionRowImpl({
                scorrimento orizzontale, a scorrere finisce la PAGINA INTERA.
                Segnalato il 19 agosto. Vedi la regola 11 in CLAUDE.md. */
             <span
-              className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-md bg-secondary/40 pl-1.5 pr-2 py-0.5 text-[11px] font-medium border-l-[3px]"
+              className="inline-flex min-w-0 max-w-full items-start gap-1 rounded-md bg-secondary/40 pl-1.5 pr-2 py-0.5 text-[11px] font-medium leading-snug border-l-[3px]"
               style={{
                 borderLeftColor: account.color,
                 color: account.color,
               }}
               title={t("txrow.accountTitle", { name: account.name })}
             >
-              <Wallet className="h-3 w-3 shrink-0" strokeWidth={2.5} />
+              <Wallet className="mt-px h-3 w-3 shrink-0" strokeWidth={2.5} />
               <span className="text-muted-foreground/80 mr-0.5 shrink-0">
                 {t("txrow.accountLabel")}
               </span>
-              <span className="truncate">{account.name}</span>
+              <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]">{account.name}</span>
             </span>
           ) : null}
           <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground ml-auto">
@@ -283,7 +282,11 @@ function CategoryChip({
   const parentColor = parentCategory?.color ?? childColor;
   return (
     <span
-      className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-md border px-1.5 py-0.5 text-[11px] font-medium"
+      // Nome lungo: se padre e categoria non stanno su una riga, la categoria
+      // (quella che conta) va a capo e prende la riga intera, fino a due
+      // righe; il padre si accorcia sulla sua. Prima si troncavano tutti e
+      // due a metà e non si leggeva nessuno (22 novembre).
+      className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1.5 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-snug"
       style={{
         borderColor: `${childColor}55`,
         color: childColor,
@@ -295,26 +298,30 @@ function CategoryChip({
           : category.name
       }
     >
-      <span
-        className="h-1.5 w-1.5 rounded-full shrink-0"
-        style={{ background: childColor }}
-      />
       {parentCategory ? (
         <>
-          <span
-            className="truncate font-normal opacity-75"
-            style={{ color: parentColor }}
-          >
-            {parentCategory.name}
+          <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+            <span
+              className="h-1.5 w-1.5 rounded-full shrink-0"
+              style={{ background: childColor }}
+            />
+            <span
+              className="line-clamp-1 [overflow-wrap:anywhere] font-normal opacity-75"
+              style={{ color: parentColor }}
+            >
+              {parentCategory.name} ›
+            </span>
           </span>
-          <ChevronRight
-            className="h-3 w-3 opacity-50 shrink-0"
-            strokeWidth={2}
-          />
-          <span className="truncate">{category.name}</span>
+          <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]">{category.name}</span>
         </>
       ) : (
-        <span className="truncate">{category.name}</span>
+        <span className="inline-flex min-w-0 max-w-full items-start gap-1.5">
+          <span
+            className="mt-[0.3rem] h-1.5 w-1.5 rounded-full shrink-0"
+            style={{ background: childColor }}
+          />
+          <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]">{category.name}</span>
+        </span>
       )}
     </span>
   );

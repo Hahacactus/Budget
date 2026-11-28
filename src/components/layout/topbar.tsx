@@ -1,7 +1,8 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { LogOut, Menu } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { ChevronLeft, LogOut, Menu } from "lucide-react";
 import { useStore } from "@/lib/store";
 import * as React from "react";
 import { NAV_ITEMS, isNavActive } from "./nav-items";
@@ -16,19 +17,34 @@ import { isNavRight } from "@/lib/nav-side";
 // selettore non ha utilità, lo nascondiamo.
 const ACCOUNT_AWARE = ["/", "/transactions", "/budget", "/reports"];
 
+/** La pagina sopra una sottopagina (`/settings/legale/privacy` →
+ *  `/settings/legale`), o null su una pagina del menu. */
+function parentOf(pathname: string): string | null {
+  const parts = pathname.split("/").filter(Boolean);
+  return parts.length >= 2 ? "/" + parts.slice(0, -1).join("/") : null;
+}
+
 export function Topbar() {
   const pathname = usePathname();
   const t = useT();
   const { signingOut, signOut } = useSignOut();
   const { isRemote } = useStore();
   const [navOpen, setNavOpen] = React.useState(false);
+  const router = useRouter();
+  // Nelle sottopagine (le policy, le sezioni delle Impostazioni) in alto c'è
+  // «indietro» al posto del menu, sempre visibile: la freccia nella pagina
+  // spariva scorrendo, e le policy sono lunghe (13 novembre).
+  const parent = parentOf(pathname);
+  const parentRef = React.useRef(parent);
+  parentRef.current = parent;
 
   // Segnala al tour guidato l'apertura/chiusura del menu (per spostare lo spot).
   React.useEffect(() => {
     window.dispatchEvent(new CustomEvent("ivault:drawer", { detail: navOpen }));
   }, [navOpen]);
 
-  // Apri il menu con uno swipe dal bordo sinistro verso destra. Non sul Duo
+  // Apri il menu con uno swipe dal bordo sinistro verso destra; in una
+  // sottopagina lo stesso gesto torna indietro, come nelle app iPhone. Non sul Duo
   // col menu a destra: lì il bordo sinistro è quello della cerniera, e il
   // destro è della barra del sistema — il ☰ sta già sotto il pollice.
   React.useEffect(() => {
@@ -49,7 +65,8 @@ export function Topbar() {
       if (!t) return;
       if (t.clientX - startX > 55 && Math.abs(t.clientY - startY) < 40) {
         tracking = false;
-        setNavOpen(true);
+        if (parentRef.current) router.push(parentRef.current);
+        else setNavOpen(true);
       }
     };
     const onEnd = () => {
@@ -63,7 +80,7 @@ export function Topbar() {
       document.removeEventListener("touchmove", onMove);
       document.removeEventListener("touchend", onEnd);
     };
-  }, []);
+  }, [router]);
 
   const current =
     NAV_ITEMS.find((i) => isNavActive(pathname, i.href)) ?? NAV_ITEMS[0];
@@ -79,6 +96,15 @@ export function Topbar() {
           tagliato. Su web l'inset è 0 → identico a prima. */}
       <header className="sticky top-0 z-30 -ml-[calc(1rem+env(safe-area-inset-left))] -mr-[calc(1rem+env(safe-area-inset-right))] -mt-[calc(env(safe-area-inset-top)+1.5rem)] mb-4 pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-[calc(env(safe-area-inset-top)+1rem)] pb-3 bg-background/85 backdrop-blur md:hidden border-b border-border/60">
       <div className="flex items-center gap-2">
+        {parent ? (
+          <Link
+            href={parent}
+            aria-label={t("common.back")}
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-foreground hover:bg-secondary shrink-0 -ml-1"
+          >
+            <ChevronLeft className="h-6 w-6" />
+          </Link>
+        ) : (
         <button
           type="button"
           data-tour="nav-menu"
@@ -88,6 +114,7 @@ export function Topbar() {
         >
           <Menu className="h-6 w-6" />
         </button>
+        )}
         <div className="flex-1 leading-tight min-w-0">
           <p className="text-[11px] uppercase tracking-wider text-muted-foreground truncate">
             BudgetBase

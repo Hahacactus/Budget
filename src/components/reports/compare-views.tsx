@@ -189,7 +189,7 @@ export function CategoryHierarchyCompare({
                   />
                   <div className="flex-1 min-w-0 space-y-1.5">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-medium text-sm truncate">
+                      <span className="font-medium text-sm min-w-0 line-clamp-2 [overflow-wrap:anywhere]">
                         {node.parent.name}
                       </span>
                       {hasChildren ? (
@@ -246,7 +246,7 @@ export function CategoryHierarchyCompare({
                           className="h-1.5 w-1.5 rounded-full shrink-0"
                           style={{ background: child.color }}
                         />
-                        <span className="text-xs truncate flex-1">
+                        <span className="text-xs min-w-0 flex-1 line-clamp-2 [overflow-wrap:anywhere]">
                           ↳ {child.category.name}
                         </span>
                       </div>
@@ -349,7 +349,7 @@ export function VendorCompareList({
                   className="h-2 w-2 rounded-full shrink-0"
                   style={{ background: v.color }}
                 />
-                <span className="font-medium text-sm truncate">
+                <span className="font-medium text-sm min-w-0 line-clamp-2 [overflow-wrap:anywhere]">
                   {localizedVendorName(v.name)}
                 </span>
                 <Badge variant="outline" className="text-[10px]">

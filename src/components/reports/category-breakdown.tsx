@@ -101,7 +101,7 @@ export function CategoryHierarchyList({
                 style={{ background: node.parentColor }}
               />
               <div className="flex-1 min-w-0">
-                <span className="block font-medium text-sm truncate">
+                <span className="block font-medium text-sm line-clamp-2 [overflow-wrap:anywhere]">
                   {node.parent.name}
                 </span>
                 <div className="mt-1.5 flex items-center gap-2">
@@ -168,10 +168,10 @@ export function CategoryHierarchyList({
                           <span className="text-xs flex-1 italic text-muted-foreground">
                             {t("reports.directlyOnParent")}
                           </span>
-                          <span className="text-xs font-numeric">
+                          <span className="shrink-0 text-xs font-numeric">
                             {formatMoney(node.directAmount)}
                           </span>
-                          <span className="text-[11px] text-muted-foreground w-12 text-right">
+                          <span className="shrink-0 text-[11px] text-muted-foreground w-12 text-right">
                             {(
                               (node.directAmount / node.totalAmount) *
                               100
@@ -222,13 +222,15 @@ export function CategoryHierarchyList({
                                 ),
                               }}
                             />
-                            <span className="text-xs flex-1 truncate">
+                            {/* `min-w-0`: senza, un nome lungo allargava la
+                                scheda oltre lo schermo (22 novembre). */}
+                            <span className="text-xs min-w-0 flex-1 line-clamp-2 [overflow-wrap:anywhere]">
                               ↳ {child.category.name}
                             </span>
-                            <span className="text-xs font-numeric font-medium">
+                            <span className="shrink-0 text-xs font-numeric font-medium">
                               {formatMoney(child.amount)}
                             </span>
-                            <span className="text-[11px] text-muted-foreground w-12 text-right">
+                            <span className="shrink-0 text-[11px] text-muted-foreground w-12 text-right">
                               {((child.amount / node.totalAmount) * 100).toFixed(
                                 0
                               )}
@@ -357,7 +359,7 @@ function CategoryMovementsList({
             style={{ paddingLeft: 12 + indent }}
           >
             <div className="flex items-baseline gap-2">
-              <span className="min-w-0 flex-1 truncate font-medium">
+              <span className="min-w-0 flex-1 line-clamp-2 [overflow-wrap:anywhere] font-medium">
                 {tx.vendor || t("txrow.noVendor")}
               </span>
               <span
@@ -380,7 +382,7 @@ function CategoryMovementsList({
                   <span className="text-muted-foreground/80 shrink-0">
                     {t("txrow.accountLabel")}
                   </span>
-                  <span className="truncate font-semibold">{acc.name}</span>
+                  <span className="line-clamp-1 [overflow-wrap:anywhere] font-semibold">{acc.name}</span>
                 </span>
               ) : null}
             </div>

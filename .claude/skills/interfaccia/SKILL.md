@@ -13,11 +13,17 @@ description: Trappole già pagate dell'interfaccia di BudgetBase — finestre e 
   dentro il dialog del movimento (il `transform` del `DialogContent` fa da
   contenitore ai `fixed` e l'`overflow` li taglia). Al tocco la lente sta in
   alto; `autoFocus` solo con `!isCoarsePointer()`; voci da 44 px.
-- 🔴 **La tastiera iOS non cambia `innerHeight` né `100dvh`**: solo
-  `visualViewport`. `KeyboardSync` → `--vv-top` / `--vv-h` /
-  `--vv-bottom-inset` (0 con la tastiera su: la barra del gesto sta sotto);
-  `ui/dialog.tsx` si centra fra le safe area e si accorcia lì; il campo attivo si porta in vista a mano
-  (`revealInScrollers`). Mai `@capacitor/keyboard` col resize nativo.
+- 🔴 **Tastiera sull'iPhone: la gestisce la pagina, non WebKit**
+  (13 novembre). Il nativo (`MainViewController.takeOverKeyboard`) toglie al
+  WebView gli avvisi della tastiera e `_zoomToRevealFocusedElement`, e passa
+  altezza e durata a `KeyboardSync` PRIMA dell'animazione. 🔴 **La finestra
+  non si accorcia fino alla tastiera** (la tastiera è di vetro: si vedeva la
+  pagina sotto): continua dietro; se è bassa sale (`--kb-lift`), se è alta
+  prende spazio in fondo. Il campo attivo lo porta in vista solo `reveal`,
+  con uno scorrimento a mano lungo quanto la tastiera (lo `smooth` di WebKit
+  partiva fino a 2 s dopo). `--kb` dà spazio in fondo alla pagina. Altrove
+  (browser, Android) l'altezza viene da `visualViewport`. Mai
+  `@capacitor/keyboard` col resize nativo.
 - 🔴 **Toccare un toast non chiude un dialog**: `onInteractOutside` lascia
   passare `[data-toaster]` e i popper di Radix.
 - 🔴 **Hover e clic sullo stesso stato non convivono sul touch** (iOS manda
@@ -66,9 +72,22 @@ description: Trappole già pagate dell'interfaccia di BudgetBase — finestre e 
 - **Un importo formattato è UNA parola sola**: accanto a un numero corto `flex`,
   `shrink-0` sul corto, `min-w-0` sull'importo, mai `grid-cols-2`;
   `break-words` come ultima rete. Emerge sull'iPad a 1024 pt.
-- **Ogni targhetta con un nome vuole `min-w-0 max-w-full` + `truncate`**. Nel
-  layout non c'è nessun `overflow-x` di rete: un elemento troppo largo fa
-  scorrere di lato tutta la pagina.
+- **Un nome (categoria, fornitore, conto) va su due righe, non troncato**:
+  `line-clamp-2 [overflow-wrap:anywhere]` (`line-clamp-1` dove ci sta una riga
+  sola), con `min-w-0` nel flex. 🔴 `truncate` in una riga flex fissa la
+  larghezza minima della riga al nome intero, **anche con `min-w-0`**: la scheda
+  si allargava e la pagina scorreva di lato (Home, Report, 22 novembre).
+  `break-words` non basta: solo `anywhere` abbassa la larghezza minima. Nel
+  layout non c'è nessun `overflow-x` di rete.
+- Categoria con padre: padre e categoria sulla stessa riga se ci stanno,
+  altrimenti la categoria va a capo e prende la riga intera (`flex-wrap`).
+- Le tendine (`ui/select.tsx`) vanno a capo e non superano lo spazio
+  disponibile (`--radix-select-content-available-*`).
+- 🔴 **La finestra del movimento si chiude solo con ✕, «Annulla» o salvando**
+  (`onInteractOutside` → `preventDefault`): un tocco fuori la chiudeva e si
+  perdeva tutto, una volta su venti scegliendo categoria o fornitore. Sul
+  computer è larga `md:max-w-2xl`, **fissa**: mai una larghezza o un testo che
+  cambiano secondo il nome, sennò ogni movimento si apre di una misura sua.
 - In una lista stretta niente colonne a larghezza fissa; griglie con
   `minmax(0,1fr)`.
 - **Movimenti**: modifica ed elimina sempre visibili, 70% a riposo, pieni al

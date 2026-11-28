@@ -74,20 +74,37 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 
 - **iOS**: **sull'App Store dal 26 ottobre 2026** (1.0, build 38;
   `https://apps.apple.com/app/id6795594158`, sul sito al posto di «Presto»).
-  Aggiornamenti: `docs/come-fare-una-build.md`. 🔴 **Mai il
+  **1.1 (build 39) uscita** (13 novembre l'utente la usa dallo store). La
+  correzione della tastiera nel movimento (13 novembre, provata sul
+  simulatore) e i nomi lunghi su due righe (22 novembre, provati nel browser)
+  vanno nella prossima: build 40, versione da alzare. Aggiornamenti: `docs/aggiornamento-app-store.md` (build e TestFlight:
+  `docs/come-fare-una-build.md`, dove il percorso `Desktop` è obsoleto). 🔴 **Mai il
   binario del 28 luglio** (la sua tempesta di refresh dei token bloccava il login
   a tutti). L'utente candida **senza aspettare Xcode 27.1 definitivo** (3
   ottobre; all'uscita si fanno i controlli); stato DSA già sistemato.
   Scheda in `docs/app-store-listing.md`.
-- **Account dell'utente ancora da fare**: Google Play e Microsoft, intestati
-  ad **Alessio Filipetta** come quello Apple (`LEGAL_PUBLISHER`, deciso il 3
+- **Account degli store**: Google Play creato (10 novembre, l'utente è nella
+  Console alla schermata «Crea app»); Microsoft ancora da fare. Intestati ad
+  **Alessio Filipetta** come quello Apple (`LEGAL_PUBLISHER`, deciso il 3
   ottobre): privacy e termini restano giusti così.
 - **Email di contatto**: `support@budgetbase.it` (3 ottobre: inoltro OVH verso la
   Gmail dell'utente, risposte da Gmail via SMTP di Resend). Sta in
   `LEGAL_EMAIL` e in `delete-account/page.tsx`; sul sito dal 3 ottobre, nelle
   app dalla prossima build.
 - **Android**: gira su un Galaxy A56 vero, mai pubblicata. Google Play:
-  `docs/play-store-setup.md` (nome sviluppatore «BudgetBase»).
+  `docs/play-store-setup.md` (guida unica passo per passo; nome
+  «BudgetBase», lingua predefinita en-US). Il 19 novembre, dopo
+  gli avvisi di Play (offuscamento all'1%, edge-to-edge), l'`.aab` 1.0
+  `versionCode` **2** ha R8 acceso (`minifyEnabled`, regole in
+  `proguard-rules.pro`) ed `EdgeToEdge.enable`; provato sull'emulatore
+  (Android 16), sta in Scrivania › «BudgetBase Google play store»
+  (`BudgetBase-1.0-play-build2.aab`, chiave dell'utente). Il `versionCode` 1
+  è già caricato e non si riusa. Gli usi deprecati rimasti sono dentro
+  androidx/material di Google (solo Android vecchi): l'avviso può restare.
+  🔴 La password della chiave è finita in chat: l'utente deve cambiarla
+  (`keytool -storepasswd`), riscrivere `android/keystore.properties` e
+  ricostruire l'`.aab`. `android/local.properties` punta all'SDK in
+  `/Volumes/SamsungT9/Progetti/Android/sdk` (il vecchio percorso non esiste).
 - **Computer**: Windows per il Microsoft Store, Mac Intel con un `.dmg` dal sito
   che si aggiorna da sé; compilati da GitHub Actions, si aprono (foto
   dell'avvio), ma accesso e chiavi mai provati su un computer vero. Mancano gli
@@ -108,7 +125,9 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
 - **Nascoste, non cancellate** (`lib/features.ts`): investimenti (manca una fonte
   di prezzi con licenza) e import dagli estratti conto (tornerà rifatto).
 - Distribuzione in tutto il mondo tranne Cina, Regno Unito, Russia, Bielorussia,
-  Turchia, Arabia Saudita, Vietnam, Indonesia e, per ora, Canada. Solo EUR, USD e
+  Turchia, Arabia Saudita, Vietnam, Indonesia e, per ora, Canada; su Google
+  Play esclusi anche gli **Stati Uniti** finché Android non ha il controllo
+  dell'età di Google («Play Age Signals»). Solo EUR, USD e
   GBP (`lib/i18n/config.ts`). iOS minimo 17.
 
 ### Coda di lavoro aperta
@@ -137,6 +156,10 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   - da provare sul telefono: finestra dei Termini (con e senza account),
     segnalazione di una foto con l'email allegata, ML Kit sul Galaxy.
 
+- ⬜ Finestra del movimento che si chiudeva da sola scegliendo categoria o
+  fornitore (una volta su venti, mai riprodotta): dal 22 novembre si chiude
+  solo con ✕, «Annulla» o salvando. Da confermare sul telefono; se capita
+  ancora, la causa è un'altra (la finestra smontata, non un tocco fuori).
 - ⬜ Revisione della pagina Budget.
 - ⬜ Consigliare da qualche parte di generare il codice di recupero.
 - ⬜ Revisione dell'import: correggere le assegnazioni **per esercente**, non per riga.
@@ -312,6 +335,7 @@ ios/ · android/ · src-tauri/ · scripts/ (test e strumenti) · supabase_*.sql
 | Documento | Per l'utente |
 |---|---|
 | `docs/app-store-listing.md` | scheda App Store: testi, screenshot, moduli, account demo |
+| `docs/aggiornamento-app-store.md` | pubblicare un aggiornamento iOS, passo per passo |
 | `docs/come-fare-una-build.md` | build iOS e TestFlight passo passo |
 | `docs/play-store-setup.md` | Google Play |
 | `docs/android-sul-tuo-telefono.md` | APK su un proprio telefono |

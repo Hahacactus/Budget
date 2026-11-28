@@ -671,25 +671,45 @@ export function TransactionForm({
               setValues((v) => ({ ...v, categoryId: val }));
             }}
           >
-            <SelectTrigger className="flex-1">
+            <SelectTrigger className="flex-1 [&>span]:line-clamp-none">
               <SelectValue placeholder={t("txform.selectCategory")}>
                 {selectedCategory ? (
-                  <span className="flex items-center gap-2">
-                    <span
-                      className="h-2 w-2 rounded-full"
-                      style={{
-                        background: pickColor(
-                          selectedCategory.id,
-                          selectedCategory.color ?? undefined
-                        ),
-                      }}
-                    />
+                  // Nome lungo: se padre e categoria non stanno su una riga,
+                  // la categoria (quella che conta) va a capo e prende la
+                  // riga intera, fino a due righe; il padre si accorcia sulla
+                  // sua. Prima stavano in fila e uscivano dalla casella.
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+                    <span className="flex min-w-0 max-w-full items-center gap-2">
+                      <span
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{
+                          background: pickColor(
+                            selectedCategory.id,
+                            selectedCategory.color ?? undefined
+                          ),
+                        }}
+                      />
+                      <span
+                        className={cn(
+                          "min-w-0",
+                          selectedCategoryParent
+                            // line-clamp, non truncate: una riga sola che
+                            // non si spezza allargava il modulo intero, e
+                            // lente e «+» finivano fuori dalla finestra.
+                            ? "line-clamp-1 text-muted-foreground"
+                            : "line-clamp-2"
+                        )}
+                      >
+                        {selectedCategoryParent
+                          ? `${selectedCategoryParent.name} ›`
+                          : selectedCategory.name}
+                      </span>
+                    </span>
                     {selectedCategoryParent ? (
-                      <span className="text-muted-foreground">
-                        {selectedCategoryParent.name} ›{" "}
+                      <span className="min-w-0 line-clamp-2">
+                        {selectedCategory.name}
                       </span>
                     ) : null}
-                    {selectedCategory.name}
                   </span>
                 ) : null}
               </SelectValue>
@@ -703,17 +723,17 @@ export function TransactionForm({
                 groupedCategories.map(({ category: c, depth }) => (
                   <SelectItem key={c.id} value={c.id}>
                     <span
-                      className="flex items-center gap-2"
+                      className="flex min-w-0 items-start gap-2"
                       style={{ paddingLeft: depth * 14 }}
                     >
                       {depth > 0 ? (
-                        <span className="text-muted-foreground text-xs">↳</span>
+                        <span className="shrink-0 text-muted-foreground text-xs">↳</span>
                       ) : null}
                       <span
-                        className="h-2 w-2 rounded-full"
+                        className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
                         style={{ background: pickColor(c.id, c.color ?? undefined) }}
                       />
-                      {c.name}
+                      <span className="min-w-0 break-words">{c.name}</span>
                     </span>
                   </SelectItem>
                 ))
@@ -777,12 +797,12 @@ export function TransactionForm({
               setValues((v) => ({ ...v, vendorId: val }));
             }}
           >
-            <SelectTrigger className="flex-1">
+            <SelectTrigger className="flex-1 [&>span]:line-clamp-none">
               <SelectValue placeholder={t("txform.selectVendor")}>
                 {selectedVendor ? (
-                  <span className="flex items-center gap-2">
+                  <span className="flex min-w-0 items-start gap-2">
                     <span
-                      className="h-2 w-2 rounded-full"
+                      className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
                       style={{
                         background: pickColor(
                           selectedVendor.id,
@@ -790,7 +810,9 @@ export function TransactionForm({
                         ),
                       }}
                     />
-                    {localizedVendorName(selectedVendor.name)}
+                    <span className="line-clamp-2 min-w-0">
+                      {localizedVendorName(selectedVendor.name)}
+                    </span>
                   </span>
                 ) : null}
               </SelectValue>
@@ -803,17 +825,19 @@ export function TransactionForm({
               ) : (
                 sortedVendors.map((v) => (
                   <SelectItem key={v.id} value={v.id}>
-                    <span className="flex items-center gap-2">
+                    <span className="flex min-w-0 items-start gap-2">
                       <span
-                        className="h-2 w-2 rounded-full"
+                        className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
                         style={{ background: pickColor(v.id, v.color ?? undefined) }}
                       />
-                      {localizedVendorName(v.name)}
-                      {v.isSystem ? (
-                        <span className="ml-1 text-[10px] text-muted-foreground">
-                          ({t("vendors.system")})
-                        </span>
-                      ) : null}
+                      <span className="min-w-0 break-words">
+                        {localizedVendorName(v.name)}
+                        {v.isSystem ? (
+                          <span className="ml-1 text-[10px] text-muted-foreground">
+                            ({t("vendors.system")})
+                          </span>
+                        ) : null}
+                      </span>
                     </span>
                   </SelectItem>
                 ))
