@@ -98,8 +98,10 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   `versionCode` **2** ha R8 acceso (`minifyEnabled`, regole in
   `proguard-rules.pro`) ed `EdgeToEdge.enable`; provato sull'emulatore
   (Android 16), sta in Scrivania › «BudgetBase Google play store»
-  (`BudgetBase-1.0-play-build2.aab`, chiave dell'utente). Il `versionCode` 1
-  è già caricato e non si riusa. Gli usi deprecati rimasti sono dentro
+  (`BudgetBase-1.0-play-build2.aab`, chiave dell'utente): **superato**, non ha
+  i nomi lunghi né la finestra del movimento del 22 e 26 novembre; per Play si
+  rifà l'`.aab` con `versionCode` 3. Il `versionCode` 1 è già caricato e non
+  si riusa. Gli usi deprecati rimasti sono dentro
   androidx/material di Google (solo Android vecchi): l'avviso può restare.
   🔴 La password della chiave è finita in chat: l'utente deve cambiarla
   (`keytool -storepasswd`), riscrivere `android/keystore.properties` e
