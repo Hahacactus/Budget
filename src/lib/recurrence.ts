@@ -17,19 +17,19 @@ export type RecurrenceFrequency = "weekly" | "monthly" | "quarterly" | "yearly";
  *  (protegge da input runaway, es. "entro il 2099" settimanale). */
 export const MAX_OCCURRENCES = 120;
 
-function parseLocal(iso: string): Date {
+export function parseLocal(iso: string): Date {
   const [y, m, d] = iso.split("-").map(Number);
   return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
 }
 
-function fmtLocal(d: Date): string {
+export function fmtLocal(d: Date): string {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
 }
 
-function addByFreq(d: Date, freq: RecurrenceFrequency, n: number): Date {
+export function addByFreq(d: Date, freq: RecurrenceFrequency, n: number): Date {
   switch (freq) {
     case "weekly":
       return addWeeks(d, n);

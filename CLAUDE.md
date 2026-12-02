@@ -77,7 +77,12 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   **1.1 (build 39) uscita** (13 novembre l'utente la usa dallo store). La
   correzione della tastiera nel movimento (13 novembre, provata sul
   simulatore) e i nomi lunghi su due righe (22 novembre, provati nel browser)
-  vanno nella prossima: build 40, versione da alzare. Aggiornamenti: `docs/aggiornamento-app-store.md` (build e TestFlight:
+  vanno nella prossima: build 40, versione da alzare. Nella 40 anche la
+  revisione del 2 dicembre: il bug di un utente sulla 1.1 (categoria con nome
+  lungo, il «+» faceva scorrere di lato la finestra del movimento: già
+  corretto dal 22 novembre), lo «0» dell'importo che spariva, la data
+  proposta dopo mezzanotte, budget annuali nel report e importi «1,234,567»
+  nell'import (correzioni del 25 ottobre, ora su `main`). Aggiornamenti: `docs/aggiornamento-app-store.md` (build e TestFlight:
   `docs/come-fare-una-build.md`, dove il percorso `Desktop` è obsoleto). 🔴 **Mai il
   binario del 28 luglio** (la sua tempesta di refresh dei token bloccava il login
   a tutti). L'utente candida **senza aspettare Xcode 27.1 definitivo** (3
@@ -162,6 +167,10 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   fornitore (una volta su venti, mai riprodotta): dal 22 novembre si chiude
   solo con ✕, «Annulla» o salvando. Da confermare sul telefono; se capita
   ancora, la causa è un'altra (la finestra smontata, non un tocco fuori).
+- ⬜ Dalla revisione del 25 ottobre, da riprovare e decidere con l'utente:
+  «elimina solo questo» su un movimento di un ricorrente lo fa ricomparire al
+  giro dopo (serve ricordare le date saltate: colonna nuova, cifrata);
+  «Senza categoria» fisso in italiano in Home e Report.
 - ⬜ Revisione della pagina Budget.
 - ⬜ Consigliare da qualche parte di generare il codice di recupero.
 - ⬜ Revisione dell'import: correggere le assegnazioni **per esercente**, non per riga.
@@ -275,7 +284,8 @@ RSA; incartate dalla password (PBKDF2 600k).
    safe area, 246 px, importi, `window.confirm` vietato).
 7. Commenti nello stile del file, in italiano; si spiega il perché.
 8. Le pagine grandi (reports, transactions, form del movimento, import) sono
-   state rilette e promosse: non si ristrutturano.
+   state rilette e promosse: non si ristrutturano. Le finestre del «+» del
+   movimento stanno in `transactions/quick-create.tsx`.
 
 ## Comandi
 

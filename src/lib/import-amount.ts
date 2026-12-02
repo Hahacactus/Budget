@@ -29,8 +29,9 @@ export function parseImportAmount(input: string): number | null {
     if (lastComma > lastDot) s = s.replace(/\./g, "").replace(",", ".");
     else s = s.replace(/,/g, "");
   } else if (hasComma) {
-    // Solo virgola = decimale all'italiana.
-    s = s.replace(",", ".");
+    // Solo virgola = decimale all'italiana. Ma un decimale c'è una volta sola:
+    // con più virgole (1,234,567) sono tutte separatori di migliaia.
+    s = s.indexOf(",") === s.lastIndexOf(",") ? s.replace(",", ".") : s.replace(/,/g, "");
   } else if (hasDot) {
     // ⚠️ Solo punto e ULTIMO gruppo di 3 cifre = separatore di MIGLIAIA
     // (1.234 → 1234), non decimale. Coerente con l'OCR: senza, "1.234" da un

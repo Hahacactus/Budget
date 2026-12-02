@@ -27,9 +27,12 @@ Sempre, prima del push: `node_modules/.bin/tsc --noEmit -p .` e `npm run build`
 | modalità senza account | `node --experimental-strip-types scripts/test-storage-mode.ts` |
 | errori di accesso | `sh scripts/test-auth-errors.sh` |
 | password compromesse | `node --experimental-strip-types scripts/test-pwned-password.ts` |
+| finestra del movimento (larghezza, «+», importo) | `npm run build:native` poi `node scripts/test-tx-dialog.mjs` |
 | ricorrenti | `node --experimental-strip-types scripts/test-recurrence.ts`, `bash scripts/test-recurring-rules.sh`, `sh scripts/test-recurring-materialize.sh` |
 | date e fusi orari | `bash scripts/test-date-helpers.sh` |
 | saldo e storico | `sh scripts/test-balance-history.sh` |
+| budget contro speso (report, widget, notifiche) | `sh scripts/test-budget-tree.sh` |
+| spese per categoria (torte) | `sh scripts/test-category-breakdown.sh` |
 | assi dei grafici | `sh scripts/test-axis-tick.sh` |
 | notifiche | `sh scripts/test-notification-plan.sh` |
 | widget iOS | `sh scripts/test-widget-snapshot.sh`, `sh scripts/render-widgets.sh` (PNG da guardare) |

@@ -15,21 +15,12 @@ export interface CategoryBreakdown {
   share: number; // 0..1
 }
 
-export function getCategoryBreakdown(
-  transactions: Transaction[],
-  categories: Category[],
-  monthKeyFilter?: string,
-  kind: "income" | "expense" = "expense",
-  accountId?: string | null
+/** Somma per categoria dei movimenti già filtrati, con la quota sul totale.
+ *  Comune alle due varianti, che differiscono solo nel filtro del periodo. */
+function breakdownOf(
+  filtered: Transaction[],
+  categories: Category[]
 ): CategoryBreakdown[] {
-  const filtered = transactions.filter(
-    (t) =>
-      isRealized(t) &&
-      !isInvestmentCash(t) &&
-      t.kind === kind &&
-      (!monthKeyFilter || monthKey(t.date) === monthKeyFilter) &&
-      inScope(t, accountId)
-  );
   const total = filtered.reduce((s, t) => s + t.amount, 0) || 1;
   const map = new Map<string | null, number>();
   for (const t of filtered) {
@@ -47,6 +38,24 @@ export function getCategoryBreakdown(
     });
   });
   return result.sort((a, b) => b.amount - a.amount);
+}
+
+export function getCategoryBreakdown(
+  transactions: Transaction[],
+  categories: Category[],
+  monthKeyFilter?: string,
+  kind: "income" | "expense" = "expense",
+  accountId?: string | null
+): CategoryBreakdown[] {
+  const filtered = transactions.filter(
+    (t) =>
+      isRealized(t) &&
+      !isInvestmentCash(t) &&
+      t.kind === kind &&
+      (!monthKeyFilter || monthKey(t.date) === monthKeyFilter) &&
+      inScope(t, accountId)
+  );
+  return breakdownOf(filtered, categories);
 }
 
 /** Variante di `getCategoryBreakdown` parametrizzata sul periodo (mensile,
@@ -67,23 +76,7 @@ export function getCategoryBreakdownByPeriod(
       txInPeriod(t.date, period, periodKey) &&
       inScope(t, accountId)
   );
-  const total = filtered.reduce((s, t) => s + t.amount, 0) || 1;
-  const map = new Map<string | null, number>();
-  for (const t of filtered) {
-    map.set(t.categoryId, (map.get(t.categoryId) ?? 0) + t.amount);
-  }
-  const result: CategoryBreakdown[] = [];
-  map.forEach((amount, categoryId) => {
-    const cat = categories.find((c) => c.id === categoryId);
-    result.push({
-      categoryId,
-      name: cat?.name ?? "Senza categoria",
-      color: cat?.color ?? "#94a3b8",
-      amount,
-      share: amount / total,
-    });
-  });
-  return result.sort((a, b) => b.amount - a.amount);
+  return breakdownOf(filtered, categories);
 }
 
 // -----------------------------------------------------------------------------

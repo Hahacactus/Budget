@@ -88,6 +88,10 @@ description: Trappole già pagate dell'interfaccia di BudgetBase — finestre e 
   perdeva tutto, una volta su venti scegliendo categoria o fornitore. Sul
   computer è larga `md:max-w-2xl`, **fissa**: mai una larghezza o un testo che
   cambiano secondo il nome, sennò ogni movimento si apre di una misura sua.
+  🔴 Dopo ogni modifica: `node scripts/test-tx-dialog.mjs` (dopo
+  `build:native`). Nella 1.1 un nome lungo allargava la riga, il «+» usciva
+  a destra e al tocco la finestra scorreva di lato (`overflow-x-hidden` non
+  impedisce lo scorrimento verso un elemento col focus).
 - In una lista stretta niente colonne a larghezza fissa; griglie con
   `minmax(0,1fr)`.
 - **Movimenti**: modifica ed elimina sempre visibili, 70% a riposo, pieni al

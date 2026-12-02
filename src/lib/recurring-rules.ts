@@ -14,8 +14,9 @@
 //
 // Puro e senza side-effect: testato da scripts/test-recurring-rules.sh.
 
-import { addWeeks, addMonths, addQuarters, addYears } from "date-fns";
-import type { RecurrenceFrequency } from "./recurrence";
+// Le date si calcolano come nel form (recurrence.ts): stesse funzioni, così
+// l'anteprima e i movimenti generati non possono divergere.
+import { addByFreq, fmtLocal, parseLocal } from "./recurrence";
 import type { RecurringRule, Transaction } from "./types";
 import { todayISO } from "./analytics/pending";
 
@@ -27,31 +28,6 @@ export const MAX_CATCHUP_PER_RUN = 60;
 
 /** Quante occorrenze future al massimo si guardano avanti per le previsioni. */
 const MAX_FORECAST = 24;
-
-function parseLocal(iso: string): Date {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
-}
-
-function fmtLocal(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
-}
-
-function addByFreq(d: Date, freq: RecurrenceFrequency, n: number): Date {
-  switch (freq) {
-    case "weekly":
-      return addWeeks(d, n);
-    case "monthly":
-      return addMonths(d, n);
-    case "quarterly":
-      return addQuarters(d, n);
-    case "yearly":
-      return addYears(d, n);
-  }
-}
 
 /** La n-esima occorrenza (0 = la prima). Sempre calcolata dalla data di
  *  partenza, mai dalla precedente: partendo dal 31 gennaio si ottiene

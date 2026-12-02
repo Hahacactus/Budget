@@ -122,9 +122,14 @@ export function getBudgetVsActualTree(
       });
     }
   }
-  // 2) derivati dai periodi padre per le categorie ancora senza budget diretto
+  // 2) derivati dai periodi padre per le categorie ancora senza budget diretto.
+  // Si somma tutto il livello (più conti, o conto + complessivo) PRIMA di
+  // segnare la categoria: segnandola alla prima riga, le altre del livello
+  // si perdevano e il report diceva meno della pagina Budget
+  // (`getDerivedBudget`, che le somma).
   const parentKeys = getParentPeriodKeys(period, periodKeyFilter);
   for (const parent of parentKeys) {
+    const level = new Map<string, number>();
     for (const b of budgets) {
       if (
         b.monthKey === parent.key &&
@@ -133,12 +138,15 @@ export function getBudgetVsActualTree(
         inBudgetScope(b, accountId) &&
         !budgetByCategory.has(b.categoryId)
       ) {
-        budgetByCategory.set(b.categoryId, {
-          amount: b.amount / parent.divisor,
-          derivedFrom: parent.period,
-        });
+        level.set(b.categoryId, (level.get(b.categoryId) ?? 0) + b.amount);
       }
     }
+    level.forEach((sum, categoryId) => {
+      budgetByCategory.set(categoryId, {
+        amount: sum / parent.divisor,
+        derivedFrom: parent.period,
+      });
+    });
   }
 
   // --- Speso per categoria nel periodo/scope ---

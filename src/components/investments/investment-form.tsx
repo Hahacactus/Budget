@@ -20,6 +20,7 @@ import {
 import { useT } from "@/lib/i18n/locale-context";
 import { getCurrency } from "@/lib/i18n/runtime";
 import { formatMoney } from "@/lib/utils";
+import { todayISO } from "@/lib/analytics/pending";
 import { searchAssets, getHistory, resolveIsin } from "@/lib/market/client";
 import type { AssetSearchResult } from "@/lib/market/types";
 import type { Account, InvestmentAsset, InvestmentSide } from "@/lib/types";
@@ -57,7 +58,9 @@ interface Props {
   }) => Promise<unknown>;
 }
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+// Il giorno del calendario locale: toISOString() darebbe quello di Greenwich
+// (in Italia «ieri» dopo mezzanotte, negli USA «domani» la sera).
+const todayIso = todayISO;
 const ISIN_RE = /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
 
 // Borse USA: lì prezzo/grafico arrivano da Twelve Data (nessun ISIN richiesto);

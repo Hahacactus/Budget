@@ -55,7 +55,7 @@ import {
   type AiReading,
 } from "@/lib/ocr/native-ocr";
 import { errorMessage, formatMoney } from "@/lib/utils";
-import { applySchemaFix, isSchemaMissingError } from "@/lib/schema-fix";
+import { useQuickCreate } from "@/components/transactions/use-quick-create";
 import { getSystemVendorId } from "@/lib/seed";
 import { useT } from "@/lib/i18n/locale-context";
 
@@ -63,6 +63,7 @@ type Stage = "capture" | "preview" | "form";
 
 export default function ScanPage() {
   const store = useStore();
+  const quick = useQuickCreate();
   const { selectedAccountId } = useAccount();
   const newTx = useNewTransaction();
   const share = useSharedScope();
@@ -361,62 +362,10 @@ export default function ScanPage() {
             // selezionato in giro per l'app.
             sharedTarget ?? suggestion.accountId ?? baseAccountId
           }
-          onCreateCategory={async (input) => {
-            try {
-              const created = await store.addCategory(input);
-              toast.success(
-                t("scan.catCreated"),
-                t("scan.catCreatedDesc", { name: created.name })
-              );
-              return created;
-            } catch (err) {
-              console.error("Creazione categoria fallita:", err);
-              const msg = (err as Error)?.message ?? String(err);
-              if (isSchemaMissingError(err)) {
-                toast.error(t("tx.schemaTitle"), t("tx.schemaCatDesc"), {
-                  label: t("tx.copySqlOpen"),
-                  onClick: async () => {
-                    const { copied } = await applySchemaFix();
-                    toast.info(
-                      copied ? t("tx.sqlCopied") : t("tx.sqlEditorOpen"),
-                      copied ? t("tx.sqlPaste") : t("tx.sqlManual")
-                    );
-                  },
-                });
-              } else {
-                toast.error(t("scan.catFailed"), msg);
-              }
-              throw err;
-            }
-          }}
-          onCreateVendor={async (input) => {
-            try {
-              const created = await store.addVendor(input);
-              toast.success(
-                t("scan.venCreated"),
-                t("scan.venCreatedDesc", { name: created.name })
-              );
-              return created;
-            } catch (err) {
-              console.error("Creazione fornitore fallita:", err);
-              const msg = (err as Error)?.message ?? String(err);
-              if (isSchemaMissingError(err)) {
-                toast.error(t("tx.schemaTitle"), t("tx.schemaVenDesc"), {
-                  label: t("tx.copySqlOpen"),
-                  onClick: async () => {
-                    const { copied } = await applySchemaFix();
-                    toast.info(
-                      copied ? t("tx.sqlCopied") : t("tx.sqlEditorOpen"),
-                      copied ? t("tx.sqlPaste") : t("tx.sqlManual")
-                    );
-                  },
-                });
-              } else {
-                toast.error(t("scan.venFailed"), msg);
-              }
-              throw err;
-            }
-          }}
+          // Gli stessi gestori del «+» della pagina Movimenti: messaggi uguali
+          // e un punto solo da correggere (qui ce n'era una terza copia).
+          onCreateCategory={quick.onCreateCategory}
+          onCreateVendor={quick.onCreateVendor}
         />
       ) : null}
 

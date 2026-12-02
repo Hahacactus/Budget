@@ -50,5 +50,12 @@ eq("solo spazi = null", parseImportAmount("   "), null);
 eq("testo = null", parseImportAmount("abc"), null);
 eq("solo simbolo = null", parseImportAmount("€"), null);
 
+// --- Più virgole e nessun punto = virgole delle MIGLIAIA ---------------------
+// Un decimale c'è una volta sola: "1,234,567" non può essere 1,234. Prima
+// diventava 1.234 (milioni letti come un euro e spiccioli).
+eq("americano senza decimali 1,234,567", parseImportAmount("1,234,567"), 1234567);
+eq("americano 1,000,000", parseImportAmount("1,000,000"), 1000000);
+eq("una virgola sola resta decimale", parseImportAmount("1,234"), 1.234);
+
 console.log(failures ? `\n${failures} asserzioni fallite` : "\nTutto a posto");
 process.exit(failures ? 1 : 0);
