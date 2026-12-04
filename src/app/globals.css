@@ -150,7 +150,67 @@
 
   /* Skeleton shimmer */
   .skeleton {
-    @apply rounded-md bg-gradient-to-r from-muted via-muted/60 to-muted bg-[length:200%_100%] animate-shimmer;
+    @apply rounded-md bg-gradient-to-r from-muted via-muted/60 to-muted bg-[length:200%_100%];
+    animation:
+      shimmer 1.6s linear infinite,
+      fv-sk-in var(--fv-sk-dur, 150ms) ease-out var(--fv-sk-delay, 400ms) both;
+  }
+
+  /* Le sagome compaiono solo se l'apertura dura più di 400 ms (4 dicembre,
+     richiesta dell'utente): sotto quella soglia scattavano per un istante a
+     ogni avvio e sembravano un difetto. Dopo i 400 ms dall'apertura AuthGate
+     mette `fv-sk-now` su <html> e da lì le sagome compaiono subito, senza
+     dissolvenza: una sagoma che sostituisce un'altra (AuthGate → store) non
+     deve lampeggiare. `.skeleton-delayed` fa lo stesso per un riquadro intero;
+     i pezzi al suo interno seguono il riquadro, non si dissolvono due volte. */
+  .skeleton-delayed {
+    animation: fv-sk-in var(--fv-sk-dur, 150ms) ease-out var(--fv-sk-delay, 400ms) both;
+  }
+  .skeleton-delayed .skeleton {
+    animation: shimmer 1.6s linear infinite;
+  }
+  html.fv-sk-now {
+    --fv-sk-dur: 0ms;
+    --fv-sk-delay: 0ms;
+  }
+  @keyframes fv-sk-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* Impostazioni affiancate (settings/layout.tsx): solo sul computer
+     (`data-desktop`, messo prima del primo disegno) e solo se c'è posto per
+     l'elenco (24rem: le descrizioni ci stanno intere) E per la sezione alla sua misura piena (42rem, il
+     `max-w-2xl` delle sezioni): sotto la soglia una pagina alla volta, mai
+     colonne strette. In rem e non in px: col testo più grande le colonne
+     crescono, e la soglia con loro. */
+  .settings-split {
+    container-type: inline-size;
+  }
+  .settings-split-only {
+    display: none;
+  }
+  @container (min-width: 68rem) {
+    html[data-desktop] .settings-split-grid {
+      display: grid;
+      grid-template-columns: 24rem minmax(0, 1fr);
+      gap: 2rem;
+      align-items: start;
+    }
+    html[data-desktop] .settings-split-only {
+      display: block;
+    }
+    html[data-desktop] .settings-split-hide {
+      display: none;
+    }
+    /* L'elenco resta fermo mentre a destra si scorre (le policy sono lunghe);
+       se non ci sta in altezza, scorre per conto suo. */
+    html[data-desktop] .settings-split-list {
+      position: sticky;
+      top: 1.5rem;
+      max-height: calc(100dvh - 3rem);
+      overflow-y: auto;
+    }
   }
 
   /* Number ticker — large, friendly */

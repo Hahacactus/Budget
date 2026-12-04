@@ -462,7 +462,7 @@ export function PageSkeleton({ path }: { path: string }) {
   else if (p === "/import") body = <Import />;
   // Sottopagine delle Impostazioni e il resto: righe di un elenco.
   else body = <SettingsList rows={5} />;
-  return <div aria-busy="true">{body}</div>;
+  return <div className="skeleton-delayed" aria-busy="true">{body}</div>;
 }
 
 /** Le pagine dove la barra in alto mostra il conto (come in `Topbar`). */
@@ -472,18 +472,20 @@ const ACCOUNT_AWARE = ["/", "/transactions", "/budget", "/reports"];
 // nell'HTML già pronto nel pacchetto, una per pagina, quindi il telefono la
 // disegna appena apre la pagina, prima ancora di aver letto il JavaScript.
 // Prima al suo posto c'era uno schermo vuoto del colore di fondo: nero col
-// tema scuro, ed era «l'app più lenta ad aprirsi». Stesse classi del layout
+// tema scuro, ed era «l'app più lenta ad aprirsi». Compare solo se l'apertura
+// supera i 400 ms (`.skeleton-delayed` in globals.css): sotto, si passa dallo
+// sfondo alla pagina senza sagome che scattano. Stesse classi del layout
 // (main) e della Topbar, così quando arriva la pagina vera niente si sposta.
 export function AppShellSkeleton({ path }: { path: string }) {
   const p = routePath(path);
   const sub = p.split("/").filter(Boolean).length >= 2;
   return (
     <div className="min-h-dvh flex nav-r:flex-row-reverse bg-background" aria-busy="true">
-      <div className="hidden md:block md:w-[calc(16rem+env(safe-area-inset-left))] md:shrink-0 md:border-r md:border-border/60 md:bg-card/40" />
+      <div className="skeleton-delayed hidden md:block md:w-[calc(16rem+env(safe-area-inset-left))] md:shrink-0 md:border-r md:border-border/60 md:bg-card/40" />
       <div className="flex-1 min-w-0 pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] md:pl-8 md:pr-[calc(2rem+env(safe-area-inset-right))] nav-r:md:pl-[calc(2rem+env(safe-area-inset-left))] nav-r:md:pr-8 pt-[calc(env(safe-area-inset-top)+1.5rem)] max-w-7xl w-full mx-auto">
         {/* La barra in alto del telefono, come `Topbar`: menu (o indietro),
             «BudgetBase» e il nome della pagina, il conto, il tema. */}
-        <div className="-ml-[calc(1rem+env(safe-area-inset-left))] -mr-[calc(1rem+env(safe-area-inset-right))] -mt-[calc(env(safe-area-inset-top)+1.5rem)] mb-4 pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-[calc(env(safe-area-inset-top)+1rem)] pb-3 md:hidden border-b border-border/60">
+        <div className="skeleton-delayed -ml-[calc(1rem+env(safe-area-inset-left))] -mr-[calc(1rem+env(safe-area-inset-right))] -mt-[calc(env(safe-area-inset-top)+1.5rem)] mb-4 pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))] pt-[calc(env(safe-area-inset-top)+1rem)] pb-3 md:hidden border-b border-border/60">
           <div className="flex items-center gap-2">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center -ml-1">
               <S c={sub ? "h-5 w-3 rounded-sm" : "h-4 w-5 rounded-sm"} />

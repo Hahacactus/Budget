@@ -122,7 +122,8 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   che si aggiorna da sé; compilati da GitHub Actions, si aprono (foto
   dell'avvio), ma accesso e chiavi mai provati su un computer vero. Mancano gli
   account e i certificati dell'utente (`docs/windows-store-setup.md`,
-  `docs/mac-setup.md`).
+  `docs/mac-setup.md`). Dal 4 dicembre, sul computer con lo schermo grande,
+  le Impostazioni aprono la sezione accanto all'elenco (provato nel browser).
 - **Email**: da Resend col dominio `budgetbase.it` (SMTP di Supabase, mittente
   `noreply@budgetbase.it`, 30/ora), reset arrivato davvero il 1° ottobre;
   privacy e registro aggiornati. Resta all'utente: **Confirm email ON** in
@@ -191,7 +192,9 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   prima schermata (1° ottobre); il 4 dicembre metà del JavaScript in meno
   all'avvio (Excel e grafici caricati quando servono), gruppi e membri
   dell'ultima apertura subito dalla memoria (`membership-cache.ts`) e una
-  sagoma per pagina al posto dello schermo nero e delle scritte «caricamento».
+  sagoma per pagina al posto dello schermo nero e delle scritte «caricamento»,
+  che compare solo se l'apertura supera i 400 ms (sotto, scattava e sembrava
+  un difetto).
   Da confermare anche il link di reset lasciato a metà (deve portare al login,
   non a «chiavi bloccate»).
 

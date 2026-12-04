@@ -24,9 +24,17 @@ Si decide dai file toccati nel turno:
 
 Formato, righe secche:
 
-- **Xcode / iPhone**: `npm run build:native` → `npx cap sync ios` → Run o
-  Archive. ⚠️ `xcodebuild` da solo non copia il bundle web: si prova il
-  JavaScript vecchio.
+- **Xcode / iPhone**: sempre questo blocco, così com'è (scelta dell'utente:
+  lo incolla nel Terminale e fa tutto in uno, `cd` compreso; il percorso del
+  Desktop è un collegamento alla cartella del progetto), poi Run o Archive:
+
+  ```bash
+  cd /Users/lollo/Desktop/Budget_Famiglia
+  npm run build:native && npx cap sync ios
+  ```
+
+  ⚠️ `xcodebuild` da solo non copia il bundle web: si prova il JavaScript
+  vecchio.
 - **TestFlight**: passi in `docs/come-fare-una-build.md`. 🔴 Numero di build
   cambiato in **DUE target** (App e BudgetWidget), sennò ITMS-90473. Verifica:
   `grep CURRENT_PROJECT_VERSION ios/App/App.xcodeproj/project.pbxproj`.

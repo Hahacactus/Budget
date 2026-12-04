@@ -85,7 +85,10 @@ lettura di sempre. Prima di toccare le istruzioni: `sh scripts/eval-receipt-ai.s
 
 `components/settings/sections.tsx` è il **registro** unico (elenco, pagine,
 ricerca): un'impostazione nuova è una riga lì. Una pagina per sezione sotto
-`/settings/…`, niente due colonne. Ricerca in `lib/settings/search.ts`.
+`/settings/…`; telefono e tablet una pagina alla volta. Solo sul computer con
+lo schermo grande la sezione si apre accanto all'elenco (`settings/layout.tsx`,
+`.settings-split` in `globals.css`: `data-desktop` + container query 68rem, niente
+JavaScript che misura). L'elenco sta nel layout (`settings-index.tsx`), non nella pagina. Ricerca in `lib/settings/search.ts`.
 Sezioni solo telefono (`phoneOnly`) e sicurezza senza account nascoste sul computer.
 
 ## Nascoste (non cancellate) — `lib/features.ts`

@@ -50,6 +50,15 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   // mismatch (React #418/#423 all'avvio nativo).
   const [ready, setReady] = React.useState(() => !IS_NATIVE_BUILD);
 
+  // Passati 400 ms dall'apertura le sagome compaiono subito (globals.css,
+  // `.skeleton-delayed`): prima no, sennò un avvio rapido le faceva scattare
+  // per un istante. `performance.now()` conta dall'apertura della pagina, non
+  // da quando arriva il JavaScript. Fuori dall'effetto sotto: vale anche sul web.
+  React.useEffect(() => {
+    const now = () => document.documentElement.classList.add("fv-sk-now");
+    window.setTimeout(now, Math.max(0, 400 - performance.now()));
+  }, []);
+
   React.useEffect(() => {
     if (!isNative()) return;
     // Modalità "solo questo dispositivo": non esiste un account da verificare.

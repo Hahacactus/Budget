@@ -130,6 +130,10 @@ description: Trappole già pagate dell'interfaccia di BudgetBase — finestre e 
   nel `KeysLockedGate` finché lo store non è `ready` e per i dati di un'altra
   persona. Chi cambia molto una pagina aggiorna la sua sagoma; si confronta
   con la pagina vera (skill `prove-browser`, JavaScript spento = la sagoma).
+  🔴 Le sagome compaiono **solo dopo 400 ms dall'apertura** (`.skeleton` e
+  `.skeleton-delayed` in `globals.css`, `fv-sk-now` messo da `AuthGate`):
+  un avvio rapido va dallo sfondo alla pagina senza sagome che scattano.
+  Un riquadro di sagoma nuovo prende `skeleton-delayed`.
 - `usePathname()` nell'app chiude con la barra (`/transactions/`): si
   confronta con `routePath(pathname)`.
 - **Benvenuto** (`onboarding/welcome-screen.tsx`): una frase grande su cos'è
