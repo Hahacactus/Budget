@@ -200,6 +200,11 @@ export interface RecurringRule {
   endDate: string | null;
   /** false = interrotto: non genera più nulla, lo storico resta. */
   active: boolean;
+  /** Date (`yyyy-mm-dd`) che la regola NON deve più creare: occorrenze
+   *  eliminate o spostate a mano. Il motore ricrea ogni data che manca, e
+   *  senza questo elenco un movimento eliminato ricompariva al giro dopo.
+   *  Facoltativo: le regole salvate prima non ce l'hanno (= nessuna). */
+  skippedDates?: string[];
   createdAt: string;
   /** Ora dell'ultima modifica (ISO) — LWW per-riga del sync multi-dispositivo. */
   updatedAt: string;

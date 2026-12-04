@@ -23,6 +23,7 @@ import type {
 } from "./types";
 import type { StoreContextValue } from "./store-types";
 import { materializeDue } from "./recurring-materialize";
+import { withSkippedDates } from "./recurring-rules";
 import { KeysLockedError } from "./storage/crypto-rows";
 
 const StoreContext = React.createContext<StoreContextValue | null>(null);
@@ -593,9 +594,39 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  /** Le occorrenze di un ricorrente che stanno per sparire dalla loro data
+   *  (eliminate, o spostate a un altro giorno): la regola se le segna, sennò
+   *  `materializeDue` le ricrea al giro dopo e il movimento «non si elimina».
+   *  Si scrive PRIMA di togliere le righe: un caricamento che cadesse in mezzo
+   *  troverebbe la data vuota e non ancora saltata. */
+  const skipOccurrences = async (txs: Transaction[]) => {
+    const datesByRule = new Map<string, string[]>();
+    for (const t of txs) {
+      if (t.seriesId) datesByRule.set(t.seriesId, [...(datesByRule.get(t.seriesId) ?? []), t.date]);
+    }
+    if (datesByRule.size === 0) return;
+    const nowIso = new Date().toISOString();
+    const changed: RecurringRule[] = [];
+    for (const rule of state.recurringRules) {
+      const dates = datesByRule.get(rule.id);
+      const next = dates && withSkippedDates(rule, dates);
+      if (next) changed.push({ ...next, updatedAt: nowIso });
+    }
+    for (const r of changed) await repo.upsertRecurringRule(r);
+    if (changed.length === 0) return;
+    const byId = new Map(changed.map((r) => [r.id, r]));
+    setState((s) => ({
+      ...s,
+      recurringRules: s.recurringRules.map((r) => byId.get(r.id) ?? r),
+    }));
+  };
+
   const updateTransaction: StoreContextValue["updateTransaction"] = async (
     t
   ) => {
+    // Spostata a un altro giorno: la data di prima resta vuota apposta.
+    const before = state.transactions.find((x) => x.id === t.id);
+    if (before?.seriesId && before.date !== t.date) await skipOccurrences([before]);
     // Auto-denormalizza il nome dal vendorId (così se l'utente cambia il
     // vendor con il dropdown, anche `vendor` si aggiorna).
     const resolvedName =
@@ -621,6 +652,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const deleteTransaction: StoreContextValue["deleteTransaction"] = async (
     id
   ) => {
+    await skipOccurrences(state.transactions.filter((t) => t.id === id));
     await repo.deleteTransaction(id);
     setState((s) => ({
       ...s,
@@ -633,8 +665,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (!ids.length) return 0;
       refreshLockRef.current++;
       try {
-        const removed = await repo.bulkDeleteTransactions(ids);
         const idSet = new Set(ids);
+        await skipOccurrences(state.transactions.filter((t) => idSet.has(t.id)));
+        const removed = await repo.bulkDeleteTransactions(ids);
         setState((s) => ({
           ...s,
           transactions: s.transactions.filter((t) => !idSet.has(t.id)),
@@ -702,6 +735,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const deleteTransactionsByVendor: StoreContextValue["deleteTransactionsByVendor"] =
     async (vendorId) => {
+      await skipOccurrences(state.transactions.filter((t) => t.vendorId === vendorId));
       const count = await repo.deleteTransactionsByVendor(vendorId);
       // Aggiorna lo state locale eliminando le transazioni collegate. Il
       // count restituito dal DB potrebbe differire (es. utente con due tab

@@ -68,7 +68,8 @@ const TEXT_FIELDS: Record<EncryptedTable, readonly string[]> = {
   // personale del proprietario (vedi `group_labels` per le categorie).
   transactions: ["vendor", "notes"],
   budgets: [],
-  recurring_rules: ["vendor", "notes"],
+  // `skipped_dates`: le occorrenze che l'utente ha eliminato o spostato.
+  recurring_rules: ["vendor", "notes", "skipped_dates"],
   // L'impronta dell'esercente: identifica un negozio, quindi un luogo.
   scan_memory: ["fingerprint"],
   investment_portfolios: ["name", "note"],

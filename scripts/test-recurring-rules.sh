@@ -18,7 +18,7 @@ node_modules/.bin/tsc --module commonjs --target es2020 --moduleResolution node 
 cat > "$OUT/run.cjs" <<'JS'
 const {
   dueDates, upcomingDates, nextOccurrence, ruleStatus, pendingWork,
-  occurrenceAt, MAX_CATCHUP_PER_RUN,
+  occurrenceAt, MAX_CATCHUP_PER_RUN, withSkippedDates,
 } = require("./recurring-rules.js");
 
 let failures = 0;
@@ -117,6 +117,32 @@ eq("in arrivo di un interrotto", upcomingDates(rule({ active: false }), "2026-12
   eq("porta con se' i dati della regola",
      work.find((w) => w.ruleId === "palestra").amount, 40);
   eq("nessuna data futura", work.filter((w) => w.date > OGGI), []);
+}
+
+// --- date saltate: eliminato o spostato NON rinasce (bug del 4 dicembre) ----
+// Settimanale da mercoledì 2 dicembre; l'utente sposta il movimento a giovedì
+// 3, poi elimina il mercoledì ricreato. Prima il mercoledì tornava ogni volta.
+{
+  const OGGI_DIC = "2026-12-04";
+  const sett = rule({ frequency: "weekly", startDate: "2026-12-02" });
+  const spostato = [{ id: "t1", seriesId: "r1", date: "2026-12-03" }];
+  eq("senza date saltate: il mercoledì vuoto si ricrea (il bug)",
+     pendingWork([sett], spostato, OGGI_DIC).map((w) => w.date), ["2026-12-02"]);
+  const saltata = withSkippedDates(sett, ["2026-12-02"]);
+  eq("spostato: il mercoledì non si ricrea",
+     pendingWork([saltata], spostato, OGGI_DIC), []);
+  eq("eliminato: nessuna occorrenza ricreata",
+     pendingWork([saltata], [], OGGI_DIC), []);
+  eq("le settimane dopo arrivano lo stesso",
+     dueDates(saltata, S("2026-12-03"), "2026-12-16"), ["2026-12-09", "2026-12-16"]);
+  eq("data già saltata: niente da scrivere", withSkippedDates(saltata, ["2026-12-02"]), null);
+  eq("date in ordine, senza doppioni",
+     withSkippedDates(saltata, ["2026-11-25", "2026-12-02"]).skippedDates,
+     ["2026-11-25", "2026-12-02"]);
+  eq("la regola di partenza non si tocca", sett.skippedDates, undefined);
+  eq("in arrivo: la data saltata non è prevista",
+     upcomingDates(withSkippedDates(sett, ["2026-12-09"]), "2026-12-16", OGGI_DIC),
+     ["2026-12-16"]);
 }
 
 console.log("");

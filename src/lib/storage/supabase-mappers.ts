@@ -290,6 +290,9 @@ export interface RecurringRuleRow {
   start_date: string;
   end_date?: string | null;
   active?: boolean | null;
+  /** Le date saltate, `yyyy-mm-dd` separate da virgole: un testo solo, così
+   *  si cifra come gli altri campi (dicono quando l'utente ha tolto qualcosa). */
+  skipped_dates?: string | null;
   created_at: string;
   updated_at?: string | null;
 }
@@ -307,6 +310,7 @@ export const fromRecurringRuleRow = (r: RecurringRuleRow): RecurringRule => ({
   startDate: r.start_date,
   endDate: r.end_date ?? null,
   active: r.active ?? true,
+  skippedDates: r.skipped_dates ? r.skipped_dates.split(",") : [],
   createdAt: r.created_at,
   updatedAt: r.updated_at ?? r.created_at,
 });
@@ -324,6 +328,7 @@ export const toRecurringRuleRow = (r: RecurringRule) => ({
   start_date: r.startDate,
   end_date: r.endDate,
   active: r.active,
+  skipped_dates: (r.skippedDates ?? []).join(","),
   created_at: r.createdAt,
   updated_at: r.updatedAt,
 });

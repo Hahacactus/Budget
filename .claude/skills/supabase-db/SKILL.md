@@ -118,6 +118,7 @@ segrete le crea l'utente.
 | `supabase_group_labels_parents.sql` | categorie padre nel dizionario condiviso |
 | `supabase_group_labels_editable.sql` | nel dizionario ciò che un membro può scegliere |
 | `supabase_group_edit_parity.sql` | col permesso di modifica, tutto come sul proprio conto |
+| `supabase_recurring_skipped_dates.sql` | date saltate dei ricorrenti + `fv_group_skip_recurring_dates` |
 
 `scripts/gdpr-export-user.sql`: esportazione dei dati di un utente (art. 15),
 da incollare nel SQL Editor su richiesta dell'interessato.

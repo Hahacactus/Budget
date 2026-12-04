@@ -14,7 +14,7 @@ import type {
   Vendor,
 } from "@/lib/types";
 import type { RecurrenceFrequency } from "@/lib/recurrence";
-import { pendingWork } from "@/lib/recurring-rules";
+import { pendingWork, withSkippedDates } from "@/lib/recurring-rules";
 import { t } from "@/lib/i18n/dictionaries";
 import {
   listMyGroups,
@@ -41,6 +41,7 @@ import {
   addSharedRule,
   updateSharedRule,
   deleteSharedRule,
+  skipSharedRuleDates,
   sharedTxInputOf,
   type AccountPickables,
   type SharedRuleInput,
@@ -315,6 +316,8 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
     at: 0,
   });
   const sharedRef = React.useRef<GroupSharedData | null>(null);
+  // Le regole altrui, leggibili dentro le scritture (vedi `skipSharedOccurrences`).
+  const sharedRulesRef = React.useRef<SharedRule[]>([]);
   // Numero dell'ultima lettura partita. Una lettura che finisce DOPO che ne è
   // partita un'altra (una scrittura nel frattempo, o un cambio di gruppo) ha
   // dati più vecchi: si butta, invece di rimettere a schermo ciò che l'ultima
@@ -405,6 +408,7 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
       setPickables(new Map());
       pickablesRef.current = new Map();
       setSharedRules([]);
+      sharedRulesRef.current = [];
       return;
     }
     const fresco =
@@ -460,6 +464,7 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
       setPickables(picks);
       pickablesRef.current = picks;
       setSharedRules(rules);
+      sharedRulesRef.current = rules;
     } catch (e) {
       if (gen !== refreshGenRef.current) return;
       console.warn("[sharing] shared data load failed:", e);
@@ -623,6 +628,7 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
     setPickables(new Map());
     pickablesRef.current = new Map();
     setSharedRules([]);
+    sharedRulesRef.current = [];
     accountKeysRef.current = new Map();
     groupKeyRef.current = null;
   }, []);
@@ -685,8 +691,25 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
     [refreshShared]
   );
 
+  /** Come `skipOccurrences` dello store, per i conti altrui: l'occorrenza
+   *  eliminata o spostata non deve rinascere dal telefono di nessuno (le
+   *  generano il proprietario e chiunque abbia il permesso). Prima della
+   *  scrittura, per lo stesso motivo. */
+  const skipSharedOccurrences = React.useCallback(async (txs: Transaction[]) => {
+    const gid = needGroup();
+    for (const { rule } of sharedRulesRef.current) {
+      const dates = txs.filter((t) => t.seriesId === rule.id).map((t) => t.date);
+      const next = dates.length ? withSkippedDates(rule, dates) : null;
+      if (next) await skipSharedRuleDates(gid, next, keyOf(next.accountId));
+    }
+  }, []);
+  const sharedTxById = (id: string) =>
+    sharedRef.current?.transactions.find((s) => s.tx.id === id)?.tx;
+
   const updateShared: SharedScopeValue["updateShared"] = React.useCallback(
     async (txId, input) => {
+      const before = sharedTxById(txId);
+      if (before?.seriesId && before.date !== input.date) await skipSharedOccurrences([before]);
       // La chiave del conto di DESTINAZIONE: spostata su un altro conto, la
       // riga si apre con quella.
       await updateSharedTransaction(needGroup(), txId, input, keyOf(input.accountId));
@@ -713,15 +736,17 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
         )
       );
     },
-    [patchShared]
+    [patchShared, skipSharedOccurrences]
   );
 
   const deleteShared: SharedScopeValue["deleteShared"] = React.useCallback(
     async (txId) => {
+      const tx = sharedTxById(txId);
+      if (tx) await skipSharedOccurrences([tx]);
       await deleteSharedTransaction(needGroup(), txId);
       patchShared((list) => list.filter((s) => s.tx.id !== txId));
     },
-    [patchShared]
+    [patchShared, skipSharedOccurrences]
   );
 
   /** Esegue `op` su ogni riga e rilegge UNA volta alla fine.
@@ -757,8 +782,12 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
   );
 
   const bulkDeleteShared: SharedScopeValue["bulkDeleteShared"] = React.useCallback(
-    (ids) => eachShared(ids, (gid, tx) => deleteSharedTransaction(gid, tx.id)),
-    [eachShared]
+    (ids) =>
+      eachShared(ids, async (gid, tx) => {
+        await skipSharedOccurrences([tx]);
+        await deleteSharedTransaction(gid, tx.id);
+      }),
+    [eachShared, skipSharedOccurrences]
   );
 
   const bulkUpdateShared: SharedScopeValue["bulkUpdateShared"] = React.useCallback(

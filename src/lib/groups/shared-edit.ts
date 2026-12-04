@@ -375,6 +375,22 @@ export async function updateSharedRule(
   if (error) throw new Error(error.message);
 }
 
+/** Segna sulla regola di un altro membro le date da non ricreare (occorrenze
+ *  eliminate o spostate). Cifrate con la chiave del conto, come sulle mie. */
+export async function skipSharedRuleDates(
+  groupId: string,
+  rule: RecurringRule,
+  accountKey: CryptoKey | undefined
+): Promise<void> {
+  const key = needKey(accountKey);
+  const { error } = await sb().rpc("fv_group_skip_recurring_dates", {
+    p_group_id: groupId,
+    p_rule_id: rule.id,
+    p_skipped_dates: await encryptText((rule.skippedDates ?? []).join(","), key),
+  });
+  if (error) throw new Error(error.message);
+}
+
 export async function deleteSharedRule(groupId: string, ruleId: string): Promise<void> {
   const { error } = await sb().rpc("fv_group_delete_recurring_rule", {
     p_group_id: groupId,

@@ -32,6 +32,11 @@ occorrenze scadute, all'avvio, a ogni `refresh()` e alla modifica di una regola.
 🔴 **Un'occorrenza `(series_id, date)` esiste una volta sola, anche in locale**
 (nel cloud l'indice unico, in locale `bulkInsertTransactions` scarta le copie;
 se scarta, `materializeDue` ricarica). Mai sulla via veloce `loadFast()`.
+🔴 **Il motore ricrea ogni data che manca**: un'occorrenza eliminata o spostata
+a un altro giorno va segnata in `skippedDates` della regola (`withSkippedDates`)
+**prima** di toccare la riga: `skipOccurrences` nello store,
+`skipSharedOccurrences` per i conti altrui. Una via nuova che elimina o cambia
+la data di movimenti deve passare da lì, sennò il movimento «non si elimina».
 
 ## Memoria delle scansioni (`scan_memory`)
 

@@ -49,11 +49,14 @@ export function dueDates(
   const limit = rule.endDate && rule.endDate < today ? rule.endDate : today;
   if (rule.startDate > limit) return [];
 
+  const skipped = new Set(rule.skippedDates ?? []);
   const out: string[] = [];
   for (let n = 0; out.length < MAX_CATCHUP_PER_RUN; n++) {
     const date = occurrenceAt(rule, n);
     if (date > limit) break;
-    if (!existingDates.has(date)) out.push(date);
+    // Una data saltata è stata eliminata o spostata dall'utente: mancare è
+    // giusto, ricrearla è il bug.
+    if (!existingDates.has(date) && !skipped.has(date)) out.push(date);
     // Guardia anti-ciclo: con una cadenza valida la data cresce sempre, ma se
     // per qualsiasi motivo non crescesse si uscirebbe comunque.
     if (n > 5000) break;
@@ -74,10 +77,24 @@ export function upcomingDates(
   for (let n = 0; out.length < MAX_FORECAST; n++) {
     const date = occurrenceAt(rule, n);
     if (date > limit) break;
-    if (date > today) out.push(date);
+    if (date > today && !rule.skippedDates?.includes(date)) out.push(date);
     if (n > 5000) break;
   }
   return out;
+}
+
+/** La regola con `dates` fra le date da non ricreare, o null se c'erano già
+ *  tutte (niente da scrivere). Va salvata PRIMA di eliminare o spostare le
+ *  occorrenze: un caricamento che cade in mezzo le ricreerebbe. */
+export function withSkippedDates(
+  rule: RecurringRule,
+  dates: readonly string[]
+): RecurringRule | null {
+  const set = new Set(rule.skippedDates ?? []);
+  const before = set.size;
+  for (const d of dates) set.add(d);
+  if (set.size === before) return null;
+  return { ...rule, skippedDates: Array.from(set).sort() };
 }
 
 /** Data della prossima occorrenza attesa, o null se il ricorrente è interrotto
