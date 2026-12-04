@@ -17,8 +17,7 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { AccountSwitcher } from "@/components/layout/account-switcher";
 import { StatCard } from "@/components/dashboard/stat-card";
-import { CashflowChart } from "@/components/charts/cashflow-chart";
-import { CategoryDonut } from "@/components/charts/category-donut";
+import dynamic from "next/dynamic";
 import { TransactionRow } from "@/components/transactions/transaction-row";
 import { AddTransactionDialog } from "@/components/transactions/add-transaction-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -49,6 +48,26 @@ import { monthKey, monthName, formatMoney, formatPct, yearKey } from "@/lib/util
 import { useDashboardUIState } from "@/lib/ui-state-context";
 import { useT } from "@/lib/i18n/locale-context";
 import { upcomingDates } from "@/lib/recurring-rules";
+
+// I grafici a richiesta: la libreria (recharts) sono ~350 KB che il telefono
+// leggeva prima di disegnare la home. Ora la home compare subito coi numeri, e
+// i grafici arrivano un istante dopo al posto della loro sagoma, alta uguale
+// così niente salta.
+const CashflowChart = dynamic(
+  () => import("@/components/charts/cashflow-chart").then((m) => m.CashflowChart),
+  { ssr: false, loading: () => <div className="skeleton h-[260px] w-full" /> }
+);
+const CategoryDonut = dynamic(
+  () => import("@/components/charts/category-donut").then((m) => m.CategoryDonut),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[220px] items-center justify-center">
+        <div className="skeleton h-[184px] w-[184px] rounded-full" />
+      </div>
+    ),
+  }
+);
 
 export default function DashboardPage() {
   // Store SCOPED: con lo switcher [I miei | <nome> | Insieme] gli array

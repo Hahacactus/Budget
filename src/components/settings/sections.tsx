@@ -98,7 +98,8 @@ function AccountSection() {
   const toast = useToast();
   const t = useT();
   const localOnly = useLocalOnly();
-  const [email, setEmail] = React.useState<string | null>(null);
+  // undefined = si sta leggendo; null = la sessione non lo dice (es. offline).
+  const [email, setEmail] = React.useState<string | null | undefined>(undefined);
   const [signingOut, setSigningOut] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
   const [confirmOpen, setConfirmOpen] = React.useState(false);
@@ -108,8 +109,14 @@ function AccountSection() {
   React.useEffect(() => {
     let mounted = true;
     (async () => {
-      const { data } = await createClient().auth.getUser();
-      if (mounted) setEmail(data.user?.email ?? null);
+      // Dalla sessione sul telefono, non dal server: `getUser()` era un giro di
+      // rete, e nel frattempo si leggeva «Caricamento account…».
+      try {
+        const { data } = await createClient().auth.getSession();
+        if (mounted) setEmail(data.session?.user.email ?? null);
+      } catch {
+        if (mounted) setEmail(null);
+      }
     })();
     return () => {
       mounted = false;
@@ -221,11 +228,16 @@ function AccountSection() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <p className="text-sm text-muted-foreground break-all">
-            {email
-              ? t("settings.connectedAs", { email })
-              : t("settings.loadingAccount")}
-          </p>
+          {email ? (
+            <p className="text-sm text-muted-foreground break-all">
+              {t("settings.connectedAs", { email })}
+            </p>
+          ) : email === undefined ? (
+            // La sagoma della riga al posto di «Caricamento account…».
+            <div className="py-0.5" aria-busy="true" aria-label={t("settings.loadingAccount")}>
+              <div className="skeleton h-4 w-56 max-w-full" />
+            </div>
+          ) : null}
           <Button variant="outline" onClick={handleSignOut} disabled={signingOut}>
             <LogOut className="h-4 w-4" />{" "}
             {signingOut ? t("settings.signingOut") : t("settings.signOut")}

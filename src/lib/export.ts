@@ -1,6 +1,8 @@
-import * as XLSX from "xlsx";
+import type { WorkSheet } from "xlsx";
 import { t } from "./i18n/dictionaries";
-import { saveWorkbook } from "./xlsx-save";
+import { loadXlsx, saveWorkbook } from "./xlsx-save";
+
+type Xlsx = Awaited<ReturnType<typeof loadXlsx>>;
 import type {
   Account,
   BudgetEntry,
@@ -43,6 +45,7 @@ export async function exportWorkbook(
   data: ExportData,
   opts: { year?: number; filename?: string } = {}
 ): Promise<void> {
+  const XLSX = await loadXlsx();
   const year = opts.year ?? new Date().getFullYear();
   const filename =
     opts.filename ??
@@ -91,7 +94,7 @@ export async function exportWorkbook(
   const catById = new Map(data.categories.map((c) => [c.id, c]));
   XLSX.utils.book_append_sheet(
     wb,
-    buildMovimentiSheet(data),
+    buildMovimentiSheet(XLSX, data),
     t("nav.transactions")
   );
 
@@ -261,18 +264,18 @@ function prettyMonth(key: string): string {
   return `${monthName(Number(m) - 1)} ${y}`;
 }
 
-function setColumnWidths(sheet: XLSX.WorkSheet, widths: number[]) {
+function setColumnWidths(sheet: WorkSheet, widths: number[]) {
   sheet["!cols"] = widths.map((w) => ({ wch: w }));
 }
 
 /** Foglio "Movimenti" (condiviso tra export completo ed export focalizzato):
  *  intestazioni = alias accettati da import-strict → il file è ri-importabile. */
-function buildMovimentiSheet(data: {
+function buildMovimentiSheet(XLSX: Xlsx, data: {
   accounts: Account[];
   categories: Category[];
   vendors: Vendor[];
   transactions: Transaction[];
-}): XLSX.WorkSheet {
+}): WorkSheet {
   const incomeWord = t("common.typeIncome");
   const expenseWord = t("common.typeExpense");
   const yesWord = t("common.yes");
@@ -329,10 +332,11 @@ export async function exportTransactions(data: {
   vendors: Vendor[];
   transactions: Transaction[];
 }): Promise<void> {
+  const XLSX = await loadXlsx();
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(
     wb,
-    buildMovimentiSheet(data),
+    buildMovimentiSheet(XLSX, data),
     t("nav.transactions")
   );
   await saveWorkbook(
@@ -346,6 +350,7 @@ export async function exportTransactions(data: {
  *  ri-importabile; la colonna Icona è informativa (l'import la ignora). Tutto
  *  localizzato nella lingua attiva. */
 export async function exportCategories(categories: Category[]): Promise<void> {
+  const XLSX = await loadXlsx();
   const byId = new Map(categories.map((c) => [c.id, c]));
   const incomeWord = t("common.typeIncome");
   const expenseWord = t("common.typeExpense");
@@ -388,6 +393,7 @@ export async function exportVendors(
   vendors: Vendor[],
   transactions: Transaction[] = []
 ): Promise<void> {
+  const XLSX = await loadXlsx();
   const count = new Map<string, number>();
   for (const tx of transactions) {
     if (tx.vendorId) count.set(tx.vendorId, (count.get(tx.vendorId) ?? 0) + 1);

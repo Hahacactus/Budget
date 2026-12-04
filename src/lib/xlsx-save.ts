@@ -15,7 +15,7 @@
 //             (binario nativo vecchio) si degrada allo share sheet.
 // =============================================================================
 
-import * as XLSX from "xlsx";
+import type { WorkBook } from "xlsx";
 import { registerPlugin } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
@@ -29,10 +29,18 @@ interface FileExporterPlugin {
 }
 const FileExporter = registerPlugin<FileExporterPlugin>("FileExporter");
 
+/** SheetJS a richiesta. Sono quasi 500 KB di JavaScript che servono solo a
+ *  chi esporta o importa: importato in cima ai file, il telefono lo leggeva a
+ *  OGNI avvio (ci arrivava dal modulo dei Termini e dalle Impostazioni),
+ *  prima di poter disegnare la prima schermata. Il browser tiene il modulo
+ *  dopo il primo caricamento: le chiamate dopo sono istantanee. */
+export const loadXlsx = () => import("xlsx");
+
 export async function saveWorkbook(
-  wb: XLSX.WorkBook,
+  wb: WorkBook,
   filename: string
 ): Promise<void> {
+  const XLSX = await loadXlsx();
   if (!isNative()) {
     XLSX.writeFile(wb, filename);
     return;

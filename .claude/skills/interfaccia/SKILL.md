@@ -121,9 +121,17 @@ description: Trappole già pagate dell'interfaccia di BudgetBase — finestre e 
 - Le icone dicono cosa la cosa È: niente stelline decorative.
 - **Avvio senza logo** (scelta dell'utente, 1° ottobre: il logo si vedeva per
   un istante ed era brutto): `LaunchScreen.storyboard` solo col colore di
-  sistema, `AuthGate` solo con lo sfondo del tema. Non rimetterlo. Finché
-  lo store non è `ready`, `KeysLockedGate` mostra `PageSkeleton` (le pagine non
-  guardano `ready`: da sole mostrerebbero saldi a zero).
+  sistema. Non rimetterlo.
+- 🔴 **Ciò che carica si mostra con la sagoma della pagina che arriva**, mai
+  una scritta «caricamento», una rotellina o una sagoma generica (4 dicembre:
+  «uguali alla pagina che deve venire, non cose a caso»). Una per pagina in
+  `layout/page-skeleton.tsx`: `AppShellSkeleton` nell'`AuthGate` (sta
+  nell'HTML pre-renderizzato, si disegna prima del JavaScript), `PageSkeleton`
+  nel `KeysLockedGate` finché lo store non è `ready` e per i dati di un'altra
+  persona. Chi cambia molto una pagina aggiorna la sua sagoma; si confronta
+  con la pagina vera (skill `prove-browser`, JavaScript spento = la sagoma).
+- `usePathname()` nell'app chiude con la barra (`/transactions/`): si
+  confronta con `routePath(pathname)`.
 - **Benvenuto** (`onboarding/welcome-screen.tsx`): una frase grande su cos'è
   l'app, due frasi, il bottone. Scartati carosello con aloni («fatto con l'AI») e
   grafici da capire. 🔴 Il bottone principale resta visibile senza scorrere a

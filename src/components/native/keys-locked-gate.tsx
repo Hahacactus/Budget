@@ -11,6 +11,13 @@ import { isNative } from "@/lib/native";
 import { useSignOut } from "@/components/layout/nav-common";
 import { RecoveryCodeSetting } from "@/components/native/recovery-code-setting";
 import { PageSkeleton } from "@/components/layout/page-skeleton";
+import { usePathname } from "next/navigation";
+import { routePath } from "@/lib/utils";
+import { useSharedScope } from "@/lib/groups/scope-context";
+import { PersonSwitcher } from "@/components/sharing/person-switcher";
+
+/** Le pagine con le linguette delle persone (PersonSwitcher). */
+const SCOPED_PAGES = new Set(["/", "/transactions", "/reports", "/investments"]);
 
 // =============================================================================
 // keys-locked-gate.tsx — "i tuoi dati ci sono, manca la chiave"
@@ -33,6 +40,8 @@ import { PageSkeleton } from "@/components/layout/page-skeleton";
 
 export function KeysLockedGate({ children }: { children: React.ReactNode }) {
   const { keysLocked, ready } = useStore();
+  const scope = useSharedScope();
+  const pathname = usePathname();
   const t = useT();
   // Dopo il mount: `isNative()` guarda oggetti che sul server non esistono, e
   // leggerlo in fase di render darebbe markup diverso fra server e client.
@@ -42,7 +51,25 @@ export function KeysLockedGate({ children }: { children: React.ReactNode }) {
 
   // Prima che lo store abbia i dati, la sagoma che pulsa: le pagine non
   // guardano `ready`, e da sole mostrerebbero saldi a zero e liste vuote.
-  if (!ready) return <PageSkeleton />;
+  if (!ready) return <PageSkeleton path={pathname} />;
+  // I dati di un'altra persona non ancora arrivati: la sagoma, sotto le
+  // linguette (che restano, per poter tornare ai propri). Prima la pagina si
+  // mostrava vuota, come se quella persona non avesse niente.
+  if (
+    !keysLocked &&
+    scope.enabled &&
+    scope.scope !== "mine" &&
+    !scope.shared &&
+    scope.loadingShared &&
+    SCOPED_PAGES.has(routePath(pathname))
+  ) {
+    return (
+      <>
+        <PersonSwitcher />
+        <PageSkeleton path={pathname} />
+      </>
+    );
+  }
   if (!keysLocked) return <>{children}</>;
 
   return (

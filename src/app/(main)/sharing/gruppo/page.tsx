@@ -27,12 +27,12 @@ import {
   EyeOff,
   Flag,
   Link as LinkIcon,
-  Loader2,
   LogOut,
   RefreshCw,
   UserMinus,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { PageSkeleton } from "@/components/layout/page-skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -121,11 +121,7 @@ export default function GroupDetailPage() {
   }, [loadingGroups, group, router]);
 
   if (loadingGroups || !group) {
-    return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <PageSkeleton path="/sharing/gruppo" />;
   }
 
   const isOwner = myUid === group.created_by;

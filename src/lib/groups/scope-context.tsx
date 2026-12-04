@@ -23,6 +23,8 @@ import {
   type GroupMember,
 } from "./client";
 import { fetchGroupSharedData, type GroupSharedData } from "./shared-data";
+import { readMembershipCache, writeMembershipCache } from "./membership-cache";
+import { lastKnownUid } from "@/lib/onboarding/flags";
 import { loadGroupProfiles } from "@/lib/profile/store";
 import {
   GroupKeyPendingError,
@@ -272,13 +274,20 @@ function rememberGroup(id: string | null) {
 export function SharedScopeProvider({ children }: { children: React.ReactNode }) {
   const store = useStore();
   const remote = store.isRemote;
-  const [myUid, setMyUid] = React.useState<string | null>(null);
-  const [groups, setGroups] = React.useState<Group[]>([]);
+  // Si parte da gruppi e membri dell'ultima apertura (membership-cache.ts):
+  // il selettore delle persone c'è dal primo disegno, e si aggiorna da sé.
+  const [cached] = React.useState(() => (remote ? readMembershipCache() : null));
+  const [myUid, setMyUid] = React.useState<string | null>(cached?.myUid ?? null);
+  const [groups, setGroups] = React.useState<Group[]>(cached?.groups ?? []);
   // L'id scelto, non il gruppo: la lista si ricarica (realtime, refresh) e un
   // oggetto tenuto nello stato diventerebbe una copia vecchia di sé stesso.
-  const [activeId, setActiveId] = React.useState<string | null>(null);
-  const [members, setMembers] = React.useState<GroupMember[]>([]);
-  const [loadingGroups, setLoadingGroups] = React.useState(remote);
+  const [activeId, setActiveId] = React.useState<string | null>(cached?.activeId ?? null);
+  const [members, setMembers] = React.useState<GroupMember[]>(cached?.members ?? []);
+  const [loadingGroups, setLoadingGroups] = React.useState(remote && !cached);
+  const myUidRef = React.useRef<string | null>(cached?.myUid ?? null);
+  // Di quale gruppo sono i membri in mano: cambiare gruppo li ricarica, ma il
+  // primo gruppo scelto all'avvio no (li ha appena letti `refreshMembership`).
+  const membersOfRef = React.useRef<string | null>(cached?.activeId ?? null);
   const [scope, setScopeRaw] = React.useState<SharedScope>("mine");
   const [shared, setShared] = React.useState<GroupSharedData | null>(null);
   const [loadingShared, setLoadingShared] = React.useState(false);
@@ -294,11 +303,11 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
   const pickablesRef = React.useRef<SharedScopeValue["pickablesByEditableAccount"]>(
     new Map()
   );
-  const groupIdRef = React.useRef<string | null>(null);
+  const groupIdRef = React.useRef<string | null>(cached?.activeId ?? null);
   // Lo stesso valore di `activeId`, ma leggibile dentro `refreshMembership`
   // senza metterlo fra le sue dipendenze: entrerebbe in ciclo con il refresh
   // che quel valore lo aggiorna.
-  const activeIdRef = React.useRef<string | null>(null);
+  const activeIdRef = React.useRef<string | null>(cached?.activeId ?? null);
   // Le chiavi dei conti condivisi, aperte dall'ultimo `refreshShared`. In un
   // ref e non nello stato: servono dentro un callback al momento della
   // scrittura, non al render, e un render in più per una Map di chiavi
@@ -336,11 +345,14 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
       // gli altri davanti a un involucro al posto del nome. In sottofondo e
       // best-effort — non deve rallentare né bloccare niente di ciò che si sta
       // per disegnare.
-      for (const g of gs) {
-        void refreshMyGroupLabels(g.id).catch((e) =>
-          console.error("[e2ee] pubblicazione etichette fallita", e)
-        );
-      }
+      // Qualche secondo dopo: all'avvio la rete serve prima a ciò che si vede.
+      setTimeout(() => {
+        for (const g of gs) {
+          void refreshMyGroupLabels(g.id).catch((e) =>
+            console.error("[e2ee] pubblicazione etichette fallita", e)
+          );
+        }
+      }, 5000);
       // Quale è l'attivo, in ordine di preferenza: quello scelto in questa
       // sessione → quello ricordato dall'ultima volta → il primo.
       // ⚠️ Sempre riverificato contro la lista VERA: un gruppo da cui si è
@@ -352,34 +364,39 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
         gs[0] ??
         null;
       activeIdRef.current = scelto?.id ?? null;
+      // Prima di `setActiveId`: l'effetto sul cambio di gruppo non deve
+      // partire con un secondo giro identico a questo.
+      membersOfRef.current = scelto?.id ?? null;
       setActiveId(scelto?.id ?? null);
       groupIdRef.current = scelto?.id ?? null;
       const g = scelto;
       if (!g) {
         setMembers([]);
+        writeMembershipCache({ myUid: myUidRef.current, groups: gs, activeId: null, members: [] });
         return;
       }
-      const base = await listMembers(g.id);
       // Nome e foto si uniscono QUI, una volta sola: da questo array passano
       // `labelOf`, lo switcher delle persone, il modulo dei movimenti condivisi
       // e le etichette dei conti altrui. Farlo in ogni punto significherebbe
       // vedere il nome in una schermata e l'email in quella accanto.
       // ⚠️ Best effort: i profili sono un di più, e se la chiamata fallisce si
       // continua a mostrare l'email — che è esattamente com'è oggi.
-      let profili: Awaited<ReturnType<typeof loadGroupProfiles>> = [];
-      try {
-        profili = await loadGroupProfiles(g.id);
-      } catch {
-        profili = [];
-      }
+      // Membri e profili insieme, non uno dopo l'altro: è un giro di rete in meno.
+      const [base, profili] = await Promise.all([
+        listMembers(g.id),
+        loadGroupProfiles(g.id).catch(() => []),
+      ]);
       const perUid = new Map(profili.map((p) => [p.userId, p]));
-      setMembers(
-        base.map((m) => ({
-          ...m,
-          username: perUid.get(m.user_id)?.username ?? null,
-          photo: perUid.get(m.user_id)?.photo ?? null,
-        }))
-      );
+      const uniti = base.map((m) => ({
+        ...m,
+        username: perUid.get(m.user_id)?.username ?? null,
+        photo: perUid.get(m.user_id)?.photo ?? null,
+      }));
+      // Un cambio di gruppo arrivato nel frattempo: questi membri non sono più
+      // quelli da mostrare.
+      if (activeIdRef.current !== g.id) return;
+      setMembers(uniti);
+      writeMembershipCache({ myUid: myUidRef.current, groups: gs, activeId: g.id, members: uniti });
     } catch (e) {
       console.warn("[sharing] membership load failed:", e);
     } finally {
@@ -487,9 +504,15 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
     if (!remote) return;
     let cancelled = false;
     (async () => {
+      // Chi sono: dal dispositivo, non dalla rete. `getUser()` era un giro al
+      // server (e col token scaduto due) prima ancora di chiedere i gruppi.
       try {
-        const { data } = await createClient().auth.getUser();
-        if (!cancelled) setMyUid(data.user?.id ?? null);
+        const uid =
+          (await lastKnownUid()) ??
+          (await createClient().auth.getSession()).data.session?.user.id ??
+          null;
+        myUidRef.current = uid;
+        if (!cancelled) setMyUid(uid);
       } catch {
         /* non loggato: il layout è comunque dietro l'auth gate */
       }
@@ -635,7 +658,7 @@ export function SharedScopeProvider({ children }: { children: React.ReactNode })
 
   // I membri del gruppo attivo vanno ricaricati quando l'attivo cambia.
   React.useEffect(() => {
-    if (!remote || !activeId) return;
+    if (!remote || !activeId || membersOfRef.current === activeId) return;
     void refreshMembership();
     // `refreshMembership` è stabile (dipende dal solo `remote`); qui interessa
     // solo il cambio di `activeId`.

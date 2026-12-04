@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { AppShellSkeleton } from "@/components/layout/page-skeleton";
 import { createClient } from "@/lib/supabase/client";
 import { purgeLocalData } from "@/lib/storage/sync";
 import { lock, forgetDeviceKey } from "@/lib/crypto-session";
@@ -9,6 +10,7 @@ import { clearKeyRing } from "@/lib/storage/key-ring";
 import { clearWidgetSnapshot } from "@/lib/widget/push";
 import { clearProfileCache } from "@/lib/profile/use-profile";
 import { clearGroupPhotoCache } from "@/lib/groups/use-group-photos";
+import { clearMembershipCache } from "@/lib/groups/membership-cache";
 import { isLocalOnly } from "@/lib/storage/mode";
 import { forgetLastUid } from "@/lib/onboarding/flags";
 import { unlockKeysFromDevice, resumePendingMigration } from "@/lib/storage/unlock";
@@ -41,6 +43,7 @@ import {
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   // Sul web si parte subito "pronti"; nel nativo si attende il check.
   // IS_NATIVE_BUILD (costante di build) e NON isNative(): il primo render deve
   // combaciare con l'HTML pre-renderizzato del bundle → niente hydration
@@ -149,6 +152,8 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         // Anche le foto dei GRUPPI: restano in memoria come quelle
         // personali, e non devono farsi vedere dal prossimo che accede.
         clearGroupPhotoCache();
+        // E gruppi e membri dell'ultima apertura (membership-cache.ts).
+        clearMembershipCache();
         // E l'ultimo uid ricordato: i flag di onboarding sono per-utente e
         // senza questo il prossimo che accede leggerebbe quelli del precedente.
         void forgetLastUid();
@@ -195,9 +200,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   }, []);
 
   if (!ready) {
-    // Niente logo: si vedeva per un istante fra l'avvio di sistema e l'app, ed
-    // era peggio di niente. Lo sfondo del tema, come la schermata d'avvio.
-    return <div className="min-h-dvh bg-background" aria-busy="true" />;
+    // Niente logo (si vedeva per un istante, ed era peggio di niente) e
+    // nemmeno lo schermo vuoto che c'era dopo: la sagoma dell'app, che sta già
+    // nell'HTML (una per pagina) e si disegna prima del JavaScript. Vedi AppShellSkeleton.
+    return <AppShellSkeleton path={pathname} />;
   }
   return <>{children}</>;
 }

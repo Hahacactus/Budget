@@ -85,7 +85,10 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   nell'import (correzioni del 25 ottobre, ora su `main`). Nella 40 anche il
   bug di un utente del 4 dicembre: un'occorrenza di un ricorrente eliminata o
   spostata ricompariva; ora la regola ricorda le date saltate (`skipped_dates`,
-  cifrata; `supabase_recurring_skipped_dates.sql` applicata il 4 dicembre). Aggiornamenti: `docs/aggiornamento-app-store.md` (build e TestFlight:
+  cifrata; `supabase_recurring_skipped_dates.sql` applicata il 4 dicembre).
+  Nella 40 anche avvio più rapido e sagome di caricamento (4 dicembre) e il
+  selettore del conto in alto su Movimenti, Budget e Report (nell'app c'era
+  solo in Dashboard). Aggiornamenti: `docs/aggiornamento-app-store.md` (build e TestFlight:
   `docs/come-fare-una-build.md`, dove il percorso `Desktop` è obsoleto). 🔴 **Mai il
   binario del 28 luglio** (la sua tempesta di refresh dei token bloccava il login
   a tutti). L'utente candida **senza aspettare Xcode 27.1 definitivo** (3
@@ -184,9 +187,13 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   una sopra l'altra (4 novembre), subito dopo aver cambiato i filtri. Nel
   browser (Chromium) cambiando e azzerando i filtri le posizioni restano giuste:
   sembra un difetto di disegno di WebKit sul Mac. Va riprodotta sul Mac.
-- ⬜ Avvio più veloce (1° ottobre: niente rete prima della prima schermata,
-  avvio senza logo, sagome di caricamento) e link di reset lasciato a metà
-  (deve portare al login, non a «chiavi bloccate»): da confermare sul telefono.
+- ⬜ Avvio più veloce, da confermare sul telefono: niente rete prima della
+  prima schermata (1° ottobre); il 4 dicembre metà del JavaScript in meno
+  all'avvio (Excel e grafici caricati quando servono), gruppi e membri
+  dell'ultima apertura subito dalla memoria (`membership-cache.ts`) e una
+  sagoma per pagina al posto dello schermo nero e delle scritte «caricamento».
+  Da confermare anche il link di reset lasciato a metà (deve portare al login,
+  non a «chiavi bloccate»).
 
 ## Architettura
 

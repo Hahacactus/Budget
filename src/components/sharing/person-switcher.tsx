@@ -19,6 +19,16 @@ export function PersonSwitcher({ className }: { className?: string }) {
   // gruppo dove è ancora solo si trova senza la via per tornare indietro:
   // l'unico comando per cambiare gruppo sarebbe sparito insieme alle linguette.
   if (!ctx.enabled) {
+    // Gruppi e persone ancora in arrivo (solo la prima volta: dopo partono
+    // dalla copia sul telefono): le sagome delle linguette al loro posto.
+    if (ctx.loadingGroups) {
+      return (
+        <div className={`flex items-center ${className ?? "mb-4"}`} aria-busy="true">
+          {/* Alta come la striscia vera (TabsList, h-10): niente salti. */}
+          <div className="skeleton h-10 w-60 max-w-full rounded-xl" />
+        </div>
+      );
+    }
     return ctx.groups.length > 1 ? (
       <div className={`flex items-center ${className ?? "mb-4"}`}>
         <GroupSwitcher />

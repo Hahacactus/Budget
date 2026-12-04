@@ -1,6 +1,5 @@
-import * as XLSX from "xlsx";
 import { t } from "./i18n/dictionaries";
-import { saveWorkbook } from "./xlsx-save";
+import { loadXlsx, saveWorkbook } from "./xlsx-save";
 import type { TransactionKind } from "./types";
 
 export interface ImportRow {
@@ -49,6 +48,7 @@ function normaliseKind(value: unknown): TransactionKind | null {
  * colore del padre, lascia "Colore" vuoto.
  */
 export async function parseCategoriesFile(file: File): Promise<ImportRow[]> {
+  const XLSX = await loadXlsx();
   const buf = await file.arrayBuffer();
   const wb = XLSX.read(buf, { type: "array" });
   const ws = wb.Sheets[wb.SheetNames[0]];
@@ -104,6 +104,7 @@ export async function parseCategoriesFile(file: File): Promise<ImportRow[]> {
 /** Genera un template Excel di import categorie pronto da scaricare. Mostra
  *  esempi top-level + sotto-categorie + colore ereditato (color vuoto). */
 export async function downloadCategoriesTemplate(): Promise<void> {
+  const XLSX = await loadXlsx();
   const exp = t("common.typeExpense");
   const inc = t("common.typeIncome");
   const aoa = [
@@ -128,6 +129,7 @@ export async function downloadCategoriesTemplate(): Promise<void> {
 /** Genera un template Excel di import fornitori pronto da scaricare. Colonne
  *  allineate a `parseVendorsFile` (Fornitore, Colore, Note). */
 export async function downloadVendorsTemplate(): Promise<void> {
+  const XLSX = await loadXlsx();
   const aoa = [
     [t("txform.vendor"), t("common.color"), t("common.notes")],
     ["Esselunga", "#ef4444", "Supermercato"],
@@ -154,6 +156,7 @@ export async function downloadVendorsTemplate(): Promise<void> {
 export async function parseVendorsFile(
   file: File
 ): Promise<VendorImportRow[]> {
+  const XLSX = await loadXlsx();
   const buf = await file.arrayBuffer();
   const wb = XLSX.read(buf, { type: "array" });
   const ws = wb.Sheets[wb.SheetNames[0]];

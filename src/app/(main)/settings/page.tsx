@@ -192,6 +192,24 @@ function ProfileHeader() {
   // farsi riconoscere.
   if (locale) return null;
 
+  // Il profilo non c'è ancora (primo avvio dopo l'accesso, niente copia sul
+  // telefono): la sagoma, invece di «non hai messo né nome né foto», che
+  // sarebbe falso.
+  if (!profile) {
+    return (
+      <div
+        className="mb-4 flex max-w-2xl items-center gap-4 rounded-2xl border border-border/60 bg-card px-4 py-4 shadow-soft"
+        aria-busy="true"
+      >
+        <div className="skeleton h-14 w-14 shrink-0 rounded-full" />
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="skeleton h-4 w-32 max-w-full" />
+          <div className="skeleton h-3 w-44 max-w-full" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <Link
       href="/settings/profilo"

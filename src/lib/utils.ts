@@ -169,3 +169,10 @@ export function revealInScrollers(el: HTMLElement, behavior: ScrollBehavior = "s
     else if (r.top < view) a.scrollBy({ top: r.top - view - 12, behavior });
   }
 }
+
+/** `/transactions/` → `/transactions`. Nell'app (export statico con
+ *  `trailingSlash`) `usePathname()` chiude con la barra: un confronto col
+ *  percorso nudo falliva, e il selettore del conto c'era solo in Dashboard. */
+export function routePath(pathname: string): string {
+  return pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+}

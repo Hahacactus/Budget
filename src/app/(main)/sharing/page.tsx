@@ -18,8 +18,9 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { ChevronRight, Link as LinkIcon, Loader2, Users } from "lucide-react";
+import { ChevronRight, Link as LinkIcon, Users } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
+import { GroupRowsSkeleton } from "@/components/layout/page-skeleton";
 import { PageTip } from "@/components/onboarding/page-tip";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -165,15 +166,13 @@ export default function SharingPage() {
         onClose={() => setChiediCosaCondividere(false)}
       />
 
-      {loadingGroups ? (
-        <Card>
-          <CardContent className="flex items-center justify-center p-8 text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" />
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-4">
-          {groups.length > 0 ? (
+      {/* I riquadri «crea» e «unisciti» restano anche mentre i gruppi
+          arrivano: al posto dell'elenco c'è solo la sagoma delle sue righe
+          (foto e nome), così quando arriva niente salta. */}
+      <div className="space-y-4">
+          {loadingGroups ? (
+            <GroupRowsSkeleton rows={1} />
+          ) : groups.length > 0 ? (
             <Card>
               <CardContent className="p-0">
                 <ul className="divide-y divide-border">
@@ -270,8 +269,7 @@ export default function SharingPage() {
               </CardContent>
             </Card>
           </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { MobileDrawer } from "./mobile-drawer";
 import { useSignOut } from "./nav-common";
 import { isNavRight } from "@/lib/nav-side";
+import { routePath } from "@/lib/utils";
 
 // Pagine in cui ha senso poter scegliere il conto. Su Categorie e Scan il
 // selettore non ha utilità, lo nascondiamo.
@@ -85,7 +86,7 @@ export function Topbar() {
   const current =
     NAV_ITEMS.find((i) => isNavActive(pathname, i.href)) ?? NAV_ITEMS[0];
 
-  const showAccount = ACCOUNT_AWARE.includes(pathname);
+  const showAccount = ACCOUNT_AWARE.includes(routePath(pathname));
 
   return (
     <>
