@@ -70,14 +70,14 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   controllano che CLAUDE.md sia aggiornato (aggiunte **e** tolte) e che il
   messaggio finale dica se serve una build. Regole: skill `consegna`.
 
-## Stato (4 novembre 2026)
+## Stato (6 dicembre 2026)
 
 - **iOS**: **sull'App Store dal 26 ottobre 2026** (1.0, build 38;
   `https://apps.apple.com/app/id6795594158`, sul sito al posto di «Presto»).
   **1.1 (build 39) uscita** (13 novembre l'utente la usa dallo store). La
   correzione della tastiera nel movimento (13 novembre, provata sul
   simulatore) e i nomi lunghi su due righe (22 novembre, provati nel browser)
-  vanno nella prossima: build 40, versione da alzare. Nella 40 anche la
+  vanno nella prossima: **1.2 (build 40)**, già alzata nel progetto il 6 dicembre, da archiviare e mandare su TestFlight. Nella 40 anche la
   revisione del 2 dicembre: il bug di un utente sulla 1.1 (categoria con nome
   lungo, il «+» faceva scorrere di lato la finestra del movimento: già
   corretto dal 22 novembre), lo «0» dell'importo che spariva, la data
