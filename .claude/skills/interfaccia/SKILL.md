@@ -149,6 +149,10 @@ description: Trappole già pagate dell'interfaccia di BudgetBase — finestre e 
   tastiera**: la pagina si alza e il clic che toglie il cursore va perso.
   Barra tolta in `MainViewController` (solo Mac); bottoni accanto a un campo
   (✕, voci della lente) con `onMouseDown={e => e.preventDefault()}`.
+  🔴 Sul Mac WebKit riceveva anche gli avvisi della tastiera dell'iPad e
+  `visualViewport` scendeva a metà schermo: la finestra del movimento finiva
+  schiacciata in alto (6 dicembre). Sul Mac WebKit non ascolta la tastiera
+  (`detachWebKitFromKeyboard`) e `KeyboardSync` non legge `visualViewport`.
   🔴 Il moto lo scrive un ciclo rAF sugli elementi (`transform`), **mai
   transizioni CSS né `setState` a ogni fotogramma**: ripartivano sessanta volte
   al secondo e il riquadro andava a scatti. Salto = viaggio con partenza e

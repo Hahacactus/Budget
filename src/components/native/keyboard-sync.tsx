@@ -19,8 +19,9 @@ import { scrolls } from "@/lib/utils";
  *
  * Sull'iPhone l'altezza arriva dal nativo prima dell'animazione
  * (`MainViewController.takeOverKeyboard`, che toglie a WebKit la tastiera e
- * il suo «mostra il campo»: qui `reveal` è l'unico a farlo); altrove
- * da `visualViewport`. Nel root layout, accanto a `NavSideSync`.
+ * il suo «mostra il campo»: qui `reveal` è l'unico a farlo); sul Mac (app
+ * per iPad) non arriva mai, e `visualViewport` non si ascolta: una tastiera
+ * sullo schermo non c'è; altrove (browser, Android) da `visualViewport`. Nel root layout, accanto a `NavSideSync`.
  */
 
 // La curva della tastiera iOS, approssimata.

@@ -81,6 +81,7 @@ class MainViewController: CAPBridgeViewController {
         fold.observeHinge(on: view)
         if ProcessInfo.processInfo.isiOSAppOnMac, let web = webView {
             hideKeyboardBarOnMac(web)
+            detachWebKitFromKeyboard(web)
         } else if let web = webView {
             takeOverKeyboard(web)
         }
@@ -133,15 +134,9 @@ class MainViewController: CAPBridgeViewController {
     /// Si tolgono a WebKit gli avvisi della tastiera (come fa il plugin
     /// Keyboard di Capacitor) e la pagina riceve altezza e durata PRIMA
     /// dell'animazione: `KeyboardSync` le dà alle finestre, che si muovono
-    /// insieme alla tastiera. Non sul Mac, dove la tastiera è quella vera.
+    /// insieme alla tastiera. Sul Mac solo `detachWebKitFromKeyboard`.
     private func takeOverKeyboard(_ web: WKWebView) {
-        let center = NotificationCenter.default
-        for name in [
-            UIResponder.keyboardWillShowNotification, UIResponder.keyboardWillHideNotification,
-            UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardDidChangeFrameNotification,
-        ] {
-            center.removeObserver(web, name: name, object: nil)
-        }
+        detachWebKitFromKeyboard(web)
         // 🔴 E niente «mostra il campo» di WebKit: appena il campo prendeva il
         // fuoco, `_zoomToRevealFocusedElement` (non la tastiera: il suo primo
         // aggiornamento dell'editor) spostava tutta la vista di ~200 punti per
@@ -152,12 +147,30 @@ class MainViewController: CAPBridgeViewController {
             let none: @convention(block) (AnyObject) -> Void = { _ in }
             override(content, suffix: "BBNoReveal", NSSelectorFromString("_zoomToRevealFocusedElement"), none, "v@:")
         }
-        web.configuration.userContentController.addUserScript(
-            WKUserScript(source: "window.__bbNativeKeyboard=true;", injectionTime: .atDocumentStart, forMainFrameOnly: true)
-        )
-        center.addObserver(
+        NotificationCenter.default.addObserver(
             self, selector: #selector(keyboardWillChangeFrame(_:)),
             name: UIResponder.keyboardWillChangeFrameNotification, object: nil
+        )
+    }
+
+    /// WebKit smette di ascoltare la tastiera e la pagina smette di dedurla
+    /// da `visualViewport` (`__bbNativeKeyboard`, `KeyboardSync`): da qui in
+    /// poi l'altezza della tastiera la dà solo `keyboardWillChangeFrame`.
+    /// 🔴 Anche sul Mac, dove non si iscrive niente e la tastiera vale sempre
+    /// zero: lì una tastiera sullo schermo non c'è, ma WebKit riceveva
+    /// comunque gli avvisi della tastiera dell'iPad e restringeva la parte
+    /// visibile a metà schermo; la finestra del movimento finiva schiacciata
+    /// in alto, tagliata sopra e sotto, spesso dopo la lente (utente con la
+    /// 1.1, 6 dicembre).
+    private func detachWebKitFromKeyboard(_ web: WKWebView) {
+        for name in [
+            UIResponder.keyboardWillShowNotification, UIResponder.keyboardWillHideNotification,
+            UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardDidChangeFrameNotification,
+        ] {
+            NotificationCenter.default.removeObserver(web, name: name, object: nil)
+        }
+        web.configuration.userContentController.addUserScript(
+            WKUserScript(source: "window.__bbNativeKeyboard=true;", injectionTime: .atDocumentStart, forMainFrameOnly: true)
         )
     }
 

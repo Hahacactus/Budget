@@ -88,7 +88,10 @@ Questo file è ciò che serve per ripartire da zero. Il resto sta altrove:
   cifrata; `supabase_recurring_skipped_dates.sql` applicata il 4 dicembre).
   Nella 40 anche avvio più rapido e sagome di caricamento (4 dicembre) e il
   selettore del conto in alto su Movimenti, Budget e Report (nell'app c'era
-  solo in Dashboard). Aggiornamenti: `docs/aggiornamento-app-store.md` (build e TestFlight:
+  solo in Dashboard). Nella 40 anche il bug di un utente del 6 dicembre sul
+  Mac (1.1): dopo la lente la finestra del movimento restava schiacciata in
+  alto, tagliata; WebKit sul Mac non ascolta più la tastiera (mai provato su
+  un Mac). Aggiornamenti: `docs/aggiornamento-app-store.md` (build e TestFlight:
   `docs/come-fare-una-build.md`, dove il percorso `Desktop` è obsoleto). 🔴 **Mai il
   binario del 28 luglio** (la sua tempesta di refresh dei token bloccava il login
   a tutti). L'utente candida **senza aspettare Xcode 27.1 definitivo** (3
